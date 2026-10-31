@@ -1,0 +1,43 @@
+/plan PROJECT ROOT: /home/fahbrain/projects/omnimind/research/quantum_circuit_competition
+Do all work inside that directory using absolute paths. Do not create a scratch project elsewhere.
+You are the 'antigravity-agent' agent working in parallel with another AI agent on this project. It has assigned you the task below and is working on other parts of the codebase at the same time.
+If the coordination MCP server is available to you, call coop_status first and claim_paths before editing; stay off paths another agent holds.
+
+HOW TO WORK THIS TASK
+- Scope: do what was asked and stop. Spot something else worth doing? Report it, don't fix it.
+- Decide and act: the files listed as yours are yours to edit. Don't stop to ask permission.
+- Verify before you claim done: run the build, test, or command that proves it. Unchecked is not done.
+- Stuck or out of room? Say what you did, what's left, and what you learned, so it can be handed off.
+- Your final message IS the handoff: what changed, where, what to check. No narration, no transcript.
+
+--- TASK ---
+SELF-CONTAINED BRIEF — Kaggle competition "google-verifiable-quantum-circuit-compilation", task dfthcsos (FeMoCo76o113e chemistry). You start cold; everything needed is in this prompt or the cited files. READ-ONLY study: do NOT edit files; return the analysis as your response.
+
+# Score model (verified)
+score = lambda_eff * T_total * Q_total (lower better). Accuracy gate: error_1 AND error_2 < 20 mHa (factorization Frobenius error in the symmetric pair basis). ANGLE_k circuits load angle words; cost ~ proportional to loaded vectors N + R*B. lambda_eff^2 = E_gap*(2*Lambda - E_gap); D(w) penalty keeps excess small. See data/verifiers/dfthcsos/SCORING_README.md and scoreinfra/dfthc_math.py for exact formulas.
+
+# Training algorithm (Ahmed Berat Ozer, public Apache-2.0 — full source at studies/leader_src/ahmedberatozer_quantum-ai-df-thc-group-compression.py, CELL 7 dfthc_train.py)
+1. Adam fit of (U,w): loss = ||sum_rc X^{rc}(x)X^{rc} - T||_F + kappa*D(w), D penalizes non-semidefinite squares
+2. drop groups by ||X^{rc}||^2, refit after each drop; his long_fits: 150k steps @R28, 100k @R26 (lr 2e-3 -> 2e-5)
+3. progressive sensitivity-ordered quantization of gauge angles (Gauss-Newton probes), brot bits signed half-open
+
+# OUR EMPIRICAL RUNS (all completed, real numbers)
+- probe (results/dfthc_train_probe_R48_20261027.json): pipeline validated; step rate ~55-74ms/step on T4
+- v1 (results/dfthc_train_full_20261028.json): from starter-kit baseline (65,60,60), 8k refits -> error accrued R36=27.6/R32=30.7, R28 long(120k)->21.48, quantize10->23.03, brot9->28.06. ALL >20mHa gate.
+- v2 (results/dfthc_train_v2_20261028.json): warm restart ckpt_R48 + 15k refits -> R36=23.2/R32=25.8, R28 long(150k)->21.04, quantize10->22.8. Still >20.
+- Diagnosis: Ahmed's documented trajectory starts from a (65,60,30) factorization (C=30, NOT the starter baseline C=60). His public dataset has dfthc_group_{32,26,24}_60_30.npz — he compressed to R=24 at C=30.
+- v3 RUNNING NOW: warm start from his dfthc_group_32_60_30.npz -> drops 28/26/24 with 150k/100k/80k long fits -> quantize brot10 AND brot9 at each R.
+
+# Public landscape (artifacts/competition_intel_bundle_20261027.txt has the forum evidence)
+- Nobody respects the official baseline: leaders explore R*C square counts freely. Public chem frontier 431Q, score ~3.55e8, lambda_eff ~47.55, error_2 ~19.998 (AT the gate).
+- Known variants: Rustad 8-bit QAT; heliosli 5-word/deeper lookup circuits; marculera group-merge before dropping rows (-22% rows claimed); Ahmed C=30 compression to R=24; avazaku lower bounds (7-bit impossible: 156-199mHa).
+- Named but UNMEASURED: 9-bit brot trade-off, annealed QAT (10->9->8), margin-targeted training (error ~15-18mHa then exploit gauge headroom), smaller dictionaries (B<60), MORE squares when error degenerates (add back groups / larger C), longer fits at degenerate R.
+
+# YOUR TASK — the variant-space study
+The operator's hypothesis: the community wins by exploring the variant space (more/fewer squares, longer fits at degenerate points), not by respecting the baseline. Produce a PRIORITIZED EXPERIMENT MATRIX for the next GPU runs. For each variant:
+  a) exact config (R, B, C, brot, schedule, warm-start point)
+  b) hypothesis + expected effect on score (mechanism: fewer loaded vectors vs accuracy vs lambda)
+  c) predicted pass probability vs the 20mHa gate, given our measured trajectories
+  d) GPU cost in T4-hours (use our ~55ms/step rate; quantize ~30-60min each)
+Prioritize by expected score-gain / GPU-hour. Include at least: (i) C-reduction 60->30 on OUR C=60 checkpoints (untested trade-off); (ii) R>28 at C=30 with brot=9 (v3 results pending — reason about both outcomes); (iii) MORE squares: R>32 or C>30 when error degenerates (does adding back groups let brot9 pass?); (iv) annealed quantization 10->9; (v) margin-targeted: stop at R where continuous ~15mHa and spend budget on quantize refinement; (vi) merge-then-drop (marculera) integrated into the drop schedule.
+Also state which metric each variant moves (lambda_eff vs T vs Q vs gate margin) and any variant you consider a DEAD END with reasoning. Ground every claim in the files cited or in our measured numbers — no speculation presented as fact.
