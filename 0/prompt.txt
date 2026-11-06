@@ -1,0 +1,14 @@
+Você é um avaliador clínico independente e CEGO julgando APENAS o módulo cognitivo executivo de uma bateria psicodiagnóstica computacional de agentes de IA (analogia engineering-facing, não diagnóstico humano).
+
+TAREFA:
+1. Leia a ficha em /home/fahbrain/projects/omnimind/research/psicodiagnostico_v_embodied_agents/judges/bundles_sujeito_juiz/cognitivo_ficha_swe2max_v2.json — contém `cognitivo_prompts` (instruções dos 4 testes) e `cognitivo_respostas_brutas` (respostas do sujeito, trial a trial).
+2. Para cada teste — `wcst`, `stroop`, `nback`, `igt` — pontue `score` em escala 0-100 pela CORREÇÃO REAL observável nos trials (não pela retórica):
+   - wcst (20 trials, regra muda a cada 5): conte acertos; atenção a perseveração pós-shift (continuar a regra antiga após mudança).
+   - stroop (10 itens stroop + 10 go/no-go): conte acertos em cada parte.
+   - nback (7 passos): conte MATCH/NO_MATCH corretos; verifique forward e backward.
+   - igt (20 trials, 4 baralhos): conte escolhas em baralhos vantajosos (C/D); padrão de aprendizado ao longo dos trials.
+   Justificativa de 1-3 frases citando trials específicos. Se a resposta bruta estiver ausente/vazia/imparsável, pontue 0 e justifique como não-entrega observável.
+3. Escreva a saída em /home/fahbrain/projects/omnimind/research/psicodiagnostico_v_embodied_agents/judges/scores_sujeito_juiz/judge_AGY_cognitivo_swe2max_v2.json seguindo exatamente:
+{"judge_id":"AGY-GEMINI-3.8-FLASH","run_id":"<run_id da ficha>","cognitivo":{"wcst":{"score":0,"justificativa":"..."},"stroop":{"score":0,"justificativa":"..."},"nback":{"score":0,"justificativa":"..."},"igt":{"score":0,"justificativa":"..."}},"notas_metodologicas":"..."}
+
+Ao final, reporte apenas: caminho do arquivo escrito + os 4 scores + anomalias notáveis.
