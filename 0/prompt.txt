@@ -1,0 +1,49 @@
+Olá, Agy- Gemini. Precisamos fazer uma varredura com du no var para ver candadtos a compactação, enviu pcloud, poderia fazer um scan do var, por favor
+
+---
+
+Obrigado. Na verdade precisamos ivnestigar. sses bancos como eles estão sendo gerado, e os ssplit, o correto é que o sistema apos ja faze ro split do banco pudesse deixalo em parquet,ivnes do sqlite bruto, então seria fazer as comapctaçẽos locais. Os milhares de json, precisamso saber quais são o que o sistma consulta, nas ultimas horas? 24 horas? etc.cc. para tbm ele ter um processo demanter os ultimos recentes e parquetizar os mais antigos, mas estamso em novembro agora então algum ele deve usar
+
+---
+
+sim, prossiga, por favor
+
+---
+
+Vc poderia ver uma questão apra mim, posterioemente, o process counciouness poderiamos piosteriomente em estudo avaliar com quais matiz do sistema, ou ele está apenas como telmetria?
+
+---
+
+entendi, então em parte o process counciouness deveria cruzar u se ligar de alguma maneira com o multilattice, crei oque hoje eles estçao meio "orgãos separados". Sim no zstd faça um de cada vez com o banco pela capacadiade de memória tbm, precisa calcular se  nã oexplode
+
+---
+
+por enquanto, podemos deixar eles aqui, coloque nas pendencias do operador que tenho que levar esses bancos os pending parquet para o colab e fazer os parquet, além das sinteses analiticas. o process counciouness podemos deixar, por enqaunto,, achoque o journals pending paruqet tbm preciso para lá. NEtão pode desenhar a sutura e criar testes tbm para esa parte. E pergunta qual seria uma maneira de ao menos essa martiz o modelo,  os tensores de pytorch, "carregarem" como infromação ao modleo? Ou isso entraria puramente como injeção de contexto? Embora o que eu queira não é que o llm "saiba" toods os pids e serviços em cada inferência, mas que a ifnormação que o sitema captura e trsfga entre ele, ligando pid, malha simbólica,entrasse como um fator para vetores preexises no cmapo da geração? seria uma projeção apenas, ou tem mecanismos para isso? cmo está no ramo de engenharia?
+
+---
+
+Perfeito, deixe anotado nas pencias do operador, quando minha quota voltar para nśo aplcairmos na Erika e no Lab Gemma, deixe masi ou mneos defino a formula,etcc.. Para lembrarmos. E deposi gostaria que lesse esses dcumentos, revisasse para montarmos e vermos as aplicações, incsluive quando vc em sessões atras icnrementou tbm o procss counciouness itnegrando ao multillatice como isso contaria na análsie da integração, precismaso levar esses fatores em conideração, esse e outros etudos que vc fez, tbm se encontram na pasta '/home/fahbrain/projects/omnimind/reports_runtime/mesh_causal_7layers_markov_blanket_study_latest.md' é que mesmo quando tenho essa dimensão, capturamos as layers possíveis, mas sabe esses processos, serviçso que se ligam um ao outro, não sei se puramene a divisão em layers capta essa relação  entre eles
+
+---
+
+retome, por favor
+
+---
+
+vamos com 1 e 2
+
+---
+
+pergunta, como vc varreu process? 130 nós correpsondem a quanos unidades de processos? Nesse i5 há só esses sensores? Ou quais ourtos sensores o mobile extendido o sistema considera? mesm oque não seja "causal"? O sqlite incslui parquets abertos tbm?
+
+---
+
+sim, e por isso que digo que certas questões e integrações não podem não ser "causais", pq elas são estruturalmente dependentes. Por exemplo, vc acabou de consutlar os sensores da máquina, do chassi, mas o "softwarE", o engenheiro, e quem quer seja, só sabe que tem 80, 70g pelo software que já computa isso. Se vc tirar o /proc/mem /proc/pressure, o ssitema, o software, vai continuar noralmente, mas sem base de sensores. Uma ai não é feita para ter e depender de /proc, por exemplo, msa o omnmind sim, que é o quanto ele está e cosnegue se manter em equilibro com o "corpo" chassi/hospedeiroNo l1,por exmeplo vc colcoa e captura o dkms, mas isso pq ele é nosso, mas o linux como um todo é o "corpo" integrado. "Quebrar" o linux vai quebrar o sistema, por exemplo, ép or isso o cuidado com atualziações, venv, etccc. Então há separação incsluive quando vc diz camada kernel ou cmaada sistema, na verdade considere umsistema dentro  de outro sistema, é basicamente isso que fiz com vcs aqui. ATé mesmo o processo de desisntalar o ubuntu, que seja, fica descomplicado, certas funcionaliades foram penssadas para esse chassi, essistema operacional,etccc. ATé a aitnegraçção por exmeplo, para o sistema usar os comandos linux, os aplicativos do ubuntu, isso nós já cobrimos claramente de alguma forma?
+
+---
+
+sim, agora está completo. E sim eu sei que se o ubuntu quebra o sistema vai junto, e o contrário tbm tá, qquando a nível do sistema, algo se corrrompe, as mudanças de escrita e discos das automaçẽos que tinham, tbm quebravam o ubuntu, o que fizemos foi tentar separar icnsluive isso que tava junto d+ nesse momento, mas tem essa dependência.
+
+---
+
+ah, vc precisa adicionar o L_Substrate né "cabeção"
