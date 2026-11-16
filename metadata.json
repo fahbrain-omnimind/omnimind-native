@@ -3,7 +3,7 @@
   "checkpoint_id": "01M7HYFQHHWDTY02S3HRFN1SNP",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 39,
+  "checkpoints_count": 40,
   "files_touched": [
     "scripts/sovereign/federation_sync.py",
     "scripts/sovereign/sovereign_daemon.py",
@@ -25,6 +25,12 @@
       "transcript": "/1/full.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": "/1/prompt.txt"
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
@@ -35,14 +41,14 @@
     "api_call_count": 520
   },
   "redaction": {
-    "replacements": 1343,
+    "replacements": 1344,
     "layers": {
       "betterleaks": 2,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 62,
       "credentialed_uri": 0,
-      "entropy": 1416,
+      "entropy": 1417,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
