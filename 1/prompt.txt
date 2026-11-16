@@ -1,0 +1,9 @@
+use o kaggle cli aqui para cosnutlar a competition, estou isncrito
+
+---
+
+o acervo está em /data, tem acervo vetorizado, e acervo vetorizado livros, são conjuntos parquet. nã oprecisa baixar acervvo de novo, já tem localmente
+
+---
+
+o book, que eles citam é a analise do livro'/home/fahbrain/projects/omnimind/revisao/A6_integrador/livro_vfinal_limpo_PT.md' '/home/fahbrain/projects/omnimind/revisao/A6_integrador/livro_vfinal.md' .Os bancos la'forma soltos como releasesn o git, auditorias de bancos, zeros com oaparece é no runtime, mas ai são bancos privados, que não vão para a comeptição, referente aos dados análsie dos arquivos do gemma, e da monografia de psicodiagnóstico. É que para a cosntrução do omni_gemma usamos base da teoria já que tinhamso implementado aqui, então os agentes fizerma auditoria de livros antigospara adaptar lá. Mas no gemma e par ao publico só disponibilziamos os dados das baterias,
