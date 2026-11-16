@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M7HYFQHHWDTY02S3HRFN1SNP",
+  "session_id": "4b8b0010-3d1b-4802-8945-2974c40ed108",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-16T10:30:21.317215555Z",
+  "branch": "master",
+  "checkpoints_count": 38,
+  "save_step_count": 27,
+  "files_touched": [
+    "scripts/sovereign/federation_sync.py",
+    "scripts/sovereign/sovereign_daemon.py",
+    "scripts/sovereign/sovereign_daemon_54.py",
+    "src/consciousness/integration_loop.py",
+    "src/consciousness/shared_workspace.py",
+    "src/core/metabolic_governor.py",
+    "tests/memory/test_process_consciousness_memory_runtime_metadata.py"
+  ],
+  "agent": "Antigravity",
+  "model": "gemini-4-hydrogen-medium",
+  "turn_id": "9ce46762f610",
+  "token_usage": {
+    "input_tokens": 573888,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 75795388,
+    "output_tokens": 715193,
+    "api_call_count": 520
+  },
+  "redaction": {
+    "replacements": 1343,
+    "layers": {
+      "betterleaks": 2,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 62,
+      "credentialed_uri": 0,
+      "entropy": 1416,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 38
+  }
+}

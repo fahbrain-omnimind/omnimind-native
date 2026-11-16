@@ -3,12 +3,14 @@
   "checkpoint_id": "01M7HYFQHHWDTY02S3HRFN1SNP",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 1,
+  "checkpoints_count": 39,
   "files_touched": [
+    "scripts/sovereign/federation_sync.py",
     "scripts/sovereign/sovereign_daemon.py",
     "scripts/sovereign/sovereign_daemon_54.py",
     "src/consciousness/integration_loop.py",
     "src/consciousness/shared_workspace.py",
+    "src/core/metabolic_governor.py",
     "tests/memory/test_process_consciousness_memory_runtime_metadata.py"
   ],
   "sessions": [
@@ -17,17 +19,30 @@
       "transcript": "/0/full.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
+  "token_usage": {
+    "input_tokens": 573888,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 75795388,
+    "output_tokens": 715193,
+    "api_call_count": 520
+  },
   "redaction": {
-    "replacements": 0,
+    "replacements": 1343,
     "layers": {
-      "betterleaks": 0,
+      "betterleaks": 2,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 0,
+      "credential_value": 62,
       "credentialed_uri": 0,
-      "entropy": 0,
+      "entropy": 1416,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
