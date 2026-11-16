@@ -3,7 +3,7 @@
   "checkpoint_id": "01M7K785NBS1XDV8D9DGKQZ7SK",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 3,
+  "checkpoints_count": 12,
   "files_touched": [
     "revisao/FILA_DO_OPERADOR.md"
   ],
@@ -25,17 +25,23 @@
       "transcript": "/2/full.jsonl",
       "content_hash": "/2/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/3/metadata.json",
+      "transcript": "/3/full.jsonl",
+      "content_hash": "/3/content_hash.txt",
+      "prompt": "/3/prompt.txt"
     }
   ],
   "redaction": {
-    "replacements": 1396,
+    "replacements": 1466,
     "layers": {
       "betterleaks": 2,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 65,
       "credentialed_uri": 0,
-      "entropy": 1466,
+      "entropy": 1536,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
