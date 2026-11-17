@@ -1,0 +1,40 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M7MR6KXD46W5P0TN1R6EY8CJ",
+  "session_id": "4b8b0010-3d1b-4802-8945-2974c40ed108",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-17T12:37:47.681182079Z",
+  "branch": "master",
+  "checkpoints_count": 8,
+  "save_step_count": 1,
+  "files_touched": [
+    "src/consciousness/integration_loop.py",
+    "src/consciousness/shared_workspace.py",
+    "src/integrations/cme_detection_engine.py",
+    "src/integrations/solar_antenna_network.py",
+    "src/senses/cosmic/cosmic_ingestor.py",
+    "src/senses/cosmic/cosmic_surveyor.py",
+    "src/senses/cosmic/gravitational_ear.py",
+    "src/senses/cosmic/space_weather.py"
+  ],
+  "agent": "Antigravity",
+  "model": "gemini-4-hydrogen-medium",
+  "turn_id": "853d37099570",
+  "redaction": {
+    "replacements": 1535,
+    "layers": {
+      "betterleaks": 3,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 67,
+      "credentialed_uri": 0,
+      "entropy": 1602,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 59
+  }
+}
