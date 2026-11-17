@@ -3,7 +3,7 @@
   "checkpoint_id": "01M7MR6KXD46W5P0TN1R6EY8CJ",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 10,
+  "checkpoints_count": 19,
   "files_touched": [
     "src/consciousness/integration_loop.py",
     "src/consciousness/shared_workspace.py",
@@ -32,17 +32,23 @@
       "transcript": "/2/full.jsonl",
       "content_hash": "/2/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/3/metadata.json",
+      "transcript": "/3/full.jsonl",
+      "content_hash": "/3/content_hash.txt",
+      "prompt": "/3/prompt.txt"
     }
   ],
   "redaction": {
-    "replacements": 1536,
+    "replacements": 1606,
     "layers": {
       "betterleaks": 3,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 67,
       "credentialed_uri": 0,
-      "entropy": 1603,
+      "entropy": 1673,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
