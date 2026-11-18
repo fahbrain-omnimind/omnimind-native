@@ -1,0 +1,34 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M7Q6S1QHY0PRJ6PVFQQPDN1P",
+  "session_id": "735c1deb-2431-4c94-89e5-d964de12ad6b",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-18T11:30:57.816076108Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    "scripts/security/erika_security_gatekeeper.py",
+    "src/memory/process_consciousness_memory.py"
+  ],
+  "agent": "Antigravity",
+  "model": "gemini-4-hydrogen-high",
+  "turn_id": "388ab51bab39",
+  "redaction": {
+    "replacements": 1,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 1,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 1
+  }
+}
