@@ -1,0 +1,37 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M7Q85PBHX2BCT0NSJHT74TCN",
+  "session_id": "735c1deb-2431-4c94-89e5-d964de12ad6b",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-18T11:55:26.15657676Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    "scripts/runtime/erika_autonomous_analyst.py",
+    "scripts/runtime/erika_endpoint_sentinel.py",
+    "scripts/services/erika_hf_openai_bridge.py",
+    "src/erika/erika_navigation_tools.py",
+    "src/erika/erika_space_client.py"
+  ],
+  "agent": "Antigravity",
+  "model": "gemini-4-hydrogen-high",
+  "turn_id": "388ab51bab39",
+  "redaction": {
+    "replacements": 1,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 1,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 1
+  }
+}
