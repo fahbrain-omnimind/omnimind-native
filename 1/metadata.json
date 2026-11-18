@@ -1,0 +1,40 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M7R8AK8JDX2YKA24ZM90B6KZ",
+  "session_id": "4b8b0010-3d1b-4802-8945-2974c40ed108",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-18T21:17:14.411701092Z",
+  "branch": "master",
+  "checkpoints_count": 4,
+  "save_step_count": 4,
+  "files_touched": [
+    "src/security/sovereign_glial_daemon.py"
+  ],
+  "agent": "Antigravity",
+  "model": "gemini-4-hydrogen-medium",
+  "turn_id": "ab019928df06",
+  "token_usage": {
+    "input_tokens": 40041,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1665698,
+    "output_tokens": 12603,
+    "api_call_count": 18
+  },
+  "redaction": {
+    "replacements": 1595,
+    "layers": {
+      "betterleaks": 5,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 85,
+      "credentialed_uri": 0,
+      "entropy": 1643,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 87
+  }
+}

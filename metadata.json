@@ -3,7 +3,7 @@
   "checkpoint_id": "01M7R8AK8JDX2YKA24ZM90B6KZ",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 1,
+  "checkpoints_count": 5,
   "files_touched": [
     "src/security/sovereign_glial_daemon.py"
   ],
@@ -13,17 +13,30 @@
       "transcript": "/0/full.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
+  "token_usage": {
+    "input_tokens": 40041,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1665698,
+    "output_tokens": 12603,
+    "api_call_count": 18
+  },
   "redaction": {
-    "replacements": 0,
+    "replacements": 1595,
     "layers": {
-      "betterleaks": 0,
+      "betterleaks": 5,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 0,
+      "credential_value": 85,
       "credentialed_uri": 0,
-      "entropy": 0,
+      "entropy": 1643,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
