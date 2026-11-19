@@ -19,3 +19,4 @@ omnimind-vector = { path = "../omnimind-vector" }
 omnimind-shm = { path = "../omnimind-shm" }
 omnimind-consciousness = { path = "../omnimind-consciousness" }
 omnimind-affect = { path = "../omnimind-affect" }
+omnimind-kernel-core = { path = "../omnimind-kernel-core" }

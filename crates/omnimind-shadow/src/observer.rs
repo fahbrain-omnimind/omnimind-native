@@ -252,7 +252,7 @@ pub fn build_lexeme_transport_contract(
         "token_mode": "backward_compat_only",
         "lexicum_federation_enabled": true,
         "transatlantic_protocol_enabled": true,
-        "matriz_origem": ["banto", "tupi"],
+        "matriz_origem": ["banto", "tupi", "tifinagh", "geez", "yoruba", "quechua"],
         "writer_source": writer_source,
         "writer_role": writer_role,
         "kernel_language_route_active": true,

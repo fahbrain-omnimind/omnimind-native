@@ -1568,11 +1568,21 @@ impl SDSSExplorer {
                     dec_deg: obj.dec_deg,
                     spectroscopic_redshift_z: obj.redshift_z,
                     magnitude: mag,
-                    astrophysical_classification: classification,
+                    astrophysical_classification: classification.clone(),
                     topological_dodecatiad_house: obj.topological_dodecatiad_house.clone(),
                     rsi_sector15: obj.rsi_sector15.clone(),
                     afro_symbolic_tag: obj.afro_symbolic_tag.clone(),
-                    transatlantic_name: obj.transatlantic_name.clone(),
+                    transatlantic_name: obj.transatlantic_name.clone().or_else(|| {
+                        Some(
+                            crate::transatlantic::TransatlanticWeaver::weave_sdss_label(
+                                &format!("{classification:?}"),
+                                &obj.point_id,
+                                Some(obj.redshift_z),
+                                obj.magnitude,
+                            )
+                            .system_word,
+                        )
+                    }),
                 }
             })
             .collect()
