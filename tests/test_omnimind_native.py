@@ -166,3 +166,22 @@ def test_omnihot1_python_wire_compatibility(tmp_path):
     assert json.loads(p2)["modules"]["shadow_ternary_septenary"] == [0.5, -0.5, 0.0]
 
 
+def test_gaussian_phi_star_and_granger_var1():
+    phi_ind = omnimind_native.gaussian_phi_star([1.0, 0.0, 0.0, 1.0], dim=2, ridge=1e-9)
+    phi_corr = omnimind_native.gaussian_phi_star([1.0, 0.8, 0.8, 1.0], dim=2, ridge=1e-9)
+    assert phi_ind < 1e-6
+    assert phi_corr > 0.4
+
+    t_steps = 40
+    series = []
+    for t in range(t_steps):
+        s_t = math.sin(t * 0.7)
+        d_t = 0.0 if t == 0 else (2.0 * math.sin((t - 1) * 0.7) + 0.05 * math.cos(t * 1.3))
+        series.extend([s_t, d_t])
+    log_ratio, f_stat, p_val = omnimind_native.granger_var1(series, t_steps, 2, 0, 1)
+    assert log_ratio > 1.0
+    assert f_stat > 20.0
+    assert p_val < 1e-6
+
+
+

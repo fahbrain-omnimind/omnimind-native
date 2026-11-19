@@ -4,6 +4,7 @@
 //! - `SharedWorkspace.write_module_state` hot-path embedding normalization & variance guard.
 
 use core::f64::consts::TAU;
+use statrs::function::beta::beta_reg;
 
 /// Result of exact normalized ELBO computation for a single observation `x` of dimension `D`
 /// and latent `r ~ N(mu, diag(sigma^2))` of dimension `K`.
@@ -301,6 +302,106 @@ pub fn bayesian_risk_decide(
     })
 }
 
+/// Computes Gaussian multi-information / Phi* = 0.5 * (sum_i ln(Sigma_ii + ridge) - ln det(Sigma + ridge*I))
+/// using pure-Rust Cholesky factorization.
+pub fn compute_gaussian_phi_star(cov_flat: &[f64], dim: usize, ridge: f64) -> Option<f64> {
+    if dim == 0 || cov_flat.len() != dim * dim || ridge < 0.0 {
+        return None;
+    }
+    let mut reg = cov_flat.to_vec();
+    let mut sum_log_diag = 0.0;
+    for i in 0..dim {
+        reg[i * dim + i] += ridge;
+        let d_ii = reg[i * dim + i];
+        if d_ii <= 0.0 || !d_ii.is_finite() {
+            return None;
+        }
+        sum_log_diag += d_ii.ln();
+    }
+    let l = cholesky_spd(&reg, dim)?;
+    let mut log_det = 0.0;
+    for i in 0..dim {
+        log_det += 2.0 * l[i * dim + i].ln();
+    }
+    Some((0.5 * (sum_log_diag - log_det)).max(0.0))
+}
+
+/// Result of a `VAR(1)` Granger causality test from channel `src` to channel `dst`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GrangerVar1Result {
+    pub log_ratio: f64,
+    pub f_stat: f64,
+    pub p_value: f64,
+}
+
+/// Computes `VAR(1)` Granger causality from `src` -> `dst` over `series_flat` (`t_steps x n_channels` row-major).
+/// Compares restricted model `y_t = c + a * y_{t-1}` vs full model `y_t = c + a * y_{t-1} + b * x_{t-1}`
+/// via normal equations (`3x3` / `2x2` Cholesky) and exact F-test p-value (`statrs::beta_reg`).
+pub fn compute_granger_var1(
+    series_flat: &[f64],
+    t_steps: usize,
+    n_channels: usize,
+    src: usize,
+    dst: usize,
+) -> Option<GrangerVar1Result> {
+    if t_steps < 5 || n_channels == 0 || series_flat.len() != t_steps * n_channels {
+        return None;
+    }
+    if src >= n_channels || dst >= n_channels || src == dst {
+        return None;
+    }
+    let m = (t_steps - 1) as f64;
+    let ridge = 1e-9;
+
+    // Accumulate normal equations for [1, y_{t-1}, x_{t-1}] -> y_t
+    let mut xtx = [0.0f64; 9];
+    let mut xty = [0.0f64; 3];
+    let mut yy = 0.0f64;
+
+    for t in 1..t_steps {
+        let y_t = series_flat[t * n_channels + dst];
+        let y_prev = series_flat[(t - 1) * n_channels + dst];
+        let x_prev = series_flat[(t - 1) * n_channels + src];
+        let row = [1.0, y_prev, x_prev];
+        yy += y_t * y_t;
+        for i in 0..3 {
+            xty[i] += row[i] * y_t;
+            for j in 0..3 {
+                xtx[i * 3 + j] += row[i] * row[j];
+            }
+        }
+    }
+
+    // Restricted (2x2): [1, y_prev]
+    let mut r_mat = [xtx[0] + ridge, xtx[1], xtx[3], xtx[4] + ridge];
+    let l_r = cholesky_spd(&r_mat, 2)?;
+    let beta_r = cholesky_solve(&l_r, 2, &[xty[0], xty[1]]);
+    let rss_r = (yy - (beta_r[0] * xty[0] + beta_r[1] * xty[1])).max(1e-15);
+
+    // Full (3x3): [1, y_prev, x_prev]
+    let mut f_mat = xtx;
+    f_mat[0] += ridge;
+    f_mat[4] += ridge;
+    f_mat[8] += ridge;
+    let l_f = cholesky_spd(&f_mat, 3)?;
+    let beta_f = cholesky_solve(&l_f, 3, &xty);
+    let rss_f = (yy - (beta_f[0] * xty[0] + beta_f[1] * xty[1] + beta_f[2] * xty[2])).max(1e-15);
+
+    let log_ratio = (rss_r / rss_f).ln().max(0.0);
+    let df1 = 1.0;
+    let df2 = (m - 3.0).max(1.0);
+    let f_stat = ((rss_r - rss_f).max(0.0) / df1) / (rss_f / df2);
+    // Exact upper-tail F p-value = I_{df2 / (df2 + df1 * F)}(df2/2, df1/2)
+    let x_beta = df2 / (df2 + df1 * f_stat);
+    let p_value = beta_reg(0.5 * df2, 0.5 * df1, x_beta).clamp(0.0, 1.0);
+
+    Some(GrangerVar1Result {
+        log_ratio,
+        f_stat,
+        p_value,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -363,5 +464,35 @@ mod tests {
 
         let high_u = bayesian_risk_decide(&base, &aversions, &[1.0, 1.0], &sens).unwrap();
         assert_eq!(high_u.best_action, 1);
+    }
+
+    #[test]
+    fn test_gaussian_phi_star_and_granger_var1() {
+        // Independent 2x2 identity covariance -> Phi* == 0
+        let cov_ind = [1.0, 0.0, 0.0, 1.0];
+        let phi_ind = compute_gaussian_phi_star(&cov_ind, 2, 1e-9).unwrap();
+        assert!(phi_ind < 1e-6);
+
+        // Correlated 2x2 covariance -> Phi* > 0
+        let cov_corr = [1.0, 0.8, 0.8, 1.0];
+        let phi_corr = compute_gaussian_phi_star(&cov_corr, 2, 1e-9).unwrap();
+        assert!(phi_corr > 0.4);
+
+        // Causal series: dst[t] = 2.0 * src[t-1] + small deterministic oscillation
+        let t_steps = 40;
+        let mut series = Vec::with_capacity(t_steps * 2);
+        for t in 0..t_steps {
+            let s_t = ((t as f64) * 0.7).sin();
+            let d_t = if t == 0 {
+                0.0
+            } else {
+                2.0 * (((t - 1) as f64) * 0.7).sin() + 0.05 * ((t as f64) * 1.3).cos()
+            };
+            series.push(s_t);
+            series.push(d_t);
+        }
+        let g = compute_granger_var1(&series, t_steps, 2, 0, 1).unwrap();
+        assert!(g.log_ratio > 1.0);
+        assert!(g.p_value < 1e-6);
     }
 }

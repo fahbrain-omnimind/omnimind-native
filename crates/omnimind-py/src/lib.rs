@@ -2,8 +2,8 @@
 //! PyO3 bindings exposing `omnimind_native` to Python 3.13+.
 
 use omnimind_bayesian::{
-    bayesian_risk_decide, compute_exact_elbo, compute_laplace_evidence,
-    normalize_embedding_and_variance,
+    bayesian_risk_decide, compute_exact_elbo, compute_gaussian_phi_star, compute_granger_var1,
+    compute_laplace_evidence, normalize_embedding_and_variance,
 };
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
 use omnimind_shm::{
@@ -188,6 +188,28 @@ fn risk_decide(
     let res = bayesian_risk_decide(&base_risks, &risk_aversions, &sigma, &latent_sensitivities)
         .ok_or_else(|| PyValueError::new_err("Invalid risk/sigma array lengths"))?;
     Ok((res.best_action, res.margin, res.risks))
+}
+
+/// Computes Gaussian Phi* (multi-information) from a row-major covariance matrix.
+#[pyfunction]
+#[pyo3(signature = (cov_flat, dim, ridge=1e-9))]
+fn gaussian_phi_star(cov_flat: Vec<f64>, dim: usize, ridge: f64) -> PyResult<f64> {
+    compute_gaussian_phi_star(&cov_flat, dim, ridge)
+        .ok_or_else(|| PyValueError::new_err("Invalid or non-SPD covariance matrix"))
+}
+
+/// Computes VAR(1) Granger causality `src -> dst` returning `(log_ratio, f_stat, p_value)`.
+#[pyfunction]
+fn granger_var1(
+    series_flat: Vec<f64>,
+    t_steps: usize,
+    n_channels: usize,
+    src: usize,
+    dst: usize,
+) -> PyResult<(f64, f64, f64)> {
+    let res = compute_granger_var1(&series_flat, t_steps, n_channels, src, dst)
+        .ok_or_else(|| PyValueError::new_err("Invalid VAR(1) Granger inputs"))?;
+    Ok((res.log_ratio, res.f_stat, res.p_value))
 }
 
 /// Vectorized batch `ParallelSeptenaryNavigator` backed by Rust.
@@ -377,6 +399,8 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(exact_elbo, m)?)?;
     m.add_function(wrap_pyfunction!(laplace_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(risk_decide, m)?)?;
+    m.add_function(wrap_pyfunction!(gaussian_phi_star, m)?)?;
+    m.add_function(wrap_pyfunction!(granger_var1, m)?)?;
     m.add_function(wrap_pyfunction!(workspace_normalize_embedding, m)?)?;
     m.add_function(wrap_pyfunction!(topk_cosine_search, m)?)?;
     m.add_function(wrap_pyfunction!(topk_ternary_search, m)?)?;

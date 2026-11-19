@@ -7,3 +7,4 @@ authors.workspace = true
 description = "Operational Rust math kernels: exact normalized ELBO, workspace embedding normalization/variance, and Bayesian risk helpers."
 
 [dependencies]
+statrs = "0.18"
