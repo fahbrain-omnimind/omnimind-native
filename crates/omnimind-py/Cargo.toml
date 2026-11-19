@@ -18,3 +18,4 @@ omnimind-bayesian = { path = "../omnimind-bayesian" }
 omnimind-vector = { path = "../omnimind-vector" }
 omnimind-shm = { path = "../omnimind-shm" }
 omnimind-consciousness = { path = "../omnimind-consciousness" }
+omnimind-affect = { path = "../omnimind-affect" }

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: CC-BY-NC-ND-4.0
 //! PyO3 bindings exposing `omnimind_native` to Python 3.13+.
 
+use omnimind_affect::{
+    diagnose_panksepp_7 as rs_diagnose_panksepp_7, normalize_affect_frame_28d,
+    soler_passion_verdict as rs_soler_passion_verdict,
+    soler_product_neg_third as rs_soler_product_neg_third, PsychoAffectiveTrytes,
+};
 use omnimind_bayesian::{
     bayesian_risk_decide, compute_exact_elbo, compute_gaussian_phi_star, compute_granger_var1,
     compute_laplace_evidence, normalize_embedding_and_variance,
@@ -449,6 +454,59 @@ fn potency_cv_pct_log(values: Vec<f64>) -> f64 {
     cv_pct_log(&values)
 }
 
+/// Solerian `product_neg_third`: `k_and(a, b, k_not(c))`.
+#[pyfunction]
+fn soler_product_neg_third(a: i8, b: i8, c: i8) -> PyResult<i8> {
+    let ta = Trit::from_i8(a).ok_or_else(|| PyValueError::new_err("Invalid trit a"))?;
+    let tb = Trit::from_i8(b).ok_or_else(|| PyValueError::new_err("Invalid trit b"))?;
+    let tc = Trit::from_i8(c).ok_or_else(|| PyValueError::new_err("Invalid trit c"))?;
+    Ok(rs_soler_product_neg_third(ta, tb, tc).as_i8())
+}
+
+/// Solerian passion verdict: `k_and(captured, k_not(didactic))`.
+#[pyfunction]
+fn soler_passion_verdict(captured: i8, didactic: i8) -> PyResult<i8> {
+    let tc = Trit::from_i8(captured).ok_or_else(|| PyValueError::new_err("Invalid trit captured"))?;
+    let td = Trit::from_i8(didactic).ok_or_else(|| PyValueError::new_err("Invalid trit didactic"))?;
+    Ok(rs_soler_passion_verdict(tc, td).as_i8())
+}
+
+/// Hamming `[7,4,3]` syndrome over the 7 Panksepp affective systems.
+#[pyfunction]
+fn diagnose_panksepp_7(faults: Vec<bool>) -> PyResult<(u8, Option<usize>)> {
+    let arr: [bool; 7] = faults
+        .try_into()
+        .map_err(|_| PyValueError::new_err("Expected 7 Panksepp system flags"))?;
+    Ok(rs_diagnose_panksepp_7(&arr))
+}
+
+/// Packs 18 basal + 12 Solerian + 6 header trits into 6 trytes and projects to `float32[target_dim]`.
+#[pyfunction]
+#[pyo3(signature = (basal_18, soler_12, header_6, target_dim=64))]
+fn pack_psychoaffective_membrane(
+    basal_18: Vec<i8>,
+    soler_12: Vec<i8>,
+    header_6: Vec<i8>,
+    target_dim: usize,
+) -> PyResult<Vec<f32>> {
+    let b: [Trit; 18] = parse_trits(&basal_18)?
+        .try_into()
+        .map_err(|_| PyValueError::new_err("Expected 18 basal trits"))?;
+    let s: [Trit; 12] = parse_trits(&soler_12)?
+        .try_into()
+        .map_err(|_| PyValueError::new_err("Expected 12 soler trits"))?;
+    let h: [Trit; 6] = parse_trits(&header_6)?
+        .try_into()
+        .map_err(|_| PyValueError::new_err("Expected 6 header trits"))?;
+    Ok(PsychoAffectiveTrytes::pack(&b, &s, &h).to_membrane_embedding(target_dim))
+}
+
+/// Normalizes a 28D affect vector to `list[28]` (fixing `rust_fallback_28d` dict-vs-list contract).
+#[pyfunction]
+fn normalize_affect_28d(raw: Vec<f64>) -> Vec<f64> {
+    normalize_affect_frame_28d(&raw)
+}
+
 /// Canonical Welford `RunningStats` accumulator exposed to Python.
 #[pyclass(name = "RunningStats")]
 struct PyRunningStats {
@@ -516,6 +574,11 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(temperature_scaling, m)?)?;
     m.add_function(wrap_pyfunction!(potency_cv_pct, m)?)?;
     m.add_function(wrap_pyfunction!(potency_cv_pct_log, m)?)?;
+    m.add_function(wrap_pyfunction!(soler_product_neg_third, m)?)?;
+    m.add_function(wrap_pyfunction!(soler_passion_verdict, m)?)?;
+    m.add_function(wrap_pyfunction!(diagnose_panksepp_7, m)?)?;
+    m.add_function(wrap_pyfunction!(pack_psychoaffective_membrane, m)?)?;
+    m.add_function(wrap_pyfunction!(normalize_affect_28d, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;

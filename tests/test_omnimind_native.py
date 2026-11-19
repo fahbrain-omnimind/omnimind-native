@@ -215,5 +215,22 @@ def test_consciousness_running_stats_phi_and_complexity():
     assert abs(py_cv([10.0, 20.0, 30.0]) - omnimind_native.potency_cv_pct([10.0, 20.0, 30.0])) < 1e-12
 
 
+def test_psychoaffective_soler_panksepp_and_28d():
+    assert omnimind_native.soler_product_neg_third(1, 1, -1) == 1
+    assert omnimind_native.soler_product_neg_third(1, 1, 1) == -1
+    assert omnimind_native.soler_product_neg_third(1, 1, 0) == 0
+    assert omnimind_native.soler_passion_verdict(1, -1) == 1
+
+    flags = [False] * 7
+    flags[2] = True
+    assert omnimind_native.diagnose_panksepp_7(flags) == (3, 2)
+
+    emb = omnimind_native.pack_psychoaffective_membrane([1] * 18, [0] * 12, [-1] * 6, target_dim=64)
+    assert len(emb) == 64
+
+    v28 = omnimind_native.normalize_affect_28d([0.5, float("nan")])
+    assert isinstance(v28, list) and len(v28) == 28 and v28[1] == 0.0
+
+
 
 
