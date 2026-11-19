@@ -3,7 +3,6 @@
 //! Parity with `SystemState` dataclass in `omnimind_transcendent_kernel.py`.
 
 use crate::constants::*;
-use omnimind_ternary::Trit;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 

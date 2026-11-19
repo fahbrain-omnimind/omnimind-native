@@ -36,6 +36,10 @@ pub struct MemoryThermodynamicLedger {
 }
 
 impl MemoryThermodynamicLedger {
+    pub fn capture_thermal(&self) -> bool {
+        self.capture_thermal
+    }
+
     pub fn new(_ledger_dir: &str, capture_thermal: bool, max_events: usize) -> Self {
         Self {
             entries: Arc::new(RwLock::new(VecDeque::with_capacity(max_events))),

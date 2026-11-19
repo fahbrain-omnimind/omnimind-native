@@ -4,9 +4,24 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Read-only ShadowVerdict engine combining omnimind-ternary (Kleene TUF/TRMU + Hamming [7,4,3]) and omnimind-septenary for sovereign_daemon."
+description = "Read-only ShadowVerdict engine (Kleene TUF/TRMU + Hamming [7,4,3]) and native Rust port of Daemon 54 Gêmeo (observer + full-twin/auto-failover modes) for sovereign_daemon."
 
 [dependencies]
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-septenary = { path = "../omnimind-septenary" }
 omnimind-shm = { path = "../omnimind-shm" }
+omnimind-consciousness = { path = "../omnimind-consciousness" }
+omnimind-kernel-core = { path = "../omnimind-kernel-core" }
+omnimind-workspace-core = { path = "../omnimind-workspace-core" }
+omnimind-integration-loop = { path = "../omnimind-integration-loop" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+sha2 = "0.10"
+flate2 = "1.0"
+parking_lot = "0.12"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync", "signal"] }
+
+[dev-dependencies]
+tempfile = "3.8"

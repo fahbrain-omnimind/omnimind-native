@@ -13,10 +13,27 @@ pub mod homeostasis;
 pub mod sovereign;
 pub mod thermal;
 pub mod topological;
+pub mod bion;
+pub mod freire;
+pub mod dodecatiad;
+pub mod sovereign_command;
+pub mod cosmic;
+pub mod resonance;
 pub mod kernel;
 
 pub use constants::*;
 pub use state::*;
+pub use bion::BionIntegrationWrapper;
+pub use freire::PedagogicalRefusalEngine;
+pub use dodecatiad::{DodecatiadDefender, get_global_defender, set_global_defender, update_global_invariants};
+pub use sovereign_command::{SovereignCommandGenerator, get_global_commander, set_global_commander};
+pub use cosmic::{
+    GUHCTEngine, StarkPhysicsEngine, ZanderBridge, ZanderGuhctBridge,
+    IncarnationOperator, QuantumRescueAntenna, SDSSExplorer,
+};
+pub use resonance::{
+    AncestralResonator, SOCDetector, DigitalStructuralEngine, CosmicPedagogyMonitor,
+};
 pub use kernel::TranscendentKernel;
 
 #[cfg(test)]

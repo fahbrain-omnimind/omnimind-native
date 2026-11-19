@@ -80,7 +80,7 @@ Relevant high-PageRank concepts:
 | `epsilon_role_state` | `braided_desire_resistance` | Neutrosophic T/I/F braid |
 
 ### dodecatiad_live.json (referenced but not found at path)
-- Referenced in kernel_basal_pulse:556 at `/home/fahbrain/projects/omnimind/data/consciousness/dodecatiad_live.json`
+- Referenced in kernel_basal_pulse:556 at `data/consciousness/dodecatiad_live.json`
 - Contains live `runtime_faces`: φ=2.686, ψ=2.178, σ=0.520, ε=0.494
 
 ---

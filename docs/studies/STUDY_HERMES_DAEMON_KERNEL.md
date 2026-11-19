@@ -409,7 +409,7 @@ daemon que roda 24/7 com `panic=abort` como política de falha rápida.
 
 ### 3.3 Especificidades desta VM (pontos de quebra de ambiente)
 
-- **Paths hardcoded de produção**: `/home/fahbrain/projects/omnimind/...`
+- **Paths hardcoded de produção**: `...`
   (daemon `:66–71`, kernel `:973`), `/var/omnimind_storage/...` (fallbacks
   de log/estado), `/var/lib/omnimind/sanctuary`, `/run/user/1000/pulse/native`,
   usuário `fahbrain` em chown. Nesta VM nada disso existe — o README do

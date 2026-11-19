@@ -2,8 +2,6 @@
 //! AutonomousHomeostasis — the system's body monitor
 //! Parity with `AutonomousHomeostasis` in `omnimind_transcendent_kernel.py`
 
-use crate::constants::*;
-use crate::state::SystemState;
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;

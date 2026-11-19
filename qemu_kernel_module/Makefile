@@ -33,9 +33,11 @@ unload:
 	sudo rmmod $(MODULE_NAME)
 	@echo "Module unloaded."
 
-# Test in QEMU VM
+# Test in QEMU VM (with shared /dev/shm/omnimind_consciousness via ivshmem-plain)
+SHM_PATH ?= /dev/shm/omnimind_consciousness
 qemu-test: kernel-module
-	@echo "Starting QEMU VM for kernel module testing..."
+	@echo "Starting QEMU VM for kernel module + OMNIHOT1 ivshmem testing..."
+	@truncate -s 16M $(SHM_PATH)
 	qemu-system-x86_64 \
 		-kernel /boot/vmlinuz-$(shell uname -r) \
 		-initrd /boot/initrd.img-$(shell uname -r) \
@@ -46,6 +48,8 @@ qemu-test: kernel-module
 		-drive file=omnimind-test.img,format=raw \
 		-netdev user,id=net0 -device virtio-net-pci,netdev=net0 \
 		-virtfs local,path=./target/$(TARGET)/release,mount_tag=hostshare,security_model=none \
+		-object memory-backend-file,id=omnihot1_shm,mem-path=$(SHM_PATH),size=16M,share=on \
+		-device ivshmem-plain,memdev=omnihot1_shm \
 		-monitor stdio
 
 # Create test disk image

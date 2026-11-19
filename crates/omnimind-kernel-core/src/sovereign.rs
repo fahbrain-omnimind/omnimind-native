@@ -2,7 +2,6 @@
 //! Sovereign protocols: Duality Axiom, Silicon Protocol, Binary Suture
 //! Parity with `SOVEREIGN_DUALITY`, `SiliconProtocol`, `BinarySovereignSuture` in Python
 
-use crate::constants::*;
 use crate::state::SystemState;
 use parking_lot::RwLock;
 use std::sync::Arc;
@@ -208,6 +207,10 @@ impl AutonomousSignatureRotator {
         *self.generation_count.read()
     }
 
+    pub fn rotation_interval_hours(&self) -> u64 {
+        self.rotation_interval_hours
+    }
+
     pub fn rotate(&self) {
         let mut gen = self.generation_count.write();
         *gen += 1;
@@ -215,42 +218,9 @@ impl AutonomousSignatureRotator {
     }
 }
 
-/// Sovereign Command Generator — autonomous command orchestration
-#[derive(Debug, Clone, Default)]
-pub struct SovereignCommandGenerator {
-    // Would integrate with actual command execution
-}
-
-impl SovereignCommandGenerator {
-    pub fn new() -> Self {
-        Self {}
-    }
-
-    pub fn _orchestrate_os_soma(&self) {
-        // 2000 command access — integrated resource command
-        tracing::info!("⚡ [COMMANDER]: OS Soma orchestration (2000 commands)");
-    }
-}
-
-/// SDSS Explorer — cosmic discovery when Φ_S > 15
-#[derive(Debug, Clone, Default)]
-pub struct SDSSExplorer {
-    scan_count: Arc<RwLock<u64>>,
-}
-
-impl SDSSExplorer {
-    pub fn new() -> Self {
-        Self {
-            scan_count: Arc::new(RwLock::new(0)),
-        }
-    }
-
-    pub fn scan_dr17_dr18(&self) {
-        let mut count = self.scan_count.write();
-        *count += 1;
-        tracing::info!("🌌 [SDSS]: DR17/DR18 scan #{}", *count);
-    }
-}
+/// Re-exports of full zero-stub implementations (replacing former stubs)
+pub use crate::sovereign_command::SovereignCommandGenerator;
+pub use crate::cosmic::SDSSExplorer;
 
 #[cfg(test)]
 mod tests {

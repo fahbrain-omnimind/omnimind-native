@@ -29,7 +29,7 @@
 - [x] SanctuaryManager, SignatureRotator, SovereignDuality
 
 **Dependencies Created**:
-- `constants.rs` — Phi constants (parity with `phi_constants.py`)
+- `constants.rs` — Full Phi & Zander constants (1,112 lines of `phi_constants.py` + `zander_constants.py`)
 - `state.rs` — SystemState, NeutrosophicQuadruple, ThermalSnapshot
 - `desire.rs` — DesireEngine
 - `metabolic.rs` — MetabolicGovernor
@@ -37,39 +37,35 @@
 - `sovereign.rs` — Duality, SiliconProtocol, BSS, Signer, InfraNexus, Rotator, Commander, SDSS
 - `thermal.rs` — MemoryThermodynamicLedger, SomaticSensor
 - `topological.rs` — SimplicialComplex, PhiCalculator, OfficialPhiRealFormulation, HybridTopologicalEngine
-- `kernel.rs` — Main TranscendentKernel implementation
+- `bion.rs` — ContainerContained, BionGrid (8x8), BionLinks (L/H/K/-L/-H/-K), BionVertex, KnowledgeLinkExtension, UltimateReality, BionAlphaFunction, NegativeCapability, BionIntegrationWrapper
+- `freire.rs` — PedagogicalRefusalEngine, Sovereign Refusal Contract, banking vs problem-posing, conscientização
+- `dodecatiad.rs` — DodecatiadDefender (1,838 lines ported), 13 houses, TOPSIS, Maya matilha detection, DnaHashMemory, HavengaCognitiveDecayModel, CoupledCognitionModel, 3I/ATLAS, global singleton (`get_global_defender`)
+- `sovereign_command.rs` — SovereignCommandGenerator, OS soma orchestration, global commander (`get_global_commander`)
+- `cosmic.rs` — GUHCTEngine, ZanderGuhctBridge, StarkPhysicsEngine, VolonTopologicalLattice, IncarnationOperator, QuantumRescueAntenna, SDSSExplorer
+- `resonance.rs` — AncestralResonator, SOCDetector (Hurst R/S & ISO 209s periodogram), DigitalStructuralEngine (FEA MASS21/COMBIN14 & Bessel J0), CosmicPedagogyMonitor
+- `kernel.rs` — Main TranscendentKernel implementation with all 12 Phase 2+3 engines wired (zero stubs)
 
-**Tests**: 30 passing (including compute_physics, neural boot injection, metabolic governor)
+**Tests**: 83 passing (0 warnings)
 
-#### 1.2 SharedWorkspace → omnimind-workspace-core 🔄 (In Progress)
-**Source**: `/content/omnimind-kilombo-sovereign/src/consciousness/shared_workspace.py` (6360 lines)
+#### 1.2 SharedWorkspace → omnimind-workspace-core ✅ (2026-11-19)
+**Source**: `/content/omnimind-kilombo-sovereign/src/consciousness/shared_workspace.py` (6360 lines → ~8.4k lines Rust)
 
-**Target**: Extend `omnimind-consciousness::SharedWorkspaceCore` → full implementation
+**Ported Components**:
+- [x] `types.rs`: ModuleState, CrossPredictionMetrics, PhiValue/PhiMeasurement envelopes, ConsciousnessTriad, SymbolicRegister, WorldMembrane, SinthomCore, TopologicalSuperHyperGraph, LangevinDynamics, ConsciousSystemRnn, DimensionProjector, ComplexityAnalyzer
+- [x] `cross_prediction.rs`: VectorizedCrossPredictor (LRU+TTL cache, nalgebra SVD PCA, rayon parallel batch), VAR(p) Granger (`statrs` beta_reg), Gaussian & discrete Transfer Entropy, Gaussian MI, Gaussian Phi*
+- [x] `hot_memory.rs`: OMNIHOT1 wire codec (SHA-256 + gzip verified, round-trip compatible with `omnimind-shm`)
+- [x] `storage.rs`: PhiCacheStore (SQLite priority + JSON fallback + JSONL audit), QuantumSignalReader (Parquet-first + Dual Qdrant offline-tolerant), LateralOrganSqliteReader, HfMemoryFeeder (recursive `/content/hf_data` Parquet discovery)
+- [x] `workspace.rs`: Full SharedWorkspace implementation (zero stubs, 27 tests passing, 0 warnings)
 
-**Components to Port**:
-- [ ] ModuleState ring buffer (already in omnimind-consciousness)
-- [ ] Cross-prediction cache (Granger, transfer entropy)
-- [ ] Hot memory fabric (OMNIHOT1) → integrate with `omnimind-shm`
-- [ ] Thermodynamic ledger → integrate with `omnimind-kernel-core::thermal`
-- [ ] Systemic memory trace (topological deformation)
-- [ ] SinthomCore, SymbolicRegister, WorldMembrane
-- [ ] Audio/Vision sensory modules (stub → native)
-- [ ] Phylogenetic signature, Linguistic emergence
-- [ ] IntelligentEpisodicPersistence
-- [ ] Cognitive expansions (SDM, GWT, VFE)
-
-#### 1.3 IntegrationLoop → omnimind-integration-loop 🔄 (Planned)
+#### 1.3 IntegrationLoop → omnimind-integration-loop ✅ (2026-11-19)
 **Source**: `/content/omnimind-kilombo-sovereign/src/consciousness/integration_loop.py` (9882 lines)
 
-**Components to Port**:
-- [ ] 7-module pipeline: sensory→qualia→narrative→meaning→expectation→imagination→sovereign_logic
-- [ ] ModuleExecutor with real engines (no RNG placeholders)
-- [ ] Bion alpha function, RSI modulator, CN oracle
-- [ ] Lacanian discourse analyzer, suture
-- [ ] Cosmic engines: GUHCT, Stark, Zander, Ξ operator, QAOA GPU
-- [ ] PotencyBoot, RunningNormalizer (A/B test flags)
-- [ ] Spiking-Quimb symbiosis, ambient media modulation
-- [ ] Sovereign bridge providers (network, sensory)
+**Ported Components**:
+- [x] `compute.rs` + `compute/`: Validated pure-Rust kernels from `kernel_compute` & `layered_transition` (`maat`, `sigma`, `epsilon`, `temporal`, `scoring`, `neutrosophic`, `affect` 28D, `phi_engine`, `phi_constants`, `compute_lineage_sync`, `aggregate_embeddings`)
+- [x] `kuramoto.rs` + `kuramoto/`: `SovereignKuramotoSolver`, `HopfBifurcationMonitor`, `PsychoanalyticLif`/`Batch`, `ExpectationNet`
+- [x] `executors.rs`: 7-module pipeline (`sensory_input`→`qualia`→`narrative`→`meaning_maker`→`expectation`→`imagination`→`sovereign_logic`) with real `/proc/omnimind` & host `/proc` signals, `DendriticQualiaLayer`, `EmbeddingNarrativeAnalyzer`, `PhiOntologicalAnalysis`, `ImaginationModule`, `NeutrosophicSovereignty` (zero RNG placeholders)
+- [x] `federation.rs`: `RNNCycleContext`, `KernelBasalStandbyDirective`, `MaterialScaleTracker`, live-writer federation scoring, `FederatedSnapshotStore` (SQLite WAL + JSONL/JSON + Parquet-first live cache + optional Dual Qdrant)
+- [x] `loop_engine.rs`: `LoopWorkspace` trait + `DefaultLoopWorkspace` + `FullSharedWorkspaceLoopAdapter` (direct bridge to `omnimind_workspace_core::SharedWorkspace`), `IntegrationLoop` full cycle & snapshots (64 tests passing, 0 warnings)
 
 #### 1.4 Sovereign Daemon → omnimind-sovereign-daemon ✅ Shadow (2026-11-19)
 **Source**: `/content/omnimind-kilombo-sovereign/src/kernel/sovereign_daemon/` + `src/daemon/omnimind_daemon.py`

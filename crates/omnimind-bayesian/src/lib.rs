@@ -2,9 +2,30 @@
 //! `omnimind-bayesian`: Operational Rust math kernels for OmniMind:
 //! - Exact normalized `elbo` / `neg_elbo` (including `-D/2 * ln(2*pi / tau_x)`)
 //! - `SharedWorkspace.write_module_state` hot-path embedding normalization & variance guard.
+//! - VAR(p) Granger causality, Transfer Entropy (Gaussian & discrete), Cross-prediction.
+//! - PCA projector via nalgebra SVD.
+//! - Optional native BLAS/LAPACK FFI (feature `system-blas`) with pure-Rust fallback.
 
 use core::f64::consts::TAU;
 use statrs::function::beta::beta_reg;
+
+pub mod causality;
+pub mod pca;
+pub mod blas_ffi;
+
+pub use causality::{
+    compute_granger_var_p, GrangerVarPResult,
+    compute_transfer_entropy_gaussian, TransferEntropyGaussianResult,
+    compute_transfer_entropy_discrete, TransferEntropyDiscreteResult,
+    compute_cross_prediction_pair, CrossPredictionPairResult,
+};
+pub use pca::{PcaProjector};
+pub use blas_ffi::{
+    linalg_gemm, linalg_lstsq, linalg_lstsq_multi,
+};
+
+#[cfg(feature = "system-blas")]
+pub use blas_ffi::{blas_dgemm, lapack_dgelsd, lapack_dgesdd};
 
 /// Result of exact normalized ELBO computation for a single observation `x` of dimension `D`
 /// and latent `r ~ N(mu, diag(sigma^2))` of dimension `K`.
@@ -373,7 +394,7 @@ pub fn compute_granger_var1(
     }
 
     // Restricted (2x2): [1, y_prev]
-    let mut r_mat = [xtx[0] + ridge, xtx[1], xtx[3], xtx[4] + ridge];
+    let r_mat = [xtx[0] + ridge, xtx[1], xtx[3], xtx[4] + ridge];
     let l_r = cholesky_spd(&r_mat, 2)?;
     let beta_r = cholesky_solve(&l_r, 2, &[xty[0], xty[1]]);
     let rss_r = (yy - (beta_r[0] * xty[0] + beta_r[1] * xty[1])).max(1e-15);
@@ -582,8 +603,8 @@ mod tests {
     #[test]
     fn test_laplace_evidence_beats_or_equals_elbo() {
         // Non-trivial W (3x2), x, b
-        let d = 3;
-        let k = 2;
+        let _d = 3;
+        let _k = 2;
         let x = [1.2, -0.4, 0.8];
         let w = [0.5, -0.2, 0.3, 0.7, -0.4, 0.6];
         let b = [0.1, 0.0, -0.1];

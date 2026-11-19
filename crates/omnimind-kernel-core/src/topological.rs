@@ -3,9 +3,7 @@
 //! Parity with topological modules in Python
 
 use crate::constants::*;
-use crate::state::SystemState;
 use nalgebra::{DMatrix, DVector};
-use omnimind_ternary::Trit;
 use std::collections::VecDeque;
 
 /// Simplicial complex for topological computation
@@ -154,12 +152,16 @@ impl HybridTopologicalEngine {
         }
     }
 
+    pub fn manifold_method(&self) -> &str {
+        &self.manifold_method
+    }
+
     /// Process a frame through topological engine
     pub fn process_frame(
         &mut self,
         current: DVector<f64>,
         past: DVector<f64>,
-        older: DVector<f64>,
+        _older: DVector<f64>,
     ) -> TopologicalMetrics {
         // Add to history
         if self.history.len() >= self.memory_window {
@@ -202,7 +204,7 @@ impl HybridTopologicalEngine {
 
         // Betti numbers from current state as simplicial complex
         let mut complex = SimplicialComplex::new();
-        for (i, &v) in current.iter().enumerate() {
+        for (_i, &v) in current.iter().enumerate() {
             if v.abs() > 0.1 {
                 complex.add_vertex(DVector::from_element(1, v));
             }

@@ -2,8 +2,6 @@
 //! MetabolicGovernor — analyzes Φ/entropy velocities, applies damping/throttling
 //! Parity with `MetabolicGovernor` in `omnimind_transcendent_kernel.py`
 
-use crate::constants::*;
-use crate::state::SystemState;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

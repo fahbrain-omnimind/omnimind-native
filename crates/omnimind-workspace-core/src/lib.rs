@@ -1,14 +1,45 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+//! `omnimind-workspace-core` — native Rust port of the Python
+//! `SharedWorkspace` (`shared_workspace.py`, ~6.3k lines).
+//!
+//! Layout mirrors the Python module:
+//! - [`types`]: data types — `ModuleState`, `CrossPredictionMetrics`,
+//!   `PhiValue`, `ConsciousnessTriad`, `SymbolicRegister`, `WorldMembrane`,
+//!   `SinthomCore`, `WorkspaceConfig`, `WorkspaceError`, `ConsciousBackend`.
+//! - [`cross_prediction`]: `VectorizedCrossPredictor` (LRU+TTL cache, nalgebra
+//!   PCA, rayon batching), VAR(p) Granger with `statrs` beta-reg p-values,
+//!   Gaussian/discrete transfer entropy, Gaussian MI, Gaussian Phi*.
+//! - [`storage`]: `PhiCacheStore` (SQLite+JSON+JSONL), `QuantumSignalReader`
+//!   (parquet-first, optional Qdrant), `LateralOrganSqliteReader`,
+//!   `HfMemoryFeeder` (`/content/hf_data` parquet).
+//! - [`hot_memory`]: OMNIHOT1 wire format (8B magic + BE lens + JSON header +
+//!   gzip payload, SHA-256 verified), channel publish/read.
+//! - [`workspace`]: `SharedWorkspace` — module state, history, TTL pruning,
+//!   kernel `/proc` ingestion, cosmic/lateral signals, symbolic messaging,
+//!   cross-prediction, Φ/Ψ/σ, Sinthom emergence, cycles, snapshots, metrics.
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+pub mod cross_prediction;
+pub mod hot_memory;
+pub mod storage;
+pub mod types;
+pub mod workspace;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use cross_prediction::{
+    embedding_scalar, gaussian_phi_star, granger_causality_var_p, granger_lagged_corr,
+    mutual_information_discrete, mutual_information_gaussian, pearson_corr, r_squared,
+    transfer_entropy_discrete, transfer_entropy_gaussian, GrangerVarPResult,
+    VectorizedCrossPredictor, VectorizedConfig, VectorizedStats,
+};
+pub use hot_memory::{
+    build_hot_snapshot, decode_omnihot1, encode_omnihot1, HotMemory, HotMemoryStats,
+    HotSnapshot, WriterMeta, OMNIHOT1_MAGIC,
+};
+pub use storage::{
+    HfMemoryFeeder, HfMemoryRecord, LateralFeedback, LateralOrganSqliteReader,
+    PhiCacheRow, PhiCacheStore, QuantumSignal, QuantumSignalReader,
+};
+pub use types::*;
+pub use workspace::{
+    gaussian_mi_normalized, std_dev, SharedWorkspace, FREUD10D_AXES, GRAVITY_SPEED_AT,
+    KERNEL_PROC_ORGANS, PLANCK_MASS_KG,
+};

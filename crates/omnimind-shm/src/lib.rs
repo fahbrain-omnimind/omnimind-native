@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: CC-BY-NC-ND-4.0
-//! `omnimind-shm`: Strictly read-only `OMNIHOT1` shared-memory reader.
+//! `omnimind-shm`: `OMNIHOT1` shared-memory reader, writer, and QEMU user-space
+//! `ivshmem-plain` (`memory-backend-file,share=on`) bridge.
 //!
 //! Wire layout (big-endian lengths, matching `shared_workspace.py:1316`):
 //! `[8B magic "OMNIHOT1"][4B header_len BE][4B payload_len BE][header_json][gzip payload]`
 
 use flate2::read::GzDecoder;
+use flate2::write::GzEncoder;
+use flate2::Compression;
 use memmap2::MmapOptions;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::fs::File;
-use std::io::Read;
+use std::fs::{File, OpenOptions};
+use std::io::{Read, Write};
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const OMNIHOT1_MAGIC: &[u8; 8] = b"OMNIHOT1";
 pub const DEFAULT_HOT_OFFSET: usize = 8 * 1024 * 1024;
@@ -145,6 +149,110 @@ pub fn read_omnihot1_file(
     parse_omnihot1_slice(&mmap)
 }
 
+/// Encodes a JSON payload into a valid `OMNIHOT1` wire frame
+/// (`[8B magic "OMNIHOT1"][4B header_len BE][4B payload_len BE][header_json][gzip payload]`).
+pub fn encode_omnihot1_frame(
+    cycle: u64,
+    module_count: usize,
+    payload_json: &serde_json::Value,
+) -> Result<Vec<u8>, ShmReadError> {
+    let raw_bytes = serde_json::to_vec(payload_json)?;
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
+    encoder.write_all(&raw_bytes)?;
+    let compressed = encoder.finish()?;
+
+    let mut hasher = Sha256::new();
+    hasher.update(&compressed);
+    let sha = format!("{:x}", hasher.finalize());
+
+    let now_ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0);
+
+    let header = Omnihot1Header {
+        magic: Some("OMNIHOT1".to_string()),
+        version: Some(1),
+        encoding: Some("gzip+json".to_string()),
+        payload_size: Some(compressed.len()),
+        payload_sha256: Some(sha),
+        snapshot_timestamp: Some(now_ts),
+        cycle: Some(cycle),
+        module_count: Some(module_count),
+    };
+    let header_bytes = serde_json::to_vec(&header)?;
+
+    let mut frame = Vec::with_capacity(16 + header_bytes.len() + compressed.len());
+    frame.extend_from_slice(OMNIHOT1_MAGIC);
+    frame.extend_from_slice(&(header_bytes.len() as u32).to_be_bytes());
+    frame.extend_from_slice(&(compressed.len() as u32).to_be_bytes());
+    frame.extend_from_slice(&header_bytes);
+    frame.extend_from_slice(&compressed);
+    Ok(frame)
+}
+
+/// Writes an `OMNIHOT1` frame into a shared-memory file (e.g. `/dev/shm/omnimind_consciousness`)
+/// at `offset` within a region of `max_bytes` using `MAP_SHARED` (`MmapMut`), suitable for both
+/// host user-space processes and QEMU `ivshmem-plain` (`memory-backend-file,share=on`).
+pub fn write_omnihot1_file(
+    path: impl AsRef<Path>,
+    offset: usize,
+    max_bytes: usize,
+    cycle: u64,
+    module_count: usize,
+    payload_json: &serde_json::Value,
+) -> Result<usize, ShmReadError> {
+    let frame = encode_omnihot1_frame(cycle, module_count, payload_json)?;
+    if frame.len() > max_bytes {
+        return Err(ShmReadError::InvalidLength);
+    }
+    let path_ref = path.as_ref();
+    if let Some(parent) = path_ref.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path_ref)?;
+
+    let required_len = (offset + max_bytes) as u64;
+    if file.metadata()?.len() < required_len {
+        file.set_len(required_len)?;
+    }
+
+    // SAFETY: `file` is resized to at least `offset + max_bytes` and mapped `MAP_SHARED`.
+    let mut mmap = unsafe {
+        MmapOptions::new()
+            .offset(offset as u64)
+            .len(max_bytes)
+            .map_mut(&file)?
+    };
+    mmap[..frame.len()].copy_from_slice(&frame);
+    mmap.flush()?;
+    Ok(frame.len())
+}
+
+/// Returns the canonical QEMU user-space arguments (`-object memory-backend-file,...,share=on`
+/// + `-device ivshmem-plain`) to share an `OMNIHOT1` `/dev/shm` file directly between the host
+/// user-space runtime and a QEMU guest without requiring host kernel module loading (`insmod`).
+pub fn qemu_ivshmem_args(shm_path: impl AsRef<Path>, size_mb: usize) -> Vec<String> {
+    let size_mb = size_mb.max(16);
+    vec![
+        "-object".to_string(),
+        format!(
+            "memory-backend-file,id=omnihot1_shm,mem-path={},size={}M,share=on",
+            shm_path.as_ref().display(),
+            size_mb
+        ),
+        "-device".to_string(),
+        "ivshmem-plain,memdev=omnihot1_shm".to_string(),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,5 +306,35 @@ mod tests {
             parse_omnihot1_slice(&bad_frame),
             Err(ShmReadError::Sha256Mismatch { .. })
         ));
+    }
+
+    #[test]
+    fn test_omnihot1_shared_mmap_write_read_and_qemu_ivshmem() {
+        let shm_path = std::env::temp_dir().join(format!(
+            "omnihot1_test_{}.shm",
+            std::process::id()
+        ));
+        let payload = serde_json::json!({
+            "cycle": 108,
+            "writer": "omnimind_shm_userspace_qemu_bridge",
+            "modules": {
+                "sensory_input": [0.25, 0.5, 0.75],
+                "sovereign_logic": [0.9, 0.1, 0.0]
+            }
+        });
+        let written = write_omnihot1_file(&shm_path, 4096, 65536, 108, 2, &payload).unwrap();
+        assert!(written > 16);
+
+        let snap = read_omnihot1_file(&shm_path, 4096, 65536).unwrap();
+        assert_eq!(snap.header.cycle, Some(108));
+        assert_eq!(snap.header.module_count, Some(2));
+        assert_eq!(snap.payload_json["writer"], "omnimind_shm_userspace_qemu_bridge");
+
+        let args = qemu_ivshmem_args(&shm_path, 16);
+        assert_eq!(args.len(), 4);
+        assert!(args[1].contains("share=on"));
+        assert!(args[3].contains("ivshmem-plain"));
+
+        let _ = std::fs::remove_file(&shm_path);
     }
 }

@@ -14,7 +14,7 @@ Reviewed 100% of all 3 Phase-1 reports in `/content/omnimind-native/docs/studies
 ### Convergences
 1. **Strangler pattern (`try-Rust → fallback Python` + shadow modules):** All 3 studies converge on incremental Rust migration, using `write_module_state` / `OMNI3` / `shadow_*` modules with env-var toggles (`SHADOW` vs `APPLY`) and lease fencing (`cmd.rs`) to prevent dual-writers.
 2. **Non-binary substrate role:** All 3 agree that `omnimind-ternary` (Kleene TUF/TRMU, Hamming `[7,4,3]`/`[15,11,3]`, Septenary `3+4=7`) belongs in **control/integrity/absence-semantics/routing**, NOT continuous magnitude (`phi_nats`/`phi_real` must remain `f64`).
-3. **Host-coupling blockers on this VM:** Hardcoded `/home/fahbrain/projects/omnimind/...` paths, missing project venv, missing GPU/CUDA, and no `.git` in `/content/omnimind-kilombo-sovereign`.
+3. **Host-coupling blockers on this VM:** Hardcoded `...` paths, missing project venv, missing GPU/CUDA, and no `.git` in `/content/omnimind-kilombo-sovereign`.
 
 ### Contradictions & Cross-Risks
 1. **SHM / IPC Collision (`OMNIHOT1` 8 MiB vs `nsh` 16 MiB vs `OMNI3`):**

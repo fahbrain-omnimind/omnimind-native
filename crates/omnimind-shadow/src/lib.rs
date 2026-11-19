@@ -1,10 +1,41 @@
+#![recursion_limit = "512"]
 // SPDX-License-Identifier: CC-BY-NC-ND-4.0
-//! `omnimind-shadow`: Read-only shadow verdict engine for `sovereign_daemon`.
+//! `omnimind-shadow`: Read-only shadow verdict engine for `sovereign_daemon`
+//! plus the native Rust port of **Daemon 54 Gêmeo**
+//! (`sovereign_daemon_54.py` / `omnimind-sovereign-gemelo.service`).
 //!
 //! Combines:
 //! - 7-channel Hamming `[7,4,3]` fault/staleness localization (with TRMU fallback on >=2 simultaneous faults)
 //! - Kleene TUF/TRMU gating across `[pressure, thermal, il_fresh, shm_ok]`
 //! - Hamming `[7,4,3]` 4-bit integrity codeword for kill-readiness (advisory only; never executes kill).
+//!
+//! Gêmeo submodules:
+//! - [`sensors`] — real `/proc` + `/sys` sensor snapshot with calibrated
+//!   `nominal|moderate|critical` pressure levels and Kleene `Trit` mapping.
+//! - [`ontology`] — `OntologicalAnchor`, `SovereignTriadVinculation`,
+//!   `QuadrupleFederative`, `AncestralNutrient` (deglutition rite).
+//! - [`observer`] — observer-mode engine (`GemeloObserverState`), config,
+//!   lexeme-first transport, `OMNIHOT1` NSH writer, contract monitor.
+//! - [`daemon`] — `SovereignGemelo54Daemon` orchestrating `ObserverOnly`,
+//!   `NativeFullTwin` and `AutoFailover` modes with WAL persistence.
+
+pub mod daemon;
+pub mod observer;
+pub mod ontology;
+pub mod sensors;
+
+pub use daemon::{DaemonTickKind, DaemonTickOutcome, GemeloStorage, SovereignGemelo54Daemon};
+pub use observer::{
+    active_lexemes, build_lexeme_transport_contract, inflate_gzip, write_omnihot1_frame,
+    GemeloConfig, GemeloContractReport, GemeloContractStatus, GemeloObserverState,
+    GemeloOperatingMode, ObserverTickReport, PrimaryCooperativeSnapshot,
+    CANONICAL_ACTIVE_LEXEMES,
+};
+pub use ontology::{
+    atomic_write_json, epoch_now, perform_deglutition, AncestralNutrient, GemeloIdentity,
+    OntologicalAnchor, QuadrupleFederative, SovereignTriadVinculation,
+};
+pub use sensors::SystemSensorsSnapshot;
 
 use omnimind_ternary::{
     decode_hamming_7_4, diagnose_7_channels, encode_hamming_7_4, Trit, Tryte,
