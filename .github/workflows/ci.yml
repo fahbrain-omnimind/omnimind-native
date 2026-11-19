@@ -1,29 +1,172 @@
-name: omnimind-native CI
+name: OmniMind Native CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main, sovereign]
+    tags: ['v*']
   pull_request:
-    branches: [ main ]
+    branches: [main, sovereign]
+
+env:
+  CARGO_TERM_COLOR: always
+  PYO3_USE_ABI3_FORWARD_COMPATIBILITY: 1
+  RUSTFLAGS: "-D warnings"
 
 jobs:
-  security-and-tests:
+  fmt-clippy-test:
+    name: Format, Clippy, Test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - name: Security & License Gate
-        run: bash scripts/security_check.sh
-      - name: Install Rust
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-      - name: Run Rust workspace tests
-        run: cargo test --workspace --exclude omnimind-py
-      - name: Setup Python 3.13 & maturin
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy (deny warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace --all-targets
+
+      - name: Build release
+        run: cargo build --release --workspace
+
+  kernel-module:
+    name: Kernel Module Build Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install kernel headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y linux-headers-$(uname -r) build-essential
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build kernel module
+        working-directory: ./qemu_kernel_module
+        run: make kernel-module
+
+      - name: Verify module artifact
+        working-directory: ./qemu_kernel_module
+        run: |
+          file target/x86_64-unknown-linux-gnu/release/omnimind_ternary.ko
+          ls -la target/x86_64-unknown-linux-gnu/release/omnimind_ternary.ko
+
+  pyo3-bindings:
+    name: PyO3 Bindings Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
         uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-      - name: Build wheel & run pytest
+          python-version: '3.13'
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build PyO3 module
         run: |
-          pip install maturin pytest numpy
-          cd crates/omnimind-py && maturin build --release --interpreter python3
-          pip install ../../target/wheels/omnimind_native-*.whl
-          cd ../.. && pytest -v tests/test_omnimind_native.py
+          cd crates/omnimind-py
+          cargo build --release
+
+      - name: Test Python import
+        run: |
+          export PYTHONPATH=$(pwd)/target/release
+          python3 -c "
+import omnimind_native as om
+print('Version:', om.__version__)
+print('Testing core functions...')
+r = om.kleene_and([1, 0, -1], [1, 1, -1])
+assert r == [1, 0, -1], 'Kleene AND failed'
+print('kleene_and OK')
+r = om.kleene_or([1, 0, -1], [1, 1, -1])
+assert r == [1, 1, -1], 'Kleene OR failed'
+print('kleene_or OK')
+trits = om.tryte_from_int(42)
+val = om.tryte_to_int(trits)
+assert val == 42, 'Tryte roundtrip failed'
+print('tryte encode/decode OK')
+emb = om.encode_trits_membrane([1, -1, 0] * 4, 64)
+assert len(emb) == 64
+print('membrane projection OK')
+syn, faulty = om.diagnose_hamming_7([False, True, False, False, False, False, False])
+assert syn == 2 and faulty == 1
+print('Hamming [7,4] syndrome OK')
+print('All PyO3 bindings working!')
+          "
+
+  docs-check:
+    name: Documentation Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify required docs exist
+        run: |
+          for f in ARCHITECTURE.md PORTING_LOG.md DEPLOYMENT.md QEMU_KERNEL_MODULE.md GIT_SYNC.md; do
+            if [ ! -f "$f" ]; then
+              echo "Missing: $f"
+              exit 1
+            fi
+            echo "OK $f"
+          done
+
+      - name: Check docs not empty
+        run: |
+          for f in *.md; do
+            lines=$(wc -l < "$f")
+            if [ "$lines" -lt 50 ]; then
+              echo "WARN $f has only $lines lines"
+            fi
+          done
+
+  security-audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Run security audit
+        run: cargo audit --workspace
+
+      - name: Check for secrets
+        run: |
+          if git log --all --oneline --grep="SECRET\|PASSWORD\|TOKEN\|KEY" | head -5; then
+            echo "WARN Potential secrets in git history"
+          fi
+
+          if grep -r "SOVEREIGN_SUDO_KEY\|HF_TOKEN\|GITHUB_TOKEN" --include="*.md" --include="*.rs" --include="*.toml" . | grep -v "env\|example\|template" | grep -v "^\.git"; then
+            echo "ERROR Potential hardcoded secrets found"
+            exit 1
+          fi
+          echo "No hardcoded secrets in tracked files"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
