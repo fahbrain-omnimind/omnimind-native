@@ -184,4 +184,18 @@ def test_gaussian_phi_star_and_granger_var1():
     assert p_val < 1e-6
 
 
+def test_consciousness_running_stats_phi_and_complexity():
+    rs = omnimind_native.RunningStats(warmup=5, clip_z=10.0)
+    for x in [1.0, 2.0, 3.0, 4.0, 5.0, 10.0, 12.0, 14.0]:
+        rs.update(x)
+    assert rs.count == 8
+    assert rs.zscore(14.0) > 1.0
+    assert abs(omnimind_native.phi_normalize_unit_aware(7.5, "nats", 15.0) - 0.5) < 1e-12
+    h_bits, h_norm, active = omnimind_native.vector_complexity([1.0, 1.0, 1.0, 1.0], 0.1)
+    assert abs(h_bits - 2.0) < 1e-12
+    assert abs(h_norm - 1.0) < 1e-12
+    assert abs(active - 1.0) < 1e-12
+
+
+
 

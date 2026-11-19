@@ -5,6 +5,9 @@ use omnimind_bayesian::{
     bayesian_risk_decide, compute_exact_elbo, compute_gaussian_phi_star, compute_granger_var1,
     compute_laplace_evidence, normalize_embedding_and_variance,
 };
+use omnimind_consciousness::{
+    analyze_vector_complexity, normalize_phi_unit_aware, RunningStats,
+};
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
 use omnimind_shm::{
     parse_omnihot1_slice, read_omnihot1_file, DEFAULT_HOT_MAX_BYTES, DEFAULT_HOT_OFFSET,
@@ -385,6 +388,62 @@ impl PyTernaryIndex {
     }
 }
 
+/// Unit-aware `phi` normalization (never infers unit from magnitude).
+#[pyfunction]
+#[pyo3(signature = (value, unit, scale_bound=15.0))]
+fn phi_normalize_unit_aware(value: f64, unit: &str, scale_bound: f64) -> PyResult<f64> {
+    normalize_phi_unit_aware(value, unit, scale_bound)
+        .ok_or_else(|| PyValueError::new_err(format!("Unsupported unit or invalid bound: {unit}")))
+}
+
+/// Computes Shannon entropy (bits), normalized entropy, and active ratio for an embedding.
+#[pyfunction]
+#[pyo3(signature = (embedding, active_threshold=0.05))]
+fn vector_complexity(embedding: Vec<f32>, active_threshold: f32) -> (f64, f64, f64) {
+    let m = analyze_vector_complexity(&embedding, active_threshold);
+    (m.shannon_entropy_bits, m.normalized_entropy, m.active_ratio)
+}
+
+/// Canonical Welford `RunningStats` accumulator exposed to Python.
+#[pyclass(name = "RunningStats")]
+struct PyRunningStats {
+    inner: RunningStats,
+}
+
+#[pymethods]
+impl PyRunningStats {
+    #[new]
+    #[pyo3(signature = (warmup=10, clip_z=10.0))]
+    fn new(warmup: u64, clip_z: f64) -> Self {
+        Self {
+            inner: RunningStats::new(warmup, clip_z),
+        }
+    }
+
+    fn update(&mut self, x: f64) {
+        self.inner.update(x);
+    }
+
+    fn zscore(&self, x: f64) -> f64 {
+        self.inner.zscore(x)
+    }
+
+    #[getter]
+    fn count(&self) -> u64 {
+        self.inner.count
+    }
+
+    #[getter]
+    fn mean(&self) -> f64 {
+        self.inner.mean
+    }
+
+    #[getter]
+    fn std_dev(&self) -> f64 {
+        self.inner.std_dev()
+    }
+}
+
 #[pymodule]
 fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -406,8 +465,11 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(topk_ternary_search, m)?)?;
     m.add_function(wrap_pyfunction!(parse_omnihot1_bytes, m)?)?;
     m.add_function(wrap_pyfunction!(read_omnihot1_snapshot, m)?)?;
+    m.add_function(wrap_pyfunction!(phi_normalize_unit_aware, m)?)?;
+    m.add_function(wrap_pyfunction!(vector_complexity, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;
+    m.add_class::<PyRunningStats>()?;
     Ok(())
 }

@@ -1,0 +1,10 @@
+[package]
+name = "omnimind-consciousness"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Pure-Rust consciousness primitives: Welford RunningStats, PhiEnvelope (Kleene TRMU), unit-aware phi normalization, and ComplexityAnalyzer."
+
+[dependencies]
+omnimind-ternary = { path = "../omnimind-ternary" }
