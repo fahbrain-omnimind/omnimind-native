@@ -594,11 +594,436 @@ pub fn cv_pct_log(values: &[f64]) -> f64 {
             if av < EPS {
                 EPS.log10()
             } else {
-                (av + EPS).log10()
+                av.log10()
             }
         })
         .collect();
     cv_pct(&log_vals)
+}
+
+/// Standardized z-score (`0.0` if `sigma < 1e-18`). Parity with `potency_boot.py::zscore`.
+#[inline]
+pub fn zscore(value: f64, mu: f64, sigma: f64) -> f64 {
+    if sigma < 1e-18 {
+        0.0
+    } else {
+        (value - mu) / sigma
+    }
+}
+
+/// Expected Calibration Error (ECE) over equal-width confidence bins in `[0, 1]`.
+/// Parity with `phi_envelope.py::compute_expected_calibration_error`.
+pub fn compute_expected_calibration_error(
+    confidences: &[f64],
+    outcomes: &[f64],
+    n_bins: usize,
+) -> Option<f64> {
+    if confidences.is_empty() || confidences.len() != outcomes.len() || n_bins == 0 {
+        return None;
+    }
+    let probs: Vec<f64> = confidences
+        .iter()
+        .map(|&p| p.clamp(1e-7, 1.0 - 1e-7))
+        .collect();
+    let ys: Vec<f64> = outcomes
+        .iter()
+        .map(|&y| if y >= 0.5 { 1.0 } else { 0.0 })
+        .collect();
+    let n = probs.len() as f64;
+    let mut ece = 0.0;
+    for b in 0..n_bins {
+        let lo = (b as f64) / (n_bins as f64);
+        let hi = ((b + 1) as f64) / (n_bins as f64);
+        let mut cnt = 0usize;
+        let mut sum_conf = 0.0;
+        let mut sum_acc = 0.0;
+        for (&p, &y) in probs.iter().zip(ys.iter()) {
+            let in_bin = if b + 1 == n_bins {
+                p >= lo && p <= hi
+            } else {
+                p >= lo && p < hi
+            };
+            if in_bin {
+                cnt += 1;
+                sum_conf += p;
+                sum_acc += y;
+            }
+        }
+        if cnt > 0 {
+            let avg_conf = sum_conf / (cnt as f64);
+            let avg_acc = sum_acc / (cnt as f64);
+            ece += ((cnt as f64) / n) * (avg_acc - avg_conf).abs();
+        }
+    }
+    Some(ece)
+}
+
+/// Deterministic probability/confidence calibration report (`phi_envelope.py::CalibrationReport`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CalibrationReport {
+    pub ece: f64,
+    pub brier_score: f64,
+    pub max_calibration_error: f64,
+    pub n_samples: usize,
+    pub n_bins: usize,
+    pub temperature: f64,
+    pub threshold: f64,
+    pub passed: bool,
+}
+
+/// Validates empirical confidence calibration against the strict `ECE < ece_threshold` gate.
+/// Parity with `phi_envelope.py::validate_calibration_gate`.
+pub fn validate_calibration_gate(
+    confidences: &[f64],
+    outcomes: &[f64],
+    ece_threshold: f64,
+    n_bins: usize,
+    apply_temperature_scaling: bool,
+    are_logits: bool,
+) -> Option<CalibrationReport> {
+    if confidences.is_empty() || confidences.len() != outcomes.len() || n_bins == 0 {
+        return None;
+    }
+    let (temperature, eval_probs): (f64, Vec<f64>) = if apply_temperature_scaling {
+        calibrate_temperature_scaling(confidences, outcomes, are_logits, 0.1, 10.0)?
+    } else if are_logits {
+        (
+            1.0,
+            confidences.iter().map(|&z| sigmoid_f64(z)).collect(),
+        )
+    } else {
+        (1.0, confidences.to_vec())
+    };
+
+    let probs: Vec<f64> = eval_probs
+        .iter()
+        .map(|&p| p.clamp(1e-7, 1.0 - 1e-7))
+        .collect();
+    let ys: Vec<f64> = outcomes
+        .iter()
+        .map(|&y| if y >= 0.5 { 1.0 } else { 0.0 })
+        .collect();
+    let ece = compute_expected_calibration_error(&probs, &ys, n_bins)?;
+    let brier = probs
+        .iter()
+        .zip(ys.iter())
+        .map(|(&p, &y)| (p - y) * (p - y))
+        .sum::<f64>()
+        / (probs.len() as f64);
+
+    let mut max_ce = 0.0f64;
+    for b in 0..n_bins {
+        let lo = (b as f64) / (n_bins as f64);
+        let hi = ((b + 1) as f64) / (n_bins as f64);
+        let mut cnt = 0usize;
+        let mut sum_conf = 0.0;
+        let mut sum_acc = 0.0;
+        for (&p, &y) in probs.iter().zip(ys.iter()) {
+            let in_bin = if b + 1 == n_bins {
+                p >= lo && p <= hi
+            } else {
+                p >= lo && p < hi
+            };
+            if in_bin {
+                cnt += 1;
+                sum_conf += p;
+                sum_acc += y;
+            }
+        }
+        if cnt > 0 {
+            let avg_conf = sum_conf / (cnt as f64);
+            let avg_acc = sum_acc / (cnt as f64);
+            max_ce = max_ce.max((avg_acc - avg_conf).abs());
+        }
+    }
+
+    Some(CalibrationReport {
+        ece,
+        brier_score: brier,
+        max_calibration_error: max_ce,
+        n_samples: probs.len(),
+        n_bins,
+        temperature,
+        threshold: ece_threshold,
+        passed: ece < ece_threshold,
+    })
+}
+
+/// Breaks L1/L2 self-reingestion loops (`phi_envelope.py::validate_external_phi_source`).
+pub fn validate_external_phi_source(
+    payload_producer: Option<&str>,
+    payload_generation: Option<&str>,
+    consumer_id: &str,
+    last_seen_generation: Option<&str>,
+) -> (bool, &'static str) {
+    let prod = match payload_producer {
+        Some(p) if !p.is_empty() => p,
+        _ => return (false, "missing_producer_identity"),
+    };
+    if prod == consumer_id {
+        return (false, "rejected_self_producer");
+    }
+    let gen = match payload_generation {
+        Some(g) if !g.is_empty() => g,
+        _ => return (false, "missing_source_generation"),
+    };
+    if let Some(last) = last_seen_generation {
+        if gen == last {
+            return (false, "stale_repeated_generation");
+        }
+    }
+    (true, "accepted_external_generation")
+}
+
+/// Explicit unit conversion purely by declared unit — never by numeric magnitude.
+/// Parity with `phi_envelope.py::convert_phi_unit`.
+pub fn convert_phi_unit_value(
+    value: f64,
+    src_unit: &str,
+    target_unit: &str,
+    scale_bound: Option<f64>,
+) -> Result<f64, String> {
+    if src_unit == target_unit {
+        return Ok(value);
+    }
+    let ln2 = 2.0f64.ln();
+    match (src_unit, target_unit) {
+        ("nats", "bits") => Ok(value / ln2),
+        ("bits", "nats") => Ok(value * ln2),
+        ("nats", "ratio_0_1") => {
+            let b = scale_bound.ok_or_else(|| {
+                "Converting nats -> ratio_0_1 requires an explicit positive scale_bound".to_string()
+            })?;
+            if b <= 0.0 {
+                return Err("scale_bound must be > 0".to_string());
+            }
+            Ok((value / b).clamp(0.0, 1.0))
+        }
+        ("ratio_0_1", "nats") => {
+            let b = scale_bound.ok_or_else(|| {
+                "Converting ratio_0_1 -> nats requires an explicit positive scale_bound".to_string()
+            })?;
+            if b <= 0.0 {
+                return Err("scale_bound must be > 0".to_string());
+            }
+            Ok(value * b)
+        }
+        ("celsius_body_mean" | "celsius_core_peak_ina", "kelvin") => Ok(value + 273.15),
+        _ => Err(format!(
+            "Unsupported or ontologically distinct unit conversion: {src_unit} -> {target_unit}"
+        )),
+    }
+}
+
+/// D15 under-represented sectors (`potency_boot.py::BOOT_SECTORS_D15`).
+pub const BOOT_SECTORS_D15: [u32; 5] = [1, 2, 3, 4, 5];
+/// D13 critical under-represented houses (`potency_boot.py::BOOST_HOUSES_D13`).
+pub const BOOST_HOUSES_D13: [u32; 2] = [1, 2];
+/// D12 under-represented houses (`potency_boot.py::BOOST_HOUSES_D12`).
+pub const BOOST_HOUSES_D12: [u32; 4] = [11, 2, 3, 7];
+
+/// Multi-Domainal Potency Boot (`potency_boot.py::PotencyBoot`).
+#[derive(Debug, Clone)]
+pub struct PotencyBoot {
+    pub enabled: bool,
+    pub alpha: f64,
+    pub target_cv: f64,
+    pub warmup_steps: u64,
+    pub d13_boost_multiplier: f64,
+    pub max_alpha: f64,
+    pub clip_max: f64,
+    pub step_count: u64,
+}
+
+impl Default for PotencyBoot {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            alpha: 0.15,
+            target_cv: 10.0,
+            warmup_steps: 100,
+            d13_boost_multiplier: 1.5,
+            max_alpha: 0.50,
+            clip_max: 1.0,
+            step_count: 0,
+        }
+    }
+}
+
+impl PotencyBoot {
+    pub fn new(enabled: bool, alpha: f64, target_cv: f64, warmup_steps: u64) -> Self {
+        Self {
+            enabled,
+            alpha,
+            target_cv,
+            warmup_steps,
+            ..Self::default()
+        }
+    }
+
+    #[inline]
+    pub fn is_warmed_up(&self) -> bool {
+        self.step_count >= self.warmup_steps
+    }
+
+    #[inline]
+    pub fn step(&mut self) {
+        self.step_count += 1;
+    }
+
+    #[inline]
+    pub fn reset(&mut self) {
+        self.step_count = 0;
+    }
+
+    /// Boosts D15 sectors 1..=5 (`w_new = min(w * (1 + alpha), clip_max)`).
+    pub fn boost_d15(&self, sector_weights: &HashMap<u32, f64>, alpha: Option<f64>) -> HashMap<u32, f64> {
+        let mut out = sector_weights.clone();
+        if !self.enabled || !self.is_warmed_up() {
+            return out;
+        }
+        let a = alpha.unwrap_or(self.alpha);
+        for &s in &BOOT_SECTORS_D15 {
+            if let Some(w) = out.get_mut(&s) {
+                if w.is_finite() {
+                    *w = (*w * (1.0 + a)).min(self.clip_max);
+                }
+            }
+        }
+        out
+    }
+
+    /// Boosts D15 sectors 1..=5 in log10 space (`w_new = w * 10^alpha`).
+    pub fn boost_d15_log(&self, sector_weights: &HashMap<u32, f64>, alpha: Option<f64>) -> HashMap<u32, f64> {
+        let mut out = sector_weights.clone();
+        if !self.enabled || !self.is_warmed_up() {
+            return out;
+        }
+        let a = alpha.unwrap_or(self.alpha);
+        let boost_factor = 10.0f64.powf(a);
+        for &s in &BOOT_SECTORS_D15 {
+            if let Some(w) = out.get_mut(&s) {
+                if w.is_finite() && *w > 0.0 {
+                    *w *= boost_factor;
+                }
+            }
+        }
+        out
+    }
+
+    /// Computes `(cv_before, cv_after)` for D15 sector weights.
+    pub fn compute_expected_cv_reduction(
+        &self,
+        sector_weights: &HashMap<u32, f64>,
+        alpha: Option<f64>,
+    ) -> (f64, f64) {
+        if sector_weights.is_empty() {
+            return (0.0, 0.0);
+        }
+        let mut keys: Vec<u32> = sector_weights.keys().copied().collect();
+        keys.sort_unstable();
+        let before: Vec<f64> = keys
+            .iter()
+            .filter_map(|k| sector_weights.get(k).copied())
+            .filter(|v| v.is_finite())
+            .collect();
+        let cv_before = cv_pct(&before);
+        let boosted = self.boost_d15(sector_weights, alpha);
+        let after: Vec<f64> = keys
+            .iter()
+            .filter_map(|k| boosted.get(k).copied())
+            .filter(|v| v.is_finite())
+            .collect();
+        let cv_after = cv_pct(&after);
+        (cv_before, cv_after)
+    }
+
+    /// Searches `alpha` in `0.0..=max_alpha` (step `0.01`) minimizing CV below `target_cv`.
+    pub fn auto_alpha(
+        &self,
+        sector_weights: &HashMap<u32, f64>,
+        target_cv: Option<f64>,
+    ) -> (f64, f64) {
+        let target = target_cv.unwrap_or(self.target_cv);
+        let mut probe = self.clone();
+        probe.enabled = true;
+        probe.step_count = probe.step_count.max(probe.warmup_steps);
+
+        let mut best_alpha = self.max_alpha;
+        let mut best_cv = f64::INFINITY;
+        let mut step_idx = 0usize;
+        loop {
+            let a = (step_idx as f64) * 0.01;
+            if a > self.max_alpha + 1e-9 {
+                break;
+            }
+            let (_, cv_after) = probe.compute_expected_cv_reduction(sector_weights, Some(a));
+            if cv_after < best_cv {
+                best_cv = cv_after;
+                best_alpha = a;
+            }
+            if cv_after <= target {
+                best_alpha = a;
+                best_cv = cv_after;
+                break;
+            }
+            step_idx += 1;
+        }
+        (best_alpha, best_cv)
+    }
+}
+
+/// Multi-metric `RunningNormalizer` (`running_normalizer.py::RunningNormalizer`).
+#[derive(Debug, Clone)]
+pub struct RunningNormalizer {
+    pub warmup: u64,
+    pub clip_z: f64,
+    pub stats: HashMap<String, RunningStats>,
+}
+
+impl Default for RunningNormalizer {
+    fn default() -> Self {
+        Self::new(10, 10.0)
+    }
+}
+
+impl RunningNormalizer {
+    pub fn new(warmup: u64, clip_z: f64) -> Self {
+        Self {
+            warmup,
+            clip_z,
+            stats: HashMap::new(),
+        }
+    }
+
+    /// Updates the accumulator for `metric` with observation `value`.
+    pub fn update(&mut self, metric: &str, value: f64) {
+        if !value.is_finite() {
+            return;
+        }
+        let warmup = self.warmup;
+        let clip_z = self.clip_z;
+        let entry = self
+            .stats
+            .entry(metric.to_string())
+            .or_insert_with(|| RunningStats::new(warmup, clip_z));
+        entry.update(value);
+    }
+
+    /// Computes the clipped z-score for `(metric, value)` without mutating state.
+    pub fn normalize(&self, metric: &str, value: f64) -> f64 {
+        match self.stats.get(metric) {
+            Some(s) => s.zscore(value),
+            None => 0.0,
+        }
+    }
+
+    /// Updates state and returns the clipped z-score in `[0, 1]` via sigmoid (`1 / (1 + exp(-z))`).
+    pub fn update_and_normalize_01(&mut self, metric: &str, value: f64) -> f64 {
+        self.update(metric, value);
+        let z = self.normalize(metric, value);
+        sigmoid_f64(z)
+    }
 }
 
 #[cfg(test)]
@@ -691,5 +1116,50 @@ mod tests {
         let res = compute_polyphonic_federation_coherence(&writers);
         assert!(res.coherence_full >= 0.55);
         assert_eq!(res.federation_state, "federated_multiplicity_operational");
+    }
+
+    #[test]
+    fn test_ece_calibration_gate_and_unit_conversion() {
+        let confs = [0.1, 0.2, 0.8, 0.9];
+        let outcomes = [0.0, 0.0, 1.0, 1.0];
+        let ece = compute_expected_calibration_error(&confs, &outcomes, 10).unwrap();
+        assert!(ece < 0.2);
+        let rep = validate_calibration_gate(&confs, &outcomes, 0.25, 10, false, false).unwrap();
+        assert!(rep.passed);
+        assert_eq!(rep.n_samples, 4);
+
+        assert!((convert_phi_unit_value(15.0, "nats", "ratio_0_1", Some(15.0)).unwrap() - 1.0).abs() < 1e-12);
+        assert!((convert_phi_unit_value(0.0, "celsius_body_mean", "kelvin", None).unwrap() - 273.15).abs() < 1e-12);
+        assert_eq!(
+            validate_external_phi_source(Some("daemon_a"), Some("gen1"), "daemon_a", None),
+            (false, "rejected_self_producer")
+        );
+        assert_eq!(
+            validate_external_phi_source(Some("daemon_b"), Some("gen2"), "daemon_a", Some("gen1")),
+            (true, "accepted_external_generation")
+        );
+    }
+
+    #[test]
+    fn test_potency_boot_and_running_normalizer() {
+        let mut boot = PotencyBoot::new(true, 0.15, 10.0, 2);
+        boot.step();
+        boot.step();
+        assert!(boot.is_warmed_up());
+        let mut weights = HashMap::new();
+        for s in 1..=15 {
+            weights.insert(s, if s <= 5 { 0.41 } else { 0.90 });
+        }
+        let (cv_before, cv_after) = boot.compute_expected_cv_reduction(&weights, None);
+        assert!(cv_after < cv_before);
+        let (best_alpha, best_cv) = boot.auto_alpha(&weights, Some(25.0));
+        assert!(best_alpha >= 0.0 && best_cv <= cv_before);
+
+        let mut rn = RunningNormalizer::new(3, 10.0);
+        for v in [1.0, 2.0, 3.0, 4.0] {
+            rn.update("phi", v);
+        }
+        assert!(rn.normalize("phi", 4.0) > 0.5);
+        assert!(rn.update_and_normalize_01("phi", 5.0) > 0.5);
     }
 }

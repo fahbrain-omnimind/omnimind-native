@@ -1,22 +1,23 @@
 import math
 import os
+from pathlib import Path
 import sys
 import numpy as np
 import pytest
 
-_SOVEREIGN_QUANTUM_PATH = os.environ.get(
-    "OMNIMIND_SOVEREIGN_QUANTUM_PATH",
-    "/content/omnimind-kilombo-sovereign/src/quantum/consciousness",
-)
-if os.path.isdir(_SOVEREIGN_QUANTUM_PATH):
-    sys.path.insert(0, _SOVEREIGN_QUANTUM_PATH)
+_IN_REPO_CONSCIOUSNESS_DIR = str(Path(__file__).resolve().parents[1] / "python" / "consciousness")
+if _IN_REPO_CONSCIOUSNESS_DIR not in sys.path:
+    sys.path.insert(0, _IN_REPO_CONSCIOUSNESS_DIR)
 
 import omnimind_native
-
-try:
-    from septenary_logic import SeptenaryNavigator as PySeptenaryNavigator
-except ImportError:
-    PySeptenaryNavigator = None
+from septenary_logic import SeptenaryNavigator as PySeptenaryNavigator
+from phi_envelope import (
+    calibrate_temperature_scaling as py_cal,
+    compute_expected_calibration_error as py_ece,
+    validate_calibration_gate as py_gate,
+    validate_external_phi_source as py_val_src,
+)
+from potency_boot import BootConfig as PyBootConfig, PotencyBoot as PyPotencyBoot, cv_pct as py_cv, cv_pct_log as py_cv_log
 
 
 def test_kleene_logic():
@@ -219,26 +220,48 @@ def test_consciousness_running_stats_phi_and_complexity():
 
     logits = [-2.0, -1.0, 1.0, 2.0]
     outcomes = [0.0, 0.0, 1.0, 1.0]
+    t_py, p_py = py_cal(logits, outcomes, are_logits=True)
     t_rs, p_rs = omnimind_native.temperature_scaling(logits, outcomes, True)
-    assert t_rs > 0.0
-    assert len(p_rs) == 4
-    assert p_rs[0] < p_rs[1] < 0.5 < p_rs[2] < p_rs[3]
-    cv_rs = omnimind_native.potency_cv_pct([10.0, 20.0, 30.0])
-    assert abs(cv_rs - (math.sqrt(200.0 / 3.0) / 20.0) * 100.0) < 1e-12
+    assert abs(t_py - t_rs) < 1e-12
+    assert np.allclose(p_py, p_rs, atol=1e-12)
+    assert abs(py_cv([10.0, 20.0, 30.0]) - omnimind_native.potency_cv_pct([10.0, 20.0, 30.0])) < 1e-12
+    assert abs(py_cv_log([1e-2, 1.0, 1e4]) - omnimind_native.potency_cv_pct_log([1e-2, 1.0, 1e4])) < 1e-12
 
-    consciousness_dir = "/content/omnimind-kilombo-sovereign/src/consciousness"
-    if os.path.isdir(consciousness_dir):
-        sys.path.insert(0, consciousness_dir)
-        try:
-            from phi_envelope import calibrate_temperature_scaling as py_cal
-            from potency_boot import cv_pct as py_cv
+    confs = [0.1, 0.2, 0.8, 0.9]
+    assert abs(py_ece(confs, outcomes, n_bins=10) - omnimind_native.expected_calibration_error(confs, outcomes, 10)) < 1e-12
+    gate_py = py_gate(confs, outcomes, ece_threshold=0.25, n_bins=10)
+    gate_rs = omnimind_native.calibration_gate(confs, outcomes, 0.25, 10, False, False)
+    assert abs(gate_py.ece - gate_rs["ece"]) < 1e-12
+    assert abs(gate_py.brier_score - gate_rs["brier_score"]) < 1e-12
+    assert gate_py.passed == gate_rs["passed"]
 
-            t_py, p_py = py_cal(logits, outcomes, are_logits=True)
-            assert abs(t_py - t_rs) < 1e-12
-            assert np.allclose(p_py, p_rs, atol=1e-12)
-            assert abs(py_cv([10.0, 20.0, 30.0]) - cv_rs) < 1e-12
-        except ImportError:
-            pass
+    assert omnimind_native.validate_phi_source("daemon_a", "gen1", "daemon_a", None) == py_val_src(
+        payload_producer="daemon_a", payload_generation="gen1", consumer_id="daemon_a"
+    )
+    assert abs(omnimind_native.convert_phi_unit(7.5, "nats", "ratio_0_1", 15.0) - 0.5) < 1e-12
+
+    # PotencyBoot Python <-> Rust parity
+    py_boot = PyPotencyBoot(PyBootConfig(enabled=True, alpha=0.15, target_cv=10.0, warmup_steps=2, persist_path=""))
+    rs_boot = omnimind_native.PotencyBoot(enabled=True, alpha=0.15, target_cv=10.0, warmup_steps=2)
+    for _ in range(2):
+        py_boot.step()
+        rs_boot.step()
+    w_d15 = {s: (0.41 if s <= 5 else 0.90) for s in range(1, 16)}
+    py_boosted = py_boot.boost_d15(w_d15)
+    rs_boosted = rs_boot.boost_d15(w_d15)
+    for s in range(1, 16):
+        assert abs(py_boosted[s] - rs_boosted[s]) < 1e-12
+    py_a, py_cv_res = py_boot.auto_alpha(w_d15, target_cv=25.0)
+    rs_a, rs_cv_res = rs_boot.auto_alpha(w_d15, 25.0)
+    assert abs(py_a - rs_a) < 1e-12
+    assert abs(py_cv_res - rs_cv_res) < 1e-12
+
+    # RunningNormalizer
+    rn = omnimind_native.RunningNormalizer(warmup=3, clip_z=10.0)
+    for v in [1.0, 2.0, 3.0, 4.0]:
+        rn.update("phi", v)
+    assert rn.normalize("phi", 4.0) > 0.5
+    assert 0.5 < rn.update_and_normalize_01("phi", 5.0) <= 1.0
 
 
 def test_psychoaffective_soler_panksepp_and_28d():

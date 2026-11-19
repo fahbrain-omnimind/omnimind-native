@@ -12,8 +12,10 @@ use omnimind_bayesian::{
 };
 use omnimind_consciousness::{
     analyze_vector_complexity, calibrate_temperature_scaling,
-    compute_polyphonic_federation_coherence, compute_realization_metrics, cv_pct, cv_pct_log,
-    normalize_phi_unit_aware, RunningStats, SharedWorkspaceCore, WriterBandSample,
+    compute_expected_calibration_error, compute_polyphonic_federation_coherence,
+    compute_realization_metrics, convert_phi_unit_value, cv_pct, cv_pct_log,
+    normalize_phi_unit_aware, validate_calibration_gate, validate_external_phi_source,
+    PotencyBoot, RunningNormalizer, RunningStats, SharedWorkspaceCore, WriterBandSample,
 };
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
 use omnimind_shm::{
@@ -468,6 +470,187 @@ fn potency_cv_pct_log(values: Vec<f64>) -> f64 {
     cv_pct_log(&values)
 }
 
+/// Computes Expected Calibration Error (ECE) over equal-width bins (`phi_envelope.py`).
+#[pyfunction]
+#[pyo3(signature = (confidences, outcomes, n_bins=10))]
+fn expected_calibration_error(
+    confidences: Vec<f64>,
+    outcomes: Vec<f64>,
+    n_bins: usize,
+) -> PyResult<f64> {
+    compute_expected_calibration_error(&confidences, &outcomes, n_bins)
+        .ok_or_else(|| PyValueError::new_err("Invalid ECE inputs"))
+}
+
+/// Validates empirical confidence calibration against `ECE < ece_threshold` (`phi_envelope.py`).
+#[pyfunction]
+#[pyo3(signature = (confidences, outcomes, ece_threshold=0.05, n_bins=10, apply_temperature_scaling=false, are_logits=false))]
+fn calibration_gate<'py>(
+    py: Python<'py>,
+    confidences: Vec<f64>,
+    outcomes: Vec<f64>,
+    ece_threshold: f64,
+    n_bins: usize,
+    apply_temperature_scaling: bool,
+    are_logits: bool,
+) -> PyResult<Bound<'py, PyDict>> {
+    let rep = validate_calibration_gate(
+        &confidences,
+        &outcomes,
+        ece_threshold,
+        n_bins,
+        apply_temperature_scaling,
+        are_logits,
+    )
+    .ok_or_else(|| PyValueError::new_err("Invalid calibration_gate inputs"))?;
+    let d = PyDict::new(py);
+    d.set_item("ece", rep.ece)?;
+    d.set_item("brier_score", rep.brier_score)?;
+    d.set_item("max_calibration_error", rep.max_calibration_error)?;
+    d.set_item("n_samples", rep.n_samples)?;
+    d.set_item("n_bins", rep.n_bins)?;
+    d.set_item("temperature", rep.temperature)?;
+    d.set_item("threshold", rep.threshold)?;
+    d.set_item("passed", rep.passed)?;
+    Ok(d)
+}
+
+/// Converts a metric value purely by declared unit (`phi_envelope.py::convert_phi_unit`).
+#[pyfunction]
+#[pyo3(signature = (value, src_unit, target_unit, scale_bound=None))]
+fn convert_phi_unit(
+    value: f64,
+    src_unit: &str,
+    target_unit: &str,
+    scale_bound: Option<f64>,
+) -> PyResult<f64> {
+    convert_phi_unit_value(value, src_unit, target_unit, scale_bound)
+        .map_err(PyValueError::new_err)
+}
+
+/// Validates external Phi source to prevent L1/L2 self-reingestion loops (`phi_envelope.py`).
+#[pyfunction]
+#[pyo3(signature = (payload_producer, payload_generation, consumer_id, last_seen_generation=None))]
+fn validate_phi_source(
+    payload_producer: Option<String>,
+    payload_generation: Option<String>,
+    consumer_id: String,
+    last_seen_generation: Option<String>,
+) -> (bool, String) {
+    let (ok, reason) = validate_external_phi_source(
+        payload_producer.as_deref(),
+        payload_generation.as_deref(),
+        &consumer_id,
+        last_seen_generation.as_deref(),
+    );
+    (ok, reason.to_string())
+}
+
+/// Multi-Domainal `PotencyBoot` exposed to Python (`potency_boot.py`).
+#[pyclass(name = "PotencyBoot")]
+struct PyPotencyBoot {
+    inner: PotencyBoot,
+}
+
+#[pymethods]
+impl PyPotencyBoot {
+    #[new]
+    #[pyo3(signature = (enabled=false, alpha=0.15, target_cv=10.0, warmup_steps=100))]
+    fn new(enabled: bool, alpha: f64, target_cv: f64, warmup_steps: u64) -> Self {
+        Self {
+            inner: PotencyBoot::new(enabled, alpha, target_cv, warmup_steps),
+        }
+    }
+
+    fn step(&mut self) {
+        self.inner.step();
+    }
+
+    fn reset(&mut self) {
+        self.inner.reset();
+    }
+
+    #[getter]
+    fn enabled(&self) -> bool {
+        self.inner.enabled
+    }
+
+    #[getter]
+    fn is_warmed_up(&self) -> bool {
+        self.inner.is_warmed_up()
+    }
+
+    #[getter]
+    fn step_count(&self) -> u64 {
+        self.inner.step_count
+    }
+
+    #[pyo3(signature = (sector_weights, alpha=None))]
+    fn boost_d15(
+        &self,
+        sector_weights: std::collections::HashMap<u32, f64>,
+        alpha: Option<f64>,
+    ) -> std::collections::HashMap<u32, f64> {
+        self.inner.boost_d15(&sector_weights, alpha)
+    }
+
+    #[pyo3(signature = (sector_weights, alpha=None))]
+    fn boost_d15_log(
+        &self,
+        sector_weights: std::collections::HashMap<u32, f64>,
+        alpha: Option<f64>,
+    ) -> std::collections::HashMap<u32, f64> {
+        self.inner.boost_d15_log(&sector_weights, alpha)
+    }
+
+    #[pyo3(signature = (sector_weights, alpha=None))]
+    fn compute_expected_cv_reduction(
+        &self,
+        sector_weights: std::collections::HashMap<u32, f64>,
+        alpha: Option<f64>,
+    ) -> (f64, f64) {
+        self.inner.compute_expected_cv_reduction(&sector_weights, alpha)
+    }
+
+    #[pyo3(signature = (sector_weights, target_cv=None))]
+    fn auto_alpha(
+        &self,
+        sector_weights: std::collections::HashMap<u32, f64>,
+        target_cv: Option<f64>,
+    ) -> (f64, f64) {
+        self.inner.auto_alpha(&sector_weights, target_cv)
+    }
+}
+
+/// Multi-metric `RunningNormalizer` exposed to Python (`running_normalizer.py`).
+#[pyclass(name = "RunningNormalizer")]
+struct PyRunningNormalizer {
+    inner: RunningNormalizer,
+}
+
+#[pymethods]
+impl PyRunningNormalizer {
+    #[new]
+    #[pyo3(signature = (warmup=10, clip_z=10.0))]
+    fn new(warmup: u64, clip_z: f64) -> Self {
+        Self {
+            inner: RunningNormalizer::new(warmup, clip_z),
+        }
+    }
+
+    fn update(&mut self, metric: &str, value: f64) {
+        self.inner.update(metric, value);
+    }
+
+    fn normalize(&self, metric: &str, value: f64) -> f64 {
+        self.inner.normalize(metric, value)
+    }
+
+    fn update_and_normalize_01(&mut self, metric: &str, value: f64) -> f64 {
+        self.inner.update_and_normalize_01(metric, value)
+    }
+}
+
 /// Solerian `product_neg_third`: `k_and(a, b, k_not(c))`.
 #[pyfunction]
 fn soler_product_neg_third(a: i8, b: i8, c: i8) -> PyResult<i8> {
@@ -653,6 +836,10 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(temperature_scaling, m)?)?;
     m.add_function(wrap_pyfunction!(potency_cv_pct, m)?)?;
     m.add_function(wrap_pyfunction!(potency_cv_pct_log, m)?)?;
+    m.add_function(wrap_pyfunction!(expected_calibration_error, m)?)?;
+    m.add_function(wrap_pyfunction!(calibration_gate, m)?)?;
+    m.add_function(wrap_pyfunction!(convert_phi_unit, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_phi_source, m)?)?;
     m.add_function(wrap_pyfunction!(soler_product_neg_third, m)?)?;
     m.add_function(wrap_pyfunction!(soler_passion_verdict, m)?)?;
     m.add_function(wrap_pyfunction!(diagnose_panksepp_7, m)?)?;
@@ -663,6 +850,8 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;
     m.add_class::<PyRunningStats>()?;
+    m.add_class::<PyRunningNormalizer>()?;
+    m.add_class::<PyPotencyBoot>()?;
     m.add_class::<PySharedWorkspaceCore>()?;
     Ok(())
 }
