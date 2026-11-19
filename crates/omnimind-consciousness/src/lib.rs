@@ -3,6 +3,7 @@
 //! `running_normalizer.py`, `phi_envelope.py`, `phi_constants.py`, and `shared_workspace.py`.
 
 use omnimind_ternary::Trit;
+use std::collections::{HashMap, VecDeque};
 
 pub const PHI_IIT_NATS15_SCALE: f64 = 15.0;
 pub const PHI_STARK_TARGET: f64 = 77_448.0;
@@ -256,6 +257,68 @@ pub fn compute_realization_metrics(
     }
 }
 
+/// Entry stored inside the circular `SharedWorkspaceCore` ring buffer.
+#[derive(Debug, Clone)]
+pub struct WorkspaceModuleEntry {
+    pub module_name: String,
+    pub embedding: Vec<f32>,
+    pub updated_epoch: f64,
+    pub ttl_s: f64,
+    pub is_shadow: bool,
+}
+
+/// `VecDeque`-backed circular `SharedWorkspaceCore` replacing the legacy O(N) C++ stub.
+#[derive(Debug, Clone)]
+pub struct SharedWorkspaceCore {
+    pub embedding_dim: usize,
+    pub max_history: usize,
+    pub modules: HashMap<String, WorkspaceModuleEntry>,
+    pub history: VecDeque<(String, f64)>,
+}
+
+impl SharedWorkspaceCore {
+    pub fn new(embedding_dim: usize, max_history: usize) -> Self {
+        Self {
+            embedding_dim: embedding_dim.max(1),
+            max_history: max_history.max(1),
+            modules: HashMap::new(),
+            history: VecDeque::with_capacity(max_history.min(1024)),
+        }
+    }
+
+    /// Writes/updates a module state with O(1) circular history tracking.
+    /// Shadow modules (`module_name.starts_with("shadow_")`) preserve discrete values without noise.
+    pub fn write_module(&mut self, module_name: &str, input: &[f32], now_epoch: f64, ttl_s: f64) {
+        let mut emb = vec![0.0f32; self.embedding_dim];
+        let n = input.len().min(self.embedding_dim);
+        emb[..n].copy_from_slice(&input[..n]);
+
+        let is_shadow = module_name.starts_with("shadow_");
+        self.modules.insert(
+            module_name.to_string(),
+            WorkspaceModuleEntry {
+                module_name: module_name.to_string(),
+                embedding: emb,
+                updated_epoch: now_epoch,
+                ttl_s,
+                is_shadow,
+            },
+        );
+        if self.history.len() >= self.max_history {
+            self.history.pop_front();
+        }
+        self.history.push_back((module_name.to_string(), now_epoch));
+    }
+
+    /// Prunes expired modules (`now_epoch - updated_epoch > ttl_s`), returning count removed.
+    pub fn prune_expired(&mut self, now_epoch: f64) -> usize {
+        let before = self.modules.len();
+        self.modules
+            .retain(|_, v| v.ttl_s <= 0.0 || (now_epoch - v.updated_epoch) <= v.ttl_s);
+        before - self.modules.len()
+    }
+}
+
 #[inline]
 fn sigmoid_f64(z: f64) -> f64 {
     if z >= 0.0 {
@@ -437,5 +500,18 @@ mod tests {
         assert!(probs[0] < 0.1 && probs[3] > 0.9);
         assert!(cv_pct(&[10.0, 20.0]) > 30.0);
         assert!(cv_pct_log(&[1e-2, 1e10]) > 0.0);
+    }
+
+    #[test]
+    fn test_shared_workspace_core_ring_buffer_and_prune() {
+        let mut ws = SharedWorkspaceCore::new(4, 2);
+        ws.write_module("shadow_ternary_septenary", &[1.0, -1.0], 100.0, 10.0);
+        ws.write_module("qualia", &[0.2, 0.3, 0.4, 0.5, 0.6], 105.0, 50.0);
+        ws.write_module("narrative", &[0.1], 108.0, 50.0);
+        assert_eq!(ws.history.len(), 2);
+        assert_eq!(ws.modules["shadow_ternary_septenary"].embedding, vec![1.0, -1.0, 0.0, 0.0]);
+        assert!(ws.modules["shadow_ternary_septenary"].is_shadow);
+        assert_eq!(ws.prune_expired(115.0), 1);
+        assert!(!ws.modules.contains_key("shadow_ternary_septenary"));
     }
 }

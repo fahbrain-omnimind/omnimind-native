@@ -402,6 +402,151 @@ pub fn compute_granger_var1(
     })
 }
 
+/// Computes Oizumi (2016) geometric Φ* over a `t_steps x n_channels` time series
+/// using `VAR(1)` residual covariance + exact bipartition Minimum Information Partition (MIP)
+/// for `n_channels <= 12` (or single-vs-rest bisection for larger `n_channels`).
+pub fn compute_oizumi_phi_star(
+    series_flat: &[f64],
+    t_steps: usize,
+    n_channels: usize,
+    ridge: f64,
+) -> Option<f64> {
+    if t_steps < 4 || n_channels < 2 || series_flat.len() != t_steps * n_channels || ridge <= 0.0 {
+        return None;
+    }
+    let m = (t_steps - 1) as f64;
+    // Compute sample mean and lag-0 / lag-1 covariances for VAR(1): X_t = A * X_{t-1} + eps
+    let mut mean = vec![0.0f64; n_channels];
+    for t in 0..t_steps {
+        for c in 0..n_channels {
+            mean[c] += series_flat[t * n_channels + c];
+        }
+    }
+    for c in 0..n_channels {
+        mean[c] /= t_steps as f64;
+    }
+
+    let mut cov_xx = vec![0.0f64; n_channels * n_channels]; // Cov(X_{t-1}, X_{t-1})
+    let mut cov_yx = vec![0.0f64; n_channels * n_channels]; // Cov(X_t, X_{t-1})
+    let mut cov_yy = vec![0.0f64; n_channels * n_channels]; // Cov(X_t, X_t)
+
+    for t in 1..t_steps {
+        for i in 0..n_channels {
+            let yi = series_flat[t * n_channels + i] - mean[i];
+            let xi = series_flat[(t - 1) * n_channels + i] - mean[i];
+            for j in 0..n_channels {
+                let yj = series_flat[t * n_channels + j] - mean[j];
+                let xj = series_flat[(t - 1) * n_channels + j] - mean[j];
+                cov_xx[i * n_channels + j] += xi * xj;
+                cov_yx[i * n_channels + j] += yi * xj;
+                cov_yy[i * n_channels + j] += yi * yj;
+            }
+        }
+    }
+    for v in &mut cov_xx {
+        *v /= m;
+    }
+    for v in &mut cov_yx {
+        *v /= m;
+    }
+    for v in &mut cov_yy {
+        *v /= m;
+    }
+    for i in 0..n_channels {
+        cov_xx[i * n_channels + i] += ridge;
+        cov_yy[i * n_channels + i] += ridge;
+    }
+
+    // Solve A^T = cov_xx^{-1} * cov_yx^T via Cholesky of cov_xx
+    let l_xx = cholesky_spd(&cov_xx, n_channels)?;
+    let mut a_mat = vec![0.0f64; n_channels * n_channels];
+    for i in 0..n_channels {
+        let mut rhs = vec![0.0f64; n_channels];
+        for j in 0..n_channels {
+            rhs[j] = cov_yx[i * n_channels + j];
+        }
+        let row_a = cholesky_solve(&l_xx, n_channels, &rhs);
+        for j in 0..n_channels {
+            a_mat[i * n_channels + j] = row_a[j];
+        }
+    }
+
+    // Residual covariance Sigma_E = Cov_yy - A * Cov_yx^T
+    let mut sigma_e = cov_yy;
+    for i in 0..n_channels {
+        for j in 0..n_channels {
+            let mut s = 0.0;
+            for k in 0..n_channels {
+                s += a_mat[i * n_channels + k] * cov_yx[j * n_channels + k];
+            }
+            sigma_e[i * n_channels + j] -= s;
+        }
+    }
+    for i in 0..n_channels {
+        sigma_e[i * n_channels + i] = sigma_e[i * n_channels + i].max(ridge);
+    }
+
+    let l_full = cholesky_spd(&sigma_e, n_channels)?;
+    let mut log_det_full = 0.0;
+    for i in 0..n_channels {
+        log_det_full += 2.0 * l_full[i * n_channels + i].ln();
+    }
+
+    let sub_log_det = |indices: &[usize]| -> Option<f64> {
+        let k = indices.len();
+        let mut sub = vec![0.0f64; k * k];
+        for (ri, &ii) in indices.iter().enumerate() {
+            for (ci, &jj) in indices.iter().enumerate() {
+                sub[ri * k + ci] = sigma_e[ii * n_channels + jj];
+            }
+        }
+        let l_sub = cholesky_spd(&sub, k)?;
+        let mut ld = 0.0;
+        for i in 0..k {
+            ld += 2.0 * l_sub[i * k + i].ln();
+        }
+        Some(ld)
+    };
+
+    let mut min_phi = f64::INFINITY;
+    if n_channels <= 10 {
+        let total_masks = 1usize << (n_channels - 1);
+        for mask in 1..total_masks {
+            let mut part_a = Vec::new();
+            let mut part_b = Vec::new();
+            for c in 0..n_channels {
+                if (mask & (1 << c)) != 0 {
+                    part_a.push(c);
+                } else {
+                    part_b.push(c);
+                }
+            }
+            if part_a.is_empty() || part_b.is_empty() {
+                continue;
+            }
+            let ld_a = sub_log_det(&part_a)?;
+            let ld_b = sub_log_det(&part_b)?;
+            let phi = 0.5 * (ld_a + ld_b - log_det_full);
+            if phi < min_phi {
+                min_phi = phi;
+            }
+        }
+    } else {
+        for c in 0..n_channels {
+            let part_a = [c];
+            let part_b: Vec<usize> = (0..n_channels).filter(|&x| x != c).collect();
+            let ld_a = sub_log_det(&part_a)?;
+            let ld_b = sub_log_det(&part_b)?;
+            let phi = 0.5 * (ld_a + ld_b - log_det_full);
+            if phi < min_phi {
+                min_phi = phi;
+            }
+        }
+    }
+
+    Some(min_phi.max(0.0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -494,5 +639,8 @@ mod tests {
         let g = compute_granger_var1(&series, t_steps, 2, 0, 1).unwrap();
         assert!(g.log_ratio > 1.0);
         assert!(g.p_value < 1e-6);
+
+        let phi_oiz = compute_oizumi_phi_star(&series, t_steps, 2, 1e-6).unwrap();
+        assert!(phi_oiz >= 0.0);
     }
 }

@@ -8,11 +8,11 @@ use omnimind_affect::{
 };
 use omnimind_bayesian::{
     bayesian_risk_decide, compute_exact_elbo, compute_gaussian_phi_star, compute_granger_var1,
-    compute_laplace_evidence, normalize_embedding_and_variance,
+    compute_laplace_evidence, compute_oizumi_phi_star, normalize_embedding_and_variance,
 };
 use omnimind_consciousness::{
     analyze_vector_complexity, calibrate_temperature_scaling, compute_realization_metrics, cv_pct,
-    cv_pct_log, normalize_phi_unit_aware, RunningStats,
+    cv_pct_log, normalize_phi_unit_aware, RunningStats, SharedWorkspaceCore,
 };
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
 use omnimind_shm::{
@@ -219,6 +219,19 @@ fn granger_var1(
     let res = compute_granger_var1(&series_flat, t_steps, n_channels, src, dst)
         .ok_or_else(|| PyValueError::new_err("Invalid VAR(1) Granger inputs"))?;
     Ok((res.log_ratio, res.f_stat, res.p_value))
+}
+
+/// Computes Oizumi (2016) geometric Φ* via VAR(1) residual covariance + MIP bipartition.
+#[pyfunction]
+#[pyo3(signature = (series_flat, t_steps, n_channels, ridge=1e-6))]
+fn oizumi_phi_star(
+    series_flat: Vec<f64>,
+    t_steps: usize,
+    n_channels: usize,
+    ridge: f64,
+) -> PyResult<f64> {
+    compute_oizumi_phi_star(&series_flat, t_steps, n_channels, ridge)
+        .ok_or_else(|| PyValueError::new_err("Invalid series or non-SPD residual covariance"))
 }
 
 /// Vectorized batch `ParallelSeptenaryNavigator` backed by Rust.
@@ -507,6 +520,43 @@ fn normalize_affect_28d(raw: Vec<f64>) -> Vec<f64> {
     normalize_affect_frame_28d(&raw)
 }
 
+/// `VecDeque`-backed circular `SharedWorkspaceCore` replacing the legacy O(N) C++ stub.
+#[pyclass(name = "SharedWorkspaceCore")]
+struct PySharedWorkspaceCore {
+    inner: SharedWorkspaceCore,
+}
+
+#[pymethods]
+impl PySharedWorkspaceCore {
+    #[new]
+    #[pyo3(signature = (embedding_dim=256, max_history=14700))]
+    fn new(embedding_dim: usize, max_history: usize) -> Self {
+        Self {
+            inner: SharedWorkspaceCore::new(embedding_dim, max_history),
+        }
+    }
+
+    fn write_module(&mut self, module_name: &str, embedding: Vec<f32>, now_epoch: f64, ttl_s: f64) {
+        self.inner.write_module(module_name, &embedding, now_epoch, ttl_s);
+    }
+
+    fn prune_expired(&mut self, now_epoch: f64) -> usize {
+        self.inner.prune_expired(now_epoch)
+    }
+
+    fn module_count(&self) -> usize {
+        self.inner.modules.len()
+    }
+
+    fn history_len(&self) -> usize {
+        self.inner.history.len()
+    }
+
+    fn get_embedding(&self, module_name: &str) -> Option<Vec<f32>> {
+        self.inner.modules.get(module_name).map(|m| m.embedding.clone())
+    }
+}
+
 /// Canonical Welford `RunningStats` accumulator exposed to Python.
 #[pyclass(name = "RunningStats")]
 struct PyRunningStats {
@@ -563,6 +613,7 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(risk_decide, m)?)?;
     m.add_function(wrap_pyfunction!(gaussian_phi_star, m)?)?;
     m.add_function(wrap_pyfunction!(granger_var1, m)?)?;
+    m.add_function(wrap_pyfunction!(oizumi_phi_star, m)?)?;
     m.add_function(wrap_pyfunction!(workspace_normalize_embedding, m)?)?;
     m.add_function(wrap_pyfunction!(topk_cosine_search, m)?)?;
     m.add_function(wrap_pyfunction!(topk_ternary_search, m)?)?;
@@ -583,5 +634,6 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;
     m.add_class::<PyRunningStats>()?;
+    m.add_class::<PySharedWorkspaceCore>()?;
     Ok(())
 }

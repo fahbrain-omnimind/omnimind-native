@@ -232,5 +232,22 @@ def test_psychoaffective_soler_panksepp_and_28d():
     assert isinstance(v28, list) and len(v28) == 28 and v28[1] == 0.0
 
 
+def test_shared_workspace_core_and_oizumi_phi_star():
+    ws = omnimind_native.SharedWorkspaceCore(embedding_dim=4, max_history=2)
+    ws.write_module("shadow_ternary_septenary", [1.0, -1.0], 100.0, 10.0)
+    ws.write_module("qualia", [0.2, 0.3, 0.4, 0.5, 0.6], 105.0, 50.0)
+    ws.write_module("narrative", [0.1], 108.0, 50.0)
+    assert ws.history_len() == 2
+    assert ws.get_embedding("shadow_ternary_septenary") == [1.0, -1.0, 0.0, 0.0]
+    assert ws.prune_expired(115.0) == 1
+    assert ws.module_count() == 2
+
+    series = []
+    for t in range(40):
+        series.extend([math.sin(t * 0.7), math.sin((t - 1) * 0.7) * 0.9 + 0.05 * math.cos(t * 1.3)])
+    phi = omnimind_native.oizumi_phi_star(series, 40, 2, 1e-6)
+    assert phi >= 0.0
+
+
 
 
