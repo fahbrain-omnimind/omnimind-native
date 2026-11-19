@@ -1,0 +1,12 @@
+[package]
+name = "omnimind-shadow"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Read-only ShadowVerdict engine combining omnimind-ternary (Kleene TUF/TRMU + Hamming [7,4,3]) and omnimind-septenary for sovereign_daemon."
+
+[dependencies]
+omnimind-ternary = { path = "../omnimind-ternary" }
+omnimind-septenary = { path = "../omnimind-septenary" }
+omnimind-shm = { path = "../omnimind-shm" }

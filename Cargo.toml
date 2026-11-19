@@ -6,6 +6,7 @@ members = [
     "crates/omnimind-bayesian",
     "crates/omnimind-vector",
     "crates/omnimind-shm",
+    "crates/omnimind-shadow",
     "crates/omnimind-py",
 ]
 
