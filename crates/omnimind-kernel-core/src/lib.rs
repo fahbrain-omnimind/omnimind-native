@@ -19,6 +19,8 @@ pub mod dodecatiad;
 pub mod sovereign_command;
 pub mod cosmic;
 pub mod resonance;
+pub mod multilattice;
+pub mod quantum_bridge;
 pub mod kernel;
 
 pub use constants::*;
@@ -33,6 +35,12 @@ pub use cosmic::{
 };
 pub use resonance::{
     AncestralResonator, SOCDetector, DigitalStructuralEngine, CosmicPedagogyMonitor,
+};
+pub use multilattice::{MultiLatticeOrchestrator, MultiLatticeRecord, Sector5Level, VolitionPolicy};
+pub use quantum_bridge::{
+    resolve_quantum_profile, build_internal_quantum_mesh, InternalQuantumMesh,
+    NativeQubitProcessor, PulsatileAllocationDecision, PulsatileQuantumAllocator,
+    QuantumRuntimeProfile, QuantumThinkingStep, QuditProjection,
 };
 pub use kernel::TranscendentKernel;
 

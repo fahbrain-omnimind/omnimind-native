@@ -15,6 +15,7 @@
 use crate::compute;
 use crate::compute::DesireEngine;
 use crate::executors::ModuleExecutor;
+use crate::os_feedback::{OsFeedbackReport, OsLayerFeedbackHub};
 use crate::federation::{
     compute_kernel_basal_standby_directive, FederationConfig, FederatedSnapshotStore,
     KernelBasalStandbyDirective, MaterialScaleTracker, RNNCycleContext, StandbyInputs,
@@ -488,6 +489,13 @@ pub struct IntegrationLoop {
     pub quantum: Box<dyn QuantumOptimizer>,
     pub bridges: Vec<Box<dyn SovereignBridge>>,
 
+    /// OS-Layer feedback hub: collects live host telemetry each cycle and
+    /// injects `os_somatic_feedback` + `nonbinary_membrane_feedback` module
+    /// embeddings into the workspace so all 7 modules feel the OS state.
+    pub os_feedback: OsLayerFeedbackHub,
+    /// Last OS-layer feedback report (kept for standby-cycle metrics).
+    pub last_os_feedback: Option<OsFeedbackReport>,
+
     pub cycle_count: u64,
     pub total_cycles_executed: u64,
     pub cycle_history: VecDeque<LoopCycleResult>,
@@ -517,6 +525,8 @@ impl IntegrationLoop {
             symbiosis: Box::new(NativeSymbiosisBackend::default()),
             quantum: Box::new(NativeQuantumOptimizer),
             bridges: Vec::new(),
+            os_feedback: OsLayerFeedbackHub::default(),
+            last_os_feedback: None,
             cycle_count: 0,
             total_cycles_executed: 0,
             cycle_history: VecDeque::new(),
@@ -819,6 +829,11 @@ impl IntegrationLoop {
             "standby_mode".to_string(),
             json!(directive.mode),
         );
+        if let Some(rep) = &self.last_os_feedback {
+            result
+                .complexity_metrics
+                .insert("os_feedback".to_string(), rep.summary_json());
+        }
         self.push_history(result.clone());
         self.consecutive_standby += 1;
         result
@@ -900,6 +915,21 @@ impl IntegrationLoop {
         self.total_cycles_executed += 1;
         let _ctx = RNNCycleContext::new(self.cycle_count, collect_metrics);
         let mut result = LoopCycleResult::new(self.cycle_count);
+
+        // --- OS-Layer feedback loop: live host telemetry → workspace -----
+        // Injects `os_somatic_feedback` + `nonbinary_membrane_feedback`
+        // module states (with dual telemetry provenance) so the seven
+        // modules receive real-time OS feedback on every cycle — including
+        // productive-standby cycles, which keep the soma warm.
+        let os_report = self.os_feedback.collect_and_inject(
+            self.workspace.as_mut(),
+            self.config.embedding_dim,
+            self.cycle_count,
+        );
+        result
+            .complexity_metrics
+            .insert("os_feedback".to_string(), os_report.summary_json());
+        self.last_os_feedback = Some(os_report);
 
         // --- Productive standby gate (uses last cycle's temporal scale) ---
         // Pulse freshness comes from the real kernel_basal_pulse file — when

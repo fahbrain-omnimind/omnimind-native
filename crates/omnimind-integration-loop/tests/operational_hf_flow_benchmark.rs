@@ -11,7 +11,7 @@ use omnimind_integration_loop::{IntegrationLoop, IntegrationLoopConfig};
 use omnimind_kernel_core::TranscendentKernel;
 use omnimind_shm::{qemu_ivshmem_args, read_omnihot1_file, write_omnihot1_file};
 use omnimind_vector::{
-    DualMode, DualStoreConfig, DualVectorStore, ParquetVectorStore, TernaryIndex,
+    DualMode, DualStoreConfig, DualVectorStore, ParquetVectorStore, TernaryIndex, VectorRecord,
 };
 use omnimind_workspace_core::{SharedWorkspace, WorkspaceConfig};
 use serde_json::json;
@@ -50,8 +50,37 @@ fn test_end_to_end_operational_hf_parquet_flow_and_benchmark() {
             .load_parquet(acervo_pq, Some(128))
             .expect("load acervo parquet");
     }
+    let hf_root_for_ws = if pq_store.is_empty() {
+        // CI runner fallback when /content/hf_data is not mounted: write a real 384D Parquet fixture
+        let ci_hf_dir = tmp.path().join("ci_hf_data");
+        std::fs::create_dir_all(&ci_hf_dir).expect("create ci_hf_dir");
+        let fixture_pq = ci_hf_dir.join("ci_fixture_384d.parquet");
+        let fixture_records: Vec<VectorRecord> = (0..32)
+            .map(|idx| {
+                let vec384: Vec<f32> = (0..384)
+                    .map(|d| (((idx + 1) * (d + 3)) as f32 * 0.017).sin())
+                    .collect();
+                VectorRecord {
+                    id: format!("ci-rec-{idx:04}"),
+                    vector: vec384,
+                    payload: json!({"source": "ci_parquet_fixture", "idx": idx}),
+                    domain: "neuro_ci".to_string(),
+                    collection: "ci_fixture_384d".to_string(),
+                    text: Some(format!("CI operational flow record #{idx}")),
+                }
+            })
+            .collect();
+        ParquetVectorStore::write_parquet(&fixture_pq, &fixture_records)
+            .expect("write CI fixture parquet");
+        loaded_neuro = pq_store
+            .load_parquet(&fixture_pq, None)
+            .expect("load CI fixture parquet");
+        ci_hf_dir
+    } else {
+        PathBuf::from("/content/hf_data/omnimind-neuro-bio-parquets")
+    };
     let total_loaded = pq_store.len();
-    assert!(total_loaded > 0, "expected real HF parquet records");
+    assert!(total_loaded > 0, "expected real or CI fixture parquet records");
     let parquet_load_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     // Build TernaryIndex and benchmark f32 cosine vs ternary quantized search
@@ -109,7 +138,7 @@ fn test_end_to_end_operational_hf_parquet_flow_and_benchmark() {
     ws_cfg.phi_cache_sqlite = tmp.path().join("phi_cache_runtime.sqlite");
     ws_cfg.phi_cache_file = tmp.path().join("phi_cache.json");
     ws_cfg.phi_cache_audit = tmp.path().join("phi_cache_audit.jsonl");
-    ws_cfg.hf_data_root = PathBuf::from("/content/hf_data/omnimind-neuro-bio-parquets");
+    ws_cfg.hf_data_root = hf_root_for_ws;
 
     let shared_ws = Arc::new(SharedWorkspace::new(ws_cfg.clone()));
     let hf_slice = shared_ws.hf_feeder.next_slice(16);
@@ -305,6 +334,10 @@ fn test_end_to_end_operational_hf_parquet_flow_and_benchmark() {
         kstate.volition,
     );
 
-    let report_path = PathBuf::from("/content/omnimind-native/docs/OPERATIONAL_FLOW_BENCHMARK.md");
+    let report_path = if Path::new("/content/omnimind-native/docs").is_dir() {
+        PathBuf::from("/content/omnimind-native/docs/OPERATIONAL_FLOW_BENCHMARK.md")
+    } else {
+        tmp.path().join("OPERATIONAL_FLOW_BENCHMARK.md")
+    };
     std::fs::write(&report_path, report_md).expect("write benchmark report");
 }

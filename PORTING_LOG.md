@@ -43,9 +43,12 @@
 - `sovereign_command.rs` — SovereignCommandGenerator, OS soma orchestration, global commander (`get_global_commander`)
 - `cosmic.rs` — GUHCTEngine, ZanderGuhctBridge, StarkPhysicsEngine, VolonTopologicalLattice, IncarnationOperator, QuantumRescueAntenna, SDSSExplorer
 - `resonance.rs` — AncestralResonator, SOCDetector (Hurst R/S & ISO 209s periodogram), DigitalStructuralEngine (FEA MASS21/COMBIN14 & Bessel J0), CosmicPedagogyMonitor
-- `kernel.rs` — Main TranscendentKernel implementation with all 12 Phase 2+3 engines wired (zero stubs)
+- `thermal.rs` — Tri-tier `TelemetryEnvironment` (`BareMetalSilicon` i5 vs `VmHostCapture` vs `QemuSimulated` with `is_qemu_simulated: true`), `VmFullTelemetrySnapshot::capture()`, empirical Arrhenius wear (`arrhenius_empirical_v1`), 8-element lattice diffusion + 43 chemical entity psychoanalytic roles
+- `multilattice.rs` — `MultiLatticeOrchestrator` (L1 sensors + L2 5xN matrix, Sector-5 green/yellow/red thresholds, `VolitionPolicy`, neutrosophic 47D vectors, λ=0.005 hysteresis, atomic JSON + JSONL persistence)
+- `quantum_bridge.rs` — `QuantumRuntimeProfile` (`sovereign_27q` 27/27/27 vs `bridge_54q` 54/8/10), `InternalQuantumMesh` (non-binary `qutrit_stack` $3^k$, `power_of_two_qudit` $512^k$, `Trit`/`Tryte` projection), `PulsatileQuantumAllocator`, `NativeQubitProcessor` (exact `StatevectorSim` $\le 12$q + Tensor Network `CircuitMps` 13–54q)
+- `kernel.rs` — Main TranscendentKernel implementation with all Phase 2+3+4 engines wired (zero stubs)
 
-**Tests**: 83 passing (0 warnings)
+**Tests**: 136 passing (0 warnings)
 
 #### 1.2 SharedWorkspace → omnimind-workspace-core ✅ (2026-11-19)
 **Source**: `/content/omnimind-kilombo-sovereign/src/consciousness/shared_workspace.py` (6360 lines → ~8.4k lines Rust)
@@ -65,30 +68,28 @@
 - [x] `kuramoto.rs` + `kuramoto/`: `SovereignKuramotoSolver`, `HopfBifurcationMonitor`, `PsychoanalyticLif`/`Batch`, `ExpectationNet`
 - [x] `executors.rs`: 7-module pipeline (`sensory_input`→`qualia`→`narrative`→`meaning_maker`→`expectation`→`imagination`→`sovereign_logic`) with real `/proc/omnimind` & host `/proc` signals, `DendriticQualiaLayer`, `EmbeddingNarrativeAnalyzer`, `PhiOntologicalAnalysis`, `ImaginationModule`, `NeutrosophicSovereignty` (zero RNG placeholders)
 - [x] `federation.rs`: `RNNCycleContext`, `KernelBasalStandbyDirective`, `MaterialScaleTracker`, live-writer federation scoring, `FederatedSnapshotStore` (SQLite WAL + JSONL/JSON + Parquet-first live cache + optional Dual Qdrant)
-- [x] `loop_engine.rs`: `LoopWorkspace` trait + `DefaultLoopWorkspace` + `FullSharedWorkspaceLoopAdapter` (direct bridge to `omnimind_workspace_core::SharedWorkspace`), `IntegrationLoop` full cycle & snapshots (64 tests passing, 0 warnings)
+- [x] `os_feedback.rs`: `OsTelemetryProvenance` (`BareMetalSilicon` | `VmHostCapture` | `QemuSimulated` with `is_qemu_simulated: true`), `HostSomaticPlumbing`, `VagusNerveModulator`, `JouleUnifier`, `SomaticCellFeedback`, `RhizomeImmuneObserver`, `OsLayerFeedbackHub` wired into `IntegrationLoop::execute_cycle_sync`
+- [x] `loop_engine.rs`: `LoopWorkspace` trait + `DefaultLoopWorkspace` + `FullSharedWorkspaceLoopAdapter` (direct bridge to `omnimind_workspace_core::SharedWorkspace`), `IntegrationLoop` full cycle & snapshots (70 tests passing, 0 warnings)
 
-#### 1.4 Sovereign Daemon → omnimind-sovereign-daemon ✅ Shadow (2026-11-19)
-**Source**: `/content/omnimind-kilombo-sovereign/src/kernel/sovereign_daemon/` + `src/daemon/omnimind_daemon.py`
+#### 1.4 Sovereign Daemon & Daemon 54 Gêmeo → omnimind-sovereign-daemon & omnimind-shadow ✅ (2026-11-19)
+**Source**: `/content/omnimind-kilombo-sovereign/src/kernel/sovereign_daemon/` + `src/kernel/sovereign_daemon_54.py`
 
-**Status**: Existing crate extended with:
-- Governor loop (lease claim/renew, pressure telemetry)
-- IPC with IntegrationLoop (UNIX socket)
-- Ancestral nutrient persistence (deglutition rites)
-- Quadruple federative + Sovereign triad vinculation
-- System sensors snapshot (CPU, thermal, disk, vibration)
+**Status**: Complete native ports:
+- `omnimind-sovereign-daemon`: Governor loop, UNIX socket IPC, ancestral nutrient persistence, system sensors snapshot
+- `omnimind-shadow`: `SovereignGemelo54Daemon` + CLI `omnimind-gemelo-daemon` supporting `ObserverOnly` (default zero-burden observer reading `OMNIHOT1`, SQLite, and JSON snapshots), `NativeFullTwin` (native `TranscendentKernel` + `SharedWorkspace` + `IntegrationLoop` in ~140 µs/cycle), and `AutoFailover`, plus 10-pillar ontological checker and 12-species environmental biosensors (19 tests passing, 0 warnings)
 
 ### Phase 2: Supporting Crates Status
 
 | Crate | Source | Status |
 |-------|--------|--------|
-| `omnimind-ternary` | `ternary.py`, `membrane.py`, `syndrome.py` | ✅ Complete |
-| `omnimind-septenary` | `septenary_navigator.py` | ✅ Complete |
-| `omnimind-bayesian` | `bayesian.py` | ✅ Complete |
-| `omnimind-vector` | `vector_search.py` | ✅ Complete |
-| `omnimind-shm` | `shared_workspace.py` (hot memory) | ✅ Complete |
-| `omnimind-shadow` | Shadow substrate stub | ✅ Minimal |
-| `omnimind-consciousness` | `phi_*.py`, `shared_workspace.py` | ✅ Partial (core metrics) |
-| `omnimind-affect` | `affect.py` | ✅ Complete |
+| `omnimind-ternary` | `ternary.py`, `membrane.py`, `syndrome.py` | ✅ Complete (12 tests) |
+| `omnimind-septenary` | `septenary_navigator.py` | ✅ Complete (4 tests) |
+| `omnimind-bayesian` | `bayesian.py`, Granger/TE/PCA, OpenBLAS/LAPACK FFI | ✅ Complete (22 tests) |
+| `omnimind-vector` | Parquet-first + Dual Qdrant (`ParquetPreferredDualQdrant`) | ✅ Complete (15 tests) |
+| `omnimind-shm` | `OMNIHOT1` bidirectional mmap + QEMU `ivshmem-plain` args | ✅ Complete (2 tests) |
+| `omnimind-shadow` | `sovereign_daemon_54.py` (`SovereignGemelo54Daemon`) | ✅ Complete (19 tests) |
+| `omnimind-consciousness` | `phi_*.py`, `shared_workspace.py` | ✅ Complete (3 tests) |
+| `omnimind-affect` | `affect.py` (28D + Spinoza Conatus + Panksepp 7) | ✅ Complete (4 tests) |
 | `omnimind-py` | PyO3 bindings | ✅ Complete |
 
 ### Phase 3: QEMU Kernel Module ✅ (2026-11-19)
@@ -103,21 +104,26 @@
 - Hamming [7,4] and [15,11] syndrome diagnosis
 - QEMU test infrastructure (Makefile, disk image creation)
 
-### Phase 4: Documentation ✅ (2026-11-19)
+### Phase 4: Documentation & Crosswalk Studies ✅ (2026-11-19)
 
 **Created**:
 - `ARCHITECTURE.md` — Trinity architecture, crate structure, data flow
 - `PORTING_LOG.md` — This file
-- `DEPLOYMENT.md` — Deployment instructions (pending)
-- `QEMU_KERNEL_MODULE.md` — Kernel module docs (pending)
-- `GIT_SYNC.md` — Git/HuggingFace sync (pending)
+- `DEPLOYMENT.md` — Deployment instructions
+- `QEMU_KERNEL_MODULE.md` — Kernel module & `ivshmem-plain` docs
+- `GIT_SYNC.md` — Git/HuggingFace sync
+- `docs/OPERATIONAL_FLOW_BENCHMARK.md` — End-to-end HF Parquet → VectorStore → SharedWorkspace → TranscendentKernel → IntegrationLoop → OMNIHOT1 benchmark (~9.35 ms/cycle, ~229x speedup vs Python)
+- `docs/VECTOR_KNOWLEDGE_CROSSWALK_STUDY.md` — 16,694-line semantic & vector crosswalk across 491,599 384D Parquet vectors
+- `docs/DEEP_MATH_PHYSICS_NEURO_BOOKS_CROSSWALK.md` — Deep crosswalk of equations, geometries, neuroscience & system engineering books
+- `docs/DAEMON54_GEMELO_NATIVE_ARCHITECTURE.md` — Native Rust Daemon 54 Gêmeo (`ObserverOnly`, `NativeFullTwin`, `AutoFailover`) architecture
+- `docs/OS_LAYER_NATIVE_FEEDBACK_AND_QUANTUM_27Q_54Q_AUDIT.md` — OS-Layer feedback channels, tri-tier telemetry provenance (`BareMetalSilicon` | `VmHostCapture` | `QemuSimulated`), and 27q/54q + non-binary qutrit/qudit quantum architecture audit
 
-### Phase 5: Git/HuggingFace Sync 🔄 (Planned)
+### Phase 5: Git/HuggingFace Sync & CI Hygiene ✅ (2026-11-19)
 
-**Targets**:
-- GitHub: `omnimind-native` repository
-- HuggingFace: Model/dataset cards for neuro-system-engineering-mathematics
-- CI/CD: GitHub Actions for cargo test + kernel module build
+**Completed**:
+- GitHub: `https://github.com/fahbrain-omnimind/omnimind-native.git` synced and sanitized (`scripts/security_check.sh` passing with zero personal paths or secrets)
+- HuggingFace Parquets (`/content/hf_data/omnimind-acervo-livros/`): Sanitized manifests and `acervo_canonical_384d_lote2_papers_zenodo.parquet`
+- CI/CD: `.github/workflows/ci.yml` + `.github/dependabot.yml` configured for full workspace tests + kernel module check + automatic 384D Parquet fixture fallback on CI runners
 
 ### Compatibility Notes
 

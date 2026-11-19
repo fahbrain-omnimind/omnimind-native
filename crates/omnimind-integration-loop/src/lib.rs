@@ -26,6 +26,7 @@ pub mod executors;
 pub mod federation;
 pub mod kuramoto;
 pub mod loop_engine;
+pub mod os_feedback;
 
 pub use executors::{
     read_real_sensory_signals, standard_specs, DendriticQualiaLayer,
@@ -43,6 +44,15 @@ pub use loop_engine::{
     IntegrationLoop, IntegrationLoopConfig, KernelStateSnapshot, LoopCycleResult,
     LoopWorkspace, NativeQuantumOptimizer, NativeSovereignBridge,
     NativeSymbiosisBackend, QuantumOptimizer, SovereignBridge, SymbiosisBackend,
+};
+pub use os_feedback::{
+    read_provenance_signals, read_sedative_file, trits_to_trytes,
+    HostSomaticPlumbing, HostSomaticSnapshot, JouleReport, JouleUnifier,
+    OsFeedbackReport, OsLayerFeedbackHub, OsTelemetryProvenance, ProvenanceSignals,
+    RhizomeImmuneObserver, RhizomeReport, SedativeState, SomaticCellFeedback,
+    SomaticCellReport, SomaticPlumbingPaths, VagusModulation, VagusNerveModulator,
+    BOLTZMANN_KB, NONBINARY_MEMBRANE_MODULE, OS_SOMATIC_MODULE, RHIZOME_CHANNELS,
+    SEDATIVE_TTL_S, SOMATIC_FEATURE_DIM, SOMATIC_SECTORS,
 };
 
 #[cfg(test)]

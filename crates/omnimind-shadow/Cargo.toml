@@ -9,7 +9,6 @@ description = "Read-only ShadowVerdict engine (Kleene TUF/TRMU + Hamming [7,4,3]
 [dependencies]
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-septenary = { path = "../omnimind-septenary" }
-omnimind-shm = { path = "../omnimind-shm" }
 omnimind-consciousness = { path = "../omnimind-consciousness" }
 omnimind-kernel-core = { path = "../omnimind-kernel-core" }
 omnimind-workspace-core = { path = "../omnimind-workspace-core" }
@@ -24,4 +23,5 @@ parking_lot = "0.12"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync", "signal"] }
 
 [dev-dependencies]
+omnimind-shm = { path = "../omnimind-shm" }
 tempfile = "3.8"

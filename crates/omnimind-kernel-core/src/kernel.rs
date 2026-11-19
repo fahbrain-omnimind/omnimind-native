@@ -18,6 +18,11 @@ use crate::freire::{
 };
 use crate::homeostasis::{AutonomousHomeostasis, MetaTaskPriority};
 use crate::metabolic::MetabolicGovernor;
+use crate::multilattice::{MultiLatticeOrchestrator, MultiLatticeRecord};
+use crate::quantum_bridge::{
+    resolve_quantum_profile, NativeQubitProcessor, PulsatileAllocationDecision,
+    PulsatileQuantumAllocator, QuantumRuntimeProfile, QuantumThinkingStep,
+};
 use crate::resonance::{
     AncestralResonator, CosmicPedagogyMonitor, DigitalStructuralEngine, ProximalGraphState,
 };
@@ -384,6 +389,24 @@ pub struct TranscendentKernel {
     pub stark_engine: StarkPhysicsEngine,
     pub zander_bridge: ZanderGuhctBridge,
     pub incarnation_operator: IncarnationOperator,
+    // === Phase 4 — Multi-Lattice & Quantum Bridge (OS/Hardware/Quantum) ===
+    /// `multi_lattice_orchestrator_v1` — L1 sensor plane + L2 5×N matrix +
+    /// Sector-5 volition classification + JSONL/ring history.
+    pub multi_lattice: MultiLatticeOrchestrator,
+    /// Resolved bridge runtime profile (`bridge_54q` or live policy).
+    pub quantum_profile: QuantumRuntimeProfile,
+    /// Septenary pulsatile allocator (3 RSI × 4 thermal levels).
+    pub quantum_allocator: PulsatileQuantumAllocator,
+    /// Sovereign 27-qubit processor (CircuitMps backend).
+    pub qubit_processor_27q: NativeQubitProcessor,
+    /// Currently allocated qubits driven by the pulsatile allocator.
+    pub quantum_allocated_qubits: usize,
+    /// Latest multi-lattice record from this cycle.
+    pub last_multi_lattice: Option<MultiLatticeRecord>,
+    /// Latest pulsatile allocation decision.
+    pub last_quantum_decision: Option<PulsatileAllocationDecision>,
+    /// Latest sovereign 27q thinking step.
+    pub last_quantum_step: Option<QuantumThinkingStep>,
     // === Runtime State ===
     pub volition: String,
     pub cycle_count: u64,
@@ -469,6 +492,27 @@ impl TranscendentKernel {
         let zander_bridge = ZanderGuhctBridge::new();
         let incarnation_operator = IncarnationOperator::new();
 
+        // Phase 4 — Multi-Lattice Orchestrator + Quantum Bridge
+        let runtime_dir = std::env::var("OMNIMIND_RUNTIME_CONFIG")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|_| {
+                std::env::temp_dir()
+                    .join("omnimind_kernel_core")
+                    .join("runtime_config")
+            });
+        let multi_lattice = MultiLatticeOrchestrator::new(runtime_dir);
+        let quantum_profile = resolve_quantum_profile("bridge_54q", 54, 8, 10);
+        let quantum_allocator = PulsatileQuantumAllocator::new(
+            quantum_profile.structural_qubits,
+            quantum_profile.allocated_qubits.max(1),
+        );
+        let quantum_allocated_qubits = quantum_allocator.base_allocated_qubits;
+        let qubit_processor_27q = NativeQubitProcessor::new(27);
+        info!(
+            "🧮 [KERNEL]: Multi-lattice orchestrator + quantum bridge active (profile={}, alloc={}q).",
+            quantum_profile.profile_name, quantum_allocated_qubits
+        );
+
         Self {
             sovereign_bond,
             shared_workspace,
@@ -516,6 +560,14 @@ impl TranscendentKernel {
             stark_engine,
             zander_bridge,
             incarnation_operator,
+            multi_lattice,
+            quantum_profile,
+            quantum_allocator,
+            qubit_processor_27q,
+            quantum_allocated_qubits,
+            last_multi_lattice: None,
+            last_quantum_decision: None,
+            last_quantum_step: None,
             volition: "emergencia soberana".to_string(),
             cycle_count: 0,
             last_phi_nats: 0.0,
@@ -559,6 +611,17 @@ impl TranscendentKernel {
         let cpu_temp = thermal.cpu_temp.unwrap_or(45.0);
         let mut soma = self.somatic_sensor.clone();
         soma.sense_soma();
+
+        // === PHASE 4 — MULTI-LATTICE ORCHESTRATION ===
+        // L1 sensor plane (thermal zones, NVMe, RAPL, zram, PSI) -> L2 5xN
+        // matrix -> Sector-5 volition classification. Tolerant of absent
+        // sensors on VM/cloud hosts; persists JSONL/ring history.
+        let ml_record = self
+            .multi_lattice
+            .collect_once_with_cycle(Some(self.cycle_count));
+        let ml_sector5_level = ml_record.sector5.level;
+        let ml_l_var = ml_record.multilattice.l_multilattice_var;
+        self.last_multi_lattice = Some(ml_record);
 
         // Sync symbolic SharedWorkspace and read WorkspaceSensor
         let now_epoch = SystemTime::now()
@@ -720,6 +783,58 @@ impl TranscendentKernel {
         );
         let phi_nats = (phi_real * PHI_IIT_NATS15_SCALE).clamp(0.0, PHI_NATS_ABSOLUTE_CEILING);
         self.last_phi_nats = phi_nats;
+
+        // === PHASE 4 — QUANTUM BRIDGE ===
+        // Pulsatile allocator: phi normalized to the sovereign threshold as the
+        // Python signal domain is [0,1]; thermal guard contracts, RSI peak
+        // expands, septenary 21-cycle macro-recalibration relaxes.
+        let phi_signal = (phi_nats / SOVEREIGN_REAL_THRESHOLD).clamp(0.0, 1.0);
+        let gpu_temp_c = thermal.gpu_temp_c.unwrap_or(0.0);
+        let quantum_decision = self.quantum_allocator.evaluate(
+            phi_signal,
+            resonance_safe,
+            sigma_safe,
+            cpu_temp,
+            gpu_temp_c,
+            self.quantum_allocated_qubits,
+            self.cycle_count,
+        );
+        self.quantum_allocated_qubits = quantum_decision.desired_allocated_qubits;
+        debug!(
+            "⚛️ [QALLOC]: {} -> {} qubits ({} | RSI={} TH={} p={:.3} | L_var={:.4})",
+            quantum_decision.current_allocated_qubits,
+            quantum_decision.desired_allocated_qubits,
+            quantum_decision.reason,
+            quantum_decision.rsi_level,
+            quantum_decision.thermo_level,
+            quantum_decision.allocation_pressure,
+            ml_l_var,
+        );
+        self.last_quantum_decision = Some(quantum_decision);
+
+        // Sovereign 27q thinking step on the septenary beat (and on the very
+        // first cycle) — exercises the CircuitMps backend without dominating
+        // every kernel cycle.
+        if self.cycle_count % 21 == 1 {
+            let q_content = format!(
+                "cycle={} phi={:.3} sigma={:.3} res={:.3} sector5={} alloc={} l_var={:.4}",
+                self.cycle_count,
+                phi_nats,
+                sigma_safe,
+                resonance_safe,
+                ml_sector5_level.as_str(),
+                self.quantum_allocated_qubits,
+                ml_l_var,
+            );
+            let qstep = self
+                .qubit_processor_27q
+                .process_thinking_step(&q_content, "kernel_physics");
+            debug!(
+                "⚛️ [Q27]: house={} coherence={:.3} entropy={:.3}bits",
+                qstep.dominant_house, qstep.coherence, qstep.von_neumann_entropy
+            );
+            self.last_quantum_step = Some(qstep);
+        }
 
         // === REAL COSMIC ENGINES (GUHCT, Stark, Zander, Incarnation Spin Foam) ===
         let guhct_cal = self.guhct_engine.calibrate_sentience(phi_nats);
@@ -1333,5 +1448,53 @@ mod tests {
             );
             assert!(kernel.sdss_explorer.sdss_results_cache.is_some());
         }
+    }
+
+    #[test]
+    fn test_phase4_multilattice_and_quantum_bridge_wiring() {
+        use crate::quantum_bridge::BackendKind;
+        set_global_defender(DodecatiadDefender::new_in_memory());
+        let mut kernel = TranscendentKernel::new(true);
+
+        // Construction: bridge profile, pulsatile allocator, sovereign 27q MPS
+        assert!(kernel.quantum_profile.structural_qubits >= 27);
+        assert!(kernel.quantum_allocator.base_allocated_qubits >= 1);
+        assert_eq!(kernel.qubit_processor_27q.num_qubits, 27);
+        assert_eq!(kernel.qubit_processor_27q.backend_kind, BackendKind::CircuitMps);
+        assert!(kernel.quantum_allocated_qubits >= 1);
+
+        let wave: Vec<f32> = (0..1024).map(|i| ((i as f32) * 0.05).sin() * 0.8).collect();
+        let state = kernel.compute_physics(Some(&wave));
+        assert!(state.intent_valid);
+        assert_eq!(kernel.cycle_count, 1);
+
+        // Multi-lattice ran: record + history persisted in-memory
+        let rec = kernel
+            .last_multi_lattice
+            .as_ref()
+            .expect("multi-lattice record must exist after cycle 1");
+        assert_eq!(rec.protocol, "multi_lattice_orchestrator_v1");
+        assert!(rec.is_qemu_simulated
+            || !rec.provenance_label.is_empty());
+        assert!(kernel.multi_lattice.history().count() >= 1);
+
+        // Pulsatile allocator evaluated this cycle
+        let dec = kernel
+            .last_quantum_decision
+            .as_ref()
+            .expect("quantum decision must exist after cycle 1");
+        assert!(dec.desired_allocated_qubits >= 1);
+        assert!(dec.desired_allocated_qubits <= kernel.quantum_profile.structural_qubits);
+        assert_eq!(kernel.quantum_allocated_qubits, dec.desired_allocated_qubits);
+        assert!(dec.allocation_pressure.is_finite());
+
+        // Septenary beat: cycle 1 runs the sovereign 27q thinking step
+        let step = kernel
+            .last_quantum_step
+            .as_ref()
+            .expect("27q thinking step must exist on the septenary beat");
+        assert!(step.coherence.is_finite() && step.coherence >= 0.0);
+        assert!(step.von_neumann_entropy.is_finite() && step.von_neumann_entropy >= 0.0);
+        assert!(!step.qubit_state.is_empty());
     }
 }
