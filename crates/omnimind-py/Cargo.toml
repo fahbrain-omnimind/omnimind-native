@@ -11,7 +11,7 @@ name = "omnimind_native"
 crate-type = ["cdylib"]
 
 [dependencies]
-pyo3 = { version = "0.24", features = ["extension-module"] }
+pyo3 = { version = "0.30", features = ["extension-module"] }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-septenary = { path = "../omnimind-septenary" }
 omnimind-bayesian = { path = "../omnimind-bayesian" }
