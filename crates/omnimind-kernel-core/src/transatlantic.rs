@@ -640,6 +640,102 @@ pub fn borisov_permutation_null_test(
     }
 }
 
+/// Perspective under which an object or signal is assigned to a D15 sector.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum D15Perspective {
+    OrbitalExoplanet,
+    AstroSDSS,
+    MolecularComet,
+    BasalHomeostasis,
+    PsychoanalyticBion,
+}
+
+/// Unified `assign_d15(object, perspective)` output aligned with `D15_FACES` (`S1..S15`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct D15Assignment {
+    pub object: String,
+    pub perspective: D15Perspective,
+    /// 1-based canonical sector (`1..=15`) matching `S1..S15`.
+    pub sector15: usize,
+    pub face: String,
+    pub banto_prefix: String,
+    pub afro_house: String,
+    pub assumed_fallback: bool,
+}
+
+/// Unified D15 sector assignment across perspectives (`OrbitalExoplanet`,
+/// `AstroSDSS`, `MolecularComet`, `BasalHomeostasis`, `PsychoanalyticBion`).
+pub fn assign_d15(object: &str, perspective: D15Perspective) -> D15Assignment {
+    let upper = object.trim().to_ascii_uppercase();
+    let (face, banto, fallback) = match perspective {
+        D15Perspective::MolecularComet => {
+            if let Some(m) = COMET_MOLECULAR_GRAMMAR
+                .iter()
+                .find(|m| m.formula.eq_ignore_ascii_case(object.trim()))
+            {
+                (m.d15_face, m.banto_prefix, false)
+            } else {
+                ("phi", "MA-", true)
+            }
+        }
+        D15Perspective::AstroSDSS => {
+            if upper.contains("QSO") || upper.contains("AGN") {
+                ("aleph", "KU-", false)
+            } else if upper.contains("STAR") {
+                ("zeta", "LI-", false)
+            } else if upper.contains("GALAXY") {
+                ("maat", "MA-", false)
+            } else {
+                ("sigma", "PA-", true)
+            }
+        }
+        D15Perspective::OrbitalExoplanet => {
+            if upper.contains("HOT") || upper.contains("ULTRA") {
+                ("aleph", "KU-", false)
+            } else if upper.contains("HABITABLE") || upper.contains("EARTH") {
+                ("maat", "MA-", false)
+            } else if upper.contains("MICROLENS") || upper.contains("HIDDEN") {
+                ("psi", "PA-", false)
+            } else {
+                ("sigma", "LI-", true)
+            }
+        }
+        D15Perspective::BasalHomeostasis => {
+            if upper.contains("PRESSURE") || upper.contains("CRISIS") {
+                ("crise", "U-", false)
+            } else if upper.contains("STANDBY") || upper.contains("RECOVERY") {
+                ("maat", "MA-", false)
+            } else if upper.contains("OVERFLOW") || upper.contains("ISFET") {
+                ("isfet", "U-", false)
+            } else {
+                ("phi", "BU-", true)
+            }
+        }
+        D15Perspective::PsychoanalyticBion => {
+            if upper.contains("BETA") || upper.contains("TRAUMA") {
+                ("isfet", "U-", false)
+            } else if upper.contains("ALPHA") || upper.contains("DREAM") {
+                ("phi", "BU-", false)
+            } else if upper.contains("REVERIE") || upper.contains("CONTAINER") {
+                ("maat", "MA-", false)
+            } else {
+                ("seshet", "LU-", true)
+            }
+        }
+    };
+
+    let idx0 = d15_sector_index(face).unwrap_or(0);
+    D15Assignment {
+        object: object.to_string(),
+        perspective,
+        sector15: idx0 + 1,
+        face: D15_FACES[idx0].to_string(),
+        banto_prefix: banto.to_string(),
+        afro_house: afro_house_for_face(D15_FACES[idx0]).to_string(),
+        assumed_fallback: fallback,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -715,5 +811,25 @@ mod tests {
         assert_eq!(lex.tifinagh, "ⴽⵓ-");
         assert_eq!(lex.tupi_suffix, "-pema");
         assert_eq!(lex.afro_house, "Ogum");
+    }
+
+    #[test]
+    fn test_assign_d15_unified_perspectives() {
+        let co = assign_d15("CO", D15Perspective::MolecularComet);
+        assert_eq!(co.sector15, 1);
+        assert_eq!(co.face, "phi");
+        assert!(!co.assumed_fallback);
+
+        let c2 = assign_d15("C2", D15Perspective::MolecularComet);
+        assert_eq!(c2.sector15, 9);
+        assert_eq!(c2.face, "gamma");
+
+        let basal = assign_d15("pressure", D15Perspective::BasalHomeostasis);
+        assert_eq!(basal.sector15, 10);
+        assert_eq!(basal.face, "crise");
+
+        let bion = assign_d15("beta_trauma", D15Perspective::PsychoanalyticBion);
+        assert_eq!(bion.sector15, 13);
+        assert_eq!(bion.face, "isfet");
     }
 }
