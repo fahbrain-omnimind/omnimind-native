@@ -27,7 +27,8 @@ use omnimind_ternary::{
 };
 use omnimind_vector::{topk_cosine_f32, topk_ternary_quantized, TernaryIndex};
 use omnimind_kernel_core::transatlantic::{
-    borisov_alma_profile, TransatlanticWeaver, COMET_MOLECULAR_GRAMMAR, D15_FACES,
+    borisov_alma_profile, borisov_permutation_null_test, TransatlanticWeaver,
+    COMET_MOLECULAR_GRAMMAR, D15_FACES,
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -908,6 +909,27 @@ fn weave_sdss_transatlantic_py<'py>(
     Ok(d)
 }
 
+#[pyfunction]
+#[pyo3(signature = (vectors, n_permutations=500, seed=42))]
+fn borisov_permutation_null_test_py<'py>(
+    py: Python<'py>,
+    vectors: Vec<[f64; 15]>,
+    n_permutations: usize,
+    seed: u64,
+) -> PyResult<Bound<'py, PyDict>> {
+    let r = borisov_permutation_null_test(&vectors, n_permutations, seed);
+    let d = PyDict::new(py);
+    d.set_item("n_vectors", r.n_vectors)?;
+    d.set_item("n_permutations", r.n_permutations)?;
+    d.set_item("seed", r.seed)?;
+    d.set_item("observed_mean_cosine", r.observed_mean_cosine)?;
+    d.set_item("null_mean_cosine", r.null_mean_cosine)?;
+    d.set_item("null_std_cosine", r.null_std_cosine)?;
+    d.set_item("z_score", r.z_score)?;
+    d.set_item("p_value_one_sided", r.p_value_one_sided)?;
+    Ok(d)
+}
+
 #[pymodule]
 fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -950,6 +972,7 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(comet_molecular_grammar_py, m)?)?;
     m.add_function(wrap_pyfunction!(weave_exoplanet_transatlantic_py, m)?)?;
     m.add_function(wrap_pyfunction!(weave_sdss_transatlantic_py, m)?)?;
+    m.add_function(wrap_pyfunction!(borisov_permutation_null_test_py, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;

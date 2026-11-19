@@ -1,5 +1,5 @@
 # Consonância 2I/Borisov (ALMA) & Gramática Transatlântica Multi-Matriz (`omnimind-native`)
-*Gerado em 2026-11-19T21:05:40.060240+00:00 via `omnimind-kernel-core::transatlantic` (Rust)*
+*Gerado em 2026-11-19T21:24:14.342364+00:00 via `omnimind-kernel-core::transatlantic` (Rust)*
 
 ## 1. Matrizes Linguísticas & Cosmológicas Ativas (6 Matrizes)
 1. **Banto** (11 prefixos ontológicos — O QUÊ: `U-, MU-, BA-, KI-, LI-, MA-, BU-, PA-, KU-, LU-, N-`)
@@ -14,7 +14,7 @@
 - **Excentricidade hiperbólica**: `3.356`
 - **Razão `CO/H2O`**: `35.0%` $\rightarrow$ face **`phi`** (S1, forte: `0.92`)
 - **Equilíbrio `H2O/OH`**: preservado $\rightarrow$ face **`maat`** (S2: `0.86`)
-- **Depleção `C2`**: `< 0.02%` $\rightarrow$ face **`gamma`** (S11 suprimida: `0.04`)
+- **Depleção `C2`**: `< 0.02%` $\rightarrow$ face **`gamma`** (S9 suprimida: `0.04`)
 
 ### Gramática Molecular Cometária ALMA/JPL (13 Espécies)
 | Fórmula | Molécula | Banto+Raiz | Face D15 | Δ | Freq Principal (GHz) | Domínio |
@@ -36,6 +36,7 @@
 ## 3. Consonância em 6,065 Exoplanetas (`nasa_exoplanet_archive.parquet`)
 - **Parquet gerado**: `exoplanet_borisov_transatlantic_d15.parquet` (`6,065` linhas, 15 faces D15 completas + metadados transatlânticos)
 - **Cosine médio com `2I/Borisov` ALMA**: `0.9147` (desvio-padrão `0.0146`, mín `0.8565`, máx `0.9673`)
+- **Teste Nulo de Permutação (`500` permutações, `seed=42`)**: média nula `0.8589` ± `0.0338`, `z = 1.65`, `p = 0.0539`
 - **Exoplanetas `healthy` (`-katu`)**: `442` | **`hidden` (`-pema`)**: `466`
 
 ### Distribuição por Prefixo Banto, Sufixo Tupi e Casa Afro

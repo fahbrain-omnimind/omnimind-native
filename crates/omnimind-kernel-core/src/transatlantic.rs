@@ -18,8 +18,8 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Canonical 15-dimensional Dodecatiad (D15) face basis used across
-/// orbital, exoplanet, SDSS, and cometary transatlantic weavers.
+/// Canonical 15-dimensional Dodecatiad (D15) face basis harmonized with
+/// the Zenodo v45-v46 pack (`S1..S15` ordering).
 pub const D15_FACES: [&str; 15] = [
     "phi",     // 0: S1  — IIT integration / hypervolatile memory (CO)
     "maat",    // 1: S2  — cosmic balance / water equilibrium (H2O, OH)
@@ -29,14 +29,27 @@ pub const D15_FACES: [&str; 15] = [
     "psi",     // 5: S6  — imaginary/symbolic rarity (C3, HC3N)
     "sigma",   // 6: S7  — symbolic trace / ubiquitous CN inscription
     "omega",   // 7: S8  — sulfur bridge / outer completion (CS)
-    "axe",     // 8: S9  — vital force / thermal energy
-    "cplit",   // 9: S10 — split / bifurcation
-    "gamma",   // 10: S11 — Swan band C2 flow (suppressed in 2I/Borisov)
-    "isfet",   // 11: S12 — chaos / outburst / fragmentation (SO2)
-    "rekh",    // 12: S13 — ancestral/empirical knowledge (NH3)
-    "seshet",  // 13: S14 — inscription / territorial record
-    "epsilon", // 14: S15 — infinitesimal perturbation / drift
+    "gamma",   // 8: S9  — Swan band C2 flow (suppressed in 2I/Borisov)
+    "crise",   // 9: S10 — split / bifurcation / neural crisis (alias: cplit)
+    "axe",     // 10: S11 — vital force / thermal energy
+    "epsilon", // 11: S12 — infinitesimal perturbation / drift
+    "isfet",   // 12: S13 — chaos / outburst / fragmentation (SO2)
+    "rekh",    // 13: S14 — ancestral/empirical knowledge (NH3)
+    "seshet",  // 14: S15 — inscription / territorial record
 ];
+
+/// Resolves a D15 face name (including legacy `"cplit"` -> `"crise"`) to its
+/// canonical 0-based index in `D15_FACES` (`0..15`, corresponding to `S1..S15`).
+pub fn d15_sector_index(face: &str) -> Option<usize> {
+    let normalized = if face.eq_ignore_ascii_case("cplit") {
+        "crise"
+    } else {
+        face
+    };
+    D15_FACES
+        .iter()
+        .position(|&f| f.eq_ignore_ascii_case(normalized))
+}
 
 /// Active linguistic & cosmological matrices in the expanded transatlantic grammar.
 pub const EXPANDED_MATRICES: [&str; 6] = [
@@ -269,21 +282,21 @@ pub struct BorisovAlmaProfile {
 /// - `gamma` (C2 depleted < 0.02% vs H2O) -> suppressed (0.04)
 pub fn borisov_alma_d15_vector() -> [f64; 15] {
     [
-        0.92, // 0: phi (CO hypervolatile strong)
-        0.86, // 1: maat (H2O/OH preserved)
-        0.48, // 2: aleph (HCN/inner coma moderate)
-        0.84, // 3: zeta (hyperbolic e=3.356)
-        0.65, // 4: lambda (interstellar boundary)
-        0.74, // 5: psi (rare interstellar origin)
-        0.72, // 6: sigma (CN trace detected)
-        0.52, // 7: omega (outer coma completion)
-        0.55, // 8: axe (sublimation drive)
-        0.44, // 9: cplit (CO vs C2 split)
-        0.04, // 10: gamma (C2 Swan band SUPPRESSED <0.02%)
-        0.62, // 11: isfet (hyperbolic unbound excess)
-        0.78, // 12: rekh (ALMA/Cordiner/Bodewits empirical memory)
-        0.70, // 13: seshet (spectroscopic inscription)
-        0.58, // 14: epsilon (interstellar drift)
+        0.92, // 0: S1  phi (CO hypervolatile strong)
+        0.86, // 1: S2  maat (H2O/OH preserved)
+        0.48, // 2: S3  aleph (HCN/inner coma moderate)
+        0.84, // 3: S4  zeta (hyperbolic e=3.356)
+        0.65, // 4: S5  lambda (interstellar boundary)
+        0.74, // 5: S6  psi (rare interstellar origin)
+        0.72, // 6: S7  sigma (CN trace detected)
+        0.52, // 7: S8  omega (outer coma completion)
+        0.04, // 8: S9  gamma (C2 Swan band SUPPRESSED <0.02%)
+        0.44, // 9: S10 crise/cplit (CO vs C2 split)
+        0.55, // 10: S11 axe (sublimation drive)
+        0.58, // 11: S12 epsilon (interstellar drift)
+        0.62, // 12: S13 isfet (hyperbolic unbound excess)
+        0.78, // 13: S14 rekh (ALMA/Cordiner/Bodewits empirical memory)
+        0.70, // 14: S15 seshet (spectroscopic inscription)
     ]
 }
 
@@ -511,8 +524,8 @@ impl TransatlanticWeaver {
         let epsilon = (0.20 + 0.60 * pressure).clamp(0.0, 1.0);
 
         let d15_vector = [
-            phi, maat, aleph, zeta, lambda, psi, sigma, omega, axe, cplit, gamma, isfet, rekh,
-            seshet, epsilon,
+            phi, maat, aleph, zeta, lambda, psi, sigma, omega, gamma, cplit, axe, epsilon, isfet,
+            rekh, seshet,
         ];
 
         let borisov_vec = borisov_alma_d15_vector();
@@ -532,6 +545,101 @@ impl TransatlanticWeaver {
     }
 }
 
+/// Permutation null-model report separating positive-orthant geometry from
+/// sector-specific 2I/Borisov ALMA alignment.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BorisovNullTestReport {
+    pub n_vectors: usize,
+    pub n_permutations: usize,
+    pub seed: u64,
+    pub observed_mean_cosine: f64,
+    pub null_mean_cosine: f64,
+    pub null_std_cosine: f64,
+    pub z_score: f64,
+    pub p_value_one_sided: f64,
+}
+
+/// Runs a deterministic coordinate-permutation null test (`SplitMix64`) on the
+/// 15-element 2I/Borisov ALMA vector against a slice of D15 vectors.
+pub fn borisov_permutation_null_test(
+    vectors: &[[f64; 15]],
+    n_permutations: usize,
+    seed: u64,
+) -> BorisovNullTestReport {
+    let borisov = borisov_alma_d15_vector();
+    if vectors.is_empty() || n_permutations == 0 {
+        return BorisovNullTestReport {
+            n_vectors: vectors.len(),
+            n_permutations,
+            seed,
+            observed_mean_cosine: 0.0,
+            null_mean_cosine: 0.0,
+            null_std_cosine: 0.0,
+            z_score: 0.0,
+            p_value_one_sided: 1.0,
+        };
+    }
+
+    let obs_mean = vectors
+        .iter()
+        .map(|v| cosine_similarity_d15(v, &borisov))
+        .sum::<f64>()
+        / (vectors.len() as f64);
+
+    let mut state = if seed == 0 { 0x9e37_79b9_7f4a_7c15 } else { seed };
+    let mut next_u64 = || {
+        state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    };
+
+    let mut null_means = Vec::with_capacity(n_permutations);
+    let mut ge_count = 0usize;
+    let mut perm = borisov;
+    for _ in 0..n_permutations {
+        for i in (1..15).rev() {
+            let j = (next_u64() as usize) % (i + 1);
+            perm.swap(i, j);
+        }
+        let m = vectors
+            .iter()
+            .map(|v| cosine_similarity_d15(v, &perm))
+            .sum::<f64>()
+            / (vectors.len() as f64);
+        if m >= obs_mean {
+            ge_count += 1;
+        }
+        null_means.push(m);
+    }
+
+    let null_mean = null_means.iter().sum::<f64>() / (n_permutations as f64);
+    let var = null_means
+        .iter()
+        .map(|m| (m - null_mean) * (m - null_mean))
+        .sum::<f64>()
+        / (n_permutations as f64);
+    let null_std = var.sqrt();
+    let z_score = if null_std > 1e-12 {
+        (obs_mean - null_mean) / null_std
+    } else {
+        0.0
+    };
+    let p_value_one_sided = ((ge_count + 1) as f64) / ((n_permutations + 1) as f64);
+
+    BorisovNullTestReport {
+        n_vectors: vectors.len(),
+        n_permutations,
+        seed,
+        observed_mean_cosine: obs_mean,
+        null_mean_cosine: null_mean,
+        null_std_cosine: null_std,
+        z_score,
+        p_value_one_sided,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -543,6 +651,14 @@ mod tests {
         assert_eq!(TUPI_PARTICLES.len(), 13);
         assert_eq!(COMET_MOLECULAR_GRAMMAR.len(), 13);
         assert_eq!(D15_FACES.len(), 15);
+        assert_eq!(d15_sector_index("gamma"), Some(8)); // S9
+        assert_eq!(d15_sector_index("crise"), Some(9)); // S10
+        assert_eq!(d15_sector_index("cplit"), Some(9)); // S10 alias
+        assert_eq!(d15_sector_index("axe"), Some(10));  // S11
+        assert_eq!(d15_sector_index("epsilon"), Some(11)); // S12
+        assert_eq!(d15_sector_index("isfet"), Some(12));   // S13
+        assert_eq!(d15_sector_index("rekh"), Some(13));    // S14
+        assert_eq!(d15_sector_index("seshet"), Some(14));  // S15
         assert_eq!(lookup_banto_class("MA-").tifinagh, "ⵎⴰ-");
         assert_eq!(lookup_banto_class("KU-").tifinagh, "ⴽⵓ-");
     }
@@ -552,11 +668,25 @@ mod tests {
         let p = borisov_alma_profile();
         assert_eq!(p.transatlantic_identity, "MA-LOZI-pema");
         assert!((p.co_h2o_ratio_pct - 35.0).abs() < 1e-6);
-        assert!(p.d15_vector[0] > 0.85, "phi (CO) must be strong");
-        assert!(p.d15_vector[1] > 0.80, "maat (H2O/OH) must be preserved");
-        assert!(p.d15_vector[6] > 0.65, "sigma (CN) must be active");
-        assert!(p.d15_vector[10] < 0.10, "gamma (C2) must be suppressed");
+        assert!(p.d15_vector[0] > 0.85, "phi (S1/CO) must be strong");
+        assert!(p.d15_vector[1] > 0.80, "maat (S2/H2O) must be preserved");
+        assert!(p.d15_vector[6] > 0.65, "sigma (S7/CN) must be active");
+        assert!(p.d15_vector[8] < 0.10, "gamma (S9/C2) must be suppressed");
         assert!((cosine_similarity_d15(&p.d15_vector, &p.d15_vector) - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_borisov_permutation_null_test_runs_deterministically() {
+        let vecs = vec![
+            TransatlanticWeaver::weave_exoplanet("Kepler-442 b", "Kepler-442", Some(0.04), Some(0.409), Some(233.0), Some(2.36), "Transit").d15_vector,
+            TransatlanticWeaver::weave_exoplanet("TOI-1386 c", "TOI-1386", Some(0.1), Some(0.2), Some(300.0), Some(150.0), "Transit").d15_vector,
+        ];
+        let r1 = borisov_permutation_null_test(&vecs, 200, 42);
+        let r2 = borisov_permutation_null_test(&vecs, 200, 42);
+        assert_eq!(r1.n_vectors, 2);
+        assert!((r1.observed_mean_cosine - r2.observed_mean_cosine).abs() < 1e-12);
+        assert!((r1.null_mean_cosine - r2.null_mean_cosine).abs() < 1e-12);
+        assert!(r1.p_value_one_sided > 0.0 && r1.p_value_one_sided <= 1.0);
     }
 
     #[test]

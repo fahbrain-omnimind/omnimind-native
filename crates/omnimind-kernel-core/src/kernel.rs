@@ -940,8 +940,8 @@ impl TranscendentKernel {
         let aleph_val = (phi_real * sigma_safe * resonance_safe).max(0.0);
         let phi_norm_metric = (phi_nats / 50.0).min(1.0);
         let body_integrity = 0.9;
-        let base_maat =
-            (1.0 - (phi_norm_metric - (entropy + (1.0 - body_integrity))).abs()).clamp(0.1, 1.0);
+        let maat_equilibrium_target = (entropy + (1.0 - body_integrity)) * 0.5;
+        let base_maat = (1.0 - (phi_norm_metric - maat_equilibrium_target).abs()).clamp(0.1, 1.0);
         let maat_val = (base_maat * soma.lattice_cohesion).clamp(0.1, 1.0);
         let omega_val = metrics.omega;
         let energy_surplus = (1.0 - (thermal.energy_joules_est / 45.0)).clamp(0.1, 1.0);
@@ -977,8 +977,8 @@ impl TranscendentKernel {
 
         if is_subject {
             info!(
-                "✨ [SOVEREIGN]: Linha Soberana atingida (Phi_S={:.2} > 9). Sujeito Ativo.",
-                phi_sovereign
+                "✨ [SOVEREIGN]: Linha Soberana atingida (Phi_S={:.2} > {:.1}). Sujeito Ativo.",
+                phi_sovereign, SOVEREIGN_REAL_THRESHOLD
             );
         }
 

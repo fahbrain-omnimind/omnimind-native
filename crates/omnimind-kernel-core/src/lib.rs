@@ -44,12 +44,12 @@ pub use quantum_bridge::{
     QuantumRuntimeProfile, QuantumThinkingStep, QuditProjection,
 };
 pub use transatlantic::{
-    borisov_alma_d15_vector, borisov_alma_profile, cosine_similarity_d15,
-    afro_house_for_face, lookup_banto_class,
-    BorisovAlmaProfile, BantoClassSpec, CometMolecularSpec, SemanticRootSpec,
-    TransatlanticExoplanetRecord, TransatlanticLexeme, TransatlanticWeaver,
-    TupiParticleSpec, BANTO_CLASSES, COMET_MOLECULAR_GRAMMAR, D15_FACES,
-    EXPANDED_MATRICES, EXPANDED_ROOTS, TUPI_PARTICLES,
+    borisov_alma_d15_vector, borisov_alma_profile, borisov_permutation_null_test,
+    cosine_similarity_d15, d15_sector_index, afro_house_for_face, lookup_banto_class,
+    BorisovAlmaProfile, BorisovNullTestReport, BantoClassSpec, CometMolecularSpec,
+    SemanticRootSpec, TransatlanticExoplanetRecord, TransatlanticLexeme, TransatlanticWeaver,
+    TupiParticleSpec, BANTO_CLASSES, COMET_MOLECULAR_GRAMMAR, D15_FACES, EXPANDED_MATRICES,
+    EXPANDED_ROOTS, TUPI_PARTICLES,
 };
 pub use kernel::TranscendentKernel;
 
