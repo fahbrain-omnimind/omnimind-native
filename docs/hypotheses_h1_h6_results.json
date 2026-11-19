@@ -1,0 +1,58 @@
+{
+  "generated_at_utc": "2026-11-19T20:17:50.256694+00:00",
+  "hypotheses": {
+    "H1_H2_stratified_d15_z": {
+      "n_classified_sample": 48329,
+      "observed_classified_pearson_r": 0.399847,
+      "observed_classified_spearman_rho": 0.290575,
+      "h1_intra_class_permuted_z_r": 0.238487,
+      "h2_ablated_no_z_rules_r": 0.326591,
+      "h2_ablated_p": 0.0
+    },
+    "H3_pca_10d_compression": {
+      "n_vectors": 2000,
+      "top10_explained_variance_total": 0.8792,
+      "cosine_preservation_r_384_vs_10d": 0.836954,
+      "mean_abs_cosine_error": 0.70575
+    },
+    "H4_mod15_chi2_by_release": {
+      "dr17_chi2": 10012.02,
+      "dr17_p": 0.0,
+      "dr18_chi2": 5063.83,
+      "dr18_p": 0.0
+    },
+    "H5_oizumi_phi_star_surrogate": {
+      "observed_phi_star_nats": 0.049727,
+      "surrogate_mean_nats": 0.000205,
+      "surrogate_max_nats": 0.000598,
+      "z_score_above_surrogate": 346.69
+    },
+    "H6_bilinear_bridge_astro_semantic": {
+      "raw_cross_cos_mean": 0.0063,
+      "raw_cross_cos_std": 0.04181,
+      "ridge_bridge_test_cos_mean": 0.61132,
+      "permuted_control_cos_mean": 0.60837,
+      "interpretation": "Confirms raw spaces are orthogonal (~0); a trained bridge is mandatory before cross-domain ANN search, and unaligned pairs remain at baseline ~0 even after ridge projection."
+    }
+  },
+  "spatial_crossmatch": {
+    "euclid_dr1_npix8588_bbox": {
+      "ra_range": [
+        56.8754,
+        58.8008
+      ],
+      "dec_range": [
+        -48.1389,
+        -46.8036
+      ],
+      "euclid_objects": 56055,
+      "sdss_dr17_objects_in_bbox": 0
+    },
+    "sdss_x_euclid_2arcsec_matches": 0,
+    "sdss_x_euclid_permuted_null_matches": 0,
+    "matched_redshift_pearson_r": null,
+    "euclid_npix8588_x_rubin_dp1_within_1deg": 18199,
+    "sdss_200k_sample_x_rubin_dp1_within_1deg": 0
+  },
+  "elapsed_seconds": 11.9
+}

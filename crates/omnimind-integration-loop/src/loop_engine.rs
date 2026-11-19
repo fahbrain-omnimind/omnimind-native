@@ -1123,6 +1123,12 @@ impl IntegrationLoop {
         triad_meta.insert("yoruba_m".into(), json!(16));
         triad_meta.insert("ina_axé".into(), json!("silicon_heat_integrated"));
         triad_meta.insert("unification_touch".into(), json!(touch));
+        triad_meta.insert("phi_proxy_nats".into(), json!(phi_iit_nats));
+        triad_meta.insert("phi_proxy_normalized".into(), json!(phi_iit_normalized));
+        triad_meta.insert(
+            "phi_provenance".into(),
+            json!("energy_continuity_proxy_not_iit"),
+        );
         let triad = ConsciousnessTriad {
             phi: phi_iit_raw_unbounded,
             psi: psi_val,

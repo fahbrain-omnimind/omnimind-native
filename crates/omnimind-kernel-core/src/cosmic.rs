@@ -1299,6 +1299,8 @@ pub struct SDSSSearchMetadata {
     pub catalog_points_available: usize,
     pub ontological_framework: String,
     pub astrophysical_models: Vec<String>,
+    /// Explicit provenance distinguishing real catalog measurements from Monte Carlo fallback.
+    pub provenance: String,
 }
 
 /// Complete SDSS DR17/DR18 Tier-1 search report.
@@ -1700,6 +1702,11 @@ impl SDSSExplorer {
                     "MaNGA IFU [O III]/[O II] emission line diagnostics".to_string(),
                     "Kerr supermassive black hole central anchors".to_string(),
                 ],
+                provenance: if self.real_data_integrated {
+                    "catalog_measured_with_montecarlo_supplements".to_string()
+                } else {
+                    "synthetic_montecarlo".to_string()
+                },
             },
             timestamp_utc: Utc::now().to_rfc3339(),
         };
