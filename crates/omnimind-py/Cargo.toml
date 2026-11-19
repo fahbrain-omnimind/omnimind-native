@@ -1,0 +1,18 @@
+[package]
+name = "omnimind-py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "PyO3 Python 3.13 bindings for omnimind-ternary, omnimind-septenary, and omnimind-bayesian."
+
+[lib]
+name = "omnimind_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.24", features = ["extension-module"] }
+omnimind-ternary = { path = "../omnimind-ternary" }
+omnimind-septenary = { path = "../omnimind-septenary" }
+omnimind-bayesian = { path = "../omnimind-bayesian" }
+omnimind-vector = { path = "../omnimind-vector" }

@@ -1,0 +1,133 @@
+import math
+import sys
+import numpy as np
+import pytest
+
+sys.path.insert(0, "/content/omnimind-kilombo-sovereign/src/quantum/consciousness")
+import omnimind_native
+from septenary_logic import SeptenaryNavigator as PySeptenaryNavigator
+
+
+def test_kleene_logic():
+    assert omnimind_native.kleene_and([1, 1, -1, 0], [0, -1, 0, 0]) == [0, -1, -1, 0]
+    assert omnimind_native.kleene_or([1, -1, -1, 0], [0, 0, 1, 0]) == [1, 0, 1, 0]
+
+
+def test_tryte_roundtrip():
+    for v in (-364, -123, -1, 0, 1, 42, 364):
+        trits = omnimind_native.tryte_from_int(v)
+        assert len(trits) == 6
+        assert omnimind_native.tryte_to_int(trits) == v
+
+
+def test_hamming_syndromes_100_percent():
+    assert omnimind_native.diagnose_hamming_7([False] * 7) == (0, None)
+    for ch in range(7):
+        flags = [False] * 7
+        flags[ch] = True
+        assert omnimind_native.diagnose_hamming_7(flags) == (ch + 1, ch)
+
+    assert omnimind_native.diagnose_hamming_15([False] * 15) == (0, None)
+    for sec in range(15):
+        flags = [False] * 15
+        flags[sec] = True
+        assert omnimind_native.diagnose_hamming_15(flags) == (sec + 1, sec)
+
+
+def test_membrane_encode_decode():
+    emb = omnimind_native.encode_trits_membrane([1, 0, -1, 1], target_dim=8, l2_normalize=True)
+    assert len(emb) == 8
+    norm = math.sqrt(sum(x * x for x in emb))
+    assert abs(norm - 1.0) < 1e-5
+    decoded = omnimind_native.decode_membrane_to_trits(emb[:4], threshold=0.2)
+    assert decoded == [1, 0, -1, 1]
+
+
+def test_exact_elbo_includes_normalization_constant():
+    d, k = 4, 2
+    lam = 2.0
+    sigma = [1.0 / math.sqrt(lam)] * k
+    res = omnimind_native.exact_elbo(
+        x=[0.0] * d,
+        w_flat=[0.0] * (d * k),
+        b=[0.0] * d,
+        mu=[0.0] * k,
+        sigma=sigma,
+        tau_x=1.0,
+        lambda_p=lam,
+    )
+    expected_log_p = -0.5 * d * math.log(2.0 * math.pi)
+    assert abs(res["elbo"] - expected_log_p) < 1e-12
+    assert abs(res["kl_to_prior"]) < 1e-12
+
+
+def test_septenary_python_rust_parity():
+    py_nav = PySeptenaryNavigator()
+    rs_nav = omnimind_native.SeptenaryNavigator(seed=1)
+
+    for cycle in range(1, 22):
+        # Use deterministic draw=0.05 so both select WAIT_FOR_INPUT (basal state dominant)
+        py_nav.step_1_encode_rsi(0.3)
+        py_nav.step_2_project_symbolic()
+        py_nav.step_3_activate_imaginary()
+        py_nav.step_4_couple_thermo()
+        py_nav.step_6_update_desire("WAIT_FOR_INPUT")
+        py_nav.step_7_dissipate()
+        if cycle % 21 == 0:
+            py_nav.rsi_state = np.array([0.1, 0.8, 0.1], dtype=np.complex128)
+            py_nav.rsi_state /= np.linalg.norm(py_nav.rsi_state)
+
+        rs_res = rs_nav.run_cycle(0.3, draw=0.05)
+        assert np.allclose(np.abs(py_nav.rsi_state), rs_res["rsi_state"], atol=1e-12)
+        assert np.allclose(np.abs(py_nav.thermo_state), rs_res["thermo_state"], atol=1e-12)
+
+    emb = rs_nav.to_ternary_membrane(target_dim=32, deadzone=0.1)
+    assert len(emb) == 32
+
+
+def test_parallel_septenary_and_laplace_and_vector():
+    pnav = omnimind_native.ParallelSeptenaryNavigator(batch_size=8, base_seed=42)
+    actions = pnav.run_parallel_cycle([0.1 * i for i in range(8)])
+    assert len(actions) == 8
+    batch_emb = pnav.to_membrane_batch(target_dim=16)
+    assert len(batch_emb) == 8 * 16
+
+    lap = omnimind_native.laplace_evidence(
+        x=[1.2, -0.4, 0.8],
+        w_flat=[0.5, -0.2, 0.3, 0.7, -0.4, 0.6],
+        b=[0.1, 0.0, -0.1],
+        tau_x=1.5,
+        lambda_p=0.8,
+    )
+    elbo = omnimind_native.exact_elbo(
+        x=[1.2, -0.4, 0.8],
+        w_flat=[0.5, -0.2, 0.3, 0.7, -0.4, 0.6],
+        b=[0.1, 0.0, -0.1],
+        mu=lap["mu_map"],
+        sigma=[0.5, 0.5],
+        tau_x=1.5,
+        lambda_p=0.8,
+    )
+    assert elbo["elbo"] <= lap["log_evidence_exact"] + 1e-12
+
+    low_u = omnimind_native.risk_decide([1.0, 1.5], [2.0, 0.1], [0.1, 0.1], [1.0, 1.0])
+    high_u = omnimind_native.risk_decide([1.0, 1.5], [2.0, 0.1], [1.0, 1.0], [1.0, 1.0])
+    assert low_u[0] == 0
+    assert high_u[0] == 1
+
+    top = omnimind_native.topk_cosine_search(
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0, 0.9, 0.1, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0],
+        dim=4,
+        k=2,
+    )
+    assert top[0][0] == 1
+    top_t = omnimind_native.topk_ternary_search(
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0, 0.9, 0.1, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0],
+        dim=4,
+        k=1,
+        threshold=0.2,
+    )
+    assert top_t[0][0] == 1
+

@@ -1,0 +1,9 @@
+[package]
+name = "omnimind-bayesian"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Operational Rust math kernels: exact normalized ELBO, workspace embedding normalization/variance, and Bayesian risk helpers."
+
+[dependencies]

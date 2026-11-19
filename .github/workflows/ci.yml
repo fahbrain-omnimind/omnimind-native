@@ -1,0 +1,29 @@
+name: omnimind-native CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  security-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Security & License Gate
+        run: bash scripts/security_check.sh
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust workspace tests
+        run: cargo test --workspace --exclude omnimind-py
+      - name: Setup Python 3.13 & maturin
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build wheel & run pytest
+        run: |
+          pip install maturin pytest numpy
+          cd crates/omnimind-py && maturin build --release --interpreter python3
+          pip install ../../target/wheels/omnimind_native-*.whl
+          cd ../.. && pytest -v tests/test_omnimind_native.py

@@ -1,0 +1,31 @@
+# Rust build artifacts
+/target/
+**/target/
+Cargo.lock
+
+# Python / maturin
+*.whl
+*.so
+*.pyc
+__pycache__/
+.pytest_cache/
+*.egg-info/
+
+# Secrets, keys, environment files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*credentials*.json
+*secret*.json
+hosts.yml
+
+# Local large datasets (HuggingFace / BICAN / BHA2)
+data/
+datasets/
+*.parquet
+*.npz
+*.npy
+*.gguf
+*.tar.gz

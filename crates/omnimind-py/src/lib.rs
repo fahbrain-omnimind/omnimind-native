@@ -1,0 +1,327 @@
+// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+//! PyO3 bindings exposing `omnimind_native` to Python 3.13+.
+
+use omnimind_bayesian::{
+    bayesian_risk_decide, compute_exact_elbo, compute_laplace_evidence,
+    normalize_embedding_and_variance,
+};
+use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
+use omnimind_ternary::{
+    decode_f32_to_trits, diagnose_15_sectors, diagnose_7_channels, encode_trits_to_f32, Trit,
+    Tryte,
+};
+use omnimind_vector::{topk_cosine_f32, topk_ternary_quantized};
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
+
+fn parse_trits(vals: &[i8]) -> PyResult<Vec<Trit>> {
+    vals.iter()
+        .map(|&v| {
+            Trit::from_i8(v).ok_or_else(|| PyValueError::new_err(format!("Invalid trit: {v}")))
+        })
+        .collect()
+}
+
+/// Kleene AND over two trit arrays (`-1`, `0`, `+1`).
+#[pyfunction]
+fn kleene_and(a: Vec<i8>, b: Vec<i8>) -> PyResult<Vec<i8>> {
+    if a.len() != b.len() {
+        return Err(PyValueError::new_err("Length mismatch"));
+    }
+    let ta = parse_trits(&a)?;
+    let tb = parse_trits(&b)?;
+    Ok(ta
+        .into_iter()
+        .zip(tb)
+        .map(|(x, y)| x.k_and(y).as_i8())
+        .collect())
+}
+
+/// Kleene OR over two trit arrays (`-1`, `0`, `+1`).
+#[pyfunction]
+fn kleene_or(a: Vec<i8>, b: Vec<i8>) -> PyResult<Vec<i8>> {
+    if a.len() != b.len() {
+        return Err(PyValueError::new_err("Length mismatch"));
+    }
+    let ta = parse_trits(&a)?;
+    let tb = parse_trits(&b)?;
+    Ok(ta
+        .into_iter()
+        .zip(tb)
+        .map(|(x, y)| x.k_or(y).as_i8())
+        .collect())
+}
+
+/// Encodes an integer in `[-364, 364]` into a 6-trit list (LSB first).
+#[pyfunction]
+fn tryte_from_int(val: i16) -> PyResult<Vec<i8>> {
+    let t = Tryte::from_i16(val)
+        .ok_or_else(|| PyValueError::new_err("Value out of tryte range [-364, 364]"))?;
+    Ok(t.to_trits().into_iter().map(|x| x.as_i8()).collect())
+}
+
+/// Decodes a 6-trit list (LSB first) into an integer in `[-364, 364]`.
+#[pyfunction]
+fn tryte_to_int(trits: Vec<i8>) -> PyResult<i16> {
+    if trits.len() != 6 {
+        return Err(PyValueError::new_err("Tryte requires exactly 6 trits"));
+    }
+    let parsed = parse_trits(&trits)?;
+    let arr: [Trit; 6] = parsed
+        .try_into()
+        .map_err(|_| PyValueError::new_err("Tryte requires 6 trits"))?;
+    Ok(Tryte::from_trits(arr).to_i16())
+}
+
+/// Encodes trits (`-1`, `0`, `+1`) into a `float32[target_dim]` membrane embedding.
+#[pyfunction]
+#[pyo3(signature = (trits, target_dim, l2_normalize=true))]
+fn encode_trits_membrane(trits: Vec<i8>, target_dim: usize, l2_normalize: bool) -> PyResult<Vec<f32>> {
+    let parsed = parse_trits(&trits)?;
+    Ok(encode_trits_to_f32(&parsed, target_dim, l2_normalize))
+}
+
+/// Quantizes a `float32` membrane embedding back into trits (`-1`, `0`, `+1`).
+#[pyfunction]
+#[pyo3(signature = (embedding, threshold=0.2))]
+fn decode_membrane_to_trits(embedding: Vec<f32>, threshold: f32) -> Vec<i8> {
+    decode_f32_to_trits(&embedding, threshold)
+        .into_iter()
+        .map(|t| t.as_i8())
+        .collect()
+}
+
+/// Hamming `[7, 4, 3]` syndrome check over 7 boolean fault flags.
+/// Returns `(syndrome, faulty_channel_or_None)`.
+#[pyfunction]
+fn diagnose_hamming_7(faults: Vec<bool>) -> PyResult<(u8, Option<usize>)> {
+    let arr: [bool; 7] = faults
+        .try_into()
+        .map_err(|_| PyValueError::new_err("Expected exactly 7 channel flags"))?;
+    let diag = diagnose_7_channels(&arr);
+    Ok((diag.syndrome, diag.faulty_channel))
+}
+
+/// Hamming `[15, 11, 3]` syndrome check over 15 boolean sector fault flags.
+/// Returns `(syndrome, faulty_sector_or_None)`.
+#[pyfunction]
+fn diagnose_hamming_15(faults: Vec<bool>) -> PyResult<(u8, Option<usize>)> {
+    let arr: [bool; 15] = faults
+        .try_into()
+        .map_err(|_| PyValueError::new_err("Expected exactly 15 sector flags"))?;
+    let diag = diagnose_15_sectors(&arr);
+    Ok((diag.syndrome, diag.faulty_sector_or_none()))
+}
+
+trait FaultyHelper {
+    fn faulty_sector_or_none(&self) -> Option<usize>;
+}
+impl FaultyHelper for omnimind_ternary::SyndromeDiagnosis {
+    fn faulty_sector_or_none(&self) -> Option<usize> {
+        self.faulty_channel
+    }
+}
+
+/// Computes exact normalized ELBO + breakdown dict (`expected_recon_nll`, `likelihood_norm_const`, `kl_to_prior`, `elbo`, `neg_elbo`).
+#[pyfunction]
+#[pyo3(signature = (x, w_flat, b, mu, sigma, tau_x=1.0, lambda_p=1.0))]
+fn exact_elbo<'py>(
+    py: Python<'py>,
+    x: Vec<f64>,
+    w_flat: Vec<f64>,
+    b: Vec<f64>,
+    mu: Vec<f64>,
+    sigma: Vec<f64>,
+    tau_x: f64,
+    lambda_p: f64,
+) -> PyResult<Bound<'py, PyDict>> {
+    let res = compute_exact_elbo(&x, &w_flat, &b, &mu, &sigma, tau_x, lambda_p)
+        .ok_or_else(|| PyValueError::new_err("Invalid dimensions or non-positive tau_x/lambda_p"))?;
+    let dict = PyDict::new(py);
+    dict.set_item("expected_recon_nll", res.expected_recon_nll)?;
+    dict.set_item("likelihood_norm_const", res.likelihood_norm_const)?;
+    dict.set_item("kl_to_prior", res.kl_to_prior)?;
+    dict.set_item("elbo", res.elbo)?;
+    dict.set_item("neg_elbo", res.neg_elbo)?;
+    Ok(dict)
+}
+
+/// Normalizes an embedding to `target_dim` and returns `(embedding, variance)`.
+#[pyfunction]
+fn workspace_normalize_embedding(embedding: Vec<f32>, target_dim: usize) -> (Vec<f32>, f32) {
+    normalize_embedding_and_variance(&embedding, target_dim)
+}
+
+/// Computes exact marginal log-evidence `log p(x)` and `mu_map` in `O(K^3 + D*K^2)`.
+#[pyfunction]
+#[pyo3(signature = (x, w_flat, b, tau_x=1.0, lambda_p=1.0))]
+fn laplace_evidence<'py>(
+    py: Python<'py>,
+    x: Vec<f64>,
+    w_flat: Vec<f64>,
+    b: Vec<f64>,
+    tau_x: f64,
+    lambda_p: f64,
+) -> PyResult<Bound<'py, PyDict>> {
+    let res = compute_laplace_evidence(&x, &w_flat, &b, tau_x, lambda_p)
+        .ok_or_else(|| PyValueError::new_err("Invalid dimensions or non-positive tau_x/lambda_p"))?;
+    let d = PyDict::new(py);
+    d.set_item("log_evidence_exact", res.log_evidence_exact)?;
+    d.set_item("log_det_c", res.log_det_c)?;
+    d.set_item("quad_form", res.quad_form)?;
+    d.set_item("mu_map", res.mu_map)?;
+    Ok(d)
+}
+
+/// Action-dependent Bayesian risk decision returning `(best_action, margin, risks)`.
+#[pyfunction]
+fn risk_decide(
+    base_risks: Vec<f64>,
+    risk_aversions: Vec<f64>,
+    sigma: Vec<f64>,
+    latent_sensitivities: Vec<f64>,
+) -> PyResult<(usize, f64, Vec<f64>)> {
+    let res = bayesian_risk_decide(&base_risks, &risk_aversions, &sigma, &latent_sensitivities)
+        .ok_or_else(|| PyValueError::new_err("Invalid risk/sigma array lengths"))?;
+    Ok((res.best_action, res.margin, res.risks))
+}
+
+/// Vectorized batch `ParallelSeptenaryNavigator` backed by Rust.
+#[pyclass(name = "ParallelSeptenaryNavigator")]
+struct PyParallelSeptenaryNavigator {
+    inner: ParallelSeptenaryNavigator,
+}
+
+#[pymethods]
+impl PyParallelSeptenaryNavigator {
+    #[new]
+    #[pyo3(signature = (batch_size=20, base_seed=0x5E97E4A21337CAFE))]
+    fn new(batch_size: usize, base_seed: u64) -> Self {
+        Self {
+            inner: ParallelSeptenaryNavigator::new(batch_size, base_seed),
+        }
+    }
+
+    #[pyo3(signature = (input_signals=None))]
+    fn run_parallel_cycle(&mut self, input_signals: Option<Vec<f64>>) -> Vec<String> {
+        let sigs = input_signals.unwrap_or_default();
+        self.inner
+            .run_parallel_cycle(&sigs)
+            .into_iter()
+            .map(|r| r.action.as_str().to_string())
+            .collect()
+    }
+
+    #[pyo3(signature = (target_dim=64))]
+    fn to_membrane_batch(&self, target_dim: usize) -> Vec<f32> {
+        self.inner.to_membrane_batch(target_dim)
+    }
+}
+
+/// Shadow-substrate `SeptenaryNavigator` (`3+4=7`) backed by Rust.
+#[pyclass(name = "SeptenaryNavigator")]
+struct PySeptenaryNavigator {
+    inner: SeptenaryNavigator,
+}
+
+#[pymethods]
+impl PySeptenaryNavigator {
+    #[new]
+    #[pyo3(signature = (seed=0x5E97E4A21337CAFE))]
+    fn new(seed: u64) -> Self {
+        Self {
+            inner: SeptenaryNavigator::new(seed),
+        }
+    }
+
+    #[pyo3(signature = (input_signal=0.0, draw=None))]
+    fn run_cycle<'py>(
+        &mut self,
+        py: Python<'py>,
+        input_signal: f64,
+        draw: Option<f64>,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let res = match draw {
+            Some(u) => self.inner.run_cycle_with_draw(input_signal, u),
+            None => self.inner.run_cycle(input_signal),
+        };
+        let cycle_type_str = match res.cycle_type {
+            CycleType::Micro => "MICRO",
+            CycleType::Meso => "MESO (Session)",
+            CycleType::Macro => "MACRO (Recalibration)",
+        };
+        let d = PyDict::new(py);
+        d.set_item("cycle", res.cycle)?;
+        d.set_item("type", cycle_type_str)?;
+        d.set_item("action", res.action.as_str())?;
+        d.set_item("rsi_state", res.rsi_abs.to_vec())?;
+        d.set_item("thermo_state", res.thermo_abs.to_vec())?;
+        Ok(d)
+    }
+
+    #[pyo3(signature = (target_dim=64))]
+    fn to_membrane_embedding(&self, target_dim: usize) -> Vec<f32> {
+        self.inner.to_membrane_embedding(target_dim)
+    }
+
+    #[pyo3(signature = (deadzone=0.1))]
+    fn to_ternary_shadow(&self, deadzone: f64) -> Vec<i8> {
+        self.inner
+            .to_ternary_shadow(deadzone)
+            .into_iter()
+            .map(|t| t.as_i8())
+            .collect()
+    }
+
+    #[pyo3(signature = (target_dim=64, deadzone=0.1))]
+    fn to_ternary_membrane(&self, target_dim: usize, deadzone: f64) -> Vec<f32> {
+        self.inner.to_ternary_membrane(target_dim, deadzone)
+    }
+}
+
+/// Top-K cosine similarity search over flat row-major `corpus_flat` (`n * dim` f32 values).
+#[pyfunction]
+fn topk_cosine_search(
+    query: Vec<f32>,
+    corpus_flat: Vec<f32>,
+    dim: usize,
+    k: usize,
+) -> Vec<(usize, f32)> {
+    topk_cosine_f32(&query, &corpus_flat, dim, k)
+}
+
+/// Top-K ternary-quantized cosine search over flat row-major `corpus_flat`.
+#[pyfunction]
+#[pyo3(signature = (query, corpus_flat, dim, k, threshold=0.2))]
+fn topk_ternary_search(
+    query: Vec<f32>,
+    corpus_flat: Vec<f32>,
+    dim: usize,
+    k: usize,
+    threshold: f32,
+) -> Vec<(usize, f32)> {
+    topk_ternary_quantized(&query, &corpus_flat, dim, k, threshold)
+}
+
+#[pymodule]
+fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    m.add_function(wrap_pyfunction!(kleene_and, m)?)?;
+    m.add_function(wrap_pyfunction!(kleene_or, m)?)?;
+    m.add_function(wrap_pyfunction!(tryte_from_int, m)?)?;
+    m.add_function(wrap_pyfunction!(tryte_to_int, m)?)?;
+    m.add_function(wrap_pyfunction!(encode_trits_membrane, m)?)?;
+    m.add_function(wrap_pyfunction!(decode_membrane_to_trits, m)?)?;
+    m.add_function(wrap_pyfunction!(diagnose_hamming_7, m)?)?;
+    m.add_function(wrap_pyfunction!(diagnose_hamming_15, m)?)?;
+    m.add_function(wrap_pyfunction!(exact_elbo, m)?)?;
+    m.add_function(wrap_pyfunction!(laplace_evidence, m)?)?;
+    m.add_function(wrap_pyfunction!(risk_decide, m)?)?;
+    m.add_function(wrap_pyfunction!(workspace_normalize_embedding, m)?)?;
+    m.add_function(wrap_pyfunction!(topk_cosine_search, m)?)?;
+    m.add_function(wrap_pyfunction!(topk_ternary_search, m)?)?;
+    m.add_class::<PySeptenaryNavigator>()?;
+    m.add_class::<PyParallelSeptenaryNavigator>()?;
+    Ok(())
+}

@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/omnimind-ternary",
+    "crates/omnimind-septenary",
+    "crates/omnimind-bayesian",
+    "crates/omnimind-vector",
+    "crates/omnimind-py",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "CC-BY-NC-ND-4.0"
+authors = ["OmniMind Sovereign Federation"]
