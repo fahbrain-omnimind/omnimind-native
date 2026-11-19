@@ -1,0 +1,317 @@
+{
+  "generated_at_utc": "2026-11-19T19:57:09.811136+00:00",
+  "omnimind_native_version": "0.1.0",
+  "studies": {
+    "v45_sdss_dr17_dr18": {
+      "dr17_total_rows": 3958000,
+      "dr17_by_class": [
+        {
+          "class": "",
+          "count": 1806178,
+          "mean_z": 0.0,
+          "median_z": 0.0,
+          "max_z": 0.0,
+          "mean_vdisp": 0.0,
+          "mean_snr": 0.0,
+          "mean_g_minus_r": 0.571
+        },
+        {
+          "class": "GALAXY",
+          "count": 1226217,
+          "mean_z": 0.544,
+          "median_z": 0.5351,
+          "max_z": 2.0026,
+          "mean_vdisp": 273.43,
+          "mean_snr": 3.56,
+          "mean_g_minus_r": 1.366
+        },
+        {
+          "class": "QSO",
+          "count": 629921,
+          "mean_z": 1.8348,
+          "median_z": 1.6992,
+          "max_z": 7.0519,
+          "mean_vdisp": 0.0,
+          "mean_snr": 4.33,
+          "mean_g_minus_r": 0.266
+        },
+        {
+          "class": "STAR",
+          "count": 295684,
+          "mean_z": -0.0001,
+          "median_z": -0.0001,
+          "max_z": 0.0047,
+          "mean_vdisp": 0.0,
+          "mean_snr": 11.37,
+          "mean_g_minus_r": 0.589
+        }
+      ],
+      "dr17_d15_entropy_norm": 0.630136,
+      "dr17_d15_cv_pct_active": 115.43,
+      "dr17_d15_sectors": [
+        {
+          "sector": 13,
+          "count": 1806178,
+          "mean_z": 0.0,
+          "mean_vdisp": 0.0
+        },
+        {
+          "sector": 9,
+          "count": 603264,
+          "mean_z": 0.5608,
+          "mean_vdisp": 370.06
+        },
+        {
+          "sector": 7,
+          "count": 350278,
+          "mean_z": 0.6954,
+          "mean_vdisp": 156.15
+        },
+        {
+          "sector": 6,
+          "count": 311105,
+          "mean_z": 2.1393,
+          "mean_vdisp": 0.0
+        },
+        {
+          "sector": 1,
+          "count": 272675,
+          "mean_z": 0.3124,
+          "mean_vdisp": 168.9
+        },
+        {
+          "sector": 8,
+          "count": 262238,
+          "mean_z": 0.9645,
+          "mean_vdisp": 0.0
+        },
+        {
+          "sector": 2,
+          "count": 257878,
+          "mean_z": -0.0001,
+          "mean_vdisp": 0.0
+        },
+        {
+          "sector": 14,
+          "count": 56578,
+          "mean_z": 4.1941,
+          "mean_vdisp": 0.0
+        },
+        {
+          "sector": 10,
+          "count": 37806,
+          "mean_z": -0.0002,
+          "mean_vdisp": 0.0
+        }
+      ],
+      "tier3_d15_vs_redshift_n200k": {
+        "pearson_r": -0.189966,
+        "pearson_p": 0.0,
+        "spearman_rho": -0.526872,
+        "spearman_p": 0.0,
+        "oizumi_phi_star_rust": 0.022732
+      },
+      "dr18_by_class": [
+        {
+          "class": "QSO",
+          "count": 11905,
+          "mean_z": 1.1033,
+          "max_z": 5.2996,
+          "mean_snr": 4.93
+        },
+        {
+          "class": "GALAXY",
+          "count": 7733,
+          "mean_z": 0.3103,
+          "max_z": 1.0022,
+          "mean_snr": 5.81
+        },
+        {
+          "class": "STAR",
+          "count": 3862,
+          "mean_z": 0.0002,
+          "max_z": 0.0042,
+          "mean_snr": 19.85
+        }
+      ]
+    },
+    "tier3_gravity_maat_apogee_exoplanets": {
+      "apogee_dr19": {
+        "total_stars": 389782,
+        "valid_logg_stars": 379052,
+        "mean_logg": 3.2261,
+        "mean_teff_k": 5084.7,
+        "mean_gaia_plx_mas": 2.4611,
+        "main_seq_maat_band_n": 177911,
+        "giant_branch_n": 201141,
+        "mean_abs_vrad_kms": 40.6,
+        "corr_logg_vs_teff": {
+          "r": 0.51079,
+          "p": 0.0
+        },
+        "corr_logg_vs_abs_vrad": {
+          "r": -0.36947,
+          "p": 0.0
+        }
+      },
+      "exoplanets": {
+        "total_planets": 6065,
+        "circular_maat_orbits_e_le_0_1": 3960,
+        "eccentric_gamma_orbits_e_gt_0_1": 1208,
+        "maat_circular_share": 0.7663,
+        "v45_reference_maat_share": 0.652,
+        "mean_eccentricity": 0.0788,
+        "mean_mass_earth": 402.39
+      }
+    },
+    "rubin_dp1_and_euclid_q1": {
+      "rubin_dp1_ccd_visits_total": 16071,
+      "rubin_dp1_by_band": [
+        {
+          "band": "r",
+          "visits": 4932,
+          "mean_seeing": NaN,
+          "mean_zeropoint": NaN,
+          "mean_skybg": NaN
+        },
+        {
+          "band": "g",
+          "visits": 4221,
+          "mean_seeing": NaN,
+          "mean_zeropoint": 31.982,
+          "mean_skybg": NaN
+        },
+        {
+          "band": "i",
+          "visits": 2814,
+          "mean_seeing": NaN,
+          "mean_zeropoint": 31.821,
+          "mean_skybg": NaN
+        },
+        {
+          "band": "z",
+          "visits": 2565,
+          "mean_seeing": 1.101,
+          "mean_zeropoint": 31.427,
+          "mean_skybg": 3526.6
+        },
+        {
+          "band": "u",
+          "visits": 954,
+          "mean_seeing": NaN,
+          "mean_zeropoint": 30.39,
+          "mean_skybg": 81.1
+        },
+        {
+          "band": "y",
+          "visits": 585,
+          "mean_seeing": NaN,
+          "mean_zeropoint": 30.382,
+          "mean_skybg": NaN
+        }
+      ],
+      "crossmatches": {
+        "rubin_dp1_object_x_euclid_q1": 260287,
+        "rubin_dp1_dia_transient_x_euclid_q1": 6490,
+        "rubin_dp1_object_x_panstarrs1": 186695,
+        "rubin_dp1_dia_transient_x_panstarrs1": 54807,
+        "rubin_dp1_object_x_ztf_dr23": 200275,
+        "rubin_dp1_dia_transient_x_ztf_dr23": 162437
+      },
+      "euclid_31_primordial_quasars": [
+        {
+          "rsi_register": "Real",
+          "d15_sector": 13,
+          "count": 31,
+          "mean_z": 7.1201,
+          "max_z": 7.77
+        }
+      ]
+    },
+    "euclid_dr1_live_hf_scan": {
+      "status": "ok",
+      "classification_partition_url": "https://huggingface.co/datasets/fabricioslv/omnimind-vera-rubin-euclid-parquets/resolve/main/euclid_dr1/spectro_z_spe_classification_deep/spectro_z_spe_classification_deep_Norder4_Dir0_Npix2147.parquet",
+      "rows_scanned_cls": 59496,
+      "classes": [
+        {
+          "spe_class": "galaxy",
+          "count": 58592,
+          "mean_star_prob": 0.0,
+          "mean_gal_prob": 1.0,
+          "mean_qso_prob": 0.0
+        },
+        {
+          "spe_class": "star",
+          "count": 629,
+          "mean_star_prob": 0.9958,
+          "mean_gal_prob": 0.0042,
+          "mean_qso_prob": 0.0
+        },
+        {
+          "spe_class": "qso",
+          "count": 275,
+          "mean_star_prob": 0.0,
+          "mean_gal_prob": 0.0049,
+          "mean_qso_prob": 0.9951
+        }
+      ],
+      "qso_partition_url": "https://huggingface.co/datasets/fabricioslv/omnimind-vera-rubin-euclid-parquets/resolve/main/euclid_dr1/spectro_z_spe_qso_candidates_deep/spectro_z_spe_qso_candidates_deep_Norder5_Dir0_Npix8588.parquet",
+      "euclid_qso_candidates": {
+        "total_rows": 279923,
+        "rank1_objects": 56055,
+        "mean_z_rank1": 3.0226,
+        "median_z_rank1": 2.6145,
+        "max_z_rank1": 7.9975,
+        "highz_ge_3": 24043,
+        "ultrahighz_ge_5": 12649,
+        "mean_cont_snr_rank1": 212.037
+      },
+      "sdss_dr17_qso_comparison": {
+        "total_qso": 629921,
+        "mean_z": 1.8348,
+        "median_z": 1.6992,
+        "max_z": 7.0519,
+        "highz_ge_3": 56578,
+        "ultrahighz_ge_5": 14491,
+        "mean_snr": 4.334,
+        "granger_z_to_g_minus_r_rust": {
+          "log_ratio": 7.6e-05,
+          "f_stat": 0.377,
+          "p_value": 0.5390825946642273
+        }
+      }
+    },
+    "v46_mod15_and_rust_native": {
+      "sdss_plate_total": 2151822,
+      "coprime_mod15_share": 0.5346,
+      "coprime_theoretical_uniform": 0.5333,
+      "v46_houses_1_5_7_11_share": 0.2699,
+      "sdss_384d_mean_norm_entropy_rust": 0.9701,
+      "rubin_euclid_384d_mean_norm_entropy_rust": 0.9715,
+      "septenary_21_qso_cycle_actions": [
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "IMAGINARY_REVERIE",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "IMAGINARY_REVERIE",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT",
+        "WAIT_FOR_INPUT"
+      ]
+    }
+  },
+  "elapsed_seconds": 4.89
+}
