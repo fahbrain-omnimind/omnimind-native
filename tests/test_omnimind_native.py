@@ -202,6 +202,18 @@ def test_consciousness_running_stats_phi_and_complexity():
     assert abs(ns - 0.0) < 1e-12
     assert abs(rf - 1.0) < 1e-12
 
+    sys.path.insert(0, "/content/omnimind-kilombo-sovereign/src/consciousness")
+    from phi_envelope import calibrate_temperature_scaling as py_cal
+    from potency_boot import cv_pct as py_cv
+
+    logits = [-2.0, -1.0, 1.0, 2.0]
+    outcomes = [0.0, 0.0, 1.0, 1.0]
+    t_py, p_py = py_cal(logits, outcomes, are_logits=True)
+    t_rs, p_rs = omnimind_native.temperature_scaling(logits, outcomes, True)
+    assert abs(t_py - t_rs) < 1e-12
+    assert np.allclose(p_py, p_rs, atol=1e-12)
+    assert abs(py_cv([10.0, 20.0, 30.0]) - omnimind_native.potency_cv_pct([10.0, 20.0, 30.0])) < 1e-12
+
 
 
 

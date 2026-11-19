@@ -256,6 +256,134 @@ pub fn compute_realization_metrics(
     }
 }
 
+#[inline]
+fn sigmoid_f64(z: f64) -> f64 {
+    if z >= 0.0 {
+        let e = (-z).exp();
+        1.0 / (1.0 + e)
+    } else {
+        let e = z.exp();
+        e / (1.0 + e)
+    }
+}
+
+/// Fits scalar temperature `T > 0` minimizing NLL via 48-point log-grid + 30-step golden-section search.
+/// Parity with `phi_envelope.py::calibrate_temperature_scaling`.
+pub fn calibrate_temperature_scaling(
+    logits_or_probs: &[f64],
+    outcomes: &[f64],
+    are_logits: bool,
+    t_min: f64,
+    t_max: f64,
+) -> Option<(f64, Vec<f64>)> {
+    if logits_or_probs.is_empty() || logits_or_probs.len() != outcomes.len() || t_min <= 0.0 || t_max <= t_min {
+        return None;
+    }
+    let ys: Vec<f64> = outcomes
+        .iter()
+        .map(|&y| if y >= 0.5 { 1.0 } else { 0.0 })
+        .collect();
+    let logits: Vec<f64> = if are_logits {
+        logits_or_probs.to_vec()
+    } else {
+        logits_or_probs
+            .iter()
+            .map(|&v| {
+                let p = v.clamp(1e-7, 1.0 - 1e-7);
+                (p / (1.0 - p)).ln()
+            })
+            .collect()
+    };
+
+    let nll = |temp: f64| -> f64 {
+        let inv_t = 1.0 / temp.max(1e-4);
+        let mut total = 0.0;
+        for (&z, &y) in logits.iter().zip(ys.iter()) {
+            let p = sigmoid_f64(z * inv_t).clamp(1e-9, 1.0 - 1e-9);
+            total -= y * p.ln() + (1.0 - y) * (1.0 - p).ln();
+        }
+        total / (logits.len() as f64)
+    };
+
+    const GRID_N: usize = 48;
+    let log_lo = t_min.ln();
+    let log_hi = t_max.ln();
+    let mut grid = Vec::with_capacity(GRID_N);
+    let mut best_idx = 0usize;
+    let mut best_loss = f64::INFINITY;
+    for i in 0..GRID_N {
+        let t = (log_lo + (log_hi - log_lo) * (i as f64) / ((GRID_N - 1) as f64)).exp();
+        grid.push(t);
+        let loss = nll(t);
+        if loss < best_loss {
+            best_loss = loss;
+            best_idx = i;
+        }
+    }
+
+    let mut lo = grid[best_idx.saturating_sub(1)];
+    let mut hi = grid[(best_idx + 1).min(GRID_N - 1)];
+    let phi_inv = (5.0f64.sqrt() - 1.0) / 2.0;
+    let mut c = hi - phi_inv * (hi - lo);
+    let mut d = lo + phi_inv * (hi - lo);
+    let mut fc = nll(c);
+    let mut fd = nll(d);
+    for _ in 0..30 {
+        if fc < fd {
+            hi = d;
+            d = c;
+            fd = fc;
+            c = hi - phi_inv * (hi - lo);
+            fc = nll(c);
+        } else {
+            lo = c;
+            c = d;
+            fc = fd;
+            d = lo + phi_inv * (hi - lo);
+            fd = nll(d);
+        }
+    }
+    let best_t = 0.5 * (lo + hi);
+    let scaled_probs: Vec<f64> = logits.iter().map(|&z| sigmoid_f64(z / best_t)).collect();
+    Some((best_t, scaled_probs))
+}
+
+/// Population coefficient of variation in percent: `(pstdev / |mean|) * 100`.
+/// Parity with `potency_boot.py::cv_pct`.
+pub fn cv_pct(values: &[f64]) -> f64 {
+    let vals: Vec<f64> = values.iter().copied().filter(|v| v.is_finite()).collect();
+    if vals.len() < 2 {
+        return 0.0;
+    }
+    let n = vals.len() as f64;
+    let mu = vals.iter().sum::<f64>() / n;
+    if mu.abs() < 1e-18 {
+        return 0.0;
+    }
+    let var = vals.iter().map(|&v| (v - mu) * (v - mu)).sum::<f64>() / n;
+    (var.sqrt() / mu.abs()) * 100.0
+}
+
+/// Log-space (`log10(|v| + eps)`) coefficient of variation in percent.
+/// Parity with `potency_boot.py::cv_pct_log`.
+pub fn cv_pct_log(values: &[f64]) -> f64 {
+    const EPS: f64 = 1e-18;
+    let log_vals: Vec<f64> = values
+        .iter()
+        .copied()
+        .filter(|v| v.is_finite())
+        .map(|v| {
+            let av = v.abs();
+            if av < EPS {
+                EPS.log10()
+            } else {
+                (av + EPS).log10()
+            }
+        })
+        .collect();
+    cv_pct(&log_vals)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -298,5 +426,16 @@ mod tests {
         assert!((clamped.meaning_density - 1.0).abs() < 1e-12);
         assert!((clamped.production_entropy - 1.0).abs() < 1e-12);
         assert!((clamped.realization_factor - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_temperature_scaling_and_cv_pct() {
+        let logits = [-2.0, -1.0, 1.0, 2.0];
+        let outcomes = [0.0, 0.0, 1.0, 1.0];
+        let (temp, probs) = calibrate_temperature_scaling(&logits, &outcomes, true, 0.1, 10.0).unwrap();
+        assert!(temp > 0.0 && temp < 1.0);
+        assert!(probs[0] < 0.1 && probs[3] > 0.9);
+        assert!(cv_pct(&[10.0, 20.0]) > 30.0);
+        assert!(cv_pct_log(&[1e-2, 1e10]) > 0.0);
     }
 }

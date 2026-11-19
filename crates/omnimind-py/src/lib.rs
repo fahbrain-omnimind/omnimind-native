@@ -6,7 +6,8 @@ use omnimind_bayesian::{
     compute_laplace_evidence, normalize_embedding_and_variance,
 };
 use omnimind_consciousness::{
-    analyze_vector_complexity, compute_realization_metrics, normalize_phi_unit_aware, RunningStats,
+    analyze_vector_complexity, calibrate_temperature_scaling, compute_realization_metrics, cv_pct,
+    cv_pct_log, normalize_phi_unit_aware, RunningStats,
 };
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
 use omnimind_shm::{
@@ -422,6 +423,32 @@ fn realization_metrics(
     )
 }
 
+/// Fits scalar temperature `T > 0` via 48-point log-grid + 30-step golden-section search.
+#[pyfunction]
+#[pyo3(signature = (logits_or_probs, outcomes, are_logits=true, t_min=0.1, t_max=10.0))]
+fn temperature_scaling(
+    logits_or_probs: Vec<f64>,
+    outcomes: Vec<f64>,
+    are_logits: bool,
+    t_min: f64,
+    t_max: f64,
+) -> PyResult<(f64, Vec<f64>)> {
+    calibrate_temperature_scaling(&logits_or_probs, &outcomes, are_logits, t_min, t_max)
+        .ok_or_else(|| PyValueError::new_err("Invalid temperature_scaling inputs"))
+}
+
+/// Population coefficient of variation in percent (`cv_pct`).
+#[pyfunction]
+fn potency_cv_pct(values: Vec<f64>) -> f64 {
+    cv_pct(&values)
+}
+
+/// Log-space coefficient of variation in percent (`cv_pct_log`).
+#[pyfunction]
+fn potency_cv_pct_log(values: Vec<f64>) -> f64 {
+    cv_pct_log(&values)
+}
+
 /// Canonical Welford `RunningStats` accumulator exposed to Python.
 #[pyclass(name = "RunningStats")]
 struct PyRunningStats {
@@ -486,6 +513,9 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(phi_normalize_unit_aware, m)?)?;
     m.add_function(wrap_pyfunction!(vector_complexity, m)?)?;
     m.add_function(wrap_pyfunction!(realization_metrics, m)?)?;
+    m.add_function(wrap_pyfunction!(temperature_scaling, m)?)?;
+    m.add_function(wrap_pyfunction!(potency_cv_pct, m)?)?;
+    m.add_function(wrap_pyfunction!(potency_cv_pct_log, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;
