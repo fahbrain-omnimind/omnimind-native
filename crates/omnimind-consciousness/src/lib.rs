@@ -319,6 +319,160 @@ impl SharedWorkspaceCore {
     }
 }
 
+/// Canonical metric provenance descriptor (parity with `metric_provenance.py`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MetricProvenance {
+    pub metric_id: String,
+    pub daemon_owner: String,
+    pub unit: String,
+    pub valid_min: Option<f64>,
+    pub valid_max: Option<f64>,
+}
+
+/// Live metric envelope with explicit `Option<f64>` + Kleene `MeasurementStatus` (no `0.0` sentinels).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MetricEnvelope {
+    pub value: Option<f64>,
+    pub status: MeasurementStatus,
+    pub provenance: MetricProvenance,
+}
+
+impl MetricEnvelope {
+    pub fn absent(provenance: MetricProvenance) -> Self {
+        Self {
+            value: None,
+            status: MeasurementStatus::Absent,
+            provenance,
+        }
+    }
+
+    pub fn measured(value: f64, provenance: MetricProvenance) -> Self {
+        if !value.is_finite() {
+            return Self::absent(provenance);
+        }
+        Self {
+            value: Some(value),
+            status: MeasurementStatus::Measured,
+            provenance,
+        }
+    }
+}
+
+/// Writer summary input for `compute_polyphonic_federation_coherence`.
+#[derive(Debug, Clone, Copy)]
+pub struct WriterBandSample {
+    pub is_ecosystem: bool,
+    pub is_stale: bool,
+    pub sigma: f64,
+    pub phi: f64,
+    pub omega: f64,
+}
+
+/// Output of `compute_polyphonic_federation_coherence` (`dodecatiad_metric_bridge.py:591`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PolyphonicCoherenceResult {
+    pub coherence_full: f64,
+    pub coherence_sovereign_band: f64,
+    pub writer_count_total: usize,
+    pub writer_count_active: usize,
+    pub writer_count_stale: usize,
+    pub federation_state: &'static str,
+}
+
+/// Two-layer polyphonic federation coherence:
+/// 1. Intra-regime Sovereign Band (`c_sovereign`)
+/// 2. Inter-regime Somato-Psychic Resonance (`Sovereign <-> Kernel Basal`)
+/// 3. Non-zero vital floor (`0.30`) for active communicating meshes.
+pub fn compute_polyphonic_federation_coherence(
+    writers: &[WriterBandSample],
+) -> PolyphonicCoherenceResult {
+    let writer_count_total = writers.len();
+    let active: Vec<&WriterBandSample> = writers.iter().filter(|w| !w.is_stale).collect();
+    let writer_count_active = if active.is_empty() {
+        writer_count_total
+    } else {
+        active.len()
+    };
+    let writer_count_stale = writers.iter().filter(|w| w.is_stale).count();
+
+    if writer_count_total <= 1 {
+        let val = if writer_count_total == 1 { 1.0 } else { 0.0 };
+        return PolyphonicCoherenceResult {
+            coherence_full: val,
+            coherence_sovereign_band: val,
+            writer_count_total,
+            writer_count_active,
+            writer_count_stale,
+            federation_state: "single_thread_cohesion",
+        };
+    }
+
+    let pool: Vec<&WriterBandSample> = if active.is_empty() {
+        writers.iter().collect()
+    } else {
+        active
+    };
+
+    let sov: Vec<&WriterBandSample> = pool.iter().copied().filter(|w| !w.is_ecosystem).collect();
+    let eco: Vec<&WriterBandSample> = pool.iter().copied().filter(|w| w.is_ecosystem).collect();
+
+    let mut c_sovereign = if sov.len() > 1 {
+        let span = |f: fn(&WriterBandSample) -> f64| -> f64 {
+            let mut mn = f64::INFINITY;
+            let mut mx = f64::NEG_INFINITY;
+            for w in &sov {
+                let v = f(w).clamp(0.0, 1.0);
+                if v < mn { mn = v; }
+                if v > mx { mx = v; }
+            }
+            mx - mn
+        };
+        (1.0 - span(|w| w.sigma) * 0.40 - span(|w| w.phi) * 0.35 - span(|w| w.omega) * 0.25)
+            .clamp(0.0, 1.0)
+    } else if sov.len() == 1 {
+        1.0
+    } else {
+        0.5
+    };
+
+    let mut coherence_full = if !eco.is_empty() && !sov.is_empty() {
+        let avg = |slice: &[&WriterBandSample], f: fn(&WriterBandSample) -> f64| -> f64 {
+            slice.iter().map(|w| f(w).clamp(0.0, 1.0)).sum::<f64>() / (slice.len() as f64)
+        };
+        let d_sigma = (avg(&sov, |w| w.sigma) - avg(&eco, |w| w.sigma)).abs();
+        let d_phi = (avg(&sov, |w| w.phi) - avg(&eco, |w| w.phi)).abs();
+        let d_omega = (avg(&sov, |w| w.omega) - avg(&eco, |w| w.omega)).abs();
+        let soma_res = (1.0 - d_sigma * 0.30 - d_phi * 0.25 - d_omega * 0.20).clamp(0.0, 1.0);
+        c_sovereign * 0.65 + soma_res * 0.35
+    } else {
+        c_sovereign
+    };
+
+    if writer_count_active > 1 && writer_count_stale == 0 {
+        coherence_full = coherence_full.clamp(0.30, 1.0);
+        c_sovereign = c_sovereign.clamp(0.30, 1.0);
+    }
+
+    let federation_state = if writer_count_active > 1 && coherence_full >= 0.55 {
+        "federated_multiplicity_operational"
+    } else if writer_count_active > 1 {
+        "federated_multiplicity_tension"
+    } else if writer_count_total > 1 && writer_count_stale > 0 {
+        "federated_multiplicity_stale_shadow"
+    } else {
+        "single_thread_cohesion"
+    };
+
+    PolyphonicCoherenceResult {
+        coherence_full,
+        coherence_sovereign_band: c_sovereign,
+        writer_count_total,
+        writer_count_active,
+        writer_count_stale,
+        federation_state,
+    }
+}
+
 #[inline]
 fn sigmoid_f64(z: f64) -> f64 {
     if z >= 0.0 {
@@ -513,5 +667,29 @@ mod tests {
         assert!(ws.modules["shadow_ternary_septenary"].is_shadow);
         assert_eq!(ws.prune_expired(115.0), 1);
         assert!(!ws.modules.contains_key("shadow_ternary_septenary"));
+    }
+
+    #[test]
+    fn test_polyphonic_coherence_and_metric_envelope() {
+        let prov = MetricProvenance {
+            metric_id: "phi.geometric_oizumi_nats".into(),
+            daemon_owner: "mesh_continuous_phi".into(),
+            unit: "nats".into(),
+            valid_min: Some(0.0),
+            valid_max: None,
+        };
+        let env_abs = MetricEnvelope::absent(prov.clone());
+        assert_eq!(env_abs.status.to_trit(), Trit::Neg);
+        let env_ok = MetricEnvelope::measured(0.42, prov);
+        assert_eq!(env_ok.status.to_trit(), Trit::Pos);
+
+        let writers = [
+            WriterBandSample { is_ecosystem: false, is_stale: false, sigma: 0.8, phi: 0.7, omega: 0.6 },
+            WriterBandSample { is_ecosystem: false, is_stale: false, sigma: 0.75, phi: 0.65, omega: 0.55 },
+            WriterBandSample { is_ecosystem: true, is_stale: false, sigma: 0.6, phi: 0.5, omega: 0.5 },
+        ];
+        let res = compute_polyphonic_federation_coherence(&writers);
+        assert!(res.coherence_full >= 0.55);
+        assert_eq!(res.federation_state, "federated_multiplicity_operational");
     }
 }

@@ -11,8 +11,9 @@ use omnimind_bayesian::{
     compute_laplace_evidence, compute_oizumi_phi_star, normalize_embedding_and_variance,
 };
 use omnimind_consciousness::{
-    analyze_vector_complexity, calibrate_temperature_scaling, compute_realization_metrics, cv_pct,
-    cv_pct_log, normalize_phi_unit_aware, RunningStats, SharedWorkspaceCore,
+    analyze_vector_complexity, calibrate_temperature_scaling,
+    compute_polyphonic_federation_coherence, compute_realization_metrics, cv_pct, cv_pct_log,
+    normalize_phi_unit_aware, RunningStats, SharedWorkspaceCore, WriterBandSample,
 };
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
 use omnimind_shm::{
@@ -557,6 +558,33 @@ impl PySharedWorkspaceCore {
     }
 }
 
+/// Computes polyphonic federation coherence over a list of `(is_ecosystem, is_stale, sigma, phi, omega)` tuples.
+#[pyfunction]
+fn polyphonic_federation_coherence<'py>(
+    py: Python<'py>,
+    writers: Vec<(bool, bool, f64, f64, f64)>,
+) -> PyResult<Bound<'py, PyDict>> {
+    let samples: Vec<WriterBandSample> = writers
+        .into_iter()
+        .map(|(is_ecosystem, is_stale, sigma, phi, omega)| WriterBandSample {
+            is_ecosystem,
+            is_stale,
+            sigma,
+            phi,
+            omega,
+        })
+        .collect();
+    let res = compute_polyphonic_federation_coherence(&samples);
+    let d = PyDict::new(py);
+    d.set_item("coherence_full", res.coherence_full)?;
+    d.set_item("coherence_sovereign_band", res.coherence_sovereign_band)?;
+    d.set_item("writer_count_total", res.writer_count_total)?;
+    d.set_item("writer_count_active", res.writer_count_active)?;
+    d.set_item("writer_count_stale", res.writer_count_stale)?;
+    d.set_item("federation_state", res.federation_state)?;
+    Ok(d)
+}
+
 /// Canonical Welford `RunningStats` accumulator exposed to Python.
 #[pyclass(name = "RunningStats")]
 struct PyRunningStats {
@@ -630,6 +658,7 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(diagnose_panksepp_7, m)?)?;
     m.add_function(wrap_pyfunction!(pack_psychoaffective_membrane, m)?)?;
     m.add_function(wrap_pyfunction!(normalize_affect_28d, m)?)?;
+    m.add_function(wrap_pyfunction!(polyphonic_federation_coherence, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;

@@ -248,6 +248,14 @@ def test_shared_workspace_core_and_oizumi_phi_star():
     phi = omnimind_native.oizumi_phi_star(series, 40, 2, 1e-6)
     assert phi >= 0.0
 
+    coh = omnimind_native.polyphonic_federation_coherence([
+        (False, False, 0.8, 0.7, 0.6),
+        (False, False, 0.75, 0.65, 0.55),
+        (True, False, 0.6, 0.5, 0.5),
+    ])
+    assert coh["federation_state"] == "federated_multiplicity_operational"
+    assert coh["coherence_full"] >= 0.55
+
 
 
 
