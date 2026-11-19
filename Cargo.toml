@@ -9,7 +9,7 @@ members = [
     "crates/omnimind-shadow",
     "crates/omnimind-consciousness",
     "crates/omnimind-affect",
-    "crates/omnimind-py",
+    "crates/omnimind-py", "crates/omnimind-kernel-core", "crates/omnimind-workspace-core", "crates/omnimind-integration-loop",
 ]
 
 [workspace.package]
