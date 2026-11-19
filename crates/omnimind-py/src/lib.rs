@@ -6,6 +6,9 @@ use omnimind_bayesian::{
     normalize_embedding_and_variance,
 };
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
+use omnimind_shm::{
+    parse_omnihot1_slice, read_omnihot1_file, DEFAULT_HOT_MAX_BYTES, DEFAULT_HOT_OFFSET,
+};
 use omnimind_ternary::{
     decode_f32_to_trits, diagnose_15_sectors, diagnose_7_channels, encode_trits_to_f32, Trit,
     Tryte,
@@ -304,6 +307,37 @@ fn topk_ternary_search(
     topk_ternary_quantized(&query, &corpus_flat, dim, k, threshold)
 }
 
+/// Parses and verifies an `OMNIHOT1` binary frame from bytes, returning `(cycle, module_count, sha256, payload_json_str)`.
+#[pyfunction]
+fn parse_omnihot1_bytes(raw: &[u8]) -> PyResult<(Option<u64>, Option<usize>, String, String)> {
+    let snap = parse_omnihot1_slice(raw)
+        .map_err(|e| PyValueError::new_err(format!("OMNIHOT1 parse error: {e}")))?;
+    Ok((
+        snap.header.cycle,
+        snap.header.module_count,
+        snap.payload_sha256,
+        snap.payload_json.to_string(),
+    ))
+}
+
+/// Strictly read-only `OMNIHOT1` shared-memory file reader (`mmap` + SHA-256 + gzip).
+#[pyfunction]
+#[pyo3(signature = (path, offset=DEFAULT_HOT_OFFSET, max_bytes=DEFAULT_HOT_MAX_BYTES))]
+fn read_omnihot1_snapshot(
+    path: String,
+    offset: usize,
+    max_bytes: usize,
+) -> PyResult<(Option<u64>, Option<usize>, String, String)> {
+    let snap = read_omnihot1_file(&path, offset, max_bytes)
+        .map_err(|e| PyValueError::new_err(format!("OMNIHOT1 read error: {e}")))?;
+    Ok((
+        snap.header.cycle,
+        snap.header.module_count,
+        snap.payload_sha256,
+        snap.payload_json.to_string(),
+    ))
+}
+
 #[pymodule]
 fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -321,6 +355,8 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(workspace_normalize_embedding, m)?)?;
     m.add_function(wrap_pyfunction!(topk_cosine_search, m)?)?;
     m.add_function(wrap_pyfunction!(topk_ternary_search, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_omnihot1_bytes, m)?)?;
+    m.add_function(wrap_pyfunction!(read_omnihot1_snapshot, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     Ok(())

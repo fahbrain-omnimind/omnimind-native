@@ -16,3 +16,4 @@ omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-septenary = { path = "../omnimind-septenary" }
 omnimind-bayesian = { path = "../omnimind-bayesian" }
 omnimind-vector = { path = "../omnimind-vector" }
+omnimind-shm = { path = "../omnimind-shm" }

@@ -37,29 +37,57 @@ impl Tryte {
         Self { packed }
     }
 
-    /// Unpacks into `[Trit; 6]` (index 0 = least significant trit).
+    /// Unpacks into `[Trit; 6]` (index 0 = least significant trit), returning `None` if any 2-bit slot is `0b11`.
     #[inline]
-    pub const fn to_trits(self) -> [Trit; Self::LEN] {
+    pub const fn try_to_trits(self) -> Option<[Trit; Self::LEN]> {
         let mut out = [Trit::Zero; Self::LEN];
         let mut i = 0;
         while i < Self::LEN {
             let bits = ((self.packed >> (2 * i)) & 0b11) as u8;
             out[i] = match Trit::from_bits(bits) {
                 Some(t) => t,
-                None => Trit::Zero,
+                None => return None,
             };
             i += 1;
         }
-        out
+        Some(out)
     }
 
-    /// Gets trit at position `idx` (`0..6`).
+    /// Unpacks into `[Trit; 6]` (index 0 = least significant trit), mapping reserved `0b11` to `Trit::Zero`.
+    #[inline]
+    pub const fn to_trits(self) -> [Trit; Self::LEN] {
+        match self.try_to_trits() {
+            Some(arr) => arr,
+            None => [Trit::Zero; Self::LEN],
+        }
+    }
+
+    /// Gets trit at position `idx` (`0..6`), returning `None` if out of bounds or reserved `0b11`.
+    #[inline]
+    pub const fn try_get(self, idx: usize) -> Option<Trit> {
+        if idx >= Self::LEN {
+            return None;
+        }
+        let bits = ((self.packed >> (2 * idx)) & 0b11) as u8;
+        Trit::from_bits(bits)
+    }
+
+    /// Gets trit at position `idx` (`0..6`), mapping invalid `0b11` to `Trit::Zero`.
     #[inline]
     pub const fn get(self, idx: usize) -> Trit {
-        let bits = ((self.packed >> (2 * idx)) & 0b11) as u8;
-        match Trit::from_bits(bits) {
+        match self.try_get(idx) {
             Some(t) => t,
             None => Trit::Zero,
+        }
+    }
+
+    /// Constructs a `Tryte` from raw 12-bit packed representation, rejecting any `0b11` trit slot.
+    #[inline]
+    pub const fn from_raw_packed(packed: u16) -> Option<Self> {
+        let candidate = Self { packed: packed & 0x0FFF };
+        match candidate.try_to_trits() {
+            Some(_) => Some(candidate),
+            None => None,
         }
     }
 
@@ -205,5 +233,14 @@ mod tests {
         let (sum, carry) = a.add_with_carry(b, Trit::Zero);
         assert_eq!(carry, Trit::Zero);
         assert_eq!(sum.to_i16(), 78);
+    }
+
+    #[test]
+    fn test_invalid_0b11_packing_rejected() {
+        // 0b11 in trit 0 should be rejected by from_raw_packed / try_get
+        assert!(Tryte::from_raw_packed(0x0553).is_none());
+        let valid = Tryte::from_raw_packed(0x0555).unwrap();
+        assert_eq!(valid.try_get(0), Some(Trit::Zero));
+        assert_eq!(valid.try_get(6), None);
     }
 }

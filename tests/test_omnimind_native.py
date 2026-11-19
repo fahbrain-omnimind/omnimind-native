@@ -131,3 +131,38 @@ def test_parallel_septenary_and_laplace_and_vector():
     )
     assert top_t[0][0] == 1
 
+
+def test_omnihot1_python_wire_compatibility(tmp_path):
+    import gzip
+    import hashlib
+    import json
+    import struct
+
+    payload_obj = {"cycle": 77, "modules": {"shadow_ternary_septenary": [0.5, -0.5, 0.0]}}
+    compressed = gzip.compress(json.dumps(payload_obj).encode("utf-8"), compresslevel=6)
+    sha = hashlib.sha256(compressed).hexdigest()
+    header = json.dumps({
+        "magic": "OMNIHOT1",
+        "version": 1,
+        "encoding": "gzip+json",
+        "payload_size": len(compressed),
+        "payload_sha256": sha,
+        "cycle": 77,
+        "module_count": 1,
+    }).encode("utf-8")
+    frame = b"OMNIHOT1" + struct.pack(">II", len(header), len(compressed)) + header + compressed
+
+    cycle, mod_count, actual_sha, payload_str = omnimind_native.parse_omnihot1_bytes(frame)
+    assert cycle == 77
+    assert mod_count == 1
+    assert actual_sha == sha
+    assert json.loads(payload_str)["cycle"] == 77
+
+    # Also test read_omnihot1_snapshot from file at offset 1024
+    shm_file = tmp_path / "omnimind_test_shm"
+    shm_file.write_bytes(b"\x00" * 1024 + frame)
+    c2, m2, s2, p2 = omnimind_native.read_omnihot1_snapshot(str(shm_file), offset=1024, max_bytes=4096)
+    assert (c2, m2, s2) == (77, 1, sha)
+    assert json.loads(p2)["modules"]["shadow_ternary_septenary"] == [0.5, -0.5, 0.0]
+
+
