@@ -13,7 +13,7 @@ use omnimind_ternary::{
     decode_f32_to_trits, diagnose_15_sectors, diagnose_7_channels, encode_trits_to_f32, Trit,
     Tryte,
 };
-use omnimind_vector::{topk_cosine_f32, topk_ternary_quantized};
+use omnimind_vector::{topk_cosine_f32, topk_ternary_quantized, TernaryIndex};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -338,6 +338,31 @@ fn read_omnihot1_snapshot(
     ))
 }
 
+/// Pre-quantized ternary vector index for fast repeated top-K queries over `N x dim` corpora.
+#[pyclass(name = "TernaryIndex")]
+struct PyTernaryIndex {
+    inner: TernaryIndex,
+}
+
+#[pymethods]
+impl PyTernaryIndex {
+    #[new]
+    #[pyo3(signature = (corpus_flat, dim, threshold=0.03))]
+    fn new(corpus_flat: Vec<f32>, dim: usize, threshold: f32) -> PyResult<Self> {
+        let inner = TernaryIndex::from_f32_corpus(&corpus_flat, dim, threshold)
+            .ok_or_else(|| PyValueError::new_err("Invalid corpus_flat length or dim == 0"))?;
+        Ok(Self { inner })
+    }
+
+    fn __len__(&self) -> usize {
+        self.inner.len()
+    }
+
+    fn search(&self, query: Vec<f32>, k: usize) -> Vec<(usize, f32)> {
+        self.inner.search(&query, k)
+    }
+}
+
 #[pymodule]
 fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -359,5 +384,6 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(read_omnihot1_snapshot, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
+    m.add_class::<PyTernaryIndex>()?;
     Ok(())
 }

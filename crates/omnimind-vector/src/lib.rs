@@ -104,6 +104,82 @@ pub fn topk_ternary_quantized(
     scored
 }
 
+/// Pre-quantized ternary vector index for fast repeated top-K queries over `N x dim` corpora.
+#[derive(Debug, Clone)]
+pub struct TernaryIndex {
+    dim: usize,
+    threshold: f32,
+    trits: Vec<Trit>,
+    inv_sqrt_nnz: Vec<f32>,
+}
+
+impl TernaryIndex {
+    /// Builds a `TernaryIndex` from a flat row-major `f32` corpus of `n * dim` values.
+    pub fn from_f32_corpus(corpus_flat: &[f32], dim: usize, threshold: f32) -> Option<Self> {
+        if dim == 0 || corpus_flat.len() % dim != 0 {
+            return None;
+        }
+        let n = corpus_flat.len() / dim;
+        let trits = decode_f32_to_trits(corpus_flat, threshold);
+        let mut inv_sqrt_nnz = Vec::with_capacity(n);
+        for i in 0..n {
+            let row = &trits[i * dim..(i + 1) * dim];
+            let nnz = row.iter().filter(|&&t| t != Trit::Zero).count() as f64;
+            inv_sqrt_nnz.push(if nnz > 0.0 {
+                (1.0 / nnz.sqrt()) as f32
+            } else {
+                0.0
+            });
+        }
+        Some(Self {
+            dim,
+            threshold,
+            trits,
+            inv_sqrt_nnz,
+        })
+    }
+
+    pub fn len(&self) -> usize {
+        self.inv_sqrt_nnz.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.inv_sqrt_nnz.is_empty()
+    }
+
+    pub fn dim(&self) -> usize {
+        self.dim
+    }
+
+    /// Queries the pre-quantized index with an `f32` vector, returning top-K `(index, score)`.
+    pub fn search(&self, query: &[f32], k: usize) -> Vec<(usize, f32)> {
+        if query.len() != self.dim || k == 0 || self.is_empty() {
+            return Vec::new();
+        }
+        let q_trits = decode_f32_to_trits(query, self.threshold);
+        let q_nnz = q_trits.iter().filter(|&&t| t != Trit::Zero).count() as f32;
+        if q_nnz == 0.0 {
+            return Vec::new();
+        }
+        let q_inv = 1.0 / q_nnz.sqrt();
+        let n = self.len();
+        let mut scored: Vec<(usize, f32)> = (0..n)
+            .map(|i| {
+                let r_inv = self.inv_sqrt_nnz[i];
+                if r_inv == 0.0 {
+                    return (i, 0.0);
+                }
+                let row = &self.trits[i * self.dim..(i + 1) * self.dim];
+                let dot = ternary_dot(&q_trits, row) as f32;
+                (i, dot * q_inv * r_inv)
+            })
+            .collect();
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1));
+        scored.truncate(k);
+        scored
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
