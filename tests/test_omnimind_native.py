@@ -196,6 +196,12 @@ def test_consciousness_running_stats_phi_and_complexity():
     assert abs(h_norm - 1.0) < 1e-12
     assert abs(active - 1.0) < 1e-12
 
+    md, pe, ns, rf = omnimind_native.realization_metrics([1.0] * 8, [10, 10, 10], 3, True)
+    assert abs(md - 1.0) < 1e-12
+    assert abs(pe - 1.0) < 1e-12
+    assert abs(ns - 0.0) < 1e-12
+    assert abs(rf - 1.0) < 1e-12
+
 
 
 

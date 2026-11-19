@@ -6,7 +6,7 @@ use omnimind_bayesian::{
     compute_laplace_evidence, normalize_embedding_and_variance,
 };
 use omnimind_consciousness::{
-    analyze_vector_complexity, normalize_phi_unit_aware, RunningStats,
+    analyze_vector_complexity, compute_realization_metrics, normalize_phi_unit_aware, RunningStats,
 };
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
 use omnimind_shm::{
@@ -404,6 +404,24 @@ fn vector_complexity(embedding: Vec<f32>, active_threshold: f32) -> (f64, f64, f
     (m.shannon_entropy_bits, m.normalized_entropy, m.active_ratio)
 }
 
+/// Computes `(meaning_density, production_entropy, negative_synergy, realization_factor)`.
+#[pyfunction]
+#[pyo3(signature = (r2_values, module_counts, n_modules, clamp_density=true))]
+fn realization_metrics(
+    r2_values: Vec<f64>,
+    module_counts: Vec<u64>,
+    n_modules: usize,
+    clamp_density: bool,
+) -> (f64, f64, f64, f64) {
+    let m = compute_realization_metrics(&r2_values, &module_counts, n_modules, clamp_density);
+    (
+        m.meaning_density,
+        m.production_entropy,
+        m.negative_synergy,
+        m.realization_factor,
+    )
+}
+
 /// Canonical Welford `RunningStats` accumulator exposed to Python.
 #[pyclass(name = "RunningStats")]
 struct PyRunningStats {
@@ -467,6 +485,7 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(read_omnihot1_snapshot, m)?)?;
     m.add_function(wrap_pyfunction!(phi_normalize_unit_aware, m)?)?;
     m.add_function(wrap_pyfunction!(vector_complexity, m)?)?;
+    m.add_function(wrap_pyfunction!(realization_metrics, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;

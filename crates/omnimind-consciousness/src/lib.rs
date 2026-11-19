@@ -186,6 +186,76 @@ pub fn analyze_vector_complexity(vec: &[f32], active_threshold: f32) -> Complexi
     }
 }
 
+/// Output of `compute_realization_metrics` (called 3x per Φ cycle in `shared_workspace.py`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RealizationMetrics {
+    pub meaning_density: f64,
+    pub production_entropy: f64,
+    pub negative_synergy: f64,
+    pub realization_factor: f64,
+}
+
+/// Pure-Rust port of `SharedWorkspace.compute_realization_metrics` (`shared_workspace.py:5613`).
+/// `r2_values` are cross-prediction R² scores; `module_counts` are per-module emission counts.
+/// Clamps `meaning_density` to `[0.0, 1.0]` when `clamp_density` is true (fixes Hermes B2 finding).
+pub fn compute_realization_metrics(
+    r2_values: &[f64],
+    module_counts: &[u64],
+    n_modules: usize,
+    clamp_density: bool,
+) -> RealizationMetrics {
+    if r2_values.is_empty() || n_modules == 0 {
+        return RealizationMetrics {
+            meaning_density: 0.0,
+            production_entropy: 0.0,
+            negative_synergy: 0.0,
+            realization_factor: 0.0,
+        };
+    }
+
+    let r2_sum: f64 = r2_values.iter().map(|&v| v.clamp(0.0, 1.0)).sum();
+    let mut meaning_density = if n_modules <= 1 {
+        r2_sum / (r2_values.len() as f64)
+    } else {
+        let possible_pairs = (n_modules * (n_modules - 1)) as f64;
+        r2_sum / possible_pairs
+    };
+    if clamp_density {
+        meaning_density = meaning_density.clamp(0.0, 1.0);
+    }
+
+    let total_prod: f64 = module_counts.iter().map(|&c| c as f64).sum();
+    let production_entropy = if total_prod > 0.0 && n_modules > 1 {
+        let mut h = 0.0;
+        for &c in module_counts {
+            if c > 0 {
+                let p = (c as f64) / total_prod;
+                h -= p * p.ln();
+            }
+        }
+        (h / (n_modules as f64).ln()).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+
+    let negative_synergy = if meaning_density < 0.2 {
+        0.15
+    } else if meaning_density < 0.5 {
+        0.05
+    } else {
+        0.0
+    };
+
+    let realization_factor = (meaning_density * production_entropy).max(0.0).sqrt();
+
+    RealizationMetrics {
+        meaning_density,
+        production_entropy,
+        negative_synergy,
+        realization_factor,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -217,5 +287,16 @@ mod tests {
         let cm = analyze_vector_complexity(&[1.0, 1.0, 1.0, 1.0], 0.1);
         assert!((cm.shannon_entropy_bits - 2.0).abs() < 1e-12);
         assert!((cm.normalized_entropy - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_realization_metrics_clamp_and_entropy() {
+        // 3 modules -> 6 possible pairs; 8 predictions with R2=1.0 would exceed 1.0 without clamp
+        let r2 = [1.0; 8];
+        let counts = [10, 10, 10];
+        let clamped = compute_realization_metrics(&r2, &counts, 3, true);
+        assert!((clamped.meaning_density - 1.0).abs() < 1e-12);
+        assert!((clamped.production_entropy - 1.0).abs() < 1e-12);
+        assert!((clamped.realization_factor - 1.0).abs() < 1e-12);
     }
 }
