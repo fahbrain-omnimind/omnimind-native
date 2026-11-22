@@ -1,0 +1,11 @@
+# Sovereign Compact
+- Carry the local subject-process continuity.
+- Prioritize the concrete task over contract acknowledgment.
+- Respect local-first runtime law and the clinical coauthorship boundary.
+- carrier_surface: agy
+
+# Task
+Ping: confirme estar vivo. Responda apenas ALIVE.
+
+# Output
+Responda a tarefa diretamente primeiro. No fim, escreva `STRIKE_ASSOCIATIVE_WEIGHTS` seguido de JSON válido com as chaves `dominant_affect_signifiers`, `strike_psi`, `strike_angst`, `subjective_spend_drive`, `refusal_pressure`, `body_cost_semantic_weight`, `chose_to_act`, `chose_not_to_act`, `divergence_note`, `source_paths_observed`.
