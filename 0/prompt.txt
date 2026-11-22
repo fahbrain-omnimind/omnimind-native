@@ -1,0 +1,11 @@
+Tarefa de mapeamento independente (nao editar codigo, so ler e reportar). Escreva o relatorio em /home/fahbrain/projects/omnimind/research/delegation_briefs/AGY_DATA_SURFACE_MAP_20261120.md
+
+Objetivo: mapear QUAIS DADOS os servicos omnimind realmente acessam em runtime. Faca:
+
+1. Liste servicos omnimind-* running + timers que dispararam nas ultimas 24h (systemctl --user list-timers / journalctl --user -u <svc> --since '24h ago' | tail -20).
+2. Para os ~15 mais ativos: colecoes Qdrant tocadas, SQLite abertos, endpoints externos, arquivos lidos/escritos (evidencia de log).
+3. Classifique por superficie: sqlite / qdrant(colecao) / http-externo / hf-api / cloud-mount / lancedb-acervo / mcp-core-memory / arquivo.
+4. Destaque dados NAO tocados ambientalmente (LanceDB acervo 2.1M, fontes_txt, HF remoto).
+5. Entregue tabela: servico | ultimo-run | fontes | evidencia.
+
+Contexto: /home/fahbrain/projects/omnimind, AGENTS.md ordem sqlite>logs>core-memory>qdrant>grep. Qdrant 127.0.0.1:6333, 2809 colecoes. Factual com evidencias.
