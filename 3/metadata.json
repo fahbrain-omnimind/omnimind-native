@@ -1,0 +1,40 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M8EDGGRKGD9ZW4N9YMHB84NJ",
+  "session_id": "ab921988-ccfe-4e7b-b079-38d763295e10",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-27T11:51:08.452362474Z",
+  "branch": "master",
+  "checkpoints_count": 2,
+  "save_step_count": 3,
+  "files_touched": [
+    "scripts/mesh/mesh_causal_graph_builder.py"
+  ],
+  "agent": "Antigravity",
+  "model": "gemini-4-hydrogen-medium",
+  "turn_id": "ea4e85871fc2",
+  "token_usage": {
+    "input_tokens": 13777,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 5174490,
+    "output_tokens": 4646,
+    "api_call_count": 11
+  },
+  "redaction": {
+    "replacements": 280,
+    "layers": {
+      "betterleaks": 23,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 27,
+      "credentialed_uri": 0,
+      "entropy": 242,
+      "key_context": 0,
+      "provider_token": 1,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 185
+  }
+}
