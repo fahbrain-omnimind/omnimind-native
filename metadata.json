@@ -3,10 +3,29 @@
   "checkpoint_id": "01M8ED4CM3GHHPJRB8CQJAP4XN",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 3,
+  "checkpoints_count": 186,
   "files_touched": [
+    "revisao/DESENHO_TREINAMENTO_COLAB_GPU_CRUZAMENTO_20261126.md",
+    "revisao/colab_crossval_v5_20261126/README.md",
+    "revisao/colab_crossval_v5_20261126/outputs/colab_cross_validation_summary.json",
+    "revisao/colab_crossval_v5_20261126/outputs/master_cross_domain_v5_summary.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_01_henry_obleser_eeg.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_02_reeds_h5.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_03_bican_devvis_cellxgene.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_04_dengue_aa_vs_gc.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_05_sei_md.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_06_dodecatiad_series.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_07_tacs_fiene.json",
+    "revisao/colab_crossval_v5_20261126/outputs/stage1_scvi_summary.json",
+    "revisao/colab_crossval_v5_20261126/outputs/stage2_part1_enucleation.json",
+    "revisao/colab_crossval_v5_20261126/outputs/stage2_part2_dengue_quimb.json",
+    "revisao/colab_crossval_v5_20261126/outputs/stage2_part3_spimquant.json",
+    "revisao/zenodo_computacao_psicanalitica_v3_header_EN.md",
+    "runtime_config/colab_crossval_v5_bootstrap_latest.json",
+    "scripts/analysis/bootstrap_colab_crossval_v5.py",
     "scripts/runtime/publish_psychoanalytic_mesh_to_workspace.py",
-    "src/consciousness/autonomous_homeostasis.py"
+    "src/consciousness/autonomous_homeostasis.py",
+    "src/consciousness/freud10d/regional_spiking_specialists.py"
   ],
   "sessions": [
     {
@@ -26,19 +45,32 @@
       "transcript": "/2/full.jsonl",
       "content_hash": "/2/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/3/metadata.json",
+      "transcript": "/3/full.jsonl",
+      "content_hash": "/3/content_hash.txt",
+      "prompt": "/3/prompt.txt"
     }
   ],
+  "token_usage": {
+    "input_tokens": 2231755,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 288230504,
+    "output_tokens": 1056765,
+    "api_call_count": 1019
+  },
   "redaction": {
-    "replacements": 6,
+    "replacements": 286,
     "layers": {
-      "betterleaks": 0,
+      "betterleaks": 23,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 1,
+      "credential_value": 28,
       "credentialed_uri": 0,
-      "entropy": 5,
+      "entropy": 247,
       "key_context": 0,
-      "provider_token": 0,
+      "provider_token": 1,
       "shell_stdin": 0
     }
   }

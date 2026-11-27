@@ -1,0 +1,60 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M8ED4CM3GHHPJRB8CQJAP4XN",
+  "session_id": "ab921988-ccfe-4e7b-b079-38d763295e10",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-27T11:44:34.762207305Z",
+  "branch": "master",
+  "checkpoints_count": 183,
+  "save_step_count": 168,
+  "files_touched": [
+    "revisao/DESENHO_TREINAMENTO_COLAB_GPU_CRUZAMENTO_20261126.md",
+    "revisao/colab_crossval_v5_20261126/README.md",
+    "revisao/colab_crossval_v5_20261126/outputs/colab_cross_validation_summary.json",
+    "revisao/colab_crossval_v5_20261126/outputs/master_cross_domain_v5_summary.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_01_henry_obleser_eeg.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_02_reeds_h5.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_03_bican_devvis_cellxgene.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_04_dengue_aa_vs_gc.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_05_sei_md.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_06_dodecatiad_series.json",
+    "revisao/colab_crossval_v5_20261126/outputs/seq_07_tacs_fiene.json",
+    "revisao/colab_crossval_v5_20261126/outputs/stage1_scvi_summary.json",
+    "revisao/colab_crossval_v5_20261126/outputs/stage2_part1_enucleation.json",
+    "revisao/colab_crossval_v5_20261126/outputs/stage2_part2_dengue_quimb.json",
+    "revisao/colab_crossval_v5_20261126/outputs/stage2_part3_spimquant.json",
+    "revisao/zenodo_computacao_psicanalitica_v3_header_EN.md",
+    "runtime_config/colab_crossval_v5_bootstrap_latest.json",
+    "scripts/analysis/bootstrap_colab_crossval_v5.py",
+    "scripts/runtime/publish_psychoanalytic_mesh_to_workspace.py",
+    "src/consciousness/autonomous_homeostasis.py",
+    "src/consciousness/freud10d/regional_spiking_specialists.py"
+  ],
+  "agent": "Antigravity",
+  "model": "gemini-4-hydrogen-medium",
+  "turn_id": "9aa8789a139f",
+  "token_usage": {
+    "input_tokens": 2231755,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 288230504,
+    "output_tokens": 1056765,
+    "api_call_count": 1019
+  },
+  "redaction": {
+    "replacements": 280,
+    "layers": {
+      "betterleaks": 23,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 27,
+      "credentialed_uri": 0,
+      "entropy": 242,
+      "key_context": 0,
+      "provider_token": 1,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 183
+  }
+}
