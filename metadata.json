@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8ED4CM3GHHPJRB8CQJAP4XN",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 2,
+  "checkpoints_count": 3,
   "files_touched": [
     "scripts/runtime/publish_psychoanalytic_mesh_to_workspace.py",
     "src/consciousness/autonomous_homeostasis.py"
@@ -20,17 +20,23 @@
       "transcript": "/1/full.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": ""
     }
   ],
   "redaction": {
-    "replacements": 1,
+    "replacements": 6,
     "layers": {
       "betterleaks": 0,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 1,
       "credentialed_uri": 0,
-      "entropy": 0,
+      "entropy": 5,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
