@@ -10,8 +10,12 @@ description = "PyO3 Python 3.13 bindings for omnimind-ternary, omnimind-septenar
 name = "omnimind_native"
 crate-type = ["cdylib"]
 
+[features]
+default = ["extension-module"]
+extension-module = ["pyo3/extension-module"]
+
 [dependencies]
-pyo3 = { version = "0.30", features = ["extension-module"] }
+pyo3 = { version = "0.30" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-septenary = { path = "../omnimind-septenary" }
 omnimind-bayesian = { path = "../omnimind-bayesian" }
@@ -19,3 +23,12 @@ omnimind-vector = { path = "../omnimind-vector" }
 omnimind-shm = { path = "../omnimind-shm" }
 omnimind-consciousness = { path = "../omnimind-consciousness" }
 omnimind-affect = { path = "../omnimind-affect" }
+omnimind-workspace-core = { path = "../omnimind-workspace-core" }
+omnimind-integration-loop = { path = "../omnimind-integration-loop" }
+omnimind-kernel-core = { path = "../omnimind-kernel-core" }
+omnimind-shadow = { path = "../omnimind-shadow" }
+serde_json = "1"
+ndarray = "0.15"
+rusqlite = { version = "0.32", features = ["bundled"] }
+uuid = { version = "1.4", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }

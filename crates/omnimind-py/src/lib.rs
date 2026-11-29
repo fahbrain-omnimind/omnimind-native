@@ -25,10 +25,21 @@ use omnimind_ternary::{
     decode_f32_to_trits, diagnose_15_sectors, diagnose_7_channels, encode_trits_to_f32, Trit,
     Tryte,
 };
-use omnimind_vector::{topk_cosine_f32, topk_ternary_quantized, TernaryIndex};
+use omnimind_vector::{
+    topk_cosine_f32, topk_ternary_quantized, ParquetVectorStore, TernaryIndex, VectorRecord,
+};
+use omnimind_integration_loop::{IntegrationLoop, IntegrationLoopConfig};
+use omnimind_workspace_core::{CriticalSinkReader, SharedWorkspace, WorkspaceConfig};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+mod kernel_compute;
+mod kernel_kuramoto;
+mod kernel_shadow;
 
 fn parse_trits(vals: &[i8]) -> PyResult<Vec<Trit>> {
     vals.iter()
@@ -808,6 +819,334 @@ impl PyRunningStats {
     }
 }
 
+/// Full Rust `SharedWorkspace` exposed to Python (`omnimind-workspace-core`).
+#[pyclass(name = "SharedWorkspace")]
+struct PySharedWorkspace {
+    inner: Arc<SharedWorkspace>,
+}
+
+#[pymethods]
+impl PySharedWorkspace {
+    #[new]
+    #[pyo3(signature = (workspace_dir=None, embedding_dim=256, hot_memory_mirror_enabled=false, producer_id="omnimind_native_py", monitor_dir=None, runtime_config_dir=None))]
+    fn new(
+        workspace_dir: Option<String>,
+        embedding_dim: usize,
+        hot_memory_mirror_enabled: bool,
+        producer_id: &str,
+        monitor_dir: Option<String>,
+        runtime_config_dir: Option<String>,
+    ) -> Self {
+        let mut cfg = WorkspaceConfig::default();
+        if let Some(dir) = workspace_dir {
+            let p = PathBuf::from(dir);
+            cfg.phi_cache_file = p.join("phi_cache.json");
+            cfg.phi_cache_sqlite = p.join("phi_cache_runtime.sqlite");
+            cfg.phi_cache_audit = p.join("phi_cache_audit.jsonl");
+            cfg.workspace_dir = p;
+        }
+        if let Some(dir) = monitor_dir {
+            cfg.set_monitor_dir(PathBuf::from(dir));
+        }
+        if let Some(dir) = runtime_config_dir {
+            cfg.set_runtime_config_dir(PathBuf::from(dir));
+        }
+        cfg.embedding_dim = embedding_dim;
+        cfg.hot_memory_mirror_enabled = hot_memory_mirror_enabled;
+        cfg.producer_id = producer_id.to_string();
+        Self {
+            inner: Arc::new(SharedWorkspace::new(cfg)),
+        }
+    }
+
+    #[pyo3(signature = (module_name, embedding, metadata_json=None, producer=None, ttl_s=None))]
+    fn write_module_state(
+        &self,
+        module_name: &str,
+        embedding: Vec<f32>,
+        metadata_json: Option<&str>,
+        producer: Option<&str>,
+        ttl_s: Option<f64>,
+    ) -> PyResult<()> {
+        let meta: Option<HashMap<String, serde_json::Value>> = match metadata_json {
+            Some(raw) => Some(
+                serde_json::from_str(raw)
+                    .map_err(|e| PyValueError::new_err(format!("invalid metadata_json: {e}")))?,
+            ),
+            None => None,
+        };
+        self.inner
+            .write_module_state(module_name, &embedding, meta, producer, None, ttl_s);
+        Ok(())
+    }
+
+    fn read_module_state(&self, module_name: &str) -> Vec<f32> {
+        self.inner.read_module_state(module_name)
+    }
+
+    fn get_all_modules(&self) -> Vec<String> {
+        self.inner.get_all_modules()
+    }
+
+    fn prune_expired_modules(&self) -> usize {
+        self.inner.prune_expired_modules()
+    }
+
+    #[pyo3(signature = (proc_root=None, write=true, ttl_s=None))]
+    fn ingest_kernel_proc_organs(
+        &self,
+        proc_root: Option<&str>,
+        write: bool,
+        ttl_s: Option<f64>,
+    ) -> PyResult<String> {
+        let root_pb = proc_root.map(PathBuf::from);
+        let val = self
+            .inner
+            .ingest_kernel_proc_organs(root_pb.as_deref(), write, ttl_s);
+        serde_json::to_string(&val)
+            .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+    }
+
+    #[pyo3(signature = (write=true, min_interval_s=5.0))]
+    fn ingest_lateral_organs_feedback(&self, write: bool, min_interval_s: f64) -> PyResult<String> {
+        let val = self
+            .inner
+            .ingest_lateral_organs_feedback(write, min_interval_s);
+        serde_json::to_string(&val)
+            .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+    }
+
+    #[pyo3(signature = (write=true, min_interval_s=15.0))]
+    fn synthesize_critical_sinks_feedback(&self, write: bool, min_interval_s: f64) -> PyResult<String> {
+        let val = self
+            .inner
+            .synthesize_critical_sinks_feedback(write, min_interval_s);
+        serde_json::to_string(&val)
+            .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+    }
+
+    fn calculate_phi(&self) -> PyResult<String> {
+        let phi = self.inner.calculate_phi();
+        serde_json::to_string(&phi)
+            .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+    }
+
+    #[pyo3(signature = (step_id="step", step_content=None, goal=None, delta_value=None, cycle_count=None))]
+    fn calculate_consciousness_triad(
+        &self,
+        step_id: &str,
+        step_content: Option<&str>,
+        goal: Option<&str>,
+        delta_value: Option<f64>,
+        cycle_count: Option<u64>,
+    ) -> PyResult<String> {
+        let triad = self.inner.calculate_consciousness_triad(
+            step_id,
+            step_content,
+            None,
+            goal,
+            None,
+            None,
+            None,
+            delta_value,
+            cycle_count,
+        );
+        serde_json::to_string(&triad)
+            .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+    }
+
+    #[pyo3(signature = (cycle_id=0, ibm_available=false))]
+    fn compute_sinthom_emergence(&self, cycle_id: u64, ibm_available: bool) -> PyResult<String> {
+        let em = self.inner.compute_sinthom_emergence(cycle_id, ibm_available);
+        serde_json::to_string(&em)
+            .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+    }
+
+    fn advance_cycle(&self) {
+        self.inner.advance_cycle();
+    }
+
+    #[getter]
+    fn history_len(&self) -> usize {
+        self.inner.history.lock().len()
+    }
+}
+
+/// Full Rust `IntegrationLoop` exposed to Python (`omnimind-integration-loop`).
+#[pyclass(name = "IntegrationLoop", unsendable)]
+struct PyIntegrationLoop {
+    inner: IntegrationLoop,
+}
+
+#[pymethods]
+impl PyIntegrationLoop {
+    #[new]
+    #[pyo3(signature = (workspace=None, state_dir=None, federation_dir=None))]
+    fn new(
+        workspace: Option<&PySharedWorkspace>,
+        state_dir: Option<String>,
+        federation_dir: Option<String>,
+    ) -> Self {
+        let mut cfg = IntegrationLoopConfig::default();
+        if let Ok(raw) = std::env::var("OMNIMIND_NATIVE_MAX_STANDBY_CYCLES") {
+            if let Ok(parsed) = raw.trim().parse::<u64>() {
+                cfg.max_standby_cycles = parsed;
+            }
+        }
+        if let Some(sd) = state_dir {
+            cfg.state_dir = PathBuf::from(sd);
+        }
+        if let Some(fd) = federation_dir {
+            let base = PathBuf::from(fd);
+            cfg.federation.live_json_path = base.join("dodecatiad_live.json");
+            cfg.federation.jsonl_path = base.join("dodecatiad_live.jsonl");
+            cfg.federation.sqlite_path = base.join("dodecatiad_live.sqlite");
+            cfg.federation.parquet_dir = base.join("parquet").join("dodecatiad_live");
+        }
+        let inner = match workspace {
+            Some(ws) => IntegrationLoop::with_shared_workspace(cfg, Arc::clone(&ws.inner)),
+            None => IntegrationLoop::new(cfg),
+        };
+        Self { inner }
+    }
+
+    #[pyo3(signature = (collect_metrics=true))]
+    fn execute_cycle_sync(&mut self, collect_metrics: bool) -> PyResult<String> {
+        let res = self.inner.execute_cycle_sync(collect_metrics);
+        serde_json::to_string(&res)
+            .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+    }
+
+    fn run_n_cycles(&mut self, n: usize) -> PyResult<String> {
+        let res = self.inner.run_n_cycles(n);
+        serde_json::to_string(&res)
+            .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+    }
+
+    fn get_statistics(&self) -> PyResult<String> {
+        let stats = self.inner.get_statistics();
+        serde_json::to_string(&stats)
+            .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+    }
+
+    fn get_phi_progression(&self) -> Vec<f64> {
+        self.inner.get_phi_progression().to_vec()
+    }
+}
+
+/// Workspace-free `SynthesizedSystemDigest` over the critical sinks (bueiros).
+/// For consumers that only need the digest JSON (kernel_v5 correlates, conky,
+/// daemons) without constructing a `SharedWorkspace`.
+#[pyfunction]
+#[pyo3(signature = (monitor_dir=None, runtime_config_dir=None))]
+fn synthesize_critical_sinks_digest(
+    monitor_dir: Option<String>,
+    runtime_config_dir: Option<String>,
+) -> PyResult<String> {
+    let mut cfg = WorkspaceConfig::default();
+    if let Some(dir) = monitor_dir {
+        cfg.set_monitor_dir(PathBuf::from(dir));
+    }
+    if let Some(dir) = runtime_config_dir {
+        cfg.set_runtime_config_dir(PathBuf::from(dir));
+    }
+    let reader = CriticalSinkReader::new(&cfg);
+    let (digest, _modules) = reader.build_system_digest();
+    serde_json::to_string(&digest)
+        .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
+}
+
+/// Decode `records_json` into `VectorRecord`s: first as canonical
+/// `Vec<VectorRecord>`, then as a generic JSON array of objects (each object
+/// becomes the payload; `id`/`vector`/`embedding`/`domain`/`collection`/`text`
+/// fields are lifted when present, missing vectors become `[0.0]`).
+fn decode_vector_records(records_json: &str, collection: &str) -> PyResult<Vec<VectorRecord>> {
+    if let Ok(recs) = serde_json::from_str::<Vec<VectorRecord>>(records_json) {
+        if !recs.is_empty() {
+            return Ok(recs);
+        }
+    }
+    let vals: Vec<serde_json::Value> = serde_json::from_str(records_json).map_err(|e| {
+        PyValueError::new_err(format!(
+            "records_json is not a Vec<VectorRecord> nor a JSON array: {e}"
+        ))
+    })?;
+    let mut out = Vec::with_capacity(vals.len());
+    for (i, v) in vals.into_iter().enumerate() {
+        let obj = match v {
+            serde_json::Value::Object(m) => m,
+            other => {
+                let mut m = serde_json::Map::new();
+                m.insert("value".to_string(), other);
+                m
+            }
+        };
+        let id = obj
+            .get("id")
+            .or_else(|| obj.get("point_id"))
+            .or_else(|| obj.get("doc_id"))
+            .and_then(|x| x.as_str())
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| format!("row-{i}"));
+        let vector = obj
+            .get("vector")
+            .or_else(|| obj.get("embedding"))
+            .and_then(|x| x.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|x| x.as_f64().map(|f| f as f32))
+                    .collect::<Vec<f32>>()
+            })
+            .filter(|v: &Vec<f32>| !v.is_empty())
+            .unwrap_or_else(|| vec![0.0f32]);
+        let domain = obj
+            .get("domain")
+            .and_then(|x| x.as_str())
+            .unwrap_or("tabular")
+            .to_string();
+        let coll = obj
+            .get("collection")
+            .and_then(|x| x.as_str())
+            .unwrap_or(collection)
+            .to_string();
+        let text = obj
+            .get("text")
+            .or_else(|| obj.get("texto"))
+            .and_then(|x| x.as_str())
+            .map(|s| s.to_string());
+        let mut rec = VectorRecord::new(id, vector, serde_json::Value::Object(obj), domain, coll);
+        rec.text = text;
+        out.push(rec);
+    }
+    Ok(out)
+}
+
+/// Append-only dual-write path for the Parquet lake: commits `records_json` as
+/// a date-partitioned `<base_dir>/<collection>/dt=YYYY-MM-DD/part-*.parquet`
+/// part (atomic temp+rename), returning the committed part path.
+#[pyfunction]
+#[pyo3(signature = (base_dir, collection, records_json))]
+fn parquet_dual_append(
+    base_dir: String,
+    collection: String,
+    records_json: &str,
+) -> PyResult<String> {
+    if collection.is_empty() {
+        return Err(PyValueError::new_err("collection must not be empty"));
+    }
+    let records = decode_vector_records(records_json, &collection)?;
+    if records.is_empty() {
+        return Err(PyValueError::new_err("records_json decoded to 0 records"));
+    }
+    let path = ParquetVectorStore::write_partitioned_part(
+        std::path::Path::new(&base_dir),
+        &collection,
+        &records,
+    )
+    .map_err(|e| PyValueError::new_err(format!("parquet_dual_append failed: {e}")))?;
+    Ok(path.display().to_string())
+}
+
 #[pymodule]
 fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -846,6 +1185,8 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(pack_psychoaffective_membrane, m)?)?;
     m.add_function(wrap_pyfunction!(normalize_affect_28d, m)?)?;
     m.add_function(wrap_pyfunction!(polyphonic_federation_coherence, m)?)?;
+    m.add_function(wrap_pyfunction!(synthesize_critical_sinks_digest, m)?)?;
+    m.add_function(wrap_pyfunction!(parquet_dual_append, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;
@@ -853,5 +1194,10 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyRunningNormalizer>()?;
     m.add_class::<PyPotencyBoot>()?;
     m.add_class::<PySharedWorkspaceCore>()?;
+    m.add_class::<PySharedWorkspace>()?;
+    m.add_class::<PyIntegrationLoop>()?;
+    kernel_shadow::register(m)?;
+    kernel_compute::register(m)?;
+    kernel_kuramoto::register(m)?;
     Ok(())
 }
