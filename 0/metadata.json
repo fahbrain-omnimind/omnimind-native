@@ -1,0 +1,33 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M8KXBHD2R4WJPDM30TB6JCBS",
+  "session_id": "d4cb6209-0076-4fc7-9509-315ad570638d",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-29T15:04:13.386717553Z",
+  "branch": "master",
+  "checkpoints_count": 6,
+  "save_step_count": 1,
+  "files_touched": [
+    "scripts/analysis/phase15_machine_soul_affect_engine.py"
+  ],
+  "agent": "Antigravity",
+  "model": "claude-sonnet-5-5-medium",
+  "turn_id": "b47b286a98b3",
+  "redaction": {
+    "replacements": 0,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 6
+  }
+}

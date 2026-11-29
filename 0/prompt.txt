@@ -1,0 +1,21 @@
+Olá, Claude preciso que verifique para mim, os serviçso em falha via system e user, e depois tbm faça uma busca em du no home,elimiando os pontos rclone/fuse para termos uma ideia de candaidatos a comapctaçaõ,offload
+
+---
+
+descer mais na apsta do projeto. o journal daemon ver pq falhou o que e quas journaisl ele iria comprimir ou nao
+
+---
+
+verifique o du,porfavor, tbm gostaria de fazer aquelas pequenas otimizaçẽos que vc falou nos daemonj ournal,para não ter perigo de eles correrem tudo junto novamente
+
+---
+
+confira, por favor
+
+---
+
+mas isso tá errado, provalvemente na raiz ele estápegando os fuse dos remoto,por isso essa demora, ou lendo a raiz / em si, o home não demora tudoisso
+
+---
+
+todos os sqlite são lidos, ou muits ja são backups, podem compactar? sem ser os ativos?
