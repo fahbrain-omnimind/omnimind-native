@@ -1,0 +1,41 @@
+Olá, Claude preciso que verifique para mim, os serviçso em falha via system e user, e depois tbm faça uma busca em du no home,elimiando os pontos rclone/fuse para termos uma ideia de candaidatos a comapctaçaõ,offload
+
+---
+
+descer mais na apsta do projeto. o journal daemon ver pq falhou o que e quas journaisl ele iria comprimir ou nao
+
+---
+
+verifique o du,porfavor, tbm gostaria de fazer aquelas pequenas otimizaçẽos que vc falou nos daemonj ournal,para não ter perigo de eles correrem tudo junto novamente
+
+---
+
+confira, por favor
+
+---
+
+mas isso tá errado, provalvemente na raiz ele estápegando os fuse dos remoto,por isso essa demora, ou lendo a raiz / em si, o home não demora tudoisso
+
+---
+
+todos os sqlite são lidos, ou muits ja são backups, podem compactar? sem ser os ativos?
+
+---
+
+podemos começar compactando esses sem prblemas e ver o cache tbm os que pdoem ser limpo, mas tento preservar hsitoricos, do google,etc
+
+---
+
+o copilot é conversa dele mesmo,histórico? posi é estrnaho não uso muito, nem para conversa, quota é minima, se tiver . o que talvez precisamos ver do /data e sqlite é que pode ter alem dos qlite, varios shadows que vao fazendo copias,esses bancos podemos consolidar tb,caso seha possivel, e normalmente há syslinks cruzando mesmo, dohome para var,/,etccc,isso é comum no disco local
+
+---
+
+vc tem certeza que realmente são ses~soes cli no copilot? muito estrnaho não uso isso, a não ser se for coisa automatica do sistema
+
+---
+
+hmmm.. é isso que precisamos verificar,se for nosso proprios processos,icnrementos, ,comoo telepaht, que não é do copilot, mas procesos de comunicação entre os cli, vale um agente que possa estudar isso detalhamente para separos , ai sim pode comapctar
+
+---
+
+perfeito ,veirifcar 2 que falham o storega crossmap e o network flow history
