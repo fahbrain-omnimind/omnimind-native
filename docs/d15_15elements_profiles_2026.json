@@ -1,0 +1,626 @@
+{
+  "generated_at_utc": "2026-11-19T20:58:47.970723+00:00",
+  "elapsed_seconds": 4.48,
+  "d15_elements": [
+    "phi",
+    "psi",
+    "sigma",
+    "epsilon",
+    "lambda",
+    "axe",
+    "cplit",
+    "aleph",
+    "maat",
+    "omega",
+    "gamma",
+    "zeta",
+    "isfet",
+    "rekh",
+    "seshet"
+  ],
+  "profiles": [
+    {
+      "dataset": "SDSS_DR17_Master",
+      "sector_group": "GALAXY",
+      "n": 1226061,
+      "elements": {
+        "phi": {
+          "mean": 0.2426,
+          "std": 0.1327
+        },
+        "psi": {
+          "mean": 0.2121,
+          "std": 0.091
+        },
+        "sigma": {
+          "mean": 0.8663,
+          "std": 0.1174
+        },
+        "epsilon": {
+          "mean": 0.1547,
+          "std": 0.1673
+        },
+        "lambda": {
+          "mean": 0.5352,
+          "std": 0.2269
+        },
+        "axe": {
+          "mean": 0.2948,
+          "std": 0.2005
+        },
+        "cplit": {
+          "mean": 0.0072,
+          "std": 0.0396
+        },
+        "aleph": {
+          "mean": 0.5867,
+          "std": 0.2468
+        },
+        "maat": {
+          "mean": 0.4958,
+          "std": 0.2108
+        },
+        "omega": {
+          "mean": 0.2147,
+          "std": 0.0943
+        },
+        "gamma": {
+          "mean": 0.5563,
+          "std": 0.209
+        },
+        "zeta": {
+          "mean": 0.1346,
+          "std": 0.0595
+        },
+        "isfet": {
+          "mean": 0.3423,
+          "std": 0.1315
+        },
+        "rekh": {
+          "mean": 0.6993,
+          "std": 0.0696
+        },
+        "seshet": {
+          "mean": 0.4969,
+          "std": 0.0568
+        }
+      }
+    },
+    {
+      "dataset": "SDSS_DR17_Master",
+      "sector_group": "QSO",
+      "n": 629921,
+      "elements": {
+        "phi": {
+          "mean": 0.2497,
+          "std": 0.1632
+        },
+        "psi": {
+          "mean": 0.5705,
+          "std": 0.2118
+        },
+        "sigma": {
+          "mean": 0.6383,
+          "std": 0.2338
+        },
+        "epsilon": {
+          "mean": 0.1776,
+          "std": 0.1815
+        },
+        "lambda": {
+          "mean": 0.114,
+          "std": 0.14
+        },
+        "axe": {
+          "mean": 0.416,
+          "std": 0.2913
+        },
+        "cplit": {
+          "mean": 0.0542,
+          "std": 0.1432
+        },
+        "aleph": {
+          "mean": 0.1238,
+          "std": 0.1362
+        },
+        "maat": {
+          "mean": 0.4959,
+          "std": 0.2026
+        },
+        "omega": {
+          "mean": 0.6114,
+          "std": 0.2391
+        },
+        "gamma": {
+          "mean": 0.6519,
+          "std": 0.2167
+        },
+        "zeta": {
+          "mean": 0.4053,
+          "std": 0.1811
+        },
+        "isfet": {
+          "mean": 0.355,
+          "std": 0.1384
+        },
+        "rekh": {
+          "mean": 0.4927,
+          "std": 0.1543
+        },
+        "seshet": {
+          "mean": 0.4585,
+          "std": 0.0778
+        }
+      }
+    },
+    {
+      "dataset": "SDSS_DR17_Master",
+      "sector_group": "STAR",
+      "n": 295684,
+      "elements": {
+        "phi": {
+          "mean": 0.3795,
+          "std": 0.2144
+        },
+        "psi": {
+          "mean": 0.0001,
+          "std": 0.0002
+        },
+        "sigma": {
+          "mean": 0.908,
+          "std": 0.1819
+        },
+        "epsilon": {
+          "mean": 0.3595,
+          "std": 0.3289
+        },
+        "lambda": {
+          "mean": 0.267,
+          "std": 0.2185
+        },
+        "axe": {
+          "mean": 0.3712,
+          "std": 0.2003
+        },
+        "cplit": {
+          "mean": 0.0345,
+          "std": 0.1003
+        },
+        "aleph": {
+          "mean": 0.2826,
+          "std": 0.292
+        },
+        "maat": {
+          "mean": 0.9999,
+          "std": 0.0002
+        },
+        "omega": {
+          "mean": 0.0001,
+          "std": 0.0002
+        },
+        "gamma": {
+          "mean": 0.0001,
+          "std": 0.0002
+        },
+        "zeta": {
+          "mean": 0.0,
+          "std": 0.0001
+        },
+        "isfet": {
+          "mean": 0.0951,
+          "std": 0.0894
+        },
+        "rekh": {
+          "mean": 0.8105,
+          "std": 0.1237
+        },
+        "seshet": {
+          "mean": 0.4181,
+          "std": 0.0754
+        }
+      }
+    },
+    {
+      "dataset": "SDSS_DR19_APOGEE",
+      "sector_group": "APOGEE_GIANT",
+      "n": 200585,
+      "elements": {
+        "phi": {
+          "mean": 0.3851,
+          "std": 0.1513
+        },
+        "psi": {
+          "mean": 0.1913,
+          "std": 0.0596
+        },
+        "sigma": {
+          "mean": 0.9335,
+          "std": 0.0541
+        },
+        "epsilon": {
+          "mean": 0.803,
+          "std": 0.1892
+        },
+        "lambda": {
+          "mean": 0.7778,
+          "std": 0.1547
+        },
+        "axe": {
+          "mean": 0.0399,
+          "std": 0.0497
+        },
+        "cplit": {
+          "mean": 0.009,
+          "std": 0.0652
+        },
+        "aleph": {
+          "mean": 0.5901,
+          "std": 0.1157
+        },
+        "maat": {
+          "mean": 0.5777,
+          "std": 0.2567
+        },
+        "omega": {
+          "mean": 0.4274,
+          "std": 0.1524
+        },
+        "gamma": {
+          "mean": 0.3125,
+          "std": 0.2181
+        },
+        "zeta": {
+          "mean": 0.7659,
+          "std": 0.1691
+        },
+        "isfet": {
+          "mean": 0.4555,
+          "std": 0.1583
+        },
+        "rekh": {
+          "mean": 0.7581,
+          "std": 0.0883
+        },
+        "seshet": {
+          "mean": 0.6463,
+          "std": 0.0584
+        }
+      }
+    },
+    {
+      "dataset": "SDSS_DR19_APOGEE",
+      "sector_group": "APOGEE_MAIN_SEQ",
+      "n": 176724,
+      "elements": {
+        "phi": {
+          "mean": 0.8142,
+          "std": 0.0729
+        },
+        "psi": {
+          "mean": 0.3261,
+          "std": 0.1269
+        },
+        "sigma": {
+          "mean": 0.8152,
+          "std": 0.1582
+        },
+        "epsilon": {
+          "mean": 0.775,
+          "std": 0.2403
+        },
+        "lambda": {
+          "mean": 0.4319,
+          "std": 0.1874
+        },
+        "axe": {
+          "mean": 0.3388,
+          "std": 0.2604
+        },
+        "cplit": {
+          "mean": 0.0527,
+          "std": 0.1855
+        },
+        "aleph": {
+          "mean": 0.5414,
+          "std": 0.1646
+        },
+        "maat": {
+          "mean": 0.7117,
+          "std": 0.2571
+        },
+        "omega": {
+          "mean": 0.757,
+          "std": 0.0397
+        },
+        "gamma": {
+          "mean": 0.2191,
+          "std": 0.2402
+        },
+        "zeta": {
+          "mean": 0.3358,
+          "std": 0.2499
+        },
+        "isfet": {
+          "mean": 0.3747,
+          "std": 0.1664
+        },
+        "rekh": {
+          "mean": 0.7294,
+          "std": 0.1265
+        },
+        "seshet": {
+          "mean": 0.6795,
+          "std": 0.081
+        }
+      }
+    },
+    {
+      "dataset": "NASA_Exoplanets",
+      "sector_group": "EXOPLANET_MAAT_CIRCULAR",
+      "n": 3960,
+      "elements": {
+        "phi": {
+          "mean": 0.3418,
+          "std": 0.2321
+        },
+        "psi": {
+          "mean": 0.3961,
+          "std": 0.1659
+        },
+        "sigma": {
+          "mean": 0.85,
+          "std": 0.0
+        },
+        "epsilon": {
+          "mean": 0.3195,
+          "std": 0.3526
+        },
+        "lambda": {
+          "mean": 0.6749,
+          "std": 0.1109
+        },
+        "axe": {
+          "mean": 0.5677,
+          "std": 0.4026
+        },
+        "cplit": {
+          "mean": 0.0115,
+          "std": 0.0253
+        },
+        "aleph": {
+          "mean": 0.7179,
+          "std": 0.1326
+        },
+        "maat": {
+          "mean": 0.9885,
+          "std": 0.0253
+        },
+        "omega": {
+          "mean": 0.9565,
+          "std": 0.0919
+        },
+        "gamma": {
+          "mean": 0.0115,
+          "std": 0.0253
+        },
+        "zeta": {
+          "mean": 0.2835,
+          "std": 0.2009
+        },
+        "isfet": {
+          "mean": 0.0885,
+          "std": 0.0876
+        },
+        "rekh": {
+          "mean": 0.8651,
+          "std": 0.0279
+        },
+        "seshet": {
+          "mean": 0.8591,
+          "std": 0.0464
+        }
+      }
+    },
+    {
+      "dataset": "NASA_Exoplanets",
+      "sector_group": "EXOPLANET_GAMMA_ECCENTRIC",
+      "n": 1208,
+      "elements": {
+        "phi": {
+          "mean": 0.6442,
+          "std": 0.2815
+        },
+        "psi": {
+          "mean": 0.3101,
+          "std": 0.1411
+        },
+        "sigma": {
+          "mean": 0.85,
+          "std": 0.0
+        },
+        "epsilon": {
+          "mean": 0.1257,
+          "std": 0.2679
+        },
+        "lambda": {
+          "mean": 0.5527,
+          "std": 0.1455
+        },
+        "axe": {
+          "mean": 0.2281,
+          "std": 0.3725
+        },
+        "cplit": {
+          "mean": 0.2995,
+          "std": 0.1835
+        },
+        "aleph": {
+          "mean": 0.7313,
+          "std": 0.1659
+        },
+        "maat": {
+          "mean": 0.7005,
+          "std": 0.1835
+        },
+        "omega": {
+          "mean": 0.4455,
+          "std": 0.1303
+        },
+        "gamma": {
+          "mean": 0.2995,
+          "std": 0.1835
+        },
+        "zeta": {
+          "mean": 0.0911,
+          "std": 0.123
+        },
+        "isfet": {
+          "mean": 0.256,
+          "std": 0.1439
+        },
+        "rekh": {
+          "mean": 0.7814,
+          "std": 0.0623
+        },
+        "seshet": {
+          "mean": 0.6181,
+          "std": 0.0807
+        }
+      }
+    },
+    {
+      "dataset": "ESA_Euclid_DR1_QSO",
+      "sector_group": "EUCLID_DR1_QSO_MID_Z",
+      "n": 32012,
+      "elements": {
+        "phi": {
+          "mean": 0.5787,
+          "std": 0.1382
+        },
+        "psi": {
+          "mean": 0.3741,
+          "std": 0.2317
+        },
+        "sigma": {
+          "mean": 0.0666,
+          "std": 0.1114
+        },
+        "epsilon": {
+          "mean": 0.6963,
+          "std": 0.2792
+        },
+        "lambda": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "axe": {
+          "mean": 0.5,
+          "std": 0.0
+        },
+        "cplit": {
+          "mean": 0.3137,
+          "std": 0.2303
+        },
+        "aleph": {
+          "mean": 0.5021,
+          "std": 0.289
+        },
+        "maat": {
+          "mean": 0.7231,
+          "std": 0.1758
+        },
+        "omega": {
+          "mean": 0.3496,
+          "std": 0.2228
+        },
+        "gamma": {
+          "mean": 0.3356,
+          "std": 0.2101
+        },
+        "zeta": {
+          "mean": 0.2349,
+          "std": 0.1503
+        },
+        "isfet": {
+          "mean": 0.3873,
+          "std": 0.1125
+        },
+        "rekh": {
+          "mean": 0.3506,
+          "std": 0.1032
+        },
+        "seshet": {
+          "mean": 0.2802,
+          "std": 0.0514
+        }
+      }
+    },
+    {
+      "dataset": "ESA_Euclid_DR1_QSO",
+      "sector_group": "EUCLID_DR1_QSO_HIGH_Z",
+      "n": 24043,
+      "elements": {
+        "phi": {
+          "mean": 0.517,
+          "std": 0.1483
+        },
+        "psi": {
+          "mean": 0.8673,
+          "std": 0.0884
+        },
+        "sigma": {
+          "mean": 0.0737,
+          "std": 0.1152
+        },
+        "epsilon": {
+          "mean": 0.5662,
+          "std": 0.2917
+        },
+        "lambda": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "axe": {
+          "mean": 0.5,
+          "std": 0.0
+        },
+        "cplit": {
+          "mean": 0.291,
+          "std": 0.2224
+        },
+        "aleph": {
+          "mean": 0.3694,
+          "std": 0.2549
+        },
+        "maat": {
+          "mean": 0.2559,
+          "std": 0.1178
+        },
+        "omega": {
+          "mean": 0.9017,
+          "std": 0.1088
+        },
+        "gamma": {
+          "mean": 0.8256,
+          "std": 0.1018
+        },
+        "zeta": {
+          "mean": 0.6702,
+          "std": 0.1235
+        },
+        "isfet": {
+          "mean": 0.6316,
+          "std": 0.101
+        },
+        "rekh": {
+          "mean": 0.1875,
+          "std": 0.08
+        },
+        "seshet": {
+          "mean": 0.4,
+          "std": 0.0346
+        }
+      }
+    }
+  ]
+}

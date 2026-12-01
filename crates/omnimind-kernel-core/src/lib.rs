@@ -22,6 +22,7 @@ pub mod resonance;
 pub mod multilattice;
 pub mod quantum_bridge;
 pub mod freud10d;
+pub mod transatlantic;
 pub mod kernel;
 
 pub use constants::*;
@@ -42,6 +43,14 @@ pub use quantum_bridge::{
     resolve_quantum_profile, build_internal_quantum_mesh, InternalQuantumMesh,
     NativeQubitProcessor, PulsatileAllocationDecision, PulsatileQuantumAllocator,
     QuantumRuntimeProfile, QuantumThinkingStep, QuditProjection,
+};
+pub use transatlantic::{
+    assign_d15, borisov_alma_d15_vector, borisov_alma_profile, borisov_permutation_null_test,
+    cosine_similarity_d15, d15_sector_index, afro_house_for_face, lookup_banto_class,
+    BorisovAlmaProfile, BorisovNullTestReport, BantoClassSpec, CometMolecularSpec, D15Assignment,
+    D15Perspective, SemanticRootSpec, TransatlanticExoplanetRecord, TransatlanticLexeme,
+    TransatlanticWeaver, TupiParticleSpec, BANTO_CLASSES, COMET_MOLECULAR_GRAMMAR, D15_FACES,
+    EXPANDED_MATRICES, EXPANDED_ROOTS, TUPI_PARTICLES,
 };
 pub use kernel::TranscendentKernel;
 

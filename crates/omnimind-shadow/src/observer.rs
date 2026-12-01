@@ -252,7 +252,7 @@ pub fn build_lexeme_transport_contract(
         "token_mode": "backward_compat_only",
         "lexicum_federation_enabled": true,
         "transatlantic_protocol_enabled": true,
-        "matriz_origem": ["banto", "tupi"],
+        "matriz_origem": ["banto", "tupi", "tifinagh", "geez", "yoruba", "quechua"],
         "writer_source": writer_source,
         "writer_role": writer_role,
         "kernel_language_route_active": true,
@@ -634,6 +634,62 @@ impl GemeloObserverState {
         Value::Null
     }
 
+    /// Emits `kernel_basal_pulse_latest.json` natively when no fresh external
+    /// producer exists, closing the autonomous `productive_standby` loop in Rust.
+    pub fn write_kernel_basal_pulse_if_missing_or_stale(
+        &self,
+        timestamp_utc: &str,
+        now_ts: f64,
+        sensors: &SystemSensorsSnapshot,
+        shadow: &ShadowVerdict,
+        primary: &PrimaryCooperativeSnapshot,
+    ) -> Result<bool, String> {
+        if let Some(existing) = read_json(&self.config.kernel_basal_path) {
+            if let Some(ts_str) = existing.get("timestamp_utc").and_then(Value::as_str) {
+                if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&ts_str.replace('Z', "+00:00")) {
+                    let epoch = dt.timestamp_millis() as f64 / 1000.0;
+                    if (now_ts - epoch).abs() < self.config.fresh_enough_threshold_s {
+                        return Ok(false);
+                    }
+                }
+            }
+        }
+
+        let pressure_idx = match sensors.pressure_level.as_str() {
+            "critical" => 0.95,
+            "high" => 0.75,
+            "moderate" | "medium" => 0.45,
+            _ => 0.15,
+        };
+        let collapse_idx = (sensors.swap_used_ratio * 0.6 + pressure_idx * 0.4).clamp(0.0, 1.0);
+        let recovery_idx = (1.0 - collapse_idx).clamp(0.05, 1.0);
+        let status = if pressure_idx >= 0.70 || sensors.swap_used_ratio >= 0.75 {
+            "pressure"
+        } else {
+            "nominal"
+        };
+        let pulse = json!({
+            "timestamp_utc": timestamp_utc,
+            "source": "omnimind-shadow/gemelo_observer",
+            "status": status,
+            "standby_eligible": primary.standby_eligible,
+            "kleene_gate": shadow.kleene_gate.as_i8(),
+            "runtime_summary": {
+                "pressure_level": sensors.pressure_level,
+                "swap_used_percent": (sensors.swap_used_ratio * 100.0),
+                "mem_used_pct": sensors.mem_used_pct,
+            },
+            "scale": {
+                "crisis_pressure_index": pressure_idx,
+                "collapse_risk_index": collapse_idx,
+                "recovery_capacity_index": recovery_idx,
+            }
+        });
+        atomic_write_json(&self.config.kernel_basal_path, &pulse)
+            .map_err(|e| e.to_string())?;
+        Ok(true)
+    }
+
     /// Effective dodecatiad payload — the distributed live bridge first
     /// (`dodecatiad_live.json`), else the primary's embedded `dodecatiad`.
     pub fn effective_dodecatiad(&self, primary: &PrimaryCooperativeSnapshot) -> Value {
@@ -915,6 +971,13 @@ impl GemeloObserverState {
             nsh_frame_bytes,
         );
         atomic_write_json(&self.config.gemelo_state_path, &payload)?;
+        let _ = self.write_kernel_basal_pulse_if_missing_or_stale(
+            &timestamp_utc,
+            now_ts,
+            &sensors,
+            &shadow,
+            &primary,
+        );
 
         self.update_live_writer(&payload, &dodecatiad, cycle, now_ts)?;
         let contract = GemeloContractReport::verify_and_write(&self.config, now_ts).ok();

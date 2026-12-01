@@ -1299,6 +1299,8 @@ pub struct SDSSSearchMetadata {
     pub catalog_points_available: usize,
     pub ontological_framework: String,
     pub astrophysical_models: Vec<String>,
+    /// Explicit provenance distinguishing real catalog measurements from Monte Carlo fallback.
+    pub provenance: String,
 }
 
 /// Complete SDSS DR17/DR18 Tier-1 search report.
@@ -1566,11 +1568,21 @@ impl SDSSExplorer {
                     dec_deg: obj.dec_deg,
                     spectroscopic_redshift_z: obj.redshift_z,
                     magnitude: mag,
-                    astrophysical_classification: classification,
+                    astrophysical_classification: classification.clone(),
                     topological_dodecatiad_house: obj.topological_dodecatiad_house.clone(),
                     rsi_sector15: obj.rsi_sector15.clone(),
                     afro_symbolic_tag: obj.afro_symbolic_tag.clone(),
-                    transatlantic_name: obj.transatlantic_name.clone(),
+                    transatlantic_name: obj.transatlantic_name.clone().or_else(|| {
+                        Some(
+                            crate::transatlantic::TransatlanticWeaver::weave_sdss_label(
+                                &format!("{classification:?}"),
+                                &obj.point_id,
+                                Some(obj.redshift_z),
+                                obj.magnitude,
+                            )
+                            .system_word,
+                        )
+                    }),
                 }
             })
             .collect()
@@ -1700,6 +1712,11 @@ impl SDSSExplorer {
                     "MaNGA IFU [O III]/[O II] emission line diagnostics".to_string(),
                     "Kerr supermassive black hole central anchors".to_string(),
                 ],
+                provenance: if self.real_data_integrated {
+                    "catalog_measured_with_montecarlo_supplements".to_string()
+                } else {
+                    "synthetic_montecarlo".to_string()
+                },
             },
             timestamp_utc: Utc::now().to_rfc3339(),
         };

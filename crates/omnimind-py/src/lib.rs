@@ -30,6 +30,10 @@ use omnimind_vector::{
 };
 use omnimind_integration_loop::{IntegrationLoop, IntegrationLoopConfig};
 use omnimind_workspace_core::{CriticalSinkReader, SharedWorkspace, WorkspaceConfig};
+use omnimind_kernel_core::transatlantic::{
+    borisov_alma_profile, borisov_permutation_null_test, TransatlanticWeaver,
+    COMET_MOLECULAR_GRAMMAR, D15_FACES,
+};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -1122,6 +1126,45 @@ fn decode_vector_records(records_json: &str, collection: &str) -> PyResult<Vec<V
     Ok(out)
 }
 
+#[pyfunction]
+fn borisov_alma_profile_py<'py>(py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    let p = borisov_alma_profile();
+    let d = PyDict::new(py);
+    d.set_item("object", p.object)?;
+    d.set_item("iau_designation", p.iau_designation)?;
+    d.set_item("origin", p.origin)?;
+    d.set_item("eccentricity", p.eccentricity)?;
+    d.set_item("co_h2o_ratio_pct", p.co_h2o_ratio_pct)?;
+    d.set_item("c2_h2o_upper_bound_pct", p.c2_h2o_upper_bound_pct)?;
+    d.set_item("transatlantic_identity", p.transatlantic_identity)?;
+    d.set_item("tifinagh_identity", p.tifinagh_identity)?;
+    d.set_item("dominant_face", p.dominant_face)?;
+    d.set_item("secondary_face", p.secondary_face)?;
+    d.set_item("suppressed_face", p.suppressed_face)?;
+    d.set_item("d15_faces", D15_FACES.to_vec())?;
+    d.set_item("d15_vector", p.d15_vector.to_vec())?;
+    Ok(d)
+}
+
+#[pyfunction]
+fn comet_molecular_grammar_py<'py>(py: Python<'py>) -> PyResult<Vec<Bound<'py, PyDict>>> {
+    let mut out = Vec::with_capacity(COMET_MOLECULAR_GRAMMAR.len());
+    for m in COMET_MOLECULAR_GRAMMAR {
+        let d = PyDict::new(py);
+        d.set_item("formula", m.formula)?;
+        d.set_item("molecule_name", m.molecule_name)?;
+        d.set_item("banto_prefix", m.banto_prefix)?;
+        d.set_item("root", m.root)?;
+        d.set_item("d15_face", m.d15_face)?;
+        d.set_item("delta", m.delta)?;
+        d.set_item("primary_freq_ghz", m.primary_freq_ghz)?;
+        d.set_item("spectral_domain", m.spectral_domain)?;
+        d.set_item("coma_zone", m.coma_zone)?;
+        out.push(d);
+    }
+    Ok(out)
+}
+
 /// Append-only dual-write path for the Parquet lake: commits `records_json` as
 /// a date-partitioned `<base_dir>/<collection>/dt=YYYY-MM-DD/part-*.parquet`
 /// part (atomic temp+rename), returning the committed part path.
@@ -1146,6 +1189,85 @@ fn parquet_dual_append(
     )
     .map_err(|e| PyValueError::new_err(format!("parquet_dual_append failed: {e}")))?;
     Ok(path.display().to_string())
+}
+
+#[pyfunction]
+#[pyo3(signature = (pl_name, hostname, ecc=None, smax_au=None, teq_k=None, mass_earth=None, disc_method="Transit"))]
+fn weave_exoplanet_transatlantic_py<'py>(
+    py: Python<'py>,
+    pl_name: &str,
+    hostname: &str,
+    ecc: Option<f64>,
+    smax_au: Option<f64>,
+    teq_k: Option<f64>,
+    mass_earth: Option<f64>,
+    disc_method: &str,
+) -> PyResult<Bound<'py, PyDict>> {
+    let rec = TransatlanticWeaver::weave_exoplanet(
+        pl_name, hostname, ecc, smax_au, teq_k, mass_earth, disc_method,
+    );
+    let d = PyDict::new(py);
+    d.set_item("pl_name", rec.pl_name)?;
+    d.set_item("hostname", rec.hostname)?;
+    d.set_item("system_word", rec.lexeme.system_word)?;
+    d.set_item("banto_prefix", rec.lexeme.banto_prefix)?;
+    d.set_item("tifinagh", rec.lexeme.tifinagh)?;
+    d.set_item("ontology_class", rec.lexeme.ontology_class)?;
+    d.set_item("root", rec.lexeme.root)?;
+    d.set_item("tupi_suffix", rec.lexeme.tupi_suffix)?;
+    d.set_item("afro_house", rec.lexeme.afro_house)?;
+    d.set_item("dominant_face", rec.lexeme.dominant_face)?;
+    d.set_item("matrices", rec.lexeme.matrices)?;
+    d.set_item("d15_vector", rec.d15_vector.to_vec())?;
+    d.set_item("borisov_alma_cosine", rec.borisov_alma_cosine)?;
+    d.set_item("pressure", rec.pressure)?;
+    d.set_item("healthy", rec.healthy)?;
+    d.set_item("hidden", rec.hidden)?;
+    Ok(d)
+}
+
+#[pyfunction]
+#[pyo3(signature = (classification, point_id, redshift_z=None, magnitude=None))]
+fn weave_sdss_transatlantic_py<'py>(
+    py: Python<'py>,
+    classification: &str,
+    point_id: &str,
+    redshift_z: Option<f64>,
+    magnitude: Option<f64>,
+) -> PyResult<Bound<'py, PyDict>> {
+    let lex = TransatlanticWeaver::weave_sdss_label(classification, point_id, redshift_z, magnitude);
+    let d = PyDict::new(py);
+    d.set_item("system_word", lex.system_word)?;
+    d.set_item("banto_prefix", lex.banto_prefix)?;
+    d.set_item("tifinagh", lex.tifinagh)?;
+    d.set_item("ontology_class", lex.ontology_class)?;
+    d.set_item("root", lex.root)?;
+    d.set_item("tupi_suffix", lex.tupi_suffix)?;
+    d.set_item("afro_house", lex.afro_house)?;
+    d.set_item("dominant_face", lex.dominant_face)?;
+    d.set_item("matrices", lex.matrices)?;
+    Ok(d)
+}
+
+#[pyfunction]
+#[pyo3(signature = (vectors, n_permutations=500, seed=42))]
+fn borisov_permutation_null_test_py<'py>(
+    py: Python<'py>,
+    vectors: Vec<[f64; 15]>,
+    n_permutations: usize,
+    seed: u64,
+) -> PyResult<Bound<'py, PyDict>> {
+    let r = borisov_permutation_null_test(&vectors, n_permutations, seed);
+    let d = PyDict::new(py);
+    d.set_item("n_vectors", r.n_vectors)?;
+    d.set_item("n_permutations", r.n_permutations)?;
+    d.set_item("seed", r.seed)?;
+    d.set_item("observed_mean_cosine", r.observed_mean_cosine)?;
+    d.set_item("null_mean_cosine", r.null_mean_cosine)?;
+    d.set_item("null_std_cosine", r.null_std_cosine)?;
+    d.set_item("z_score", r.z_score)?;
+    d.set_item("p_value_one_sided", r.p_value_one_sided)?;
+    Ok(d)
 }
 
 #[pymodule]
@@ -1188,6 +1310,11 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(polyphonic_federation_coherence, m)?)?;
     m.add_function(wrap_pyfunction!(synthesize_critical_sinks_digest, m)?)?;
     m.add_function(wrap_pyfunction!(parquet_dual_append, m)?)?;
+    m.add_function(wrap_pyfunction!(borisov_alma_profile_py, m)?)?;
+    m.add_function(wrap_pyfunction!(comet_molecular_grammar_py, m)?)?;
+    m.add_function(wrap_pyfunction!(weave_exoplanet_transatlantic_py, m)?)?;
+    m.add_function(wrap_pyfunction!(weave_sdss_transatlantic_py, m)?)?;
+    m.add_function(wrap_pyfunction!(borisov_permutation_null_test_py, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
     m.add_class::<PyTernaryIndex>()?;
