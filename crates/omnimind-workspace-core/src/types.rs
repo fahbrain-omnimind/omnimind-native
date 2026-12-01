@@ -76,6 +76,7 @@ pub fn now_mono() -> f64 {
 /// Configuration for [`crate::workspace::SharedWorkspace`], mirroring the
 /// `__init__` parameters and env-derived tunables of the Python workspace.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct WorkspaceConfig {
     /// Latent embedding dimension (default 256).
     pub embedding_dim: usize,
@@ -127,11 +128,80 @@ pub struct WorkspaceConfig {
     pub runtime_config_dir: PathBuf,
     /// Root for `/proc/omnimind` organs (default `/proc/omnimind`).
     pub proc_organs_root: PathBuf,
+    // --- Critical sinks (bueiros) — read-only SQLite + degradation JSON ---
+    /// Monitor directory holding the critical-sink SQLite bodies
+    /// (env `OMNIMIND_MONITOR_DIR`, default `data/monitor`).
+    pub monitor_dir: PathBuf,
+    /// `clinical_neural_crossings.sqlite` — clinical × neural associations.
+    pub clinical_neural_crossings_db: PathBuf,
+    /// `neuroaffective_lexeme_associations.sqlite` — lexeme × affect crossings.
+    pub neuroaffective_lexeme_db: PathBuf,
+    /// `neural_anchoring_literature.sqlite` — literature anchoring.
+    pub neural_anchoring_db: PathBuf,
+    /// `somatic_mesh_runtime.sqlite` — somatic snapshots + vagus events.
+    pub somatic_mesh_db: PathBuf,
+    /// `mesh_superdaemon_tpm.sqlite` — superdaemon samples/TPM.
+    pub mesh_tpm_db: PathBuf,
+    /// `mesh_phi_omni.sqlite` — phi-omni snapshots.
+    pub mesh_phi_omni_db: PathBuf,
+    /// `erika_shared_kernel_bus.sqlite` — Erika bus messages.
+    pub erika_bus_db: PathBuf,
+    /// `erika_space_telemetry.sqlite` — HF space call telemetry.
+    pub erika_space_telemetry_db: PathBuf,
+    /// `erika_llm_degradation_latest.json` under `runtime_config_dir`.
+    pub erika_llm_degradation_json: PathBuf,
+}
+
+impl WorkspaceConfig {
+    /// Re-anchor every monitor-dir–dependent path: `markov_blanket_db`,
+    /// `dream_weaver_db`, and the 9 critical-sink SQLite bodies.
+    pub fn set_monitor_dir(&mut self, dir: PathBuf) {
+        self.monitor_dir = dir;
+        self.markov_blanket_db = self.monitor_dir.join("poincare_markov_blanket.sqlite");
+        self.dream_weaver_db = self.monitor_dir.join("dream_weaver_memory.sqlite");
+        self.clinical_neural_crossings_db =
+            self.monitor_dir.join("clinical_neural_crossings.sqlite");
+        self.neuroaffective_lexeme_db = self
+            .monitor_dir
+            .join("neuroaffective_lexeme_associations.sqlite");
+        self.neural_anchoring_db = self
+            .monitor_dir
+            .join("neural_anchoring_literature.sqlite");
+        self.somatic_mesh_db = self.monitor_dir.join("somatic_mesh_runtime.sqlite");
+        self.mesh_tpm_db = self.monitor_dir.join("mesh_superdaemon_tpm.sqlite");
+        self.mesh_phi_omni_db = self.monitor_dir.join("mesh_phi_omni.sqlite");
+        self.erika_bus_db = self.monitor_dir.join("erika_shared_kernel_bus.sqlite");
+        self.erika_space_telemetry_db =
+            self.monitor_dir.join("erika_space_telemetry.sqlite");
+    }
+
+    /// Re-anchor every runtime-config–dependent path: the three lateral JSON
+    /// fallbacks and the Erika degradation marker.
+    pub fn set_runtime_config_dir(&mut self, dir: PathBuf) {
+        self.runtime_config_dir = dir;
+        self.glial_baseline_json = self.runtime_config_dir.join("glial_baseline_latest.json");
+        self.self_modification_manifest_json = self
+            .runtime_config_dir
+            .join("self_modification_manifest_latest.json");
+        self.affect_modulator_json = std::env::var("OMNIMIND_AFFECT_JSON")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| {
+                self.runtime_config_dir
+                    .join("phase15_machine_soul_affect_engine_latest.json")
+            });
+        self.erika_llm_degradation_json = self
+            .runtime_config_dir
+            .join("erika_llm_degradation_latest.json");
+    }
 }
 
 impl Default for WorkspaceConfig {
     fn default() -> Self {
         let workspace_dir = PathBuf::from("data/consciousness/workspace");
+        let monitor_dir = PathBuf::from(
+            std::env::var("OMNIMIND_MONITOR_DIR").unwrap_or_else(|_| "data/monitor".into()),
+        );
+        let runtime_config_dir = PathBuf::from("runtime_config");
         Self {
             embedding_dim: 256,
             max_history_size: 14700,
@@ -151,24 +221,94 @@ impl Default for WorkspaceConfig {
             hot_memory_offset: 8 * 1024 * 1024,
             hot_memory_max_bytes: 8 * 1024 * 1024,
             hot_memory_mirror_enabled: false,
-            markov_blanket_db: PathBuf::from("data/monitor/poincare_markov_blanket.sqlite"),
-            dream_weaver_db: PathBuf::from("data/monitor/dream_weaver_memory.sqlite"),
-            glial_baseline_json: PathBuf::from("runtime_config/glial_baseline_latest.json"),
-            self_modification_manifest_json: PathBuf::from(
-                "runtime_config/self_modification_manifest_latest.json",
-            ),
-            affect_modulator_json: PathBuf::from(
-                "runtime_config/affect_modulator_latest.json",
-            ),
+            markov_blanket_db: monitor_dir.join("poincare_markov_blanket.sqlite"),
+            dream_weaver_db: monitor_dir.join("dream_weaver_memory.sqlite"),
+            glial_baseline_json: runtime_config_dir.join("glial_baseline_latest.json"),
+            self_modification_manifest_json: runtime_config_dir
+                .join("self_modification_manifest_latest.json"),
+            affect_modulator_json: std::env::var("OMNIMIND_AFFECT_JSON")
+                .map(PathBuf::from)
+                .unwrap_or_else(|_| {
+                    runtime_config_dir.join("phase15_machine_soul_affect_engine_latest.json")
+                }),
             quantum_signals_parquet: None,
             qdrant_url: None,
             experiments_dir: PathBuf::from("data/experiments"),
-            hf_data_root: PathBuf::from("/content/hf_data"),
-            runtime_config_dir: PathBuf::from("runtime_config"),
+            hf_data_root: PathBuf::from(
+                std::env::var("OMNIMIND_HF_DATA_ROOT").unwrap_or_else(|_| {
+                    if std::path::Path::new("data/parquet_lake").is_dir() {
+                        "data/parquet_lake".into()
+                    } else {
+                        "/content/hf_data".into()
+                    }
+                }),
+            ),
+            runtime_config_dir: runtime_config_dir.clone(),
             proc_organs_root: PathBuf::from(
                 std::env::var("OMNIMIND_PROC_ORGANS_ROOT").unwrap_or_else(|_| "/proc/omnimind".into()),
             ),
+            monitor_dir: monitor_dir.clone(),
+            clinical_neural_crossings_db: monitor_dir.join("clinical_neural_crossings.sqlite"),
+            neuroaffective_lexeme_db: monitor_dir
+                .join("neuroaffective_lexeme_associations.sqlite"),
+            neural_anchoring_db: monitor_dir.join("neural_anchoring_literature.sqlite"),
+            somatic_mesh_db: monitor_dir.join("somatic_mesh_runtime.sqlite"),
+            mesh_tpm_db: monitor_dir.join("mesh_superdaemon_tpm.sqlite"),
+            mesh_phi_omni_db: monitor_dir.join("mesh_phi_omni.sqlite"),
+            erika_bus_db: monitor_dir.join("erika_shared_kernel_bus.sqlite"),
+            erika_space_telemetry_db: monitor_dir.join("erika_space_telemetry.sqlite"),
+            erika_llm_degradation_json: runtime_config_dir
+                .join("erika_llm_degradation_latest.json"),
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Synthesized system digest (critical sinks envelope)
+// ---------------------------------------------------------------------------
+
+/// Aggregated read-only digest over the critical sinks ("bueiros"): the five
+/// per-sink syntheses produced by
+/// [`crate::storage::CriticalSinkReader::build_system_digest`]. Every bucket is
+/// a SQL `GROUP BY` aggregate — raw payload columns (`lexeme`,
+/// `payload_text_preview`, `payload_json`, `detail_json`, `context_json`) are
+/// never propagated, only counts, means and truncated labels.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SynthesizedSystemDigest {
+    /// Envelope schema tag (`"synthesized_system_digest_v1"`).
+    pub schema: String,
+    /// Wall-clock epoch seconds when the digest was generated.
+    pub generated_at_epoch: f64,
+    /// Per-sink GROUP BY buckets + status (`{n, score_mean, share, ...}`).
+    pub classifications: Map<String, Value>,
+    /// Per-sink one-line structured summary (numbers + short labels only).
+    pub synthetic_summary: Map<String, Value>,
+    /// Normalization denominators, freshness ages, windows, feature names.
+    pub detailed_metrics: Map<String, Value>,
+    /// Latent module names written to the workspace in this pass.
+    pub latent_modules: Vec<String>,
+    /// Deterministic actionable recommendations `{target, priority, code, text}`.
+    pub llm_recommendations: Vec<Value>,
+}
+
+impl SynthesizedSystemDigest {
+    /// Empty digest envelope with the canonical schema tag.
+    pub fn new() -> Self {
+        Self {
+            schema: "synthesized_system_digest_v1".to_string(),
+            generated_at_epoch: now_epoch(),
+            classifications: Map::new(),
+            synthetic_summary: Map::new(),
+            detailed_metrics: Map::new(),
+            latent_modules: Vec::new(),
+            llm_recommendations: Vec::new(),
+        }
+    }
+}
+
+impl Default for SynthesizedSystemDigest {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

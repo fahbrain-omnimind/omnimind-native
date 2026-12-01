@@ -26,7 +26,8 @@ use omnimind_kernel_core::constants::{denormalize_phi, normalize_phi, PHI_THRESH
 use crate::cross_prediction as cp;
 use crate::hot_memory::{build_hot_snapshot, HotMemory, HotSnapshot, WriterMeta};
 use crate::storage::{
-    HfMemoryFeeder, LateralOrganSqliteReader, PhiCacheStore, QuantumSignalReader,
+    CriticalSinkReader, HfMemoryFeeder, LateralOrganSqliteReader, PhiCacheStore,
+    QuantumSignalReader,
 };
 use crate::types::*;
 
@@ -103,6 +104,8 @@ pub struct SharedWorkspace {
     pub quantum_reader: QuantumSignalReader,
     /// Lateral organ SQLite readers (read-only).
     pub lateral_reader: LateralOrganSqliteReader,
+    /// Critical sinks (bueiros) aggregated reader (read-only).
+    pub sink_reader: CriticalSinkReader,
     /// HF data feeder (/content/hf_data parquet).
     pub hf_feeder: HfMemoryFeeder,
     /// Vectorized predictor (LRU+TTL, PCA, rayon).
@@ -119,6 +122,9 @@ pub struct SharedWorkspace {
     last_cosmic_ingest_report: Mutex<Option<Value>>,
     last_lateral_ingest_mono: Mutex<f64>,
     last_lateral_ingest_report: Mutex<Option<Value>>,
+    /// Critical-sinks synthesis rate-limit bookkeeping.
+    last_sinks_synth_mono: Mutex<f64>,
+    last_sinks_synth_report: Mutex<Option<Value>>,
 }
 
 impl SharedWorkspace {
@@ -147,6 +153,7 @@ impl SharedWorkspace {
         let phi_cache_store = PhiCacheStore::new(config.clone());
         let quantum_reader = QuantumSignalReader::new(&config);
         let lateral_reader = LateralOrganSqliteReader::new(&config);
+        let sink_reader = CriticalSinkReader::new(&config);
         let hf_feeder = HfMemoryFeeder::new(&config.hf_data_root);
         let mut graph = TopologicalSuperHyperGraph::new();
         let _ = &mut graph;
@@ -175,6 +182,7 @@ impl SharedWorkspace {
             phi_cache_store,
             quantum_reader,
             lateral_reader,
+            sink_reader,
             hf_feeder,
             vectorized: cp::VectorizedCrossPredictor::new(cp::VectorizedConfig::default()),
             hot_memory_limit: config.hot_memory_limit,
@@ -185,6 +193,8 @@ impl SharedWorkspace {
             last_cosmic_ingest_report: Mutex::new(None),
             last_lateral_ingest_mono: Mutex::new(0.0),
             last_lateral_ingest_report: Mutex::new(None),
+            last_sinks_synth_mono: Mutex::new(0.0),
+            last_sinks_synth_report: Mutex::new(None),
         };
         w
     }
@@ -1135,13 +1145,75 @@ impl SharedWorkspace {
             }
         }
 
+        // 6. Critical sinks digest (aggregated bueiros — read-only SQLite
+        // bodies + degradation JSON). Shares this call's write flag and
+        // interval gate; its own rate limiter still applies.
+        let sinks = self.synthesize_critical_sinks_feedback(write, min_interval_s);
+        if let Some(mods) = sinks.get("latent_modules").and_then(|v| v.as_array()) {
+            for m in mods.iter().filter_map(|v| v.as_str()) {
+                modules_written.push(m.to_string());
+            }
+        }
+
         let rep = json!({
             "modules_written": modules_written,
             "organs_status": organs_status,
+            "critical_sinks_digest": sinks,
             "timestamp": now_epoch(),
         });
         *self.last_lateral_ingest_report.lock() = Some(rep.clone());
         rep
+    }
+
+    /// `synthesize_critical_sinks_feedback` — sibling of
+    /// `ingest_lateral_organs_feedback`: aggregates the nine critical-sink
+    /// SQLite bodies + the Erika degradation JSON into five latent feedback
+    /// modules (`clinical_neuro_synthesis`, `lexeme_anchoring_synthesis`,
+    /// `somatic_mesh_feedback`, `mesh_tpm_phi_feedback`,
+    /// `erika_cognitive_feedback`) wrapped in a `SynthesizedSystemDigest`.
+    ///
+    /// Every source is read strictly read-only with `GROUP BY` aggregation
+    /// over recent windows — raw payload columns never propagate. Missing
+    /// bodies degrade to `status = "absent"`, never panic.
+    pub fn synthesize_critical_sinks_feedback(&self, write: bool, min_interval_s: f64) -> Value {
+        let now_m = now_mono();
+        {
+            let last_ts = *self.last_sinks_synth_mono.lock();
+            if let Some(cached) = self.last_sinks_synth_report.lock().clone() {
+                if now_m - last_ts < min_interval_s {
+                    return cached;
+                }
+            }
+        }
+        *self.last_sinks_synth_mono.lock() = now_m;
+
+        let (mut digest, modules) = self.sink_reader.build_system_digest();
+        let mut written = Vec::new();
+        for (name, feats, meta, producer) in &modules {
+            if !write || feats.is_empty() {
+                continue;
+            }
+            let mut vec = vec![0.0f32; self.config.embedding_dim];
+            let n = feats.len().min(self.config.embedding_dim);
+            for (i, slot) in vec.iter_mut().enumerate().take(n) {
+                *slot = feats[i] as f32;
+            }
+            self.write_module_state(
+                *name,
+                &vec,
+                Some(meta.clone()),
+                Some(*producer),
+                None,
+                Some(300.0),
+            );
+            written.push((*name).to_string());
+        }
+        digest.latent_modules = written;
+        let val = serde_json::to_value(&digest).unwrap_or_else(|_| {
+            json!({"schema": "synthesized_system_digest_v1", "error": "serialize_failed"})
+        });
+        *self.last_sinks_synth_report.lock() = Some(val.clone());
+        val
     }
 
     fn read_json_optional(&self, path: &Path) -> Option<Value> {

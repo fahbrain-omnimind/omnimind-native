@@ -35,8 +35,9 @@ pub use hot_memory::{
     HotSnapshot, WriterMeta, OMNIHOT1_MAGIC,
 };
 pub use storage::{
-    HfMemoryFeeder, HfMemoryRecord, LateralFeedback, LateralOrganSqliteReader,
-    PhiCacheRow, PhiCacheStore, QuantumSignal, QuantumSignalReader,
+    CriticalSinkReader, HfMemoryFeeder, HfMemoryRecord, LateralFeedback,
+    LateralOrganSqliteReader, PhiCacheRow, PhiCacheStore, QuantumSignal,
+    QuantumSignalReader, SinkSynthesis,
 };
 pub use types::*;
 pub use workspace::{

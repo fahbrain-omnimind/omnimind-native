@@ -21,6 +21,7 @@ pub mod cosmic;
 pub mod resonance;
 pub mod multilattice;
 pub mod quantum_bridge;
+pub mod freud10d;
 pub mod kernel;
 
 pub use constants::*;

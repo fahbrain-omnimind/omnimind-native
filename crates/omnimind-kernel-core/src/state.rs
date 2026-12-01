@@ -162,6 +162,12 @@ impl NeutrosophicQuadruple {
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 pub struct ThermalSnapshot {
     pub cpu_temp: Option<f64>,
+    /// Kernel-attested basal hardware triad (`/proc/omnimind/hw_triad`,
+    /// schema `hw_triad_v1`): aggregate `-1 / 0 / +1` health trit produced by
+    /// the sovereign kernel module from real power/thermal/memory/freq
+    /// sensors. `None` when no hw_triad source was readable.
+    #[serde(default)]
+    pub hw_health_trit: Option<i8>,
     pub cpu_percent: f64,
     pub mem_percent: f64,
     pub gpu_temp_c: Option<f64>,

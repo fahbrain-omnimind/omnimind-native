@@ -76,6 +76,75 @@ impl core::fmt::Display for ShmReadError {
     }
 }
 
+/// Byte-level check: JSON identifier characters that would fuse with a
+/// `NaN`/`Infinity` literal (so `xNaN`/`Infinityy` are never rewritten).
+fn is_json_ident_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_' || b == b'$'
+}
+
+/// Replaces out-of-string `NaN` / `Infinity` / `-Infinity` literals with `0.0`
+/// so legacy `OMNIHOT1` frames produced by Python `json.dumps`
+/// (`allow_nan=True`) remain readable by `serde_json`.
+///
+/// String contents (including `"NaN"`) are preserved: the scanner tracks
+/// `"` delimiters and `\` escapes, and only rewrites tokens surrounded by
+/// non-identifier boundaries. Returns `None` when nothing was replaced.
+fn sanitize_nonfinite_json_tokens(buf: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(buf.len());
+    let mut in_str = false;
+    let mut escaped = false;
+    let mut replaced = false;
+    let mut i = 0usize;
+    while i < buf.len() {
+        let b = buf[i];
+        if in_str {
+            out.push(b);
+            if escaped {
+                escaped = false;
+            } else if b == b'\\' {
+                escaped = true;
+            } else if b == b'"' {
+                in_str = false;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'"' {
+            in_str = true;
+            out.push(b);
+            i += 1;
+            continue;
+        }
+        let tok_len = if buf[i..].starts_with(b"-Infinity") {
+            9usize
+        } else if buf[i..].starts_with(b"Infinity") {
+            8usize
+        } else if buf[i..].starts_with(b"NaN") {
+            3usize
+        } else {
+            0usize
+        };
+        if tok_len > 0 {
+            let prev_ok = i == 0 || !is_json_ident_byte(buf[i - 1]);
+            let end = i + tok_len;
+            let next_ok = end >= buf.len() || !is_json_ident_byte(buf[end]);
+            if prev_ok && next_ok {
+                out.extend_from_slice(b"0.0");
+                i = end;
+                replaced = true;
+                continue;
+            }
+        }
+        out.push(b);
+        i += 1;
+    }
+    if replaced {
+        Some(out)
+    } else {
+        None
+    }
+}
+
 /// Parses and verifies an `OMNIHOT1` frame from a raw byte slice (read-only).
 pub fn parse_omnihot1_slice(buf: &[u8]) -> Result<Omnihot1Snapshot, ShmReadError> {
     if buf.len() < 16 {
@@ -116,7 +185,14 @@ pub fn parse_omnihot1_slice(buf: &[u8]) -> Result<Omnihot1Snapshot, ShmReadError
     let mut decoder = GzDecoder::new(compressed);
     let mut json_bytes = Vec::new();
     decoder.read_to_end(&mut json_bytes)?;
-    let payload_json: serde_json::Value = serde_json::from_slice(&json_bytes)?;
+    let payload_json: serde_json::Value = match serde_json::from_slice(&json_bytes) {
+        Ok(value) => value,
+        Err(first_err) => match sanitize_nonfinite_json_tokens(&json_bytes) {
+            Some(sanitized) => serde_json::from_slice(&sanitized)
+                .map_err(|_| ShmReadError::Json(first_err))?,
+            None => return Err(ShmReadError::Json(first_err)),
+        },
+    };
 
     Ok(Omnihot1Snapshot {
         header,
@@ -232,6 +308,9 @@ pub fn write_omnihot1_file(
             .map_mut(&file)?
     };
     mmap[..frame.len()].copy_from_slice(&frame);
+    if frame.len() < mmap.len() {
+        mmap[frame.len()..].fill(0);
+    }
     mmap.flush()?;
     Ok(frame.len())
 }
@@ -336,5 +415,37 @@ mod tests {
         assert!(args[3].contains("ivshmem-plain"));
 
         let _ = std::fs::remove_file(&shm_path);
+    }
+
+    #[test]
+    fn test_omnihot1_nonfinite_tokens_sanitized_strings_preserved() {
+        let frame = build_test_frame(
+            concat!(
+                r#"{"cycle":7,"modules":{"global_free_energy":[NaN,Infinity,-Infinity,0.5]},"#,
+                r#""note":"literal NaN string","label":"Infinity keeps","esc":"a\\\"NaN\\\"b"}"#,
+            ),
+            false,
+        );
+        let snap = parse_omnihot1_slice(&frame).expect("non-finite frame must parse");
+        let mods = snap.payload_json["modules"]["global_free_energy"]
+            .as_array()
+            .unwrap();
+        assert_eq!(mods[0], serde_json::json!(0.0));
+        assert_eq!(mods[1], serde_json::json!(0.0));
+        assert_eq!(mods[2], serde_json::json!(0.0));
+        assert_eq!(mods[3], serde_json::json!(0.5));
+        // Strings containing the same tokens stay byte-identical.
+        assert_eq!(snap.payload_json["note"], "literal NaN string");
+        assert_eq!(snap.payload_json["label"], "Infinity keeps");
+        assert_eq!(snap.payload_json["esc"], r#"a\"NaN\"b"#);
+    }
+
+    #[test]
+    fn test_omnihot1_invalid_json_still_fails() {
+        let frame = build_test_frame(r#"{"cycle": broken"#, false);
+        assert!(matches!(
+            parse_omnihot1_slice(&frame),
+            Err(ShmReadError::Json(_))
+        ));
     }
 }

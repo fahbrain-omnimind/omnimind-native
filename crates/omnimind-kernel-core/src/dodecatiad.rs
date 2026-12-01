@@ -113,6 +113,47 @@ pub const CANONICAL_HOUSE_KEYS: [&str; 13] = [
     "lambda", "gamma", "zeta", "kether", "malkuth",
 ];
 
+/// Bijective map between the 13 kernel-internal house keys and the 13 DKMS axis
+/// names emitted by `src/kernel/sovereign_module/sovereign_module.c`
+/// (`dodec_names[DODEC_N]` — "Eixos: Phi Psi Sigma Epsilon Lambda Ax C_plit
+/// Aleph Mu Omega Gamma Zeta Sinthome"). The three non-homonym pairs are
+/// `axiom` ↔ `Ax`, `kether` ↔ `C_plit`, and `malkuth` ↔ `Sinthome`.
+pub const DKMS_HOUSE_AXIS_PAIRS: [(&str, &str); 13] = [
+    ("phi", "Phi"),
+    ("psi", "Psi"),
+    ("sigma", "Sigma"),
+    ("epsilon", "Epsilon"),
+    ("lambda", "Lambda"),
+    ("axiom", "Ax"),
+    ("kether", "C_plit"),
+    ("aleph", "Aleph"),
+    ("mu", "Mu"),
+    ("omega", "Omega"),
+    ("gamma", "Gamma"),
+    ("zeta", "Zeta"),
+    ("malkuth", "Sinthome"),
+];
+
+/// Map a kernel-internal house key (e.g. `"phi"`, `"axiom"`) to the canonical
+/// DKMS axis name exported by `sovereign_module.c` (e.g. `"Phi"`, `"Ax"`).
+/// Comparison is ASCII case-insensitive; returns `None` for unknown houses.
+pub fn canonical_dkms_axis_name(house: &str) -> Option<&'static str> {
+    DKMS_HOUSE_AXIS_PAIRS
+        .iter()
+        .find(|&&(kernel_house, _)| kernel_house.eq_ignore_ascii_case(house))
+        .map(|&(_, dkms_axis)| dkms_axis)
+}
+
+/// Map a DKMS axis name (e.g. `"Ax"`, `"Sinthome"`) back to the kernel-internal
+/// house key (e.g. `"axiom"`, `"malkuth"`). Comparison is ASCII
+/// case-insensitive; returns `None` for unknown axes.
+pub fn dkms_axis_to_kernel_house(axis: &str) -> Option<&'static str> {
+    DKMS_HOUSE_AXIS_PAIRS
+        .iter()
+        .find(|&&(_, dkms_axis)| dkms_axis.eq_ignore_ascii_case(axis))
+        .map(|&(kernel_house, _)| kernel_house)
+}
+
 /// Canonical DNA alphabet used by `DnaHashMemory`.
 pub const DNA_BASES: [char; 4] = ['A', 'T', 'C', 'G'];
 
@@ -3891,6 +3932,43 @@ mod tests {
             sha256_hex(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    #[test]
+    fn test_dkms_axis_bijection_roundtrip() {
+        use std::collections::HashSet;
+
+        // All 13 canonical kernel house keys must map to 13 distinct DKMS axes
+        // and round-trip back exactly.
+        let mut axes_seen: HashSet<&'static str> = HashSet::new();
+        for house in CANONICAL_HOUSE_KEYS {
+            let axis = canonical_dkms_axis_name(house)
+                .unwrap_or_else(|| panic!("kernel house {house} has no DKMS axis"));
+            assert!(axes_seen.insert(axis), "duplicate DKMS axis {axis}");
+
+            let roundtrip = dkms_axis_to_kernel_house(axis)
+                .unwrap_or_else(|| panic!("DKMS axis {axis} has no kernel house"));
+            assert_eq!(roundtrip, house, "round-trip mismatch for {house}");
+
+            // Lookup must be ASCII case-insensitive in both directions.
+            let upper = house.to_ascii_uppercase();
+            assert_eq!(canonical_dkms_axis_name(&upper), Some(axis));
+            let lower = axis.to_ascii_lowercase();
+            assert_eq!(dkms_axis_to_kernel_house(&lower), Some(house));
+        }
+        assert_eq!(axes_seen.len(), 13);
+
+        // Explicit non-homonym pairs (kernel name != DKMS axis spelling).
+        assert_eq!(canonical_dkms_axis_name("axiom"), Some("Ax"));
+        assert_eq!(canonical_dkms_axis_name("kether"), Some("C_plit"));
+        assert_eq!(canonical_dkms_axis_name("malkuth"), Some("Sinthome"));
+        assert_eq!(dkms_axis_to_kernel_house("Ax"), Some("axiom"));
+        assert_eq!(dkms_axis_to_kernel_house("C_plit"), Some("kether"));
+        assert_eq!(dkms_axis_to_kernel_house("Sinthome"), Some("malkuth"));
+
+        // Unknown names return None in both directions.
+        assert_eq!(canonical_dkms_axis_name("nonexistent"), None);
+        assert_eq!(dkms_axis_to_kernel_house("NoAxis"), None);
     }
 
     #[test]
