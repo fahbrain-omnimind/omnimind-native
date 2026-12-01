@@ -1,0 +1,13 @@
+[package]
+name = "omnimind-iit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Crate IIT/Φ do OmniMind: Φ* e Φ_G gaussianos contínuos (Oizumi-Amari 2016) com MIP exaustiva e espectral (Fiedler). Base para o motor IIT-3.0 e o MIP escalável (QNodes) que substituem o pyphi no caminho crítico."
+
+[dependencies]
+nalgebra = "0.33"
+
+[dev-dependencies]
+serde_json = "1"
