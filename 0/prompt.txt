@@ -1,0 +1,41 @@
+Olá, Agy-Gemini. Vc poderia verificar os serviços em falha,por favor
+
+---
+
+vc poderia verificar se eles tem logs calros, nos journal, ou verificar par aeque eels psosma deixar logada ao menso as ultiasm linash,tipo d eeerro, saida execução, e poed sórestartar acho que agora eles executam com sucesso
+
+---
+
+poderia verificar o clinical -neural-crossing, atualmente ele esta mapeamndo o qdrant, quero que ele mude par aos repositorios publicos no huggin, e as memorias que ja existem consolidadas, incsluive n ododecatiade v3 evidence, e nos prorpiso bancos paruqets, monitore, reitred bodies que existem,via stream ele pode cosnumir mais rools, e por mais tempo, e ai ele salva em duas camdas uma aprquet (precisa verificar quem consome para ligar ness eformato, caso os consumers não leiam ainda, e pode salvar qdrant caso precise,ainda precisavmo ver o soutros que falham,tbm eles assarem a exportar pequenos motivos no journal,acho que a amioria fica redirecionado par alog, mas dificiulta rastreabilidade e correção rapida
+
+---
+
+esses bancos estão n ohuggin no mapemaento que ja'fo iefito, é s'oconutlar os datasets lá, não são locais
+
+---
+
+obrigado. mas concordo mais ou menos, primeiro vamos deixar o sqlite e vamos fazer uam rodada compelta apra ve ro tant oque ele vai acumualr de dados na exeuclão para ter uma emdia, deixaremos em sqlite por enquanto ,ja'que  oque pesa é a conutla qdrant, mas não se limite a esse universo. o huggin tem muitoooo + datasets 1tb quqase n opublico 400gb no cross no publico, tudo uqe for aprquet fazer row, e leitura, pode aumentar  otempo se necessario,mas normalmente é rapido ,mais rapido do que local n oqdrnat, ,
+
+---
+
+no qdrant clinical neural teriamso como ler com dois modelos? poderiamso usar o modelo loall allmini memso e u mnanuvem bio, temo local bio tbm, mas ai carregar dosi lcoalmente aumentaria a carga, ess ebio,pdoeria ser online,tem como?  ai uma outra duvida, esses dados lidos, ficam em cache? pois parte se baixa? se sim, caso o sistema fique offline, ele poderia consolidar e ler esse cache . mas alem disso precisamos checar pq ele leu estrutura lacaniana unknowns e joussance cinssitencia rsi tuod zerado, s eé daod local faltnado, erro no rtuntime
+
+---
+
+sim, prossiga, por favor ,
+
+---
+
+obrigado, consegue verificar so outros serviços em falha
+
+---
+
+bom é que tecnicamente ta tendo algum erro então ,é que tenteamos unifica ros promtpo menssagens do devin, ,provalvemente deu algum quebr n opadrão do analyst, mas ela está oerpante, então não er apara cair offiline, era apra sair com sucess quando o cli responde
+
+---
+
+muda desse find, está há 16 minutis asim
+
+---
+
+agora o ci do stale surface refresh

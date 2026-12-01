@@ -1,0 +1,45 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M8RJY2KE2QE0N4FB5RWQMYYT",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "scripts/gadget/build_desktop_conky_snapshot.py",
+    "src/erika/cli_agent_dispatcher.py",
+    "src/erika/kernel_daemon_v5.py",
+    "src/erika/llm_degradation.py",
+    "src/federation/circular_federated_dispatcher.py",
+    "src/infrastructure/multi_provider_registry.py",
+    "src/security/ogum_autonomous_hunter.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 14232,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1842536,
+    "output_tokens": 6166,
+    "api_call_count": 13
+  },
+  "redaction": {
+    "replacements": 3,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 3,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
