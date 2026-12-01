@@ -25,9 +25,11 @@ omnimind-consciousness = { path = "../omnimind-consciousness" }
 omnimind-affect = { path = "../omnimind-affect" }
 omnimind-workspace-core = { path = "../omnimind-workspace-core" }
 omnimind-integration-loop = { path = "../omnimind-integration-loop" }
+omnimind-iit = { path = "../omnimind-iit" }
 omnimind-kernel-core = { path = "../omnimind-kernel-core" }
 omnimind-shadow = { path = "../omnimind-shadow" }
 serde_json = "1"
+nalgebra = "0.33"
 ndarray = "0.15"
 rusqlite = { version = "0.32", features = ["bundled"] }
 uuid = { version = "1.4", features = ["v4", "serde"] }

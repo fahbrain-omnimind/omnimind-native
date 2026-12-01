@@ -37,6 +37,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+mod iit;
 mod kernel_compute;
 mod kernel_kuramoto;
 mod kernel_shadow;
@@ -1196,6 +1197,7 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySharedWorkspaceCore>()?;
     m.add_class::<PySharedWorkspace>()?;
     m.add_class::<PyIntegrationLoop>()?;
+    iit::register(m)?;
     kernel_shadow::register(m)?;
     kernel_compute::register(m)?;
     kernel_kuramoto::register(m)?;
