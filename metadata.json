@@ -3,7 +3,7 @@
   "checkpoint_id": "01M91JVCYSFVZ12PM1D1TXXQD9",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 3,
+  "checkpoints_count": 65,
   "files_touched": [
     "scripts/services/seismograph_predictor.py"
   ],
@@ -19,17 +19,30 @@
       "transcript": "/1/full.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": "/1/prompt.txt"
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
+  "token_usage": {
+    "input_tokens": 591993,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 69834373,
+    "output_tokens": 289613,
+    "api_call_count": 281
+  },
   "redaction": {
-    "replacements": 0,
+    "replacements": 111,
     "layers": {
-      "betterleaks": 0,
+      "betterleaks": 2,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 0,
-      "credentialed_uri": 0,
-      "entropy": 0,
+      "credential_value": 6,
+      "credentialed_uri": 2,
+      "entropy": 103,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
