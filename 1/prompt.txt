@@ -1,0 +1,33 @@
+PROJECT ROOT: /home/fahbrain/projects/omnimind
+Do all work inside that directory using absolute paths. Do not create a scratch project elsewhere.
+You are the 'antigravity-agent' agent working in parallel with another AI agent on this project. It has assigned you the task below and is working on other parts of the codebase at the same time.
+PATHS RESERVED FOR YOU: /home/fahbrain/projects/omnimind/scripts/services/seismic_news_fetcher.py, /home/fahbrain/projects/omnimind/portal_sismico/export_seismic_portal.py, /home/fahbrain/projects/omnimind/portal_sismico/sync_seismic_portal.sh
+If the coordination MCP server is available to you, call coop_status first and claim_paths before editing; stay off paths another agent holds.
+
+HOW TO WORK THIS TASK
+- Scope: do what was asked and stop. Spot something else worth doing? Report it, don't fix it.
+- Decide and act: the files listed as yours are yours to edit. Don't stop to ask permission.
+- Verify before you claim done: run the build, test, or command that proves it. Unchecked is not done.
+- Stuck or out of room? Say what you did, what's left, and what you learned, so it can be handed off.
+- Your final message IS the handoff: what changed, where, what to check. No narration, no transcript.
+
+--- TASK ---
+Implement a seismic news cross-reference pipeline for the OmniMind portal. Repo: /home/fahbrain/projects/omnimind. Read AGENTS.md first for conventions (Python 3.12 via .venv/bin/python, stdlib-only preferred, idempotent scripts, no secrets in code).
+
+CONTEXT: Seismic predictions live in `data/monitor/seismograph_history.sqlite`. Table `seismograph_predictions` has: prediction_id, cell_lat, cell_lon, status ('Pending'/'Confirmed'/'Falsified'), verifying_event_id (links to `seismograph_events.event_id` when Confirmed). `seismograph_events` has: event_id, magnitude, place (USGS format e.g. '295 km ESE of Attu Station, Alaska'), time_ms, latitude, longitude. There is a DEAD column `cross_referenced` on seismograph_events — do NOT use it; create a proper table instead.
+
+TASKS:
+
+1. NEW FILE `scripts/services/seismic_news_fetcher.py`:
+   - Creates table `seismic_news_links` in seismograph_history.sqlite if missing: news_id INTEGER PRIMARY KEY AUTOINCREMENT, prediction_id TEXT NOT NULL, event_id TEXT, place_query TEXT, gdelt_query TEXT, title TEXT, url TEXT NOT NULL, domain TEXT, seendate TEXT, language TEXT, sourcecountry TEXT, fetched_at TEXT, UNIQUE(prediction_id, url)
+   - Selects predictions WHERE status='Confirmed' AND verifying_event_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM seismic_news_links WHERE prediction_id = p.prediction_id) — JOIN events for place/magnitude/time. Process max 15 predictions per run (oldest resolved first).
+   - For each: build a GDELT query. Strategy: take the LAST comma-separated segment of event.place (region/country, e.g. 'Alaska'), query `"<region>" earthquake` ; if 0 results retry with just `earthquake "<region>"` ; optionally include magnitude token if >=6.5. Time window: event time ±2 days (GDELT wants startdatetime/enddatetime YYYYMMDDTHHMMSSZ).
+   - Call `https://api.gdeltproject.org/api/v2/doc/doc?query=...&mode=artlist&maxrecords=5&format=json&startdatetime=...&enddatetime=...` via urllib.request (stdlib only, timeout=30). Response JSON has articles[] with url,title,seendate,domain,language,sourcecountry.
+   - Insert article rows (skip duplicates via UNIQUE). Sleep ~6s between GDELT calls (rate limit). Wrap per-prediction errors so one failure doesn't kill the run. Log to logs/seismic_news_fetcher.log with timestamps. CLI: `--limit N` (default 15), `--dry-run`.
+   - IMPORTANT: only stdlib (urllib, sqlite3, json, argparse, time, datetime, re). No new pip packages.
+
+2. MODIFY `portal_sismico/export_seismic_portal.py`: in the predictions.json export, add a top-level `confirmed_news` array — for each Confirmed prediction that HAS news links, emit {prediction_id, cell_lat, cell_lon, magnitude, place, event_time, resolved_at, articles:[{title,url,domain,seendate}]}. Keep it bounded (latest ~50). Read the existing export structure first and match its style. Do NOT break existing keys (stats, alerts, outcomes_monthly).
+
+3. MODIFY `portal_sismico/sync_seismic_portal.sh`: add `"$PY" "$ROOT/scripts/services/seismic_news_fetcher.py" || true` BEFORE the export_seismic_portal.py line (so fresh news lands in the same snapshot). Keep the flock/log structure.
+
+4. VERIFY: run `python3 scripts/services/seismic_news_fetcher.py --dry-run --limit 3` and a real `--limit 2` run; show the created table schema and inserted rows. Then run export_seismic_portal.py and confirm `confirmed_news` appears in predictions.json. Do NOT edit index.html/en.html (portal UI is handled separately). Do NOT modify seismograph_predictor.py, seismograph_daemon.py, or any systemd unit. Report what you changed + verification output.
