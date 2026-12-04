@@ -1,0 +1,1 @@
+está nacrele dataset publico no crrosmap que tem 400gb+- de dados,  deve estar em alguns desse datsets https://huggingface.co/datasets/fabricioslv/omnimind-crossdomain-parquets/tree/main
