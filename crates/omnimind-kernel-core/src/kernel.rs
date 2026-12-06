@@ -94,13 +94,17 @@ impl WorkspaceSensor {
         let mut active_count = 0usize;
         for entry in ws.modules.values() {
             let n = entry.embedding.len().min(dim);
+            let mut has_finite = false;
             for i in 0..n {
                 let v = entry.embedding[i];
                 if v.is_finite() {
                     accum[i] += v;
+                    has_finite = true;
                 }
             }
-            active_count += 1;
+            if has_finite {
+                active_count += 1;
+            }
         }
         if active_count > 0 {
             let inv = 1.0 / (active_count as f32);
