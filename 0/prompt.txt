@@ -1,0 +1,58 @@
+PROJECT ROOT: /home/fahbrain/projects/omnimind
+Do all work inside that directory using absolute paths. Do not create a scratch project elsewhere.
+You are the 'antigravity-agent' agent working in parallel with another AI agent on this project. It has assigned you the task below and is working on other parts of the codebase at the same time.
+PATHS RESERVED FOR YOU: /home/fahbrain/projects/omnimind/reports_runtime/seismograph_falsified_cause_audit_latest.md
+If the coordination MCP server is available to you, call coop_status first and claim_paths before editing; stay off paths another agent holds.
+
+HOW TO WORK THIS TASK
+- Scope: do what was asked and stop. Spot something else worth doing? Report it, don't fix it.
+- Decide and act: the files listed as yours are yours to edit. Don't stop to ask permission.
+- Verify before you claim done: run the build, test, or command that proves it. Unchecked is not done.
+- Stuck or out of room? Say what you did, what's left, and what you learned, so it can be handed off.
+- Your final message IS the handoff: what changed, where, what to check. No narration, no transcript.
+
+--- TASK ---
+READ-ONLY ANALYSIS TASK (write access allowed ONLY for the single report file listed in claim). Repo: /home/fahbrain/projects/omnimind — OmniMind seismic prediction system.
+
+GOAL: Fine-grained audit of WHY predictions are Falsified, at scale (system has ~3 months of resolved predictions). Operator wants evidence-based tuning of the Bayesian predictor and suggestions for additional methods.
+
+DATA: SQLite DB `data/monitor/seismograph_history.sqlite` (use `sqlite3` CLI or python3). Key tables:
+- `seismograph_predictions`: prediction_id, cell_lat, cell_lon, sai_value, sai_control, sai_ratio, cri_value, cri_trend, predicted_at, predicted_at_ms, target_window_end, target_window_end_ms, status (Pending/Confirmed/Falsified), resolved_at, verifying_event_id, base_rate, threshold_applied, surprise_factor, ppv_bayesiano, track_record_category, track_record_ppv, track_record_confirmed, track_record_falsified
+- `seismograph_events`: event_id, magnitude, place, time_ms, latitude, longitude, depth_km, cross_referenced, fault_type, strike, dip, rake
+- `seismograph_prediction_misses`, `cmt_mechanisms`, `climate_indices`, `climatology_mei`, `climatology_oni`
+Current counts: ~14,672 Falsified / 1,430 Confirmed / 2,437 Pending.
+
+CODE: `scripts/services/seismograph_predictor.py` (prediction generation + outcome resolution, ~1000 lines), `scripts/services/seismograph_daemon.py` (fetch+cycle). Calibration artifacts: `runtime_config/seismic_calibration_config_latest.json`, `runtime_config/seismic_predictions_latest.json`, `reports_runtime/seismic_predictions_latest.md`.
+
+KNOWN CONTEXT: SAI (Stress Accumulation Index) + CRI (CMT Regime Index) per 5°×5° cell; Bayesian PPV via Poisson prior, 30-day window, target M≥6.5; track-record gate per cell (proven/promising/noisy/untested); Kaggle backvalidation reported sens=0.3627 spec=0.825 XGBoost ROC-AUC=0.7931; honest PPV ~8.96% raw rows. Falsified is EXPECTED to dominate (M≥6.5 is rare) — the question is whether falsifications are random (irreducible) or systematic (fixable: threshold, cell selection, temporal clustering, seasonality, magnitude distribution, double-counting overlapping windows).
+
+ANALYZE (with real queries, report numbers):
+1. Falsified vs Confirmed distributions: sai_ratio, cri_value/trend, surprise_factor, ppv_bayesiano, base_rate, threshold_applied, track_record_category — which features actually discriminate?
+2. Cell-level analysis: which cells generate most predictions vs most confirmations; spatial clustering of falsified-only cells; are alerts concentrated in already-active zones (aftershock contamination)?
+3. Temporal: predictions per day/week; do falsified cluster in quiet periods; window overlap double-counting (same cell predicted daily → 30 overlapping windows per event opportunity).
+4. Event side: for Confirmed predictions, magnitude distribution of verifying_event_id events; for Falsified, was there ANY M≥6.5 in the cell during window but wrong cell attribution, or truly quiet?
+5. Calibration: does ppv_bayesiano rank-order outcomes (reliability check)? Is the Poisson prior base_rate realistic per cell?
+6. Verdict: which falsifications are irreducible (rare-event base rate) vs fixable; concrete tuning recommendations (threshold per track_record, dedup windows, cooldown per cell, magnitude-dependent criteria, additional features like CMT mechanism, climate indices correlation).
+
+DELIVERABLE: Write the full audit to `reports_runtime/seismograph_falsified_cause_audit_latest.md` (markdown, PT-BR ok, with tables of query results) AND return a concise summary (top findings + recommended parameter changes) as your final response. Do NOT modify any code or DB. Do NOT touch portal_sismico/ files.
+
+---
+
+Implementação aprovada pelo operador — aplicar as recomendações #1 e #2 da sua auditoria em `scripts/services/seismograph_predictor.py`. NÃO altere nenhum outro arquivo (seismograph_daemon.py, export_seismic_portal.py, sync_seismic_portal.sh, seismic_news_fetcher.py, portal HTML estão com outros agentes ou fora de escopo).
+
+CONTEXTO: o daemon chama o predictor a cada ~16min; a resolução de Pending continua intacta. Suas simulações mostraram: config #2 (só células Direct + br_3x3 >= 0.20) = -59,5% falsificações mantendo 19/19 eventos.
+
+MUDANÇAS EM `scripts/services/seismograph_predictor.py`:
+
+1. **Emissão só em células Direct**: hoje `raw_active_cells` é expandido para vizinhança 3×3 (~L500-504) e alertas são emitidos para todas. Mudar para emitir SOMENTE para células de `raw_active_cells` (>=1 evento M>=2.5 em 1×1 nos últimos 90d). Manter o cálculo da vizinhança 3×3 para features/métricas das células emitidas. A VERIFICAÇÃO (confirmação M>=6.5 em 3×3, janela 30d) NÃO muda.
+
+2. **base_rate em 3×3 + gate de sismicidade histórica**: calcular `base_rate`/`base_rate_anual` sobre a mesma janela 3×3 (radius=1, 9 células) usada na verificação, dividindo pelos anos reais do catálogo (derivar de min/max time_ms do banco, não 50.0 fixo). Aplicar gate: células com `br_3x3 < 0.20` (~<10 eventos M>=6.5 em 3×3 nos ~50 anos) NÃO emitem predição normal — pule e logue a contagem (se já existir mecanismo shadow/watch no código, use-o; senão simples skip+log). O `ppv_bayesiano` Poisson 30d deve passar a usar esse base_rate_3x3 (fórmula existente mantida).
+
+3. **Compatibilidade**: não mudar schema de `seismograph_predictions` nem das outras tabelas; previsões Pending existentes continuam resolvendo normalmente; `runtime_config/seismic_calibration_config_latest.json` e `seismic_predictions_latest.json` devem continuar sendo gerados pelo próprio código.
+
+4. **VERIFICAÇÃO OBRIGATÓRIA antes de declarar pronto**:
+   - Descubra se o predictor tem modo dry-run/backtest (argparse/flags) e rode-o; se não houver, mostre um diff de quantas células seriam emitidas hoje vs antes (pode fazer query read-only no SQLite para simular).
+   - Rode `python3 portal_sismico/verify_calculations.py` e os unittests que o sync script usa (ver `portal_sismico/sync_seismic_portal.sh`), se aplicável ao predictor.
+   - Confirme que o script ainda importa/roda sem erro de sintaxe (`.venv/bin/python -m py_compile`).
+
+Reporte: diff resumido por seção, saída da verificação, e quantas células/passariam no gate hoje vs as ~230/dia atuais. NÃO commite — deixe as mudanças no working tree para revisão do operador.
