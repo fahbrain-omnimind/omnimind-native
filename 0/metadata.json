@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M969XD4DJA6VS6T4HEMXCCJ7",
+  "session_id": "6e0051ee-30d3-45a8-a105-d8f29c863da4",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-06T18:30:03.984333323Z",
+  "branch": "master",
+  "checkpoints_count": 78,
+  "save_step_count": 1,
+  "files_touched": [],
+  "agent": "Antigravity",
+  "model": "gemini-4-hydrogen-medium",
+  "turn_id": "7bc365800e8f",
+  "redaction": {
+    "replacements": 101,
+    "layers": {
+      "betterleaks": 1,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 53,
+      "credentialed_uri": 0,
+      "entropy": 48,
+      "key_context": 0,
+      "provider_token": 1,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 79
+  }
+}
