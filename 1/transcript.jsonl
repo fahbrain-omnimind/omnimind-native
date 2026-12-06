@@ -1,0 +1,2 @@
+{"v":1,"agent":"claude-code","cli_version":"0.12.2","type":"user","ts":"2026-12-06T16:13:07.615Z","content":[{"id":"b3ae7989-c3cd-4829-b380-26062f87d91c","text":"Reply with exactly: claude-ok"}]}
+{"v":1,"agent":"claude-code","cli_version":"0.12.2","type":"assistant","ts":"2026-12-06T16:13:40.148Z","id":"msg_1bafebe0-828e-40c4-b2cc-5a94eb453d79","model":"nvidia/nemotron-3-ultra-550b-a55b","input_tokens":72576,"output_tokens":36,"cache_write_5m_tokens":0,"cache_write_1h_tokens":0,"content":[{"text":"claude-ok","type":"text"}]}
