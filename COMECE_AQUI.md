@@ -192,6 +192,10 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
 - `/production/state` corrige leitura de `shadow_telemetry.ts_utc` (antes
   `recorded_at`, inexistente); escrita em trits valida faixa; métrica ausente
   é UNKNOWN (0), nunca POSITIVO; eixos não aplicáveis sem GPU são excluídos.
+- Bancos com `_migrations(version,name,applied_at)` + `user_version = MAX`
+  nos dois DBs; auditor valida a versão. Nova mudança de schema = nova entrada
+  em `GemeloStorage::MIGRATIONS` (Rust) ou `MIGRATIONS` (Python), nunca editar
+  migração aplicada.
 - Lab: `WITH_DAEMON=1 scripts/qemu_ternary_lab.sh full` exige edge OK e desliga
   o guest com `poweroff -f` (sem panic). O log do daemon in-guest ainda não é
   capturado (INFO não bloqueante); o caminho daemon→proc→SQLite é validado

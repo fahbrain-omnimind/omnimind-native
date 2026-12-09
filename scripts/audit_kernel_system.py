@@ -63,6 +63,7 @@ def audit_sqlite(
     required: dict[str, list[str]],
     label: str,
     checks: list[Check],
+    expected_migration: int = 1,
 ) -> None:
     if not path.exists():
         _check(checks, f"{label} exists", False, str(path), warn_ok=True)
@@ -123,6 +124,26 @@ def audit_sqlite(
                     + (f" error={last['error']}" if last["error"] else ""),
                     warn_ok=not bool(last["ok"]),
                 )
+        mig_exists = conn.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='_migrations'"
+        ).fetchone()[0]
+        if not mig_exists:
+            _check(checks, f"{label} migrations table", False,
+                   "missing (legacy; created on next open)", warn_ok=True)
+        else:
+            row = conn.execute(
+                "SELECT version, applied_at FROM _migrations WHERE version = ?",
+                (expected_migration,),
+            ).fetchone()
+            if row is None:
+                _check(checks, f"{label} migration v{expected_migration}", False, "not recorded")
+            else:
+                applied = row["applied_at"]
+                stamp = f"{applied:.0f}" if isinstance(applied, (int, float)) else str(applied)
+                _check(checks, f"{label} migration v{expected_migration}", True, f"applied_at={stamp}")
+            uv = conn.execute("PRAGMA user_version").fetchone()[0]
+            _check(checks, f"{label} user_version>=migration", uv >= expected_migration,
+                   str(uv), warn_ok=True)
     except sqlite3.DatabaseError as exc:
         _check(checks, f"{label} query", False, str(exc))
     finally:

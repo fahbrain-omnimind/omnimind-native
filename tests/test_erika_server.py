@@ -255,10 +255,14 @@ def test_machine_db_has_user_version_and_index(tmp_path: Path, monkeypatch) -> N
                 "SELECT name FROM sqlite_master WHERE type='index'"
             )
         }
+        migrations = conn.execute(
+            "SELECT version, name FROM _migrations ORDER BY version"
+        ).fetchall()
     finally:
         conn.close()
     assert version == 1
     assert "idx_machine_ternary_state_ts" in indexes
+    assert (1, "baseline_machine_ternary_state") in migrations
 
 
 def test_kernel_write_rejects_out_of_range(tmp_path: Path, monkeypatch) -> None:

@@ -25,6 +25,9 @@ Checa:
   (`ok` vs mismatch/skipped);
 - `kernel_ternary_sync`: última linha com cycle/sent/read/ok/skipped/error;
 - `machine_ternary_state`: schema e (via servidor) health/tier;
+- `_migrations(version, name, applied_at)` nos dois bancos: v1 baseline
+  registrado no open; `user_version = MAX(version)`; entradas novas apenas
+  (nunca editar migração aplicada);
 - shim proc: JSON válido, `tryte_6_value` em `[-364,364]`, `seq`/`writes` inteiros;
 - escrita proc disponível;
 - binário do daemon (executável) e `.ko` (não vazio) — WARN se ausentes.
@@ -35,14 +38,14 @@ WARN: DB sem `user_version`, sem linhas de sync, proc/ko/daemon ausentes
 
 ## 2. Bancos: schema, versão e índices
 
-- `omnimind-shadow` (`crates/omnimind-shadow/src/daemon.rs::init_db`):
-  - `kernel_ternary_sync(id, recorded_at, cycle, environment, sent_value,
-    read_value, read_seq, read_writes, ok, skipped, error)`;
-  - índices em `recorded_at`, `cycle` e `ok` (adição);
-  - `PRAGMA user_version = 1` (adição).
+- `kernel_ternary_sync`: índices em `recorded_at`, `cycle` e `ok` (adição);
+  `_migrations` v1 e `PRAGMA user_version = 1` (via runner).
 - `server/machine_ternary.py`:
-  - `machine_ternary_state(id, ts, machine_tier, health, axes_json, payload_json)`;
-  - índice em `ts`; `PRAGMA user_version = 1` (adição).
+  - `machine_ternary_state(...)`;
+  - índice em `ts`; `_migrations` v1 e `user_version` via `_apply_migrations`
+    (adição). Para nova mudança: acrescente entrada em `MIGRATIONS` (Python)
+    ou em `GemeloStorage::MIGRATIONS` (Rust) com SQL idempotente; o runner
+    executa só se a versão não existir e atualiza `user_version`.
 - Migrações futuras devem usar `user_version` e `CREATE INDEX/TABLE IF NOT EXISTS`;
   o auditor é o gate antes de subir.
 
@@ -95,8 +98,9 @@ cargo test -p omnimind-shadow
 
 Regressões cobradas: coluna `ts_utc` em `/production/state`, faixa de escrita
 em trits, ausência de métrica como POSITIVO (UNKNOWN=0), exclusão de eixos
-não aplicáveis sem GPU, `user_version`/índices, auditoria com tabela faltante
-(FAIL) e DBs válidos (OK), negativos no C (QEMU), entrada inválida sem side effect.
+não aplicáveis sem GPU, `_migrations`/user_version, auditoria com tabela
+faltante ou versão de migração ausente (FAIL) e DBs válidos (OK), negativos
+no C (QEMU), entrada inválida sem side effect.
 
 ## 6. Pendências da base (próximas)
 
@@ -105,5 +109,6 @@ não aplicáveis sem GPU, `user_version`/índices, auditoria com tabela faltante
 2. Padronizar NPZ (`vectors` vs `vectors.npy`) antes de conectar captura/steering.
 3. Swap/reload do upstream e supervisor/continuidade no Colab (ainda base,
    mas depois do núcleo kernel/bancos).
-4. Migração versionada explícita (tabelas `_migrations`) quando houver mudança
-   de schema além de `user_version`.
+4. Migrações versionadas (`_migrations` + `user_version`) já implementadas
+   nos dois DBs; novos esquemas entram como nova versão em
+   `GemeloStorage::MIGRATIONS` (Rust) ou `MIGRATIONS` (Python), com teste.

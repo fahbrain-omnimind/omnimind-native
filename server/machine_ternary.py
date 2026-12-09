@@ -285,6 +285,34 @@ def evaluate(db_path: Optional[Path] = None) -> dict[str, Any]:
     return state
 
 
+MIGRATIONS: tuple[tuple[int, str, str], ...] = (
+    (1, "baseline_machine_ternary_state", ""),
+)
+
+
+def _apply_migrations(conn: sqlite3.Connection) -> None:
+    """Record/apply schema migrations; never edit an already applied version."""
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS _migrations ("
+        "version INTEGER PRIMARY KEY,"
+        " name TEXT NOT NULL,"
+        " applied_at REAL NOT NULL)"
+    )
+    for version, name, sql in MIGRATIONS:
+        applied = conn.execute(
+            "SELECT COUNT(*) FROM _migrations WHERE version = ?", (version,)
+        ).fetchone()[0]
+        if applied == 0:
+            if sql.strip():
+                conn.executescript(sql)
+            conn.execute(
+                "INSERT INTO _migrations (version, name, applied_at) VALUES (?, ?, ?)",
+                (version, name, time.time()),
+            )
+    max_version = max((v for v, _, _ in MIGRATIONS), default=0)
+    conn.execute(f"PRAGMA user_version = {int(max_version)}")
+
+
 def _ensure_schema(conn: sqlite3.Connection) -> None:
     conn.execute(
         "CREATE TABLE IF NOT EXISTS machine_ternary_state ("
@@ -295,7 +323,7 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
         " axes_json TEXT NOT NULL,"
         " payload_json TEXT NOT NULL)"
     )
-    conn.execute("PRAGMA user_version = 1;")
+    _apply_migrations(conn)
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_machine_ternary_state_ts "
         "ON machine_ternary_state(ts)"

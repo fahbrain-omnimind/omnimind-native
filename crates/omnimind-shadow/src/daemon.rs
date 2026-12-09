@@ -152,6 +152,49 @@ impl GemeloStorage {
                  PRAGMA user_version = 1;",
             );
         }
+        self.ensure_migrations();
+    }
+
+    /// Applied schema migrations, recorded per database. Add new entries;
+    /// never edit an already applied migration.
+    const MIGRATIONS: &[(i32, &str, &str)] = &[(
+        1,
+        "baseline_tables_indexes_user_version",
+        "",
+    )];
+
+    fn ensure_migrations(&self) {
+        let Ok(guard) = self.writer() else { return; };
+        let conn = guard.as_ref().expect("writer guard");
+        let _ = conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS _migrations (
+                version INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                applied_at REAL NOT NULL
+            );",
+        );
+        for (version, name, sql) in Self::MIGRATIONS {
+            let applied: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM _migrations WHERE version = ?1",
+                    [*version],
+                    |r| r.get(0),
+                )
+                .unwrap_or(0);
+            if applied == 0 {
+                if !sql.trim().is_empty() {
+                    let _ = conn.execute_batch(sql);
+                }
+                let _ = conn.execute(
+                    "INSERT INTO _migrations (version, name, applied_at) VALUES (?1, ?2, ?3)",
+                    params![*version, name, epoch_now()],
+                );
+            }
+        }
+        let max: i64 = conn
+            .query_row("SELECT COALESCE(MAX(version), 0) FROM _migrations", [], |r| r.get(0))
+            .unwrap_or(0);
+        let _ = conn.execute(&format!("PRAGMA user_version = {max}"), []);
     }
 
     /// Fresh WAL read connection (used by tests/ad-hoc inspection).
@@ -914,6 +957,19 @@ mod tests {
             .unwrap();
         assert_eq!(syn, 0);
         assert_eq!(gate, "+");
+    }
+
+    #[test]
+    fn migrations_are_recorded() {
+        let dir = tempfile::tempdir().unwrap();
+        let storage = GemeloStorage::new(&dir.path().join("migrations.sqlite"));
+        let conn = storage.connect().unwrap();
+        let name: String = conn
+            .query_row("SELECT name FROM _migrations WHERE version = 1", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(name, "baseline_tables_indexes_user_version");
+        let uv: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        assert_eq!(uv, 1);
     }
 
     #[test]
