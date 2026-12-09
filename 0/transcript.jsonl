@@ -1,0 +1,2 @@
+{"v":1,"agent":"codex","cli_version":"0.12.2","type":"user","ts":"2026-12-08T01:00:44.546Z","content":[{"text":"Reply with exactly: MIGRATION_OK"}]}
+{"v":1,"agent":"codex","cli_version":"0.12.2","type":"assistant","ts":"2026-12-08T01:00:47.852Z","model":"openrouter-cheap","input_tokens":39890,"output_tokens":65,"reasoning_tokens":58,"content":[{"text":"MIGRATION_OK","type":"text"}]}
