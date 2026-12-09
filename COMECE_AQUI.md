@@ -1,0 +1,142 @@
+# COMECE AQUI — OmniMind Native (passo a passo)
+
+> Guia rápido construído a partir das dificuldades **reais** encontradas na instalação
+> em VM Google Colab (2026-12-08). Leia antes de qualquer build.
+> Documentos complementares: `ARCHITECTURE.md`, `DEPLOYMENT.md`, `QEMU_KERNEL_MODULE.md`.
+
+## 0. Pré-requisitos por ambiente
+
+| Ambiente | Necessário | Observação |
+|----------|-----------|------------|
+| **Google Colab** | rustup, python3-dev, maturin | `cargo` NÃO vem no PATH após rustup (ver §1) |
+| **Linux local** | `build-essential clang lld pkg-config libssl-dev` | `sudo apt-get install` |
+| **i5 bare metal** | + `linux-headers-$(uname -r)` | só se for buildar módulo de kernel |
+| **QEMU test** | `qemu-system-x86 qemu-utils` (Ubuntu!) | nome do pacote NÃO é `qemu-system-x86_64` |
+
+## 1. Instalar Rust (Colab / sem rustup no PATH)
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+source ~/.cargo/env          # ← OBRIGATÓRIO: cargo só existe depois disso
+cargo --version
+```
+
+**Armadilha:** sem `source ~/.cargo/env` todo `cargo`/`make` falha com
+`cargo: command not found`. Se o `make` do kernel module falhar igual,
+é a mesma causa — `make` não herda o PATH do shell interativo.
+
+## 2. Clone e build do workspace (Rust)
+
+```bash
+git clone https://github.com/fahbrain-omnimind/omnimind-native   # repo privado: precisa `gh auth login`
+cd omnimind-native
+source ~/.cargo/env
+export PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1   # exige Python ≥3.13 / PyO3 recente
+cargo build --release                          # ~6–7 min no Colab
+```
+
+Binários gerados (exemplos): `target/release/omnimind-freud10d-loader`,
+`target/release/omnimind-gemelo-daemon`. A maioria dos crates é **biblioteca**.
+
+## 3. Testes — NÃO use `cargo test` cru
+
+```bash
+# ERRADO (falha no link do omnimind-py: extension-module não linka libpython):
+cargo test
+
+# CERTO — testa crate a crate:
+source ~/.cargo/env && export PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1
+cargo test -p omnimind-ternary
+cargo test -p omnimind-septenary
+cargo test -p omnimind-bayesian
+cargo test -p omnimind-consciousness
+cargo test -p omnimind-kernel-core
+cargo test -p omnimind-workspace-core
+cargo test -p omnimind-integration-loop
+```
+
+Status em 2026-12-08 (Colab, rustc 1.100.1): **todos os 7 crates acima passam**
+(9+2+22+8+150+20+20 testes). `omnimind-py` é testado via Python (§4).
+
+## 4. Bindings Python (PyO3)
+
+```bash
+source ~/.cargo/env
+export PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1
+pip install maturin
+cd crates/omnimind-py
+maturin build --release          # NÃO `maturin develop` (falha sem venv!)
+pip install ../../target/wheels/omnimind_native-*.whl
+
+# Verificação:
+python3 -c "
+import omnimind_native as om
+assert om.kleene_and([1,0,-1],[1,1,-1]) == [1,0,-1]
+assert om.tryte_to_int(om.tryte_from_int(42)) == 42
+print('omnimind_native OK')"
+```
+
+**Armadilhas:**
+- `maturin develop` exige venv/conda (`Couldn't find a virtualenv`) → use `maturin build` + `pip install`.
+- Sem `PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1`, o PyO3 recusa Python 3.13/3.14.
+
+## 5. Módulo de kernel (`qemu_kernel_module`) — modo dual (i5 bare metal ↔ VM/Colab)
+
+**Contexto:** este módulo integra a tríade ternária ao kernel e nasce do host i5 (Linux), onde
+roda como parte do sistema real. O modo **dual** é intencional: (a) host físico com kernel e
+headers correspondentes compila e carrega o módulo; (b) VM/Colab valida usuário/kernel somente
+se tiver headers exatos e kernel habilitado para Rust.
+
+Limitações observadas nesta VM (2026-12-09), sem alterar o projeto:
+
+1. `linux-kernel-module = 0.6` não está publicado no crates.io; na VM, `cargo check`
+   falha na resolução da dependência. No host i5 o fluxo de build do módulo usa o toolchain
+   Rust-for-Linux/Kbuild próprio (repo público Doxihewu e PORTING_LOG.md).
+2. Cargo, isolado, **não produz um `.ko`**: módulo Linux precisa de Kbuild
+   (`KDIR ?= /lib/modules/$(uname -r)/build`, `default: $(MAKE) -C $(KDIR) M=$$PWD`).
+3. Colab não expõe headers de `6.6.159+` nos repositórios apt, então o teste de módulo aqui
+   fica restrito à lógica de usuário (crates ternary/workspace/shm) ou a um guest QEMU com
+   kernel Rust-enabled; não confundir isso com "módulo inválido" — no i5 ele opera.
+4. A presença das funções kernel/QEMU é mantida (dual mode); nada foi removido do código.
+
+**Recomendação:** para buildar/carregar o módulo use o host i5 (Linux + headers) ou um guest
+QEMU com kernel `CONFIG_RUST=y` e toolchain Rust-for-Linux; na VM use os crates de usuário
+para testes. Ver `QEMU_KERNEL_MODULE.md` e `PORTING_LOG.md` (fase 3) para o fluxo original.
+
+## 6. QEMU (para testar o módulo — no host i5 ou guest preparado)
+
+```bash
+sudo apt-get install -y qemu-system-x86 qemu-utils   # pacote correto no Ubuntu/Colab
+cd qemu_kernel_module
+# No i5/guest com headers correspondentes:
+make kernel-module
+# QEMU: seguir QEMU_KERNEL_MODULE.md §QEMU Testing (kernel guest + ivshmem OMNIHOT1).
+```
+
+## 7. Mapa rápido dos crates
+
+| Crate | Tipo | O que faz |
+|-------|------|-----------|
+| `omnimind-ternary` | lib | Trit/tryte (Kleene), membrana, síndrome Hamming |
+| `omnimind-septenary` | lib | Navegador 3+4=7 |
+| `omnimind-bayesian` | lib | ELBO, Laplace, Granger, Φ* |
+| `omnimind-consciousness` | lib | Métricas Φ, workspace core |
+| `omnimind-kernel-core` | lib + bins | TranscendentKernel (topologia, térmico, transatlântico) |
+| `omnimind-workspace-core` | lib | SharedWorkspace (OMNIHOT1), pipeline Φ |
+| `omnimind-integration-loop` | lib | Loop de integração 7 módulos, federação, Hopf/LIF |
+| `omnimind-shm` | lib | Protocolo OMNIHOT1 (`/dev/shm/omnimind_consciousness`) |
+| `omnimind-py` | cdylib | Bindings Python (`omnimind_native`) |
+| `qemu_kernel_module` | .ko | Módulo Linux (excluído do workspace; dual mode — ver §5) |
+
+## 8. Relacionamento com Doxihewu-OmniMind-Kernel
+
+Os dois projetos se complementam:
+- **Doxihewu-OmniMind-Kernel** (público) = triada kernel_compute/somatic/sovereign + freud10d + kuramoto + módulo procfs (`/proc/omnimind`) + eBPF monitor. Quickstart: `python3 colab_public_base_triad.py`.
+- **omnimind-native** (privado) = trindade ternária/septenary/bayesian + workspace OMNIHOT1 + integration loop + módulo QEMU (`/dev/omnimind_ternary`).
+
+## 9. Ambiente já preparado nesta VM (2026-12-08)
+
+- Rust 1.100.1 (rustup), maturin 1.16, clang/lld/llvm, sqlite3, valgrind, gdb, jq
+- `gh` logado (fahbrain-omnimind), `hf` logado (fabricioslv, 140 datasets)
+- QEMU 8.x instalado, sem headers do kernel Colab
+- Relatórios i5: `/content/estudos/relatorios_i5/`
