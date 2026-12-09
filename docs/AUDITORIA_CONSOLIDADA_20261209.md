@@ -94,3 +94,12 @@ existem (`sovereign_refusal_contract`, blocklists).
   - Segurança: 0 padrões de chave/token; `api_key`/`token` apenas como literais.
 - **Sequência:** (1) investigar CHSH > 2√2; (2) corrigir GHZ `shots=0` e FK; (3) completar
   sidecars; (4) seguir portas (ledger de acoplamento, correções ERBB4/hash/ODE, ingestão por dataset).
+
+## 6. QEMU TCG verificado (2026-12-09)
+
+- `/dev/kvm` ausente; QEMU 8.2.2 bootou Linux 6.6.134-lts sob **TCG**
+  (`-accel tcg,thread=multi,tb-size=256 -cpu max`, 2 vCPUs, 481 MB) com marcador
+  `OMNIMIND_QEMU_TCG_BOOT_OK` no log serial.
+- Receita e ressalvas em `docs/QEMU_TCG_NO_KVM.md`. Nota do repo: auditoria de 19/11
+  registra **zero interseção ABI** entre o DKMS real (procfs) e o `qemu_kernel_module`
+  (chrdev); testar no QEMU não valida o módulo real do i5.

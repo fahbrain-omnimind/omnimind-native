@@ -105,6 +105,10 @@ para testes. Ver `QEMU_KERNEL_MODULE.md` e `PORTING_LOG.md` (fase 3) para o flux
 
 ## 6. QEMU (para testar o módulo — no host i5 ou guest preparado)
 
+**Sem KVM nesta VM:** `/dev/kvm` não existe; use TCG, que é o acelerador padrão
+(`-accel tcg,thread=multi,tb-size=256 -cpu max`). Receita de boot verificada em
+2026-12-09 (kernel 6.6.134 sob TCG, 2 vCPUs) em `docs/QEMU_TCG_NO_KVM.md`.
+
 ```bash
 sudo apt-get install -y qemu-system-x86 qemu-utils   # pacote correto no Ubuntu/Colab
 cd qemu_kernel_module
