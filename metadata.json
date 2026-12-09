@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9E28S45KE4ECQSKYB3RQA5D",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 2,
+  "checkpoints_count": 67,
   "files_touched": [
     "scripts/quantum/debug_wukong_block_compare.py",
     "scripts/quantum/run_wukong_bell_phi_v3_campaign.py",
@@ -39,19 +39,32 @@
       "transcript": "/1/full.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": "/1/prompt.txt"
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
+  "token_usage": {
+    "input_tokens": 809498,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 120985452,
+    "output_tokens": 366484,
+    "api_call_count": 468
+  },
   "redaction": {
-    "replacements": 4,
+    "replacements": 229,
     "layers": {
-      "betterleaks": 0,
+      "betterleaks": 7,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 4,
-      "credentialed_uri": 0,
-      "entropy": 0,
+      "credential_value": 104,
+      "credentialed_uri": 4,
+      "entropy": 117,
       "key_context": 0,
-      "provider_token": 0,
+      "provider_token": 1,
       "shell_stdin": 0
     }
   }
