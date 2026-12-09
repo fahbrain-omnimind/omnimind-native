@@ -2909,7 +2909,8 @@ impl SharedWorkspace {
             now_epoch() as u64
         );
         let filepath = self.config.workspace_dir.join(filename);
-        fs::write(&filepath, serde_json::to_string_pretty(&snapshot)?)?;
+        // Atomic tmp+fsync+rename so a crash mid-write never leaves a truncated snapshot.
+        omnimind_kernel_core::multilattice::atomic_write_json(&filepath, &snapshot)?;
         self.publish_hot_memory_mirror(true);
         Ok(filepath)
     }

@@ -69,8 +69,19 @@ pub fn cosine_similarity_f32(a: &[f32], b: &[f32]) -> f32 {
 }
 
 /// Computes squared Euclidean (L2) distance between two `f32` slices.
+///
+/// # Panics
+/// Panics if `a.len() != b.len()` — a dimension mismatch would otherwise be
+/// silently truncated by `zip`, yielding a wrong distance.
 #[inline]
 pub fn l2_sq_f32(a: &[f32], b: &[f32]) -> f32 {
+    assert_eq!(
+        a.len(),
+        b.len(),
+        "l2_sq_f32: dimension mismatch ({} vs {})",
+        a.len(),
+        b.len()
+    );
     a.iter()
         .zip(b.iter())
         .map(|(&x, &y)| {

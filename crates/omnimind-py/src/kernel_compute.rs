@@ -1546,6 +1546,8 @@ fn connect_db(db_path: &str) -> rusqlite::Result<Connection> {
     let conn = Connection::open(db_path)?;
     let _mode: String = conn.query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))?;
     conn.execute("PRAGMA synchronous=NORMAL", [])?;
+    // Wait instead of failing immediately when another process holds the lock.
+    conn.busy_timeout(std::time::Duration::from_millis(5000))?;
     Ok(conn)
 }
 
@@ -2037,17 +2039,28 @@ fn build_markdown_rust(payload: &Value) -> String {
     lines.join("\n")
 }
 
-fn write_json_file(path_str: &str, payload: &Value) -> std::io::Result<()> {
+/// Atomic text write: tmp file in the same directory + fsync + rename,
+/// so readers of `latest_*` files never observe a truncated document.
+fn atomic_write_str(path_str: &str, content: &str) -> std::io::Result<()> {
     ensure_parent(path_str)?;
-    let content = serde_json::to_string_pretty(payload).unwrap_or_default() + "\n";
-    fs::write(path_str, content)?;
+    let path = Path::new(path_str);
+    let tmp = path.with_extension(format!("tmp.{}", std::process::id()));
+    {
+        let mut f = std::fs::File::create(&tmp)?;
+        std::io::Write::write_all(&mut f, content.as_bytes())?;
+        f.sync_all()?;
+    }
+    std::fs::rename(&tmp, path)?;
     Ok(())
 }
 
+fn write_json_file(path_str: &str, payload: &Value) -> std::io::Result<()> {
+    let content = serde_json::to_string_pretty(payload).unwrap_or_default() + "\n";
+    atomic_write_str(path_str, &content)
+}
+
 fn write_md_file(path_str: &str, content: &str) -> std::io::Result<()> {
-    ensure_parent(path_str)?;
-    fs::write(path_str, content)?;
-    Ok(())
+    atomic_write_str(path_str, content)
 }
 
 fn materialize_latest(payload: &Value, latest_json: &str, latest_md: &str) -> Result<(), PyErr> {

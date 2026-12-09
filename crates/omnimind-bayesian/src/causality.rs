@@ -104,7 +104,10 @@ pub struct TransferEntropyGaussianResult {
 /// For Gaussian: TE = 0.5 * ln(var(Y|Y_past) / var(Y|Y_past,X_past))
 pub fn compute_transfer_entropy_gaussian(x: &[f64], y: &[f64], k: usize) -> Option<TransferEntropyGaussianResult> {
     let n = x.len().min(y.len());
-    let lag = k.max(1).min((n - 4) / 2);
+    if n < 8 {
+        return None;
+    }
+    let lag = k.max(1).min(n.saturating_sub(4) / 2);
     if n <= lag + 4 {
         return None;
     }
@@ -168,7 +171,10 @@ pub fn compute_transfer_entropy_discrete(
     n_bins: usize,
 ) -> Option<TransferEntropyDiscreteResult> {
     let n = x.len().min(y.len());
-    let lag = k.max(1).min((n - 4) / 2);
+    if n < 8 {
+        return None;
+    }
+    let lag = k.max(1).min(n.saturating_sub(4) / 2);
     if n <= lag + 4 || n_bins < 2 {
         return None;
     }

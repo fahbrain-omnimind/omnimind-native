@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use parking_lot::Mutex;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -523,11 +523,28 @@ pub enum MeasurementStatus {
     Rejected,
 }
 
+/// Serialize `f64` as JSON `null` when non-finite (Absent measurements use `NaN`).
+/// Keeps `PhiMeasurement` serializable regardless of serde_json's float handling.
+fn ser_finite_or_null<S: Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
+    if v.is_finite() {
+        s.serialize_f64(*v)
+    } else {
+        s.serialize_none()
+    }
+}
+
+/// Deserialize JSON `null` back into `f64::NAN` so absent measurements round-trip.
+fn de_finite_or_null<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    let opt = Option::<f64>::deserialize(d)?;
+    Ok(opt.unwrap_or(f64::NAN))
+}
+
 /// Explicit phi measurement envelope (port of `PhiMeasurement`).
 /// `value=None` is never fabricated — use [`PhiMeasurement::absent`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PhiMeasurement {
     pub metric_id: String,
+    #[serde(serialize_with = "ser_finite_or_null", deserialize_with = "de_finite_or_null")]
     pub value: f64,
     pub unit: MetricUnit,
     pub producer: String,
@@ -1967,16 +1984,33 @@ impl DimensionProjector {
     }
 
     fn load_or_create(path: &std::path::Path, input_dim: usize, output_dim: usize) -> Vec<Vec<f64>> {
-        // Load persisted row-major f64 matrix.
+        // Contract: the file is `projection_{in}_to_{out}.f32` and holds
+        // little-endian f32 values (matches the Python producer). The previous
+        // implementation wrote f64 into the `.f32` file, breaking cross-language
+        // reproducibility; legacy f64 payloads are still readable once and are
+        // rewritten as f32 below.
         if let Ok(bytes) = std::fs::read(path) {
             let n = input_dim * output_dim;
-            if bytes.len() == n * 8 {
+            let (legacy, width) = match bytes.len() {
+                len if len == n * 4 => (false, 4usize),
+                len if len == n * 8 => (true, 8usize),
+                _ => (false, 0),
+            };
+            if width > 0 {
                 let mut m = vec![vec![0.0; output_dim]; input_dim];
                 let mut ok = true;
                 for i in 0..input_dim {
                     for j in 0..output_dim {
-                        let off = (i * output_dim + j) * 8;
-                        let v = f64::from_le_bytes(bytes[off..off + 8].try_into().unwrap_or([0u8; 8]));
+                        let off = (i * output_dim + j) * width;
+                        let v = if legacy {
+                            f64::from_le_bytes(
+                                bytes[off..off + 8].try_into().unwrap_or([0u8; 8]),
+                            )
+                        } else {
+                            f32::from_le_bytes(
+                                bytes[off..off + 4].try_into().unwrap_or([0u8; 4]),
+                            ) as f64
+                        };
                         if !v.is_finite() {
                             ok = false;
                         }
@@ -2017,10 +2051,10 @@ impl DimensionProjector {
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        let mut buf = Vec::with_capacity(input_dim * output_dim * 8);
+        let mut buf = Vec::with_capacity(input_dim * output_dim * 4);
         for row in &m {
             for &v in row {
-                buf.extend_from_slice(&v.to_le_bytes());
+                buf.extend_from_slice(&(v as f32).to_le_bytes());
             }
         }
         let _ = std::fs::write(path, buf);

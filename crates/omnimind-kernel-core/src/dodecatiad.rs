@@ -1637,6 +1637,9 @@ impl DnaHashMemory {
     }
 
     /// Full 64-char SHA-256 topological signature of sequence + bonds + named index.
+    ///
+    /// `memory_index` is a `HashMap`, whose iteration order differs across runs;
+    /// entries are sorted by key before hashing so the signature is deterministic.
     pub fn get_topological_signature(&self) -> String {
         let mut full_data = self.read_hash();
         let bonds_state: Vec<String> = self
@@ -1644,11 +1647,12 @@ impl DnaHashMemory {
             .iter()
             .map(|b| format!("{}:{}:{:.2}", b.memory_a_id, b.memory_b_id, b.strength))
             .collect();
-        let index_state: Vec<String> = self
+        let mut index_state: Vec<String> = self
             .memory_index
             .iter()
             .map(|(k, (s, e))| format!("{}:{}-{}", k, s, e))
             .collect();
+        index_state.sort();
         full_data.push_str("|BONDS|");
         full_data.push_str(&bonds_state.join("|"));
         full_data.push_str("|INDEX|");

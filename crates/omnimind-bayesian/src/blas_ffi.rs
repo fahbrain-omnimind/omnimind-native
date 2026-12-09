@@ -68,6 +68,10 @@ extern "C" {
 /// `a`: (m x k), `b`: (k x n), `c`: (m x n) mutable. All row-major input is transposed internally.
 pub fn blas_dgemm(trans_a: bool, trans_b: bool, m: usize, n: usize, k: usize, alpha: f64, a: &[f64], b: &[f64], beta: f64, c: &mut [f64]) {
     use std::ffi::CString;
+    // Validate slice lengths before passing raw pointers to BLAS (prevents OOB/UB).
+    assert_eq!(a.len(), m * k, "blas_dgemm: a.len() must equal m*k (m={m}, k={k})");
+    assert_eq!(b.len(), k * n, "blas_dgemm: b.len() must equal k*n (k={k}, n={n})");
+    assert_eq!(c.len(), m * n, "blas_dgemm: c.len() must equal m*n (m={m}, n={n})");
     let transa = CString::new(if trans_a { "T" } else { "N" }).unwrap();
     let transb = CString::new(if trans_b { "T" } else { "N" }).unwrap();
     let m_ = m as i32;
@@ -100,6 +104,9 @@ pub fn blas_dgemm(trans_a: bool, trans_b: bool, m: usize, n: usize, k: usize, al
 /// `a`: (m x n) input (destroyed), `b`: (m x nrhs) input/output (solution on exit).
 /// Returns `(rank, info)`. `info=0` success.
 pub fn lapack_dgelsd(a: &mut [f64], m: usize, n: usize, b: &mut [f64], nrhs: usize, rcond: f64) -> (i32, i32) {
+    // Validate slice lengths before passing raw pointers to LAPACK (prevents OOB/UB).
+    assert_eq!(a.len(), m * n, "lapack_dgelsd: a.len() must equal m*n (m={m}, n={n})");
+    assert_eq!(b.len(), m * nrhs, "lapack_dgelsd: b.len() must equal m*nrhs (m={m}, nrhs={nrhs})");
     let m_ = m as i32;
     let n_ = n as i32;
     let nrhs_ = nrhs as i32;
@@ -153,6 +160,8 @@ pub fn lapack_dgelsd(a: &mut [f64], m: usize, n: usize, b: &mut [f64], nrhs: usi
 /// `jobz='A'` computes full U and V^T.
 pub fn lapack_dgesdd(a: &mut [f64], m: usize, n: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>, i32) {
     use std::ffi::CString;
+    // Validate slice length before passing raw pointer to LAPACK (prevents OOB/UB).
+    assert_eq!(a.len(), m * n, "lapack_dgesdd: a.len() must equal m*n (m={m}, n={n})");
     let m_ = m as i32;
     let n_ = n as i32;
     let lda_ = m_;

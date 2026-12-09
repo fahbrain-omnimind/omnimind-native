@@ -282,6 +282,11 @@ pub fn write_omnihot1_file(
     if frame.len() > max_bytes {
         return Err(ShmReadError::InvalidLength);
     }
+    let end = offset
+        .checked_add(max_bytes)
+        .ok_or(ShmReadError::InvalidLength)?;
+    let required_len = u64::try_from(end).map_err(|_| ShmReadError::InvalidLength)?;
+    let file_offset = u64::try_from(offset).map_err(|_| ShmReadError::InvalidLength)?;
     let path_ref = path.as_ref();
     if let Some(parent) = path_ref.parent() {
         if !parent.as_os_str().is_empty() {
@@ -295,7 +300,6 @@ pub fn write_omnihot1_file(
         .truncate(false)
         .open(path_ref)?;
 
-    let required_len = (offset + max_bytes) as u64;
     if file.metadata()?.len() < required_len {
         file.set_len(required_len)?;
     }
@@ -303,7 +307,7 @@ pub fn write_omnihot1_file(
     // SAFETY: `file` is resized to at least `offset + max_bytes` and mapped `MAP_SHARED`.
     let mut mmap = unsafe {
         MmapOptions::new()
-            .offset(offset as u64)
+            .offset(file_offset)
             .len(max_bytes)
             .map_mut(&file)?
     };
@@ -415,6 +419,25 @@ mod tests {
         assert!(args[3].contains("ivshmem-plain"));
 
         let _ = std::fs::remove_file(&shm_path);
+    }
+
+    #[test]
+    fn test_shared_mmap_write_rejects_offset_overflow() {
+        let shm_path = std::env::temp_dir().join(format!(
+            "omnihot1_overflow_test_{}.shm",
+            std::process::id()
+        ));
+        let err = write_omnihot1_file(
+            &shm_path,
+            usize::MAX - 1,
+            2,
+            1,
+            0,
+            &serde_json::json!({}),
+        )
+        .unwrap_err();
+        assert!(matches!(err, ShmReadError::InvalidLength));
+        assert!(!shm_path.exists());
     }
 
     #[test]

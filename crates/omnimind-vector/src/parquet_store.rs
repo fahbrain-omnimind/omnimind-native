@@ -218,10 +218,10 @@ impl ParquetVectorStore {
             }
             let (batch_records, batch_skipped) = match detected {
                 DetectedSchema::NeuroBio => {
-                    extract_neuro_bio_batch(&batch, &default_collection, remaining)?
+                    extract_neuro_bio_batch(&batch, &default_collection, remaining, loaded)?
                 }
                 DetectedSchema::AcervoCnpq => {
-                    extract_acervo_batch(&batch, &default_collection, &source_name, remaining)?
+                    extract_acervo_batch(&batch, &default_collection, &source_name, remaining, loaded)?
                 }
             };
             loaded += batch_records.len();
@@ -575,6 +575,7 @@ fn extract_neuro_bio_batch(
     batch: &RecordBatch,
     default_collection: &str,
     limit: Option<usize>,
+    base_row: usize,
 ) -> Result<(Vec<VectorRecord>, usize), VectorStoreError> {
     let num_rows = match limit {
         Some(max_r) => batch.num_rows().min(max_r),
@@ -598,7 +599,7 @@ fn extract_neuro_bio_batch(
         };
         let id = id_col
             .and_then(|c| extract_string(c, row))
-            .unwrap_or_else(|| format!("{default_collection}:{row}"));
+            .unwrap_or_else(|| format!("{default_collection}:{}", base_row + row));
         let payload = payload_col
             .and_then(|c| extract_string(c, row))
             .map(|raw| serde_json::from_str::<Value>(&raw).unwrap_or(Value::String(raw)))
@@ -631,6 +632,7 @@ fn extract_acervo_batch(
     default_collection: &str,
     source_name: &str,
     limit: Option<usize>,
+    base_row: usize,
 ) -> Result<(Vec<VectorRecord>, usize), VectorStoreError> {
     let num_rows = match limit {
         Some(max_r) => batch.num_rows().min(max_r),
@@ -654,7 +656,9 @@ fn extract_acervo_batch(
             skipped_invalid += 1;
             continue;
         };
-        let doc_id = doc_id_col.and_then(|c| extract_i64(c, row)).unwrap_or(row as i64);
+        let doc_id = doc_id_col
+            .and_then(|c| extract_i64(c, row))
+            .unwrap_or((base_row + row) as i64);
         let pagina = pagina_col.and_then(|c| extract_i64(c, row)).unwrap_or(0);
         let chunk_seq = chunk_seq_col.and_then(|c| extract_i64(c, row)).unwrap_or(0);
         let nome_arquivo = nome_col

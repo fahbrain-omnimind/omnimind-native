@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 use omnimind_workspace_core::types::{
-    MeasurementStatus, PhiValue, WorkspaceConfig,
+    DimensionProjector, MeasurementStatus, MetricUnit, PhiMeasurement, PhiValue, WorkspaceConfig,
 };
 use omnimind_workspace_core::workspace::{SharedWorkspace, PLANCK_MASS_KG, GRAVITY_SPEED_AT};
 
@@ -24,6 +24,25 @@ fn test_workspace(dir: &Path) -> SharedWorkspace {
         hot_memory_mirror_enabled: false,
         ..Default::default()
     })
+}
+
+#[test]
+fn absent_phi_measurement_json_roundtrip_preserves_absence() {
+    let measurement = PhiMeasurement::absent(
+        "phi",
+        MetricUnit::Nats,
+        "test",
+        "sensor_unavailable",
+        None,
+        None,
+        serde_json::Value::Null,
+    );
+    let json = serde_json::to_string(&measurement).unwrap();
+    assert!(json.contains("\"value\":null"));
+
+    let decoded: PhiMeasurement = serde_json::from_str(&json).unwrap();
+    assert!(decoded.value.is_nan());
+    assert_eq!(decoded.status_reason.as_deref(), Some("sensor_unavailable"));
 }
 
 fn emb(v: f32, dim: usize) -> Vec<f32> {
@@ -368,4 +387,24 @@ fn normalize_phi_roundtrip() {
     assert_eq!(z.nats, 0.0);
     let m = pv.to_measurement("phi.test", "p", 3);
     assert_eq!(m.status, MeasurementStatus::Measured);
+}
+
+
+#[test]
+fn dimension_projector_persists_f32_contract() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = DimensionProjector::new(8, 4, dir.path());
+    let file = dir.path().join("projection_8_to_4.f32");
+    assert!(file.exists(), "projector file must be created");
+    let len = std::fs::metadata(&file).unwrap().len();
+    assert_eq!(len, (8 * 4 * 4) as u64, "payload must be f32 (4 bytes/value)");
+    // Reload must read back the same matrix at f32 precision.
+    let p2 = DimensionProjector::new(8, 4, dir.path());
+    for i in 0..8 {
+        for j in 0..4 {
+            let (a, b) = (p.projection_matrix[i][j], p2.projection_matrix[i][j]);
+            assert!((a - b).abs() < 1e-6, "mismatch at [{i}][{j}]: {a} vs {b}");
+        }
+    }
+    assert_eq!(p2.project(&vec![1.0f64; 8]).len(), 4);
 }
