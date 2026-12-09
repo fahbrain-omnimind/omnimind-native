@@ -81,13 +81,15 @@ static void value_to_trits(int value, int out[TRIT_LEN])
 		int rem = value % 3;
 		int quot = value / 3;
 
-		if (rem < 0) {
-			rem += 3;
-			quot -= 1;
-		} else if (rem > 1) {
-			rem -= 3;
+		/* C %/ truncate toward zero; normalize to {-1,0,1}. */
+		if (rem == 2) {
+			rem = -1;
 			quot += 1;
+		} else if (rem == -2) {
+			rem = 1;
+			quot -= 1;
 		}
+		/* rem == -1 stays -1 (balanced ternary), no adjustment. */
 		out[i] = rem;
 		value = quot;
 	}

@@ -205,9 +205,7 @@ def virt_info() -> dict[str, Any]:
         marker in (_read_text("/proc/1/cgroup") or "")
         for marker in ("docker", "kubepods", "containerd")
     )
-    vm = "/sys/hypervisor/type" in _read_text("/proc/self/mountinfo") or bool(
-        _read_text("/sys/hypervisor/type")
-    )
+    vm = Path("/sys/hypervisor/type").exists() or Path("/proc/xen").exists()
     return {
         "platform": "container" if container else ("vm" if vm else None),
         "container": container,
@@ -243,17 +241,19 @@ def evaluate(db_path: Optional[Path] = None) -> dict[str, Any]:
     ram_warn = float(os.getenv("OMNI_RAM_WARN", "0.85"))
     ram_crit = float(os.getenv("OMNI_RAM_CRIT", "0.95"))
 
-    axes = {
-        "cpu": band_trit(cpu["load_per_core"], cpu_warn, cpu_crit),
-        "vram": band_trit(vram_ratio or 0.0, vram_warn, vram_crit),
-        "thermal": band_trit(temp or 0.0, temp_warn, temp_crit),
-        "power": band_trit(power or 0.0, power_warn, power_crit),
-        "ram": band_trit(ram_used_ratio or 0.0, ram_warn, ram_crit),
-    }
-    # If there is no GPU, thermal/power are not evidence: exclude them.
-    if not gpu:
-        axes.pop("thermal", None)
-        axes.pop("power", None)
+    def axis_or_unknown(
+        value: Optional[float], warn: float, crit: float, high_is_bad: bool = True
+    ) -> int:
+        return band_trit(value, warn, crit, high_is_bad) if value is not None else ZERO
+
+    axes = {"cpu": axis_or_unknown(cpu["load_per_core"], cpu_warn, cpu_crit)}
+    # VRAM/thermal/power only exist with a GPU; missing values are UNKNOWN (0),
+    # never POSITIVE. Without a GPU those axes are not applicable and excluded.
+    if gpu:
+        axes["vram"] = axis_or_unknown(vram_ratio, vram_warn, vram_crit)
+        axes["thermal"] = axis_or_unknown(temp, temp_warn, temp_crit)
+        axes["power"] = axis_or_unknown(power, power_warn, power_crit)
+    axes["ram"] = axis_or_unknown(ram_used_ratio, ram_warn, ram_crit)
     health = kleene_min_all(list(axes.values()))
     cycle_budget = float(os.getenv("OMNI_CYCLE_BUDGET_S", "10.0"))
 
@@ -295,6 +295,7 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
         " axes_json TEXT NOT NULL,"
         " payload_json TEXT NOT NULL)"
     )
+    conn.execute("PRAGMA user_version = 1;")
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_machine_ternary_state_ts "
         "ON machine_ternary_state(ts)"

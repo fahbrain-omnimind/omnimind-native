@@ -276,13 +276,13 @@ def kernel_read() -> dict[str, Any]:
 
 @app.post("/kernel/ternary/write")
 def kernel_write(req: WriteTernaryReq) -> dict[str, Any]:
+    if not (-364 <= req.value <= 364):
+        raise HTTPException(422, "value must be in [-364, 364] for a 6-trit tryte")
     if req.as_trits:
         trits = [int(t) for t in _value_to_trits(req.value)]
         payload = " ".join(str(t) for t in trits) + "\n"
         sent = _trits_to_value(trits)
     else:
-        if not (-(3**6 - 1) // 2 <= req.value <= (3**6 - 1) // 2):
-            raise HTTPException(422, "value must be in [-364, 364] for a 6-trit tryte")
         trits = _value_to_trits(req.value)
         payload = f"{req.value}\n"
         sent = req.value
@@ -354,7 +354,7 @@ def production_state() -> dict[str, Any]:
         ),
         "last_shadow": _last_rows(
             "shadow_telemetry",
-            "id, cycle, cycle_type, action, syndrome_7, kleene_gate, kernel_tryte_val, recorded_at",
+            "id, cycle, cycle_type, action, syndrome_7, kleene_gate, kernel_tryte_val, ts_utc",
             1,
         ),
         "last_kernel_sync": _last_sync(),

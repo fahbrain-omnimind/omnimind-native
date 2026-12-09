@@ -23,6 +23,7 @@ KDIR="${KDIR:-/lib/modules/6.8.0-155-generic/build}"
 WORK="${WORK:-/tmp/opencode/qemu_ternary_lab}"
 WITH_MODULE="${WITH_MODULE:-1}"
 WITH_DAEMON="${WITH_DAEMON:-1}"
+REQUIRE_EDGE="${REQUIRE_EDGE:-0}"
 KO="$ROOT/kernel_module/omnimind_ternary.ko"
 DAEMON_BIN="$ROOT/target/release/omnimind-gemelo-daemon"
 DAEMON_BIN_STATIC="$ROOT/target/x86_64-unknown-linux-gnu/release/omnimind-gemelo-daemon"
@@ -138,13 +139,52 @@ if [ -w /proc/omnimind/ternary ]; then
   echo "1 0 1 1 0 1" > /proc/omnimind/ternary
   echo "[guest] /dev/omnimind_ternary:"
   cat /dev/omnimind_ternary
+
+  EDGE_OK=1
+  edge() {
+    desc="$1"; expected="$2"; payload="$3"
+    printf '%s' "$payload" > /proc/omnimind/ternary 2>/dev/null
+    got=$(sed -n 's/.*"tryte_6_value":\(-*[0-9][0-9]*\).*/\1/p' /proc/omnimind/ternary_state)
+    if [ "$got" = "$expected" ]; then
+      echo "EDGE_OK $desc=$got"
+    else
+      echo "EDGE_FAIL $desc got=$got want=$expected"
+      EDGE_OK=0
+    fi
+  }
+  edge max 364 "364"
+  edge min -364 "-364"
+  edge zero 0 "0"
+  edge neg1 -1 "-1"
+  edge trits_neg -1 "-1 0 0 0 0 0"
+
+  before_seq=$(sed -n 's/.*"seq":\([0-9][0-9]*\).*/\1/p' /proc/omnimind/ternary_state)
+  printf '365' > /proc/omnimind/ternary 2>/dev/null
+  after_seq=$(sed -n 's/.*"seq":\([0-9][0-9]*\).*/\1/p' /proc/omnimind/ternary_state)
+  after_val=$(sed -n 's/.*"tryte_6_value":\(-*[0-9][0-9]*\).*/\1/p' /proc/omnimind/ternary_state)
+  if [ "$before_seq" = "$after_seq" ] && [ "$after_val" = "-1" ]; then
+    echo "EDGE_OK invalid_decimal_rejected"
+  else
+    echo "EDGE_FAIL invalid_decimal_rejected seq $before_seq->$after_seq val $after_val"
+    EDGE_OK=0
+  fi
+
+  before_seq=$(sed -n 's/.*"seq":\([0-9][0-9]*\).*/\1/p' /proc/omnimind/ternary_state)
+  printf '2 0 0 0 0 0' > /proc/omnimind/ternary 2>/dev/null
+  after_seq=$(sed -n 's/.*"seq":\([0-9][0-9]*\).*/\1/p' /proc/omnimind/ternary_state)
+  if [ "$before_seq" = "$after_seq" ]; then
+    echo "EDGE_OK invalid_trits_rejected"
+  else
+    echo "EDGE_FAIL invalid_trits_rejected seq $before_seq->$after_seq"
+    EDGE_OK=0
+  fi
+
+  if [ "$EDGE_OK" = "1" ]; then echo "OMNIMIND_QEMU_EDGE_OK"; else echo "OMNIMIND_QEMU_EDGE_FAIL"; fi
+
   if [ -x /bin/omnimind-gemelo-daemon ]; then
     echo "[guest] PATH=$PATH"
-    echo "[guest] binário:"
-    ls -l /bin/omnimind-gemelo-daemon 2>&1 || true
-    ls /bin 2>&1 | head -5 || true
     timeout 20 /bin/omnimind-gemelo-daemon --once --mode observer --project-root /omnimind > /tmp/gemelo.log 2>&1
-    echo "[guest] rc=$?"
+    echo "[guest] daemon rc=$?"
     echo "[guest] log do gêmeo:"
     cat /tmp/gemelo.log
     if grep -q 'kernel=ok' /tmp/gemelo.log; then
@@ -157,8 +197,17 @@ if [ -w /proc/omnimind/ternary ]; then
 else
   echo "OMNIMIND_QEMU_NO_MODULE"
 fi
+
+if [ -f /INTERACTIVE ]; then
+  echo "[guest] shell interativo (exit para desligar)"
+  exec /bin/sh
+fi
+poweroff -f
 INIT
   chmod +x "$d/init"
+  if [[ "$MODE" == "interactive" ]]; then
+    touch "$d/INTERACTIVE"
+  fi
 
   log "empacotando initramfs"
   ( cd "$d" && find . -print0 | cpio --null -ov --format=newc 2>/dev/null | gzip -9 > "$INITRAMFS" )
@@ -183,17 +232,33 @@ boot_vm() {
     return
   fi
   timeout 180 qemu-system-x86_64 "${qargs[@]}" > "$LOG" 2>&1 || true
-  if grep -q "$MARKER" "$LOG" || grep -q "$DAEMON_MARKER" "$LOG"; then
-    log "SUCESSO: shim + readback no guest"
-    if grep -q "$DAEMON_MARKER" "$LOG"; then
-      log "SUCESSO: gêmeo Rust + ponte kernel no guest"
-    else
-      log "AVISO: daemon não embetado (WITH_DAEMON=0)"
+  local edge_ok=0 daemon_ok=0
+  grep -q "OMNIMIND_QEMU_EDGE_OK" "$LOG" && edge_ok=1
+  grep -q "$DAEMON_MARKER" "$LOG" && daemon_ok=1
+  if grep -q "$MARKER" "$LOG"; then
+    if [ "$edge_ok" = "1" ] || [ "$REQUIRE_EDGE" != "1" ]; then
+      log "SUCESSO: shim + readback no guest"
+      if [ "$daemon_ok" = "1" ]; then
+        log "SUCESSO: gêmeo Rust + ponte kernel no guest"
+      else
+        log "INFO: log do gêmeo in-guest não confirmado (não bloqueia; ver $LOG)"
+      fi
+      grep -E 'omnimind_ternary|OMNIMIND_QEMU|tryte_6_value|EDGE_|\[guest\]|kernel=ok' "$LOG" | tail -30
+      if [ "$edge_ok" = "1" ]; then
+        return 0
+      fi
+      if [ "$REQUIRE_EDGE" = "1" ]; then
+        log "FALHA: EDGE_OK não confirmado"
+        return 1
+      fi
+      return 0
     fi
-    grep -E 'omnimind_ternary|OMNIMIND_QEMU|tryte_6_value|\[guest\]|kernel=ok' "$LOG" | tail -25
-    return 0
   fi
-  log "FALHA: marcador $MARKER não apareceu (ver $LOG)"
+  if grep -q "$MARKER" "$LOG"; then
+    log "FALHA: EDGE_OK não confirmado (shim ok, ver $LOG)"
+  else
+    log "FALHA: marcador $MARKER não apareceu (ver $LOG)"
+  fi
   tail -30 "$LOG"
   return 1
 }
@@ -202,6 +267,6 @@ case "$MODE" in
   build)  build_module; build_daemon; build_initramfs ;;
   boot)   boot_vm 0 ;;
   interactive) boot_vm 1 ;;
-  full)   build_module; build_daemon; build_initramfs; boot_vm 0 ;;
+  full)   build_module; build_daemon; build_initramfs; REQUIRE_EDGE=1 boot_vm 0 ;;
   *)      log "modo inválido: $MODE (build|boot|interactive|full)"; exit 2 ;;
 esac

@@ -175,3 +175,24 @@ modelo (ex.: Qwen3-8B) roda upstream via `ERIKA_UPSTREAM_URL`.
   `/erika/affect`, `/erika/motor`, `/health`, `/v1/models`.
 - Testes: `python3 -m pytest -q tests/test_erika_server.py` (8 passed; um
   end-to-end roda o daemon com ponte e convergência do readback).
+
+## 12. Base kernel/sistema: auditoria, bancos e bugs
+
+Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
+
+- Guia/regression: `docs/KERNEL_SYSTEM_AUDIT.md`.
+- Auditoria read-only (integrity, user_version, tabelas/colunas, últimas sincs,
+  proc/shim, daemon/.ko): `python3 scripts/audit_kernel_system.py --json ...`
+  (exit 0 sem FAIL; WARN não bloqueia).
+- `kernel_ternary_sync` ganhou índices em `recorded_at`/`cycle`/`ok` e
+  `PRAGMA user_version = 1`; `machine_ternary_state` também ganhou versão/índice.
+- Bug corrigido no C: conversão para trits balanceados estava errada em negativos
+  (−1 → 728, −364 → 365); agora correta. Lab QEMU valida 364/−364/0/−1, trits
+  negativos e rejeição de entradas inválidas sem alterar seq/estado.
+- `/production/state` corrige leitura de `shadow_telemetry.ts_utc` (antes
+  `recorded_at`, inexistente); escrita em trits valida faixa; métrica ausente
+  é UNKNOWN (0), nunca POSITIVO; eixos não aplicáveis sem GPU são excluídos.
+- Lab: `WITH_DAEMON=1 scripts/qemu_ternary_lab.sh full` exige edge OK e desliga
+  o guest com `poweroff -f` (sem panic). O log do daemon in-guest ainda não é
+  capturado (INFO não bloqueante); o caminho daemon→proc→SQLite é validado
+  via servidor HTTP (`ok=1`).

@@ -109,6 +109,47 @@ def test_machine_ternary_evaluates_with_fake_telemetry(monkeypatch, tmp_path: Pa
     assert tmp_path.joinpath("machine.sqlite").exists()
 
 
+def test_machine_no_gpu_excludes_vram_and_thermal_power(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(
+        mt,
+        "read_cpu",
+        lambda: {"model": "test", "cores": 12, "threads": 12, "load1": 0.2,
+                 "load5": 0.2, "load15": 0.2, "load_per_core": 0.2},
+    )
+    monkeypatch.setattr(mt, "read_mem", lambda: {"total_gb": 64.0, "available_gb": 32.0})
+    monkeypatch.setattr(mt, "read_gpu", lambda: None)
+    state = mt.evaluate(tmp_path / "machine.sqlite")
+    assert "vram" not in state["axes"]
+    assert "thermal" not in state["axes"]
+    assert "power" not in state["axes"]
+    assert state["machine_tier"] == "cpu"
+    assert state["health"] == mt.POS
+
+
+def test_machine_missing_metric_is_unknown_not_positive(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(
+        mt,
+        "read_cpu",
+        lambda: {"model": "test", "cores": 12, "threads": 12, "load1": 0.2,
+                 "load5": 0.2, "load15": 0.2, "load_per_core": 0.2},
+    )
+    monkeypatch.setattr(mt, "read_mem", lambda: {"total_gb": 64.0, "available_gb": 32.0})
+    monkeypatch.setattr(
+        mt,
+        "read_gpu",
+        lambda: {
+            "name": "NVIDIA L4",
+            "vram_total_gb": None,
+            "vram_used_gb": None,
+            "temp_c": 70.0,
+            "power_w": 60.0,
+        },
+    )
+    state = mt.evaluate(tmp_path / "machine2.sqlite")
+    assert state["axes"]["vram"] == mt.ZERO  # unknown, not POS
+    assert state["health"] == mt.ZERO
+
+
 def test_kernel_write_read_ok_and_mismatch(tmp_path: Path, monkeypatch) -> None:
     configure(tmp_path, monkeypatch)
     write = tmp_path / "proc/ternary"
@@ -195,7 +236,37 @@ def test_production_state_reports_rows(tmp_path: Path, monkeypatch) -> None:
     state = client.get("/production/state").json()
     assert state["counts"]["shadow_telemetry"] >= 1
     assert state["counts"]["gemelo_snapshots"] >= 1
+    assert state["last_shadow"], "last_shadow should include the persisted row"
+    assert "ts_utc" in state["last_shadow"][0]
+    assert "recorded_at" not in state["last_shadow"][0]
     assert "machine" in state and "machine_history" in state
+
+
+def test_machine_db_has_user_version_and_index(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    client = TestClient(srv.app)
+    assert client.get("/machine/ternary").status_code == 200
+    conn = sqlite3.connect(srv.MACHINE_DB)
+    try:
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        indexes = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='index'"
+            )
+        }
+    finally:
+        conn.close()
+    assert version == 1
+    assert "idx_machine_ternary_state_ts" in indexes
+
+
+def test_kernel_write_rejects_out_of_range(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    client = TestClient(srv.app)
+    for payload in ({"value": 1000}, {"value": 1000, "as_trits": True}, {"value": -1000, "as_trits": True}):
+        resp = client.post("/kernel/ternary/write", json=payload)
+        assert resp.status_code == 422, resp.text
 
 
 def test_v1_models_is_model_agnostic() -> None:

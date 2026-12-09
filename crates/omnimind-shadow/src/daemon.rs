@@ -144,7 +144,12 @@ impl GemeloStorage {
                      error TEXT
                  );
                  CREATE INDEX IF NOT EXISTS idx_kernel_ternary_sync_recorded_at
-                     ON kernel_ternary_sync(recorded_at);",
+                     ON kernel_ternary_sync(recorded_at);
+                 CREATE INDEX IF NOT EXISTS idx_kernel_ternary_sync_cycle
+                     ON kernel_ternary_sync(cycle);
+                 CREATE INDEX IF NOT EXISTS idx_kernel_ternary_sync_ok
+                     ON kernel_ternary_sync(ok);
+                 PRAGMA user_version = 1;",
             );
         }
     }
