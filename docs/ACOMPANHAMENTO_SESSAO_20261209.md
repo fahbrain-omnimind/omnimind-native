@@ -44,3 +44,13 @@
 - `omnimind-native`: correções + fases nativas commitadas; suíte 197 testes kernel-core.
 - `Doxihewu-OmniMind-Kernel`: guia COMECE AQUI adicionado.
 - Nada publicado/uploadado; acervo e dados privados fora dos repositórios.
+
+## Atualização pós-auditoria (2026-12-09)
+
+- Build release OK; **339 testes** (4 crates) passando; warning de lint corrigido.
+- QEMU 8.2.2 dormente (sem VM/log); módulo `.ko` bloqueado pela dependência
+  `linux-kernel-module` (crates.io). Kilombo snapshot está defasado vs `main`.
+- Bancos íntegros; pendências: CHSH > 2√2 no tribunal, GHZ `shots=0`, FK
+  `quantum_counts→quantum_runs(id)` inválida, 102 CHSH sem counts, 106 runs sem sidecar.
+- Próxima sequência: sanear métricas → completar sidecars → ledger de acoplamento →
+  correções ERBB4/hash/ODE → ingestão por dataset.
