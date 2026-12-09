@@ -14,6 +14,7 @@ omnimind-workspace-core = { path = "../omnimind-workspace-core" }
 omnimind-kernel-core = { path = "../omnimind-kernel-core" }
 omnimind-affect = { path = "../omnimind-affect" }
 omnimind-vector = { path = "../omnimind-vector" }
+omnimind-admissibility = { path = "../omnimind-admissibility" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "1.0"

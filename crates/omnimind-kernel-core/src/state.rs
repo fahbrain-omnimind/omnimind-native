@@ -169,6 +169,13 @@ pub struct ThermalSnapshot {
     #[serde(default)]
     pub hw_health_trit: Option<i8>,
     pub cpu_percent: f64,
+    /// Normalized CPU expansion headroom in `[0,1]` (1 = all cores free,
+    /// 0 = fully saturated). Populated from `/proc/loadavg` vs `cpu_count`.
+    #[serde(default)]
+    pub cpu_headroom: f64,
+    /// Integer cores estimated free for expansion (conservative ceil load).
+    #[serde(default)]
+    pub cpu_expandable_cores: usize,
     pub mem_percent: f64,
     pub gpu_temp_c: Option<f64>,
     pub battery_percent: f64,

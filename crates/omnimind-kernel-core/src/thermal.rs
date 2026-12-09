@@ -205,10 +205,17 @@ impl MemoryThermodynamicLedger {
         // Lattice diffusion + empirical Arrhenius wear/hysteresis.
         let diffusion = self.somatic.calculate_lattice_diffusion(t);
 
+        // CPU expansion headroom: free cores vs load average (neutrosophic
+        // T/I/F reading of "the soma can expand into more cores right now").
+        let (cpu_expandable_cores, cpu_headroom, _tif) =
+            crate::multilattice::compute_cpu_headroom(vm.load1, vm.cpu_count);
+
         let snapshot = ThermalSnapshot {
             cpu_temp,
             hw_health_trit: Some(triad.hw_health_trit),
             cpu_percent,
+            cpu_headroom,
+            cpu_expandable_cores,
             mem_percent,
             gpu_temp_c,
             battery_percent,
@@ -245,6 +252,8 @@ impl MemoryThermodynamicLedger {
 pub struct SomaticSensor {
     pub cpu_temp: Option<f64>,
     pub cpu_load: f64,
+    pub cpu_headroom: f64,
+    pub cpu_expandable_cores: usize,
     pub mem_percent: f64,
     pub vibration: f64,
     pub disk_integration: f64,
@@ -269,6 +278,8 @@ impl Default for SomaticSensor {
         Self {
             cpu_temp: None,
             cpu_load: 0.0,
+            cpu_headroom: 0.0,
+            cpu_expandable_cores: 0,
             mem_percent: 0.0,
             vibration: 0.0,
             disk_integration: 0.0,
@@ -324,6 +335,11 @@ impl SomaticSensor {
 
         // Load: /proc/loadavg 1-minute average.
         self.cpu_load = if vm.load1 > 0.0 { vm.load1 } else { 0.25 };
+        // CPU expansion headroom: free cores against the load average.
+        let (expandable, headroom, _tif) =
+            crate::multilattice::compute_cpu_headroom(vm.load1, vm.cpu_count);
+        self.cpu_expandable_cores = expandable;
+        self.cpu_headroom = headroom;
         // Memory percent: /proc/meminfo used ratio.
         self.mem_percent = if vm.mem_total_kb > 0 {
             vm.mem_used_ratio() * 100.0

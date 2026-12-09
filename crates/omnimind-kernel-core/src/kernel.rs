@@ -794,7 +794,9 @@ impl TranscendentKernel {
         // expands, septenary 21-cycle macro-recalibration relaxes.
         let phi_signal = (phi_nats / SOVEREIGN_REAL_THRESHOLD).clamp(0.0, 1.0);
         let gpu_temp_c = thermal.gpu_temp_c.unwrap_or(0.0);
-        let quantum_decision = self.quantum_allocator.evaluate(
+        // `soma.cpu_headroom` (from `/proc/loadavg` vs `cpu_count`) is the
+        // proprioceptive channel: a saturated soma refuses quantum expansion.
+        let quantum_decision = self.quantum_allocator.evaluate_with_headroom(
             phi_signal,
             resonance_safe,
             sigma_safe,
@@ -802,6 +804,7 @@ impl TranscendentKernel {
             gpu_temp_c,
             self.quantum_allocated_qubits,
             self.cycle_count,
+            soma.cpu_headroom,
         );
         self.quantum_allocated_qubits = quantum_decision.desired_allocated_qubits;
         debug!(

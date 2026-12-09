@@ -426,3 +426,100 @@ fn yoruba_maat_unification_methods() {
     let hnos = lp.calculate_hnos_resonance(0.8, 0.6, 0.7);
     assert!(hnos > 0.0);
 }
+
+// ---------------------------------------------------------------------------
+// Admissibility observer (READ-ONLY) wiring
+// ---------------------------------------------------------------------------
+
+#[test]
+fn admissibility_observer_commits_without_changing_cycle() {
+    let tmp = tempfile::tempdir().unwrap();
+    let cfg = test_config(tmp.path());
+    let state_path = tmp.path().join("admissibility_latest.json");
+    let ledger_path = tmp.path().join("admissibility_ledger.jsonl");
+    let mut lp = IntegrationLoop::new(cfg);
+    lp.enable_admissibility(
+        "test_loop",
+        Some(state_path.clone()),
+        Some(ledger_path.clone()),
+    );
+    let r = lp.execute_cycle_sync(true);
+    assert!(r.success, "observer must not alter cycle success");
+    let hook = lp.admissibility.as_ref().expect("hook attached");
+    assert!(hook.observer.enabled);
+    assert_eq!(hook.observer.cycle_count, 1);
+    // A_0 is seeded and A_1 committed on the first cycle.
+    assert!(hook.observer.registry.history.len() >= 2);
+    // READ-ONLY: no ledger entry is required when A_h did not change, and no
+    // write-authority commit ever happens.
+    assert!(hook.observer.registry.history.len() < 4);
+}
+
+// ---------------------------------------------------------------------------
+// Technical state estimation (proprioceptive channel)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn state_estimate_is_attached_to_cycle_metrics() {
+    let tmp = tempfile::tempdir().unwrap();
+    let cfg = test_config(tmp.path());
+    let mut lp = IntegrationLoop::new(cfg);
+    lp.set_quantum_allocation_hint(27, 54);
+    let r = lp.execute_cycle_sync(true);
+    assert!(r.success);
+    let est = r
+        .complexity_metrics
+        .get("state_estimate")
+        .expect("state_estimate metric present");
+    // Fixed order: 7 channels; vector and mask have matching length.
+    assert_eq!(est["vector"].as_array().map(|a| a.len()), Some(7));
+    assert_eq!(est["mask"].as_array().map(|a| a.len()), Some(7));
+    // Quantum allocation hint is honored (allocated 27 of 54 → 0.5 free).
+    let q = &est["channels"]["quantum_allocation"];
+    assert!((q["value"].as_f64().unwrap() - 0.5).abs() < 1e-9);
+    assert!(est["channels"]["cpu_headroom"]["source"]
+        .as_str()
+        .unwrap()
+        .contains("loadavg"));
+}
+
+#[test]
+fn process_flow_is_attached_to_cycle_metrics() {
+    let tmp = tempfile::tempdir().unwrap();
+    let cfg = test_config(tmp.path());
+    let mut lp = IntegrationLoop::new(cfg);
+    let r1 = lp.execute_cycle_sync(true);
+    assert!(r1.success);
+    let flow = r1
+        .complexity_metrics
+        .get("process_flow")
+        .expect("process_flow metric present");
+    // Namespace inventory is present with an explicit PID-1 identity and
+    // readable/invisible accounting; T/I/F reading has 3 components.
+    assert!(flow["namespace"]["pid_count"].as_u64().unwrap() >= 1);
+    assert!(flow["namespace"]["pid1_comm"].is_string());
+    assert_eq!(flow["tif"].as_array().map(|a| a.len()), Some(3));
+    assert!(flow["top"].as_array().map(|a| a.len() <= 10).unwrap_or(false));
+    // Second cycle provides delta-based shares.
+    let r2 = lp.execute_cycle_sync(true);
+    let flow2 = &r2.complexity_metrics["process_flow"];
+    assert_eq!(flow2["delta_available"].as_bool(), Some(true));
+    // Glial layer decision is attached with documented vocabulary.
+    let layer = r2.complexity_metrics["glial_layer"]["layer"]
+        .as_str()
+        .unwrap_or("");
+    assert!(["allow", "observe", "compress", "quarantine"].contains(&layer));
+    // Physical bit layer is attached; if RAPL is unavailable in this VM the
+    // bit flow stays Null/absent (never fabricated). If present, the
+    // per-process aggregate must not exceed the measured total.
+    let landauer = &r2.complexity_metrics["landauer"];
+    assert!(landauer["tdp_w"].as_f64().unwrap() > 0.0);
+    if let Some(rate) = landauer["bit_flow_rate"].as_f64() {
+        if let Some(bits) = flow2.get("bit_flow") {
+            let total = bits["total_bits_s"].as_f64().unwrap_or(0.0);
+            assert!(total <= rate * 1.000_001 + 1e-9);
+            let entropy = bits["entropy_bits"].as_f64().unwrap();
+            assert!(entropy >= 0.0);
+        }
+    }
+}

@@ -11,7 +11,9 @@ members = [
     "crates/omnimind-affect",
     "crates/omnimind-iit",
     "crates/omnimind-py", "crates/omnimind-kernel-core", "crates/omnimind-workspace-core", "crates/omnimind-integration-loop",
+    "crates/omnimind-admissibility",
 ]
+exclude = ["qemu_kernel_module"]
 
 [workspace.package]
 version = "0.1.0"

@@ -542,6 +542,30 @@ pub fn read_loadavg() -> LoadAvg {
     out
 }
 
+/// CPU expansion headroom from `/proc/loadavg` against available cores.
+///
+/// Neutrosophic reading (T, I, F) of the proposition *"the soma can expand
+/// into more cores right now"*:
+/// - `T` = evidence of free cores (`1 - load1/cpu_count`, clamped).
+/// - `F` = opposition/saturation (`load1/cpu_count`, clamped): the degree to
+///   which the machine is already consumed.
+/// - `I` = indeterminacy: `1.0` when the reading is unavailable (no loadavg
+///   or unknown core count), since an unreadable sensor must not be reported
+///   as either "free" or "saturated" (no benign fallback, per the evidence
+///   discipline of the neutrosophic text).
+///
+/// Returns `(expandable_cores, headroom, [T, I, F])`.
+pub fn compute_cpu_headroom(load1: f64, cpu_count: usize) -> (usize, f64, [f64; 3]) {
+    if !load1.is_finite() || load1 < 0.0 || cpu_count == 0 {
+        return (0, 0.0, [0.0, 1.0, 0.0]);
+    }
+    let load = load1.min(cpu_count as f64);
+    let used_ratio = load / cpu_count as f64;
+    let expandable = cpu_count.saturating_sub(load.ceil() as usize);
+    let headroom = (1.0 - used_ratio).clamp(0.0, 1.0);
+    (expandable, headroom, [headroom, 0.0, used_ratio])
+}
+
 /// Read `/proc/meminfo` headline fields (total + available kB).
 pub fn read_memory_full() -> MemoryFull {
     let mut out = MemoryFull::default();
@@ -610,8 +634,13 @@ pub struct NeutroTif {
     pub f: f64,
 }
 
-/// Convert critical dimensions to (T, I, F) — 3 canonical modules
-/// (9 liquid dimensions): cloud mounts, swap memory, thermal cohesion.
+/// Convert critical dimensions to `(T, I, F)` — 3 canonical channels.
+///
+/// The neutrosophic cube `[0,1]³` has **independent** coordinates: the book
+/// (Jafari/Smarandache/Nordo) rejects the intuitionist collapse `F = 1 − T`
+/// (and `F≡0`). Each channel below therefore declares one proposition and
+/// draws `T`, `I`, `F` from *distinct* evidence families; the sum `T+I+F` is
+/// free (greater than 1 under conflict).
 pub fn apply_neutrosophic_logic(
     psi: &PsiMetrics,
     swap_zram: &SwapZramState,
@@ -622,48 +651,62 @@ pub fn apply_neutrosophic_logic(
 ) -> BTreeMap<String, NeutroTif> {
     let mut neutro = BTreeMap::new();
 
-    // 1. Cloud mounts (FUSE illusion vs reality)
+    // 1. cloud_mounts — proposition "the cloud mount is reliable".
+    //    T: structural presence of a mount; F: independent IO-stall evidence
+    //    (a stalling FUSE mount is opposition to reliability); I: 1 when
+    //    absent (channel cannot be assessed — not a benign "false").
     let has_mounts = n_cloud_mounts > 0;
-    let io_stall = psi.io_some_avg10.unwrap_or(0.0) / 100.0;
-    let cloud_t = if has_mounts { 1.0 } else { 0.0 };
-    let cloud_i = if has_mounts { io_stall.min(1.0) } else { 0.0 };
+    let io_stall = (psi.io_some_avg10.unwrap_or(0.0) / 100.0).clamp(0.0, 1.0);
+    let (cloud_t, cloud_i, cloud_f) = if has_mounts {
+        (1.0, 0.0, io_stall)
+    } else {
+        (0.0, 1.0, 0.0)
+    };
     neutro.insert(
         "cloud_mounts".to_string(),
         NeutroTif {
             t: round4(cloud_t),
             i: round4(cloud_i),
-            f: round4(1.0 - cloud_t),
+            f: round4(cloud_f),
         },
     );
 
-    // 2. Swap memory (chronic structure vs acute thrashing trauma)
+    // 2. swap_memory — proposition "swap has headroom (not thrashing)".
+    //    T: free swap ratio; F: pswpout (write thrash = independent
+    //    opposition); I: pswpin churn (independent unresolved-evidence
+    //    channel). Distinct observables, no `1−T` complement.
     let swap_total = if swap_zram.swap_total_gib == 0.0 {
         1.0
     } else {
         swap_zram.swap_total_gib
     };
-    let swap_t = (swap_zram.swap_used_gib / swap_total).min(1.0);
-    let total_rate = swap_io.pswpin_rate + swap_io.pswpout_rate;
-    let swap_i = (total_rate / 1000.0).min(1.0); // saturation at 1000 pages/s
+    let used_ratio = (swap_zram.swap_used_gib / swap_total).clamp(0.0, 1.0);
+    let swap_t = 1.0 - used_ratio;
+    let swap_f = (swap_io.pswpout_rate / 1000.0).clamp(0.0, 1.0); // pages/s saturates at 1000
+    let swap_i = (swap_io.pswpin_rate / 1000.0).clamp(0.0, 1.0);
     neutro.insert(
         "swap_memory".to_string(),
         NeutroTif {
             t: round4(swap_t),
             i: round4(swap_i),
-            f: round4((1.0 - swap_t).max(0.0)),
+            f: round4(swap_f),
         },
     );
 
-    // 3. Chassis thermal cohesion (Arrhenius stress / Thom cusp)
+    // 3. thermal_cohesion — proposition "thermal state is safe/cohesive".
+    //    T: inverse Arrhenius stress; F: throttle proximity (opposition only
+    //    near the junction limit, a threshold source — not `1−T`); I: spatial
+    //    variance of the 5×N lattice (uncertainty across components).
     let t_max = t_max_celsius.unwrap_or(70.0);
-    let thermal_t = ((t_max - 30.0) / 65.0).clamp(0.0, 1.0);
+    let thermal_t = 1.0 - ((t_max - 30.0) / 65.0).clamp(0.0, 1.0);
+    let thermal_f = ((t_max - 80.0) / 20.0).clamp(0.0, 1.0);
     let thermal_i = (l_var * 5.0).min(1.0);
     neutro.insert(
         "thermal_cohesion".to_string(),
         NeutroTif {
             t: round4(thermal_t),
             i: round4(thermal_i),
-            f: round4((1.0 - thermal_t).max(0.0)),
+            f: round4(thermal_f),
         },
     );
 
@@ -1100,6 +1143,17 @@ pub struct VmTelemetrySummary {
     pub procs_running: u64,
     pub net_rx_bytes_total: u64,
     pub net_tx_bytes_total: u64,
+    /// Free cores estimated from `/proc/loadavg` against `cpu_count`
+    /// (`max(0, cpu_count - ceil(load1))`). This is the expansion headroom:
+    /// how many cores the kernel can still pull into the somatic workload.
+    pub cpu_expandable_cores: usize,
+    /// Normalized CPU headroom in `[0, 1]`: `1.0` = all cores free,
+    /// `0.0` = fully saturated (`load1 >= cpu_count`).
+    pub cpu_headroom: f64,
+    /// Neutrosophic provenance of the headroom reading: `(T, I, F)` where
+    /// `T` = free-core evidence, `F` = saturation/opposition, `I` =
+    /// indeterminacy when the reading is unavailable (no loadavg/cpuinfo).
+    pub cpu_headroom_tif: [f64; 3],
 }
 
 /// One full orchestration record (`multi_lattice_orchestrator_v1`).
@@ -1331,6 +1385,8 @@ impl MultiLatticeOrchestrator {
         // ── Telemetry provenance (dual layer) ──────────────────────────────
         self.telemetry_environment = detect_telemetry_environment();
         let vm = VmFullTelemetrySnapshot::capture();
+        let (cpu_expandable_cores, cpu_headroom, cpu_headroom_tif) =
+            compute_cpu_headroom(vm.load1, vm.cpu_count);
         let vm_summary = VmTelemetrySummary {
             load1: vm.load1,
             mem_used_ratio: vm.mem_used_ratio(),
@@ -1343,6 +1399,9 @@ impl MultiLatticeOrchestrator {
             procs_running: vm.procs_running,
             net_rx_bytes_total: vm.net_rx_bytes_total,
             net_tx_bytes_total: vm.net_tx_bytes_total,
+            cpu_expandable_cores,
+            cpu_headroom,
+            cpu_headroom_tif,
         };
 
         // ── L1 ─────────────────────────────────────────────────────────────
@@ -1670,6 +1729,29 @@ mod tests {
     // ---- L2 matrix ----
 
     #[test]
+    fn test_compute_cpu_headroom_neutrosophic() {
+        // Idle 8-core: ceil(0.5)=1 core consumed → 7 conservatively free,
+        // headroom 0.9375, T=0.9375 I=0 F=0.0625.
+        let (e, h, tif) = compute_cpu_headroom(0.5, 8);
+        assert_eq!(e, 7);
+        assert!((h - 0.9375).abs() < 1e-9);
+        assert!((tif[0] - 0.9375).abs() < 1e-9);
+        assert!((tif[2] - 0.0625).abs() < 1e-9);
+
+        // Saturated 4-core: 0 expandable, headroom 0.0, F=1.0.
+        let (e2, h2, tif2) = compute_cpu_headroom(9.0, 4);
+        assert_eq!(e2, 0);
+        assert_eq!(h2, 0.0);
+        assert_eq!(tif2[2], 1.0);
+
+        // Unavailable reading (cpu_count=0): indeterminacy 1.0, no benign fallback.
+        let (e3, h3, tif3) = compute_cpu_headroom(f64::NAN, 0);
+        assert_eq!(e3, 0);
+        assert_eq!(h3, 0.0);
+        assert_eq!(tif3, [0.0, 1.0, 0.0]);
+    }
+
+    #[test]
     fn test_build_multilattice_matrix_rows() {
         let zones = fake_zones();
         let nvme = fake_nvme();
@@ -1816,14 +1898,23 @@ mod tests {
             pswpout_rate: 250.0,
         };
         let n = apply_neutrosophic_logic(&psi, &swap, 0, &io, Some(80.0), 0.1);
+        // No mount → T=0, I=1 (cannot assess, not a benign false), F=0.
         let cloud = n.get("cloud_mounts").unwrap();
         assert_eq!(cloud.t, 0.0);
-        assert_eq!(cloud.i, 0.0);
+        assert_eq!(cloud.i, 1.0);
+        assert_eq!(cloud.f, 0.0);
+        // Swap: T=free=0.5, I=pswpin/1000=0.25, F=pswpout/1000=0.25.
+        // F is independent of T (F != 1 - T); sum is free (1.0 here).
         let sw = n.get("swap_memory").unwrap();
         assert!((sw.t - 0.5).abs() < 1e-3);
-        assert!((sw.i - 0.5).abs() < 1e-3);
+        assert!((sw.i - 0.25).abs() < 1e-3);
+        assert!((sw.f - 0.25).abs() < 1e-3);
+        assert!((sw.f - (1.0 - sw.t)).abs() > 0.1);
+        // Thermal at 80°C: T = 1 - (80-30)/65 ≈ 0.231, F = throttle proximity 0,
+        // I = l_var*5 = 0.5.
         let th = n.get("thermal_cohesion").unwrap();
-        assert!(th.t > 0.7);
+        assert!((th.t - (1.0 - 50.0 / 65.0)).abs() < 1e-3);
+        assert_eq!(th.f, 0.0);
         assert!((th.i - 0.5).abs() < 1e-3);
     }
 

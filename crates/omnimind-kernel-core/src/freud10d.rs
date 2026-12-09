@@ -93,6 +93,9 @@ pub struct Freud10DApparatus {
     pub n_neurons: usize,
     w: [[f32; N_DIMS]; N_DIMS],
     pub state: [f32; N_DIMS],
+    /// State produced by the previous `forward` call — source of the temporal
+    /// Δ used as independent opposition evidence in [`Self::neutrosophic`].
+    pub prev_state: [f32; N_DIMS],
     pub tension_history: Vec<f32>,
     pub pleasure_history: Vec<f32>,
 }
@@ -103,6 +106,7 @@ impl Freud10DApparatus {
             n_neurons,
             w: initialize_connectivity(),
             state: [0.0; N_DIMS],
+            prev_state: [0.0; N_DIMS],
             tension_history: Vec::with_capacity(1024),
             pleasure_history: Vec::with_capacity(1024),
         }
@@ -128,6 +132,7 @@ impl Freud10DApparatus {
             state = next;
         }
 
+        self.prev_state = self.state;
         self.state = state;
         let tension: f32 = state.iter().map(|x| x.abs()).sum();
         self.tension_history.push(tension);
@@ -136,6 +141,40 @@ impl Freud10DApparatus {
             self.pleasure_history.push(-(tension - prev));
         }
         (state[DIM_OMEGA], state)
+    }
+
+    /// Neutrosophic `(T, I, F)` reading per dimension — corrected convention.
+    ///
+    /// The neutrosophic cube `[0,1]³` has independent coordinates; the book
+    /// rejects `F≡0` / `I=1−T` (intuitionist collapse). Here, for each
+    /// dimension:
+    /// - `T = |state|` — magnitude of activity ("dimension is active").
+    /// - `F` = opposition from two independent evidence families:
+    ///   (a) signed inhibition mass `max(−state, 0)` — the native state is
+    ///   `tanh`-signed, so negative activation is direct counter-evidence;
+    ///   (b) temporal decay `max(prev − state, 0) / 0.10` — a recent drop is
+    ///   counter-evidence of activity (0.10 scale from the i5 production
+    ///   study: |Δ| median 0.0085, p90 0.04, max 0.14).
+    /// - `I = 1 − T` — indeterminacy when the state is weak.
+    ///
+    /// `T + I + F = 1 + F`, so conflict (`F > 0`) lifts the sum above 1 —
+    /// free sum, escaping the rejected convention.
+    pub fn neutrosophic(&self) -> [crate::multilattice::NeutroTif; N_DIMS] {
+        let mut out = [crate::multilattice::NeutroTif::default(); N_DIMS];
+        for (i, slot) in out.iter_mut().enumerate() {
+            let t = self.state[i].abs().min(1.0);
+            let inhibition = (-self.state[i]).max(0.0);
+            // Temporal decay of activity magnitude: |prev| falling to |state|.
+            let decay =
+                ((self.prev_state[i].abs() - self.state[i].abs()) / 0.10).max(0.0);
+            let f = (inhibition + decay).min(1.0);
+            *slot = crate::multilattice::NeutroTif {
+                t: t as f64,
+                i: (1.0 - t).clamp(0.0, 1.0) as f64,
+                f: f as f64,
+            };
+        }
+        out
     }
 }
 
@@ -288,5 +327,42 @@ mod tests {
         assert!(omega.is_finite() && omega != 0.0);
         let proc_str = format_proc_payload(&state);
         assert!(proc_str.contains("omega="));
+    }
+
+    #[test]
+    fn test_neutrosophic_independent_f() {
+        let payload = json!({
+            "phi": 0.88, "psi": 1.21, "sigma": 0.62,
+            "epsilon": 0.49, "epsilon_effective": 0.55, "omega": 0.85
+        });
+        let (perception, _) = build_perception(&payload, N_NEURONS_DEFAULT);
+        let mut app = Freud10DApparatus::new(N_NEURONS_DEFAULT);
+        app.forward(&perception);
+        let first = app.neutrosophic();
+        // After the first forward, prev_state is the zero state: any positive
+        // rise appears as temporal decay F; T/I/F stay in [0,1] and sum to
+        // 1+F (free sum, not forced to 1).
+        for nif in &first {
+            assert!((0.0..=1.0).contains(&nif.t));
+            assert!((0.0..=1.0).contains(&nif.i));
+            assert!((0.0..=1.0).contains(&nif.f));
+            // f32→f64 casting in the T/I pair can differ by ~1e-8.
+            assert!((nif.t + nif.i - 1.0).abs() < 1e-6);
+        }
+        // Deterministic independent-F check: a negative (inhibited) state is
+        // direct opposition evidence even when T is moderate.
+        app.state = [-0.5; N_DIMS];
+        app.prev_state = [0.0; N_DIMS];
+        let inhibited = app.neutrosophic();
+        assert!(inhibited
+            .iter()
+            .all(|nif| (nif.f - 0.5).abs() < 1e-6 && (nif.t - 0.5).abs() < 1e-6));
+
+        // Temporal decay of activity also yields F (prev |0.4| → |0.1|).
+        app.prev_state = [0.4; N_DIMS];
+        app.state = [0.1; N_DIMS];
+        let decayed = app.neutrosophic();
+        assert!(decayed.iter().all(|nif| nif.f > 0.99));
+        assert!(decayed.iter().all(|nif| nif.t < 0.11));
     }
 }

@@ -7,6 +7,12 @@
 
 pub mod constants;
 pub mod state;
+pub mod bio_neuro;
+pub mod lack_graph;
+pub mod state_estimation;
+pub mod process_flow;
+pub mod bit_physics;
+pub mod vector_bridge;
 pub mod desire;
 pub mod metabolic;
 pub mod homeostasis;
@@ -53,6 +59,31 @@ pub use transatlantic::{
     EXPANDED_MATRICES, EXPANDED_ROOTS, TUPI_PARTICLES,
 };
 pub use kernel::TranscendentKernel;
+pub use bio_neuro::{
+    parse_quantum_zz_correlation, BioNeuroSnapshot, BioNeuroTelemetry, BioNeuroWeightResolver,
+    SchmittHysteresisGate,
+};
+pub use lack_graph::{DimensionalLackGraph, LackGraphState};
+pub use desire::{compute_epsilon_desire, DesireEngine, DESIRE_HISTORY_CAP, MIN_LACK};
+pub use state_estimation::{
+    ChannelEstimate, GlialLayer, GlialLayerDecision, GlialLayerTracker, StateAnomaly,
+    StateEstimate, StateEstimator, StateInputs, StateThresholds, CHANNEL_ORDER,
+};
+pub use process_flow::{
+    bit_entropy_bits, collect_proc_samples, foreign_bit_share, fuse_with_bits, is_managed_comm,
+    parse_proc_stat, FlowContribution, NamespaceInfo, ProcessBitAggregate, ProcessBitShare,
+    ProcessFlowObserver, ProcessFlowSnapshot, ProcessSample,
+};
+pub use bit_physics::{
+    bit_flow_rate, epsilon_somatic_heat, gamma_energy_surplus, landauer_bit_energy_j,
+    phi_capacity_factor, LandauerState, LandauerTracker, BOLTZMANN_KB, DEFAULT_PL2_W,
+    DEFAULT_TDP_W, DEFAULT_TJMAX_C,
+};
+pub use vector_bridge::{
+    BridgeMethod, BridgeOutcome, CalibrationStatus, DeclaredBridge, Modality, ProvenanceClass,
+    RegistryError, SpaceRegistry, VectorSpace,
+};
+pub use vector_bridge::default_registry;
 
 #[cfg(test)]
 mod tests {

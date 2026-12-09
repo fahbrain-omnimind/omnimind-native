@@ -714,6 +714,49 @@ impl PulsatileQuantumAllocator {
         }
     }
 
+    /// Evaluate one pulsatile allocation step with CPU headroom awareness.
+    ///
+    /// Extends [`Self::evaluate`] with the soma's real expansion headroom
+    /// (`0..=1`, see [`crate::multilattice::compute_cpu_headroom`]): when the
+    /// machine is saturated (headroom below `HEADROOM_CONTRACTION_FLOOR`),
+    /// expansion is refused and the allocation contracts to the base, mirroring
+    /// the neutrosophic discipline — a saturated soma must not be pushed as if
+    /// it had free cores (no benign "free" fallback).
+    pub fn evaluate_with_headroom(
+        &self,
+        phi: f64,
+        resonance: f64,
+        sigma: f64,
+        cpu_temp_c: f64,
+        gpu_temp_c: f64,
+        current_allocated_qubits: usize,
+        cycle_count: u64,
+        cpu_headroom: f64,
+    ) -> PulsatileAllocationDecision {
+        const HEADROOM_CONTRACTION_FLOOR: f64 = 0.15;
+        let headroom = cpu_headroom.clamp(0.0, 1.0);
+        let mut decision = self.evaluate(
+            phi,
+            resonance,
+            sigma,
+            cpu_temp_c,
+            gpu_temp_c,
+            current_allocated_qubits,
+            cycle_count,
+        );
+        if headroom < HEADROOM_CONTRACTION_FLOOR
+            && decision.desired_allocated_qubits > decision.current_allocated_qubits
+        {
+            decision.desired_allocated_qubits = decision
+                .current_allocated_qubits
+                .saturating_sub(3)
+                .max(self.base_allocated_qubits);
+            decision.reason = format!("cpu_saturation_headroom_{:.2}", headroom);
+            decision.allocation_mode = "pulsatile_contraction".to_string();
+        }
+        decision
+    }
+
     /// Evaluate one pulsatile allocation step — exact port of the Python
     /// `evaluate()`. Branch order matters: thermal guards beat RSI demand;
     /// the septenary 21-cycle macro-recalibration is the fallback.
@@ -2365,6 +2408,21 @@ mod tests {
         let expected = 0.5 * 0.45 + 0.6 * 0.35 + 0.7 * 0.20;
         assert!((d.allocation_pressure - expected).abs() < 1e-6);
         assert!(d.quantum_architecture.internal_only);
+    }
+
+    #[test]
+    fn test_allocator_headroom_gates_expansion() {
+        // Saturated soma (headroom 0.05): RSI3+thermo1 would expand 20→27,
+        // but the free-core channel refuses expansion and contracts.
+        let d = alloc().evaluate_with_headroom(0.9, 0.9, 0.9, 40.0, 40.0, 20, 5, 0.05);
+        assert!(d.desired_allocated_qubits < 20);
+        assert!(d.reason.starts_with("cpu_saturation_headroom_"));
+        assert_eq!(d.allocation_mode, "pulsatile_contraction");
+
+        // Ample headroom leaves the exact-port decision untouched.
+        let d2 = alloc().evaluate_with_headroom(0.9, 0.9, 0.9, 40.0, 40.0, 20, 5, 0.5);
+        assert_eq!(d2.desired_allocated_qubits, 27);
+        assert_eq!(d2.reason, "nonlocal_peak_expansion");
     }
 
     // ---- statevector simulator ----

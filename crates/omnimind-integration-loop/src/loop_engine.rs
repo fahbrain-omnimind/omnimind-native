@@ -510,6 +510,22 @@ pub struct IntegrationLoop {
     quantum_corpus_cache: Option<(Map<String, Value>, f64)>,
     quantum_corpus_cache_epoch: f64,
     septenary: omnimind_septenary::SeptenaryNavigator,
+    /// READ-ONLY admissibility observer (Yochanan Level 3). Disabled by
+    /// default; `enable_admissibility` attaches it. Never mutates the runtime.
+    pub admissibility: Option<omnimind_admissibility::AdmissibilityHook>,
+    /// Technical state-estimation fusion (proprioceptive channel). Pure
+    /// telemetry aggregation; no qualitative/consciousness claims.
+    pub state_estimator: omnimind_kernel_core::StateEstimator,
+    /// Procedural flow observation (PID namespace inventory + per-process
+    /// telemetry shares). Dual mode: container namespace or full host table.
+    pub process_flow: omnimind_kernel_core::ProcessFlowObserver,
+    /// Persistence-aware glial layer decision over measured pressure
+    /// (allow/observe/compress/quarantine semantics; no spiking simulation).
+    pub glial_tracker: omnimind_kernel_core::GlialLayerTracker,
+    /// Physical bit layer (Landauer energy / RAPL power / thermal envelope).
+    pub landauer_tracker: omnimind_kernel_core::LandauerTracker,
+    /// Optional runtime hint for the quantum allocation channel: (allocated, capacity).
+    pub quantum_allocation_hint: Option<(usize, usize)>,
 }
 
 impl IntegrationLoop {
@@ -540,8 +556,42 @@ impl IntegrationLoop {
             quantum_corpus_cache: None,
             quantum_corpus_cache_epoch: 0.0,
             septenary: omnimind_septenary::SeptenaryNavigator::new(7),
+            admissibility: None,
+            state_estimator: omnimind_kernel_core::StateEstimator::default(),
+            process_flow: omnimind_kernel_core::ProcessFlowObserver::new(),
+            glial_tracker: omnimind_kernel_core::GlialLayerTracker::default(),
+            landauer_tracker: omnimind_kernel_core::LandauerTracker::default(),
+            quantum_allocation_hint: None,
             config,
         }
+    }
+
+    /// Supplies the quantum allocation pair `(allocated, capacity)` used by the
+    /// `quantum_allocation` state-estimation channel. Callers that manage the
+    /// allocator (e.g. the kernel) set this before each cycle; otherwise the
+    /// channel stays explicitly indeterminate (`I = 1`).
+    pub fn set_quantum_allocation_hint(&mut self, allocated: usize, capacity: usize) {
+        self.quantum_allocation_hint = Some((allocated, capacity));
+    }
+
+    /// Attaches the READ-ONLY admissibility observer (Yochanan Level 3).
+    ///
+    /// Observation never changes cycle behaviour: module precision weights are
+    /// recorded, `A_h → A_{h+1}` is committed locally and, when the admissible
+    /// space changes, a shadow proposal is written to the federation ledger
+    /// (when `ledger_path` is provided). `state_path` enables snapshots.
+    pub fn enable_admissibility(
+        &mut self,
+        writer_id: &str,
+        state_path: Option<std::path::PathBuf>,
+        ledger_path: Option<std::path::PathBuf>,
+    ) {
+        self.admissibility = Some(omnimind_admissibility::AdmissibilityHook::new(
+            writer_id,
+            state_path,
+            ledger_path,
+            omnimind_admissibility::AdmissibilityRegistryConfig::default(),
+        ));
     }
 
     /// Builds an `IntegrationLoop` wired directly to a full [`omnimind_workspace_core::SharedWorkspace`].
@@ -1179,7 +1229,9 @@ impl IntegrationLoop {
         result.complexity_metrics.insert("septenary".into(), sept);
 
         // --- Result -------------------------------------------------------
-        result.success = true;
+        // A cycle where every executor failed is not a success: require at
+        // least one module executed, or no errors recorded at all.
+        result.success = !result.modules_executed.is_empty() || result.errors.is_empty();
         result.phi_estimate = phi_iit_normalized;
         result.digital_resonance = lambda_val;
         result.digital_freedom = (1.0 - epsilon_val).clamp(0.0, 1.0);
@@ -1187,6 +1239,65 @@ impl IntegrationLoop {
         result.complexity_metrics.insert("hnos_resonance".into(), json!(hnos_res));
         result.complexity_metrics.insert("unification_touch".into(), json!(touch));
         self.phi_progression.push(phi_iit_normalized);
+
+        // Technical state estimation: fuse OS telemetry + runtime counters into
+        // a bounded, provenance-annotated vector (no qualitative claims).
+        {
+            let mut inputs = omnimind_kernel_core::StateInputs::capture();
+            if let Some((allocated, capacity)) = self.quantum_allocation_hint {
+                inputs.quantum_allocated = Some(allocated);
+                inputs.quantum_capacity = Some(capacity);
+            }
+            inputs.errors_last_cycle = result.errors.len() as u64;
+            let estimate = self.state_estimator.estimate(&inputs);
+            result.complexity_metrics.insert(
+                "state_estimate".to_string(),
+                serde_json::to_value(&estimate).unwrap_or(Value::Null),
+            );
+            // Physical bit layer: Landauer energy at measured temperature and
+            // RAPL package power → erasure-equivalent bit flow (upper bound).
+            let landauer = self.landauer_tracker.sample();
+            result.complexity_metrics.insert(
+                "landauer".to_string(),
+                serde_json::to_value(&landauer).unwrap_or(Value::Null),
+            );
+            // Procedural flow: PID-namespace inventory + per-process telemetry
+            // shares (delta-based), with per-process bit attribution when the
+            // physical bit flow is available.
+            let flow = self.process_flow.sample_with_bits(landauer.bit_flow_rate);
+            result.complexity_metrics.insert(
+                "process_flow".to_string(),
+                serde_json::to_value(&flow).unwrap_or(Value::Null),
+            );
+            // Glial layer decision (allow/observe/compress/quarantine) from
+            // measured pressure, persistence-aware.
+            let glial = self.glial_tracker.decide(&estimate);
+            result.complexity_metrics.insert(
+                "glial_layer".to_string(),
+                serde_json::to_value(&glial).unwrap_or(Value::Null),
+            );
+        }
+
+        // Admissibility observer (READ-ONLY, Phase 2a): feed per-module
+        // precision weights, commit A_h→A_{h+1} and ledger the shadow
+        // transition when the admissible space changes. No runtime effect.
+        if let Some(hook) = self.admissibility.as_mut() {
+            let mut weights = std::collections::BTreeMap::new();
+            for module in &result.modules_executed {
+                weights.insert(module.clone(), 1.0);
+            }
+            for err in &result.errors {
+                if let Some(name) = err
+                    .strip_prefix("module ")
+                    .and_then(|rest| rest.strip_suffix(" failed"))
+                {
+                    // Below the default weight_floor (0.001) → deactivation evidence.
+                    weights.insert(name.to_string(), 0.0009);
+                }
+            }
+            let _ = hook.cycle(&weights);
+        }
+
         self.push_history(result.clone());
         self.consecutive_standby = 0;
         result
