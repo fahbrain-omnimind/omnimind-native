@@ -1,0 +1,49 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M9E28S45KE4ECQSKYB3RQA5D",
+  "session_id": "01a25994-7f22-7ba3-a4d3-265c9306e4a6",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-09T18:51:09.850347257Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "scripts/quantum/debug_wukong_block_compare.py",
+    "scripts/quantum/run_wukong_bell_phi_v3_campaign.py",
+    "scripts/quantum/sync_bell_phi_to_hw_char.py",
+    "scripts/quantum/sync_bell_phi_to_unified_db.py",
+    "scripts/quantum/tribunal_v4_quantum.py",
+    "scripts/quantum/wukong_qubit_selector.py",
+    "src/quantum_metrics/DIRECTORY_CONTRACT.yaml",
+    "src/quantum_metrics/__init__.py",
+    "src/quantum_metrics/acceptance.py",
+    "src/quantum_metrics/bell_entanglement.py",
+    "src/quantum_metrics/ghz_phase_witness.py",
+    "src/quantum_metrics/ghz_population.py",
+    "src/quantum_metrics/migration.py",
+    "src/quantum_metrics/mode_divergence.py",
+    "src/quantum_metrics/readout_mitigation.py",
+    "src/quantum_metrics/risk_policy.py",
+    "src/quantum_metrics/shadow.py",
+    "src/quantum_metrics/shadow_logger.py",
+    "src/quantum_metrics/sovereign_shadow_hook.py",
+    "tests/quantum/test_readout_mitigation.py",
+    "tests/quantum/test_tribunal_v4_calibration_fallback.py"
+  ],
+  "agent": "Codex",
+  "model": "openrouter-cheap",
+  "turn_id": "5493cef916ff",
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
