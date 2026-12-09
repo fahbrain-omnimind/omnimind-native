@@ -149,7 +149,7 @@ impl ProcessFlowObserver {
             }
             _ => None,
         };
-        let mut snapshot = fuse_with_bits(&self.prev, &samples, invisible, total_bits_s, churn);
+        let snapshot = fuse_with_bits(&self.prev, &samples, invisible, total_bits_s, churn);
         self.prev = samples
             .iter()
             .map(|s| (s.pid, (s.cpu_ticks, s.io_bytes)))
