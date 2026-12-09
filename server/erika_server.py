@@ -103,6 +103,15 @@ def _trits_to_value(trits: list[int]) -> int:
     return v
 
 
+def _daemon_env() -> dict[str, str]:
+    env = os.environ.copy()
+    simulated = not str(KERNEL_READ).startswith("/proc/")
+    if simulated and os.getenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1") != "0":
+        env["OMNIMIND_KERNEL_TERNARY_ECHO"] = "1"
+        env["OMNIMIND_KERNEL_TERNARY_ENV"] = "simulated"
+    return env
+
+
 def _daemon_tick(bridge: bool) -> dict[str, Any]:
     if not DAEMON_BIN.exists():
         raise HTTPException(
@@ -123,6 +132,8 @@ def _daemon_tick(bridge: bool) -> dict[str, Any]:
         "--kernel-ternary-read",
         str(KERNEL_READ),
     ]
+    if not str(KERNEL_READ).startswith("/proc/"):
+        cmd.extend(["--kernel-ternary-env", "simulated"])
     shm = os.getenv("OMNI_GEMELO_SHM")
     if shm:
         cmd.extend(["--shm-path", shm])
@@ -132,6 +143,7 @@ def _daemon_tick(bridge: bool) -> dict[str, Any]:
             capture_output=True,
             text=True,
             timeout=DAEMON_TIMEOUT_S,
+            env=_daemon_env(),
         )
     except subprocess.TimeoutExpired:
         raise HTTPException(504, f"daemon tick timed out after {DAEMON_TIMEOUT_S}s")

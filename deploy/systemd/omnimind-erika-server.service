@@ -1,0 +1,19 @@
+[Unit]
+Description=OmniMind Erika control server (kernel/daemon/machine ternary)
+Documentation=file://content/omnimind-native/docs/SUPERVISOR_DUAL_MODE.md
+After=network-online.target omnimind-gemelo-daemon.service
+Wants=network-online.target
+Requires=omnimind-gemelo-daemon.service
+
+[Service]
+Type=simple
+WorkingDirectory=/content/omnimind-native
+EnvironmentFile=/etc/omnimind/erika-baremetal.env
+ExecStart=/bin/sh -c 'exec "$OMNI_UVICORN_BIN" -m uvicorn server.erika_server:app --host "$OMNI_ERIKA_HOST" --port "$OMNI_ERIKA_PORT" --app-dir "$OMNI_PROJECT_ROOT"'
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

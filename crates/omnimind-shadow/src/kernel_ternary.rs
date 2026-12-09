@@ -41,6 +41,9 @@ pub struct KernelTernaryConfig {
     pub read_path: PathBuf,
     /// Write `-1/0/1` trits instead of the signed decimal integer.
     pub write_as_trits: bool,
+    /// Simulated mode (no kernel): after a successful write, echo the sent
+    /// value as readback. Real `/proc` mode keeps the independent readback.
+    pub echo: bool,
 }
 
 impl Default for KernelTernaryConfig {
@@ -51,6 +54,7 @@ impl Default for KernelTernaryConfig {
             write_path: PathBuf::from(DEFAULT_WRITE_PATH),
             read_path: PathBuf::from(DEFAULT_READ_PATH),
             write_as_trits: false,
+            echo: false,
         }
     }
 }
@@ -105,6 +109,7 @@ impl KernelTernaryConfig {
             write_path: env_path("OMNIMIND_KERNEL_TERNARY_WRITE", DEFAULT_WRITE_PATH),
             read_path: env_path("OMNIMIND_KERNEL_TERNARY_READ", DEFAULT_READ_PATH),
             write_as_trits: env_flag("OMNIMIND_KERNEL_TERNARY_TRITS"),
+            echo: env_flag("OMNIMIND_KERNEL_TERNARY_ECHO"),
         }
     }
 }
@@ -201,6 +206,15 @@ impl KernelTernaryBridge {
             return sync;
         }
 
+        if self.config.echo {
+            // Simulated test double: no independent kernel register exists.
+            sync.read_value = Some(value);
+            sync.read_seq = None;
+            sync.read_writes = None;
+            sync.ok = true;
+            return sync;
+        }
+
         let raw = match std::fs::read_to_string(&self.config.read_path) {
             Ok(raw) => raw,
             Err(e) => {
@@ -253,6 +267,7 @@ mod tests {
             write_path: dir.join("ternary"),
             read_path: dir.join("ternary_state"),
             write_as_trits: false,
+            echo: false,
         }
     }
 
@@ -272,6 +287,7 @@ mod tests {
         assert_eq!(cfg.write_path, PathBuf::from(DEFAULT_WRITE_PATH));
         assert_eq!(cfg.read_path, PathBuf::from(DEFAULT_READ_PATH));
         assert!(!cfg.write_as_trits);
+        assert!(!cfg.echo);
     }
 
     #[test]
@@ -344,6 +360,24 @@ mod tests {
         assert_eq!(sync.read_value, Some(122));
         assert_eq!(sync.read_seq, Some(3));
         assert!(sync.error.as_deref().unwrap().contains("mismatch"));
+    }
+
+    #[test]
+    fn echo_mode_reports_sent_without_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let cfg = KernelTernaryConfig {
+            enabled: true,
+            environment: "simulated".to_string(),
+            write_path: dir.path().join("ternary"),
+            read_path: dir.path().join("missing_state"),
+            write_as_trits: false,
+            echo: true,
+        };
+        let sync = KernelTernaryBridge::new(cfg).sync(1, 42);
+        assert!(sync.ok);
+        assert_eq!(sync.read_value, Some(42));
+        assert!(sync.read_seq.is_none());
+        assert!(sync.error.is_none());
     }
 
     #[test]

@@ -65,6 +65,7 @@ def configure(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(srv, "ACT_DIR", tmp_path / "data/monitor/activation_vectors")
     monkeypatch.setattr(srv, "UPSTREAM", "")
     monkeypatch.setenv("OMNI_GEMELO_SHM", str(tmp_path / "nsh.bin"))
+    monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "0")
 
 
 def test_machine_ternary_bands_and_kleene() -> None:
@@ -221,6 +222,21 @@ def test_daemon_tick_kernel_bridge_end_to_end(tmp_path: Path, monkeypatch) -> No
 
     assert final is not None
     body = final.json()
+    assert body["ok"] is True, body
+    assert body["kernel_sync"] is not None
+    assert body["kernel_sync"]["ok"] == 1
+    assert body["kernel_sync"]["sent_value"] == body["kernel_sync"]["read_value"]
+
+
+def test_daemon_tick_simulated_echo(tmp_path: Path, monkeypatch) -> None:
+    if not Path(os.getenv("OMNI_TEST_DAEMON_BIN", "target/debug/omnimind-gemelo-daemon")).exists():
+        pytest.skip("daemon binary not built")
+    configure(tmp_path, monkeypatch)
+    monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1")
+    srv.KERNEL_READ.unlink(missing_ok=True)
+    client = TestClient(srv.app)
+    assert client.post("/daemon/tick", json={"bridge": False}).status_code == 200
+    body = client.post("/daemon/tick", json={"bridge": True}).json()
     assert body["ok"] is True, body
     assert body["kernel_sync"] is not None
     assert body["kernel_sync"]["ok"] == 1

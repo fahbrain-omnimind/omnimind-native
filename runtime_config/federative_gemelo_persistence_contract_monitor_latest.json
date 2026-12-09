@@ -1,0 +1,108 @@
+{
+  "axis_deltas_vs_live": {
+    "maat": 0.0,
+    "psi": 0.0,
+    "sigma": 0.0
+  },
+  "boundary": {
+    "no_clinical_protocol_claim": true,
+    "no_directional_causality_claim": true,
+    "scope": "gemelo persistence contract monitor with SQL-first persistence"
+  },
+  "contract_status": {
+    "decoupled_but_linked": true,
+    "fresh_enough": true,
+    "not_canonical_but_present": true,
+    "same_snapshot_collision": false,
+    "writer_visible_in_live": true
+  },
+  "created_at_utc_iso": "2026-12-09T23:54:48.400379830+00:00",
+  "freshness_seconds": {
+    "dodecatiad_live": 0.0,
+    "gemelo_state": 0.0,
+    "main_state": 77.11560416221619
+  },
+  "gemelo_snapshot": {
+    "betti_0": 0.0,
+    "betti_1_spectral": 0.0,
+    "epsilon": 0.31,
+    "maat": 0.77,
+    "phi_iit_nats": 7.5,
+    "phi_transcendent": null,
+    "psi": 1.1,
+    "sigma": 0.92,
+    "writer_role": "federated_fallback_observer",
+    "writer_source": "sovereign_gemelo_54"
+  },
+  "live_writer": {
+    "canonical_source": "sovereign_primary",
+    "cross_writer_coherence": null,
+    "federation_topology_state": null,
+    "gemelo_writer_present": true,
+    "gemelo_writer_snapshot": {
+      "cn_status": "observer_degraded_decoupled",
+      "contract_mode": "observer_fallback",
+      "cycle": 14,
+      "epoca": null,
+      "epsilon": 0.31,
+      "houses": {
+        "epsilon": 0.31,
+        "maat": 0.77,
+        "phi": 12.4,
+        "psi": 1.1,
+        "sigma": 0.92
+      },
+      "maat": 0.77,
+      "observer_mode": true,
+      "phi": 12.4,
+      "phi_frameworks": {
+        "phi_iit_nats": 7.5,
+        "phi_iit_normalized": 0.5
+      },
+      "provenance": "real-data-local",
+      "psi": 1.1,
+      "runtime_id": "sovereign_gemelo_54q",
+      "sigma": 0.92,
+      "status": "sovereign_soma_active",
+      "temporal_internal_scale": {},
+      "timestamp": 1796860488.392306,
+      "topology": {},
+      "writer_hash_sha256": "d0223c1e37e67b35",
+      "writer_role": "federated_fallback_observer",
+      "writer_source": "sovereign_gemelo_54"
+    }
+  },
+  "materialization": {
+    "gemelo_state_exists": true,
+    "live_exists": true,
+    "main_state_exists": true
+  },
+  "paths": {
+    "dodecatiad_live": "/content/omnimind-native/data/consciousness/dodecatiad_live.json",
+    "gemelo_state": "/content/omnimind-native/data/current_sovereign_state_gemelo.json",
+    "main_state": "/content/omnimind-native/data/current_sovereign_state.json"
+  },
+  "phase": "gemelo_persistence_contract_monitor",
+  "platform_dependency_policy": {
+    "component": "gemelo_persistence_contract_monitor",
+    "core_owner": "local_silicon_hardware_kernel",
+    "extension_required": false,
+    "external_surfaces_mode": "standby",
+    "external_surfaces_required": false,
+    "external_surfaces_role": "attached_optional_agents",
+    "ide_required": false,
+    "platform_dependency_policy": "local_kernel_only",
+    "third_party_platform_required": false
+  },
+  "provenance": "real-data-local",
+  "status": "ok",
+  "summary": {
+    "decoupled_but_linked": true,
+    "fresh_enough": true,
+    "gemelo_state_exists": true,
+    "live_exists": true,
+    "same_snapshot_collision": false,
+    "writer_visible_in_live": true
+  },
+  "timestamp_utc": "2026-12-09T23:54:48.400379830+00:00"
+}

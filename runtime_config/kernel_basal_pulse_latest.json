@@ -1,0 +1,17 @@
+{
+  "kleene_gate": 0,
+  "runtime_summary": {
+    "mem_used_pct": 4.993357892539475,
+    "pressure_level": "nominal",
+    "swap_used_percent": 0.0
+  },
+  "scale": {
+    "collapse_risk_index": 0.06,
+    "crisis_pressure_index": 0.15,
+    "recovery_capacity_index": 0.94
+  },
+  "source": "omnimind-shadow/gemelo_observer",
+  "standby_eligible": true,
+  "status": "nominal",
+  "timestamp_utc": "2026-12-09T23:53:31.412424776+00:00"
+}

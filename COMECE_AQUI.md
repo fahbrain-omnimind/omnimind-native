@@ -196,6 +196,13 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   nos dois DBs; auditor valida a versão. Nova mudança de schema = nova entrada
   em `GemeloStorage::MIGRATIONS` (Rust) ou `MIGRATIONS` (Python), nunca editar
   migração aplicada.
+- Supervisor **dual-mode** (`docs/SUPERVISOR_DUAL_MODE.md`): i5 bare metal com
+  systemd (unidades + `install-systemd`) e VM/Colab em loop (processos,
+  health, backoff, circuit breaker, auditoria). Kernel ternário mantém dual:
+  `proc` (readback real) vs `simulated` (echo explícito), com `auto` caindo para
+  simulado quando não houver `/proc` e `--kernel-mode proc` falhando se
+  obrigado. Teste de demo: loop + simulated ok (280→280, `simulated`),
+  `once` sem órfãos.
 - Lab: `WITH_DAEMON=1 scripts/qemu_ternary_lab.sh full` exige edge OK e desliga
   o guest com `poweroff -f` (sem panic). O log do daemon in-guest ainda não é
   capturado (INFO não bloqueante); o caminho daemon→proc→SQLite é validado

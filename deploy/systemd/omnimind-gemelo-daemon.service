@@ -1,0 +1,18 @@
+[Unit]
+Description=OmniMind Gêmeo daemon (kernel ternary bridge)
+Documentation=file://content/omnimind-native/docs/SUPERVISOR_DUAL_MODE.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/content/omnimind-native
+EnvironmentFile=/etc/omnimind/erika-baremetal.env
+ExecStart=/bin/sh -c 'exec "$OMNI_DAEMON_BIN" --mode observer --project-root "$OMNI_PROJECT_ROOT" --kernel-ternary "$OMNI_KERNEL_DAEMON_FLAG" --kernel-ternary-write "$OMNI_KERNEL_TERNARY_WRITE" --kernel-ternary-read "$OMNI_KERNEL_TERNARY_READ" --shm-path "$OMNI_GEMELO_SHM"'
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
