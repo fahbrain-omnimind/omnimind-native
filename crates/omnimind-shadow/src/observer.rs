@@ -16,6 +16,7 @@
 //! [`evaluate_shadow_verdict`] so the 7-channel Hamming syndrome and the
 //! septenary action travel inside the exported state (zero stubs).
 
+use crate::kernel_ternary::KernelTernaryConfig;
 use crate::ontology::{atomic_write_json, epoch_now};
 use crate::sensors::SystemSensorsSnapshot;
 use crate::{evaluate_shadow_verdict, ShadowTelemetry, ShadowVerdict};
@@ -89,6 +90,9 @@ pub struct GemeloConfig {
     pub standby_window_s: f64,
     /// Healthy bound on primary snapshot age.
     pub healthy_window_s: f64,
+    /// Bridge that writes the shadow tryte to the kernel proc shim and
+    /// validates the readback. Disabled by default (no kernel module needed).
+    pub kernel_ternary: KernelTernaryConfig,
     /// Operating mode.
     pub mode: GemeloOperatingMode,
 }
@@ -119,19 +123,24 @@ impl GemeloConfig {
             fresh_enough_threshold_s: 600.0,
             standby_window_s: 1800.0,
             healthy_window_s: 300.0,
+            kernel_ternary: KernelTernaryConfig::default(),
             mode: GemeloOperatingMode::ObserverOnly,
             project_root,
         }
     }
 
     /// Config resolved from `PROJECT_ROOT` env (fallback: current dir).
+    /// The kernel ternary bridge is additionally resolved from its own
+    /// `OMNIMIND_KERNEL_TERNARY*` environment variables.
     pub fn from_env() -> Self {
         let root = std::env::var("PROJECT_ROOT")
             .map(PathBuf::from)
             .ok()
             .or_else(|| std::env::current_dir().ok())
             .unwrap_or_else(|| PathBuf::from("."));
-        Self::for_project_root(root)
+        let mut config = Self::for_project_root(root);
+        config.kernel_ternary = KernelTernaryConfig::from_env();
+        config
     }
 }
 

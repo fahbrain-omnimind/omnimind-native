@@ -18,13 +18,19 @@
 //!   lexeme-first transport, `OMNIHOT1` NSH writer, contract monitor.
 //! - [`daemon`] — `SovereignGemelo54Daemon` orchestrating `ObserverOnly`,
 //!   `NativeFullTwin` and `AutoFailover` modes with WAL persistence.
+//! - [`kernel_ternary`] — opt-in write/readback bridge from the shadow tryte
+//!   to the kernel proc shim (`/proc/omnimind/ternary*`).
 
 pub mod daemon;
+pub mod kernel_ternary;
 pub mod observer;
 pub mod ontology;
 pub mod sensors;
 
 pub use daemon::{DaemonTickKind, DaemonTickOutcome, GemeloStorage, SovereignGemelo54Daemon};
+pub use kernel_ternary::{
+    KernelTernaryBridge, KernelTernaryConfig, KernelTernarySync, TernaryState,
+};
 pub use observer::{
     active_lexemes, build_lexeme_transport_contract, inflate_gzip, write_omnihot1_frame,
     GemeloConfig, GemeloContractReport, GemeloContractStatus, GemeloObserverState,

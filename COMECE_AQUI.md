@@ -144,3 +144,18 @@ Os dois projetos se complementam:
 - `gh` logado (fahbrain-omnimind), `hf` logado (fabricioslv, 140 datasets)
 - QEMU 8.x instalado, sem headers do kernel Colab
 - Relatórios i5: `/content/estudos/relatorios_i5/`
+
+## 10. Ponte ternária kernel ↔ gêmeo (nova)
+
+O crate `omnimind-shadow` agora tem um bridge **opt-in** que escreve o
+`packed_tryte` do `ShadowVerdict` no shim `/proc/omnimind/ternary` e valida o
+readback em `/proc/omnimind/ternary_state`. Guia completo:
+`docs/KERNEL_TERNARY_BRIDGE.md`; exemplos: `configs/kernel_ternary/*.env.example`.
+
+- **Desligada por padrão** — sem env/flag o daemon nunca toca os proc files.
+- Ligar: `OMNIMIND_KERNEL_TERNARY=vm` (ou `local`/`native`), ou
+  `--kernel-ternary off|local|vm|native` na CLI do `omnimind-gemelo-daemon`.
+- Falha de readback é não-fatal: vira `ok=0` na tabela `kernel_ternary_sync`
+  e `kernel=FAIL ...` na saída do tick; o ciclo termina normalmente.
+- Testes: `cargo test -p omnimind-shadow` (28 testes, todos passando em
+  2026-12-09, rustc 1.100.1).

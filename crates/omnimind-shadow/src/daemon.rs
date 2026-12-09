@@ -13,13 +13,16 @@
 //!   the gêmeo promotes to native full-twin cycles and latches the failover
 //!   (parity with `"promote"` returning to full boot).
 //!
-//! Persistence is SQLite WAL with `gemelo_snapshots` +
-//! `shadow_telemetry` tables — schema-compatible with
-//! `omnimind_shadow_telemetry.sqlite` (`shadow_cycles`-shaped rows).
+//! Persistence is SQLite WAL with `gemelo_snapshots`, `shadow_telemetry` and
+//! `kernel_ternary_sync` tables — schema-compatible with
+//! `omnimind_shadow_telemetry.sqlite` (`shadow_cycles`-shaped rows). The
+//! optional kernel ternary bridge is documented in
+//! `docs/KERNEL_TERNARY_BRIDGE.md`.
 //! `shutdown_and_deglutition` performs the ancestral nutrient rite and a
 //! WAL `TRUNCATE` checkpoint — the daemon spawns **zero** child processes
 //! (all work is in-process Rust), so shutdown leaves no orphans.
 
+use crate::kernel_ternary::{KernelTernaryBridge, KernelTernarySync};
 use crate::observer::{
     GemeloConfig, GemeloContractReport, GemeloObserverState, GemeloOperatingMode,
     ObserverTickReport, PrimaryCooperativeSnapshot,
@@ -126,7 +129,22 @@ impl GemeloStorage {
                      kernel_tryte_val INTEGER
                  );
                  CREATE INDEX IF NOT EXISTS idx_shadow_telemetry_ts
-                     ON shadow_telemetry(ts_utc);",
+                     ON shadow_telemetry(ts_utc);
+                 CREATE TABLE IF NOT EXISTS kernel_ternary_sync (
+                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                     recorded_at REAL NOT NULL,
+                     cycle INTEGER NOT NULL,
+                     environment TEXT NOT NULL,
+                     sent_value INTEGER NOT NULL,
+                     read_value INTEGER,
+                     read_seq INTEGER,
+                     read_writes INTEGER,
+                     ok INTEGER NOT NULL,
+                     skipped INTEGER NOT NULL,
+                     error TEXT
+                 );
+                 CREATE INDEX IF NOT EXISTS idx_kernel_ternary_sync_recorded_at
+                     ON kernel_ternary_sync(recorded_at);",
             );
         }
     }
@@ -261,6 +279,36 @@ impl GemeloStorage {
         )
     }
 
+    /// Persists one kernel-ternary readback observation into its audit table.
+    /// WAL errors are returned to the caller (the daemon treats them as
+    /// non-fatal by ignoring the result).
+    pub fn persist_kernel_ternary_sync(
+        &self,
+        sync: &KernelTernarySync,
+    ) -> Result<i64, Box<dyn std::error::Error>> {
+        let guard = self.writer()?;
+        let conn = guard.as_ref().expect("writer guard");
+        conn.execute(
+            "INSERT INTO kernel_ternary_sync (
+                recorded_at, cycle, environment, sent_value,
+                read_value, read_seq, read_writes, ok, skipped, error
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            params![
+                epoch_now(),
+                sync.cycle as i64,
+                sync.environment,
+                sync.sent_value as i64,
+                sync.read_value.map(i64::from),
+                sync.read_seq.map(i64::from),
+                sync.read_writes.map(i64::from),
+                i64::from(sync.ok),
+                i64::from(sync.skipped),
+                sync.error,
+            ],
+        )?;
+        Ok(conn.last_insert_rowid())
+    }
+
     /// Clean shutdown: WAL `TRUNCATE` checkpoint so no `-wal` residue is left.
     pub fn checkpoint_and_close(&self) {
         if let Ok(guard) = self.writer() {
@@ -297,6 +345,8 @@ pub struct DaemonTickOutcome {
     pub contract: Option<GemeloContractReport>,
     pub loop_result: Option<LoopCycleResult>,
     pub kernel_state: Option<Box<SystemState>>,
+    /// Kernel ternary readback for this tick (`None` when bridge disabled).
+    pub kernel_ternary: Option<KernelTernarySync>,
     pub nsh_published: bool,
 }
 
@@ -308,6 +358,8 @@ pub struct SovereignGemelo54Daemon {
     pub storage: GemeloStorage,
     pub triad: SovereignTriadVinculation,
     pub septenary: SeptenaryNavigator,
+    /// Kernel proc-shim bridge (disabled by default; see `kernel_ternary` docs).
+    pub kernel_ternary: KernelTernaryBridge,
     kernel: Option<TranscendentKernel>,
     iloop: Option<IntegrationLoop>,
     pub failover_engaged: bool,
@@ -320,6 +372,7 @@ impl SovereignGemelo54Daemon {
     pub fn new(config: GemeloConfig) -> Self {
         let storage = GemeloStorage::new(&config.sqlite_path);
         let triad = SovereignTriadVinculation::for_identity(&GemeloIdentity::from_env());
+        let kernel_ternary = KernelTernaryBridge::new(config.kernel_ternary.clone());
         let failover_engaged = matches!(config.mode, GemeloOperatingMode::NativeFullTwin);
         Self {
             observer: GemeloObserverState::new(config.clone()),
@@ -327,6 +380,7 @@ impl SovereignGemelo54Daemon {
             storage,
             triad,
             septenary: SeptenaryNavigator::default(),
+            kernel_ternary,
             kernel: None,
             iloop: None,
             failover_engaged,
@@ -362,6 +416,29 @@ impl SovereignGemelo54Daemon {
         };
         self.ticks_executed += 1;
         Ok(outcome)
+    }
+
+    /// Writes `shadow.packed_tryte` to the kernel proc shim and validates the
+    /// readback. Returns `None` when the bridge is disabled; a failed readback
+    /// is non-fatal and is recorded with `ok = 0` so the daemon keeps ticking.
+    fn sync_kernel_ternary(&self, cycle: u64, shadow: &ShadowVerdict) -> Option<KernelTernarySync> {
+        if !self.config.kernel_ternary.enabled {
+            return None;
+        }
+        let sync = self
+            .kernel_ternary
+            .sync(cycle, shadow.packed_tryte.to_i16());
+        if !sync.ok {
+            eprintln!(
+                "[gemelo] kernel ternary sync cycle={} failed: {} (sent={}, read={:?}, seq={:?})",
+                sync.cycle,
+                sync.error.as_deref().unwrap_or("unknown"),
+                sync.sent_value,
+                sync.read_value,
+                sync.read_seq
+            );
+        }
+        Some(sync)
     }
 
     /// Async run loop: ticks every `tick_interval_ms` until `max_ticks`
@@ -410,7 +487,11 @@ impl SovereignGemelo54Daemon {
     /// then persist snapshot + shadow telemetry.
     fn observer_tick(&mut self) -> std::io::Result<DaemonTickOutcome> {
         let report = self.observer.tick()?;
+        let kernel_sync = self.sync_kernel_ternary(report.cycle, &report.shadow);
         let _ = self.storage.persist_observer_tick(&report);
+        if let Some(sync) = &kernel_sync {
+            let _ = self.storage.persist_kernel_ternary_sync(sync);
+        }
         self.last_cycle_metrics = Some(json!({
             "kind": "observer",
             "cycle": report.cycle,
@@ -429,6 +510,7 @@ impl SovereignGemelo54Daemon {
             payload: report.payload.clone(),
             loop_result: None,
             kernel_state: None,
+            kernel_ternary: kernel_sync,
             nsh_published: report.nsh_published,
         })
     }
@@ -525,6 +607,7 @@ impl SovereignGemelo54Daemon {
             // full-twin does not publish NSH → TRMU (surface absent, not failed)
             false,
         );
+        let kernel_sync = self.sync_kernel_ternary(cycle, &shadow);
 
         let phi = triad.as_ref().map(|t| t.phi).unwrap_or(kernel_state.phi);
         let psi = triad.as_ref().map(|t| t.psi).unwrap_or(kernel_state.psi);
@@ -658,6 +741,9 @@ impl SovereignGemelo54Daemon {
             septenary.action.as_str(),
             &format!("{:?}", septenary.cycle_type),
         );
+        if let Some(sync) = &kernel_sync {
+            let _ = self.storage.persist_kernel_ternary_sync(sync);
+        }
 
         self.last_cycle_metrics = Some(json!({
             "kind": "native_full_twin",
@@ -679,6 +765,7 @@ impl SovereignGemelo54Daemon {
             contract,
             loop_result: Some(loop_result),
             kernel_state: Some(Box::new(kernel_state)),
+            kernel_ternary: kernel_sync,
             nsh_published: false,
         })
     }
@@ -825,6 +912,51 @@ mod tests {
     }
 
     #[test]
+    fn kernel_ternary_sync_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("kernel.sqlite");
+        let storage = GemeloStorage::new(&db);
+        let sync = KernelTernarySync {
+            cycle: 21,
+            environment: "vm".into(),
+            sent_value: 123,
+            read_value: Some(123),
+            read_seq: Some(4),
+            read_writes: Some(4),
+            ok: true,
+            skipped: false,
+            error: None,
+        };
+        let id = storage.persist_kernel_ternary_sync(&sync).unwrap();
+        assert!(id > 0);
+
+        let conn = storage.connect().unwrap();
+        let (env, sent, read, seq, ok, skipped): (String, i64, Option<i64>, Option<i64>, i64, i64) =
+            conn.query_row(
+                "SELECT environment, sent_value, read_value, read_seq, ok, skipped \
+                 FROM kernel_ternary_sync WHERE id = ?1",
+                [id],
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                    ))
+                },
+            )
+            .unwrap();
+        assert_eq!(env, "vm");
+        assert_eq!(sent, 123);
+        assert_eq!(read, Some(123));
+        assert_eq!(seq, Some(4));
+        assert_eq!(ok, 1);
+        assert_eq!(skipped, 0);
+    }
+
+    #[test]
     fn sqlite_compatible_with_shadow_telemetry_db() {
         // Compatibility check: copy the real telemetry DB and insert our rows.
         let src = Path::new("/content/tmp_db/omnimind_shadow_telemetry.sqlite");
@@ -890,6 +1022,44 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM shadow_telemetry", [], |r| r.get(0))
             .unwrap();
         assert_eq!(nt, 1);
+    }
+
+    #[test]
+    fn observer_tick_kernel_ternary_failure_is_nonfatal() {
+        let (dir, mut cfg) = tmp_config(GemeloOperatingMode::ObserverOnly);
+        cfg.kernel_ternary.enabled = true;
+        cfg.kernel_ternary.write_path = dir.path().join("ternary");
+        cfg.kernel_ternary.read_path = dir.path().join("missing_state");
+        write_live(&cfg);
+        write_primary(&cfg, 5.0);
+        atomic_write_json(
+            &cfg.kernel_basal_path,
+            &json!({"runtime_summary": {"pressure_level": "low"}}),
+        )
+        .unwrap();
+        let mut daemon = SovereignGemelo54Daemon::new(cfg.clone());
+
+        // Missing proc state must not fail the tick: it is recorded as ok=0.
+        let out = daemon.tick_once().unwrap();
+        assert_eq!(out.kind, DaemonTickKind::Observer);
+        let sync = out.kernel_ternary.expect("bridge enabled");
+        assert!(!sync.ok);
+        assert!(sync.error.is_some());
+
+        let conn = daemon.storage.connect().unwrap();
+        let (n, ok): (i64, i64) = conn
+            .query_row(
+                "SELECT COUNT(*), COALESCE(SUM(ok), 0) FROM kernel_ternary_sync",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(n, 1);
+        assert_eq!(ok, 0);
+        let shadow_n: i64 = conn
+            .query_row("SELECT COUNT(*) FROM shadow_telemetry", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(shadow_n, 1);
     }
 
     #[test]

@@ -7,9 +7,12 @@
 //!       [--mode observer|full-twin|auto-failover]
 //!       [--project-root PATH] [--shm-path PATH] [--db-path PATH]
 //!       [--stale-threshold-s SECS] [--tick-interval-ms MS]
+//!       [--kernel-ternary off|local|vm|native]
+//!       [--kernel-ternary-write PATH] [--kernel-ternary-read PATH]
+//!       [--kernel-ternary-env LABEL]
 
 use omnimind_shadow::{
-    DaemonTickKind, GemeloConfig, GemeloOperatingMode, SovereignGemelo54Daemon,
+    DaemonTickKind, GemeloConfig, GemeloOperatingMode, KernelTernaryConfig, SovereignGemelo54Daemon,
 };
 use std::path::PathBuf;
 
@@ -18,7 +21,9 @@ fn usage() -> ! {
         "usage: omnimind-gemelo-daemon [--once] [--ticks N] \
          [--mode observer|full-twin|auto-failover] [--project-root PATH] \
          [--shm-path PATH] [--db-path PATH] [--stale-threshold-s SECS] \
-         [--tick-interval-ms MS]"
+         [--tick-interval-ms MS] [--kernel-ternary off|local|vm|native] \
+         [--kernel-ternary-write PATH] [--kernel-ternary-read PATH] \
+         [--kernel-ternary-env LABEL]"
     );
     std::process::exit(2);
 }
@@ -32,6 +37,10 @@ fn main() -> std::io::Result<()> {
     let mut ticks: Option<u64> = None;
     let mut stale_threshold_s = 1800.0f64;
     let mut tick_interval_ms: Option<u64> = None;
+    let mut kernel_ternary_mode: Option<String> = None;
+    let mut kernel_ternary_write: Option<PathBuf> = None;
+    let mut kernel_ternary_read: Option<PathBuf> = None;
+    let mut kernel_ternary_env: Option<String> = None;
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -91,6 +100,30 @@ fn main() -> std::io::Result<()> {
                 );
                 i += 1;
             }
+            "--kernel-ternary" => {
+                i += 1;
+                kernel_ternary_mode = Some(args.get(i).cloned().unwrap_or_else(|| usage()));
+                i += 1;
+            }
+            "--kernel-ternary-write" => {
+                i += 1;
+                kernel_ternary_write = Some(PathBuf::from(
+                    args.get(i).cloned().unwrap_or_else(|| usage()),
+                ));
+                i += 1;
+            }
+            "--kernel-ternary-read" => {
+                i += 1;
+                kernel_ternary_read = Some(PathBuf::from(
+                    args.get(i).cloned().unwrap_or_else(|| usage()),
+                ));
+                i += 1;
+            }
+            "--kernel-ternary-env" => {
+                i += 1;
+                kernel_ternary_env = Some(args.get(i).cloned().unwrap_or_else(|| usage()));
+                i += 1;
+            }
             _ => usage(),
         }
     }
@@ -115,6 +148,31 @@ fn main() -> std::io::Result<()> {
     if let Some(ms) = tick_interval_ms {
         config.tick_interval_ms = ms;
     }
+    // Environment is the baseline; explicit CLI flags override it.
+    config.kernel_ternary = KernelTernaryConfig::from_env();
+    if let Some(mode) = kernel_ternary_mode {
+        let mode = mode.to_ascii_lowercase();
+        let enabled = match mode.as_str() {
+            "off" | "0" | "false" | "no" => false,
+            "local" | "vm" | "native" => true,
+            _ => {
+                eprintln!("invalid --kernel-ternary {mode:?}; use off|local|vm|native");
+                usage();
+            }
+        };
+        config.kernel_ternary.enabled = enabled;
+        config.kernel_ternary.environment =
+            kernel_ternary_env.clone().unwrap_or_else(|| mode.clone());
+    }
+    if let Some(p) = kernel_ternary_write {
+        config.kernel_ternary.write_path = p;
+    }
+    if let Some(p) = kernel_ternary_read {
+        config.kernel_ternary.read_path = p;
+    }
+    if let Some(label) = kernel_ternary_env {
+        config.kernel_ternary.environment = label;
+    }
     if once {
         ticks = Some(1);
     }
@@ -127,13 +185,21 @@ fn main() -> std::io::Result<()> {
                 match daemon.tick_once() {
                     Ok(out) => {
                         println!(
-                            "[gemelo] tick={} kind={:?} failover={} kleene={} syndrome={} nsh={}",
+                            "[gemelo] tick={} kind={:?} failover={} kleene={} syndrome={} nsh={} kernel={}",
                             out.cycle,
                             out.kind,
                             out.failover_engaged,
                             out.shadow.kleene_gate,
                             out.shadow.syndrome_7,
-                            out.nsh_published
+                            out.nsh_published,
+                            match &out.kernel_ternary {
+                                None => "off".to_string(),
+                                Some(s) if s.ok => format!("ok seq={:?}", s.read_seq),
+                                Some(s) => format!(
+                                    "FAIL {}",
+                                    s.error.as_deref().unwrap_or("unknown")
+                                ),
+                            }
                         );
                         if out.kind == DaemonTickKind::NativeFullTwin {
                             if let Some(lr) = &out.loop_result {
