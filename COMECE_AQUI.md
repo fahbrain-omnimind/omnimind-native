@@ -159,3 +159,19 @@ readback em `/proc/omnimind/ternary_state`. Guia completo:
   e `kernel=FAIL ...` na saída do tick; o ciclo termina normalmente.
 - Testes: `cargo test -p omnimind-shadow` (28 testes, todos passando em
   2026-12-09, rustc 1.100.1).
+
+## 11. Servidor Erika de controle (kernel + daemon + máquina ternária)
+
+`server/erika_server.py` (FastAPI) é a camada de controle: orquestra o daemon
+Rust, o shim ternário do kernel (`/proc/omnimind/ternary*`) e o modelo de máquina
+ternária (trits `-1/0/+1` com Kleene). Não é servidor de inferência GGUF — o
+modelo (ex.: Qwen3-8B) roda upstream via `ERIKA_UPSTREAM_URL`.
+
+- Guia: `docs/ERIKA_SERVER_INTEGRATION.md`; análise de capacidade/métodos do
+  Erika no `omni_worker`: `docs/ERIKA_GGUF_ANALYSIS.md` (sem copiar código Python
+  e sem crate Rust no `omni_worker`).
+- Principais rotas: `/daemon/tick`, `/kernel/ternary` (write com readback),
+  `/production/state`, `/machine/ternary`, `/erika/activations`,
+  `/erika/affect`, `/erika/motor`, `/health`, `/v1/models`.
+- Testes: `python3 -m pytest -q tests/test_erika_server.py` (8 passed; um
+  end-to-end roda o daemon com ponte e convergência do readback).

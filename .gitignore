@@ -3,6 +3,16 @@
 **/target/
 Cargo.lock
 
+# Kernel module build artifacts
+*.ko
+*.o
+*.mod
+*.mod.c
+Module.symvers
+modules.order
+.tmp_versions/
+*.cmd
+
 # Python / maturin
 *.whl
 *.so

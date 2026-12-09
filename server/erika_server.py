@@ -1,0 +1,481 @@
+"""Erika control server for the OmniMind Gêmeo (omnimind-native).
+
+This is the orchestration/control plane — it does NOT run GGUF inference.
+It couples:
+
+- the kernel ternary shim (`/proc/omnimind/ternary` + `ternary_state`),
+- the native Rust daemon (`omnimind-gemelo-daemon`, observer/full-twin ticks
+  with the optional kernel bridge and WAL persistence),
+- the non-binary machine model (`server/machine_ternary.py`, trits
+  {-1,0,+1} with Kleene aggregation),
+- optional GGUF inference upstream (`ERIKA_UPSTREAM_URL`, e.g. llama-server
+  serving Qwen3-8B) for a single `/v1/chat/completions` proxy.
+
+Erika-compatible surface (mirrors omni_worker's methods, adapted):
+- `/health`, `/v1/models`, `/v1/chat/completions` (proxy),
+- `/kernel/ternary` (read/write with readback),
+- `/daemon/tick` (one Rust daemon tick + kernel bridge result),
+- `/production/state` (WAL tables + machine ternary history),
+- `/erika/activations` (NPZ capture listing/extraction),
+- `/erika/affect`, `/erika/motor`, `/erika/steer/status` (read-only views).
+
+Run:
+    uvicorn server.erika_server:app --host 0.0.0.0 --port 8081
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import subprocess
+import time
+from pathlib import Path
+from typing import Any, Optional
+
+import httpx
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+try:  # package import (server.erika_server)
+    from . import machine_ternary as mt
+except ImportError:  # direct script/module import
+    import machine_ternary as mt
+
+ROOT = Path(os.getenv("OMNI_PROJECT_ROOT", Path.cwd()))
+DAEMON_BIN = Path(os.getenv("OMNI_DAEMON_BIN", ROOT / "target/release/omnimind-gemelo-daemon"))
+DB_PATH = Path(os.getenv("OMNI_GEMELO_DB", ROOT / "data/monitor/sovereign_gemelo_runtime.sqlite"))
+MACHINE_DB = Path(
+    os.getenv("OMNI_MACHINE_TERNARY_DB", ROOT / "data/monitor/machine_ternary.sqlite")
+)
+KERNEL_WRITE = Path(os.getenv("OMNI_KERNEL_TERNARY_WRITE", "/proc/omnimind/ternary"))
+KERNEL_READ = Path(os.getenv("OMNI_KERNEL_TERNARY_READ", "/proc/omnimind/ternary_state"))
+ACT_DIR = Path(os.getenv("OMNI_ACT_VEC_DIR", ROOT / "data/monitor/activation_vectors"))
+UPSTREAM = os.getenv("ERIKA_UPSTREAM_URL", "").rstrip("/")
+MODEL_ID = os.getenv("ERIKA_MODEL_ID", "qwen3-8b")
+MODEL_QUANT = os.getenv("ERIKA_MODEL_QUANT", "Q4_K_M")
+CTX_SIZE = int(os.getenv("ERIKA_CTX_SIZE", "8192"))
+NG_LAYERS = os.getenv("ERIKA_N_GPU_LAYERS", "99")
+DAEMON_TIMEOUT_S = float(os.getenv("OMNI_DAEMON_TIMEOUT_S", "60"))
+
+app = FastAPI(title="OmniMind Erika Control Server", version="0.1.0")
+
+
+class WriteTernaryReq(BaseModel):
+    value: int
+    as_trits: bool = False
+
+
+class _TickReq(BaseModel):
+    model_config = {"extra": "ignore"}
+    bridge: bool = True
+    mode: str = "observer"
+
+
+def _tail(text: str, n: int = 4000) -> str:
+    return text[-n:]
+
+
+def _value_to_trits(value: int, length: int = 6) -> list[int]:
+    out: list[int] = []
+    v = int(value)
+    for _ in range(length):
+        rem = v % 3
+        quot = v // 3
+        if rem < 0:
+            rem += 3
+            quot -= 1
+        elif rem > 1:
+            rem -= 3
+            quot += 1
+        out.append(rem)
+        v = quot
+    return out
+
+
+def _trits_to_value(trits: list[int]) -> int:
+    v = 0
+    weight = 1
+    for t in trits:
+        v += int(t) * weight
+        weight *= 3
+    return v
+
+
+def _daemon_tick(bridge: bool) -> dict[str, Any]:
+    if not DAEMON_BIN.exists():
+        raise HTTPException(
+            503,
+            f"daemon binary not found: {DAEMON_BIN} (run cargo build -p omnimind-shadow --bin omnimind-gemelo-daemon)",
+        )
+    cmd = [
+        str(DAEMON_BIN),
+        "--once",
+        "--mode",
+        "observer",
+        "--project-root",
+        str(ROOT),
+        "--kernel-ternary",
+        "vm" if bridge else "off",
+        "--kernel-ternary-write",
+        str(KERNEL_WRITE),
+        "--kernel-ternary-read",
+        str(KERNEL_READ),
+    ]
+    shm = os.getenv("OMNI_GEMELO_SHM")
+    if shm:
+        cmd.extend(["--shm-path", shm])
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=DAEMON_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired:
+        raise HTTPException(504, f"daemon tick timed out after {DAEMON_TIMEOUT_S}s")
+    kernel = None
+    for line in proc.stdout.splitlines():
+        if "[gemelo] tick=" in line and "kernel=" in line:
+            kernel = line.split("kernel=", 1)[1].strip()
+    return {
+        "exit_code": proc.returncode,
+        "kernel": kernel,
+        "stdout_tail": _tail(proc.stdout),
+        "stderr_tail": _tail(proc.stderr),
+    }
+
+
+def _last_sync() -> Optional[dict[str, Any]]:
+    if not DB_PATH.exists():
+        return None
+    try:
+        conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, timeout=5)
+        conn.row_factory = sqlite3.Row
+        try:
+            row = conn.execute(
+                "SELECT cycle, environment, sent_value, read_value, read_seq, "
+                "read_writes, ok, skipped, error, recorded_at "
+                "FROM kernel_ternary_sync ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return None
+    return dict(row) if row else None
+
+
+def _last_rows(table: str, columns: str, limit: int = 1) -> list[dict[str, Any]]:
+    if not DB_PATH.exists():
+        return []
+    try:
+        conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, timeout=5)
+        conn.row_factory = sqlite3.Row
+        try:
+            rows = conn.execute(
+                f"SELECT {columns} FROM {table} ORDER BY id DESC LIMIT ?", (limit,)
+            ).fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return []
+    return [dict(r) for r in rows]
+
+
+def _count(table: str) -> int:
+    if not DB_PATH.exists():
+        return 0
+    try:
+        conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, timeout=5)
+        try:
+            return int(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return 0
+
+
+def _latest_npz() -> Optional[Path]:
+    if not ACT_DIR.exists():
+        return None
+    files = sorted(ACT_DIR.glob("*.npz"), key=lambda p: p.stat().st_mtime, reverse=True)
+    return files[0] if files else None
+
+
+def _load_npz_vectors(path: Path) -> Optional["np.ndarray"]:  # type: ignore[name-defined]
+    if np is None:
+        return None
+    try:
+        with np.load(path, allow_pickle=False) as data:
+            if "vectors" not in data:
+                return None
+            return data["vectors"]
+    except Exception:
+        return None
+
+
+@app.get("/health")
+def health() -> dict[str, Any]:
+    return {
+        "status": "ok",
+        "service": "omnimind-erika-control",
+        "daemon_binary": str(DAEMON_BIN),
+        "daemon_binary_exists": DAEMON_BIN.exists(),
+        "gemelo_db": str(DB_PATH),
+        "gemelo_db_exists": DB_PATH.exists(),
+        "kernel_write": str(KERNEL_WRITE),
+        "kernel_read": str(KERNEL_READ),
+        "kernel_read_exists": KERNEL_READ.exists(),
+        "upstream": UPSTREAM or None,
+        "machine": mt.evaluate(),
+        "machine_tier": mt.tier_for_vram((mt.read_gpu() or {}).get("vram_total_gb")),
+    }
+
+
+@app.get("/v1/models")
+def models() -> dict[str, Any]:
+    return {
+        "object": "list",
+        "data": [
+            {
+                "id": MODEL_ID,
+                "object": "model",
+                "owned_by": "omnimind",
+                "quant": MODEL_QUANT,
+                "ctx_size": CTX_SIZE,
+                "n_gpu_layers": int(NG_LAYERS) if NG_LAYERS.isdigit() else NG_LAYERS,
+                "capabilities": {
+                    "chat_completions": True,
+                    "reasoning": True,  # Qwen3-style thinking; upstream-dependent
+                    "multimodal": False,
+                    "ternary_machine": True,
+                    "kernel_ternary_bridge": True,
+                },
+                "note": "Model-agnostic; no Gemma-specific face count is assumed.",
+            }
+        ],
+    }
+
+
+@app.get("/kernel/ternary")
+def kernel_read() -> dict[str, Any]:
+    try:
+        raw = KERNEL_READ.read_text()
+    except FileNotFoundError:
+        raise HTTPException(
+            503,
+            f"kernel read path unavailable: {KERNEL_READ} (is omnimind_ternary.ko loaded?)",
+        )
+    try:
+        state = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(502, f"invalid kernel state JSON: {exc}")
+    return {"ok": True, "path": str(KERNEL_READ), "state": state}
+
+
+@app.post("/kernel/ternary/write")
+def kernel_write(req: WriteTernaryReq) -> dict[str, Any]:
+    if req.as_trits:
+        trits = [int(t) for t in _value_to_trits(req.value)]
+        payload = " ".join(str(t) for t in trits) + "\n"
+        sent = _trits_to_value(trits)
+    else:
+        if not (-(3**6 - 1) // 2 <= req.value <= (3**6 - 1) // 2):
+            raise HTTPException(422, "value must be in [-364, 364] for a 6-trit tryte")
+        trits = _value_to_trits(req.value)
+        payload = f"{req.value}\n"
+        sent = req.value
+    try:
+        KERNEL_WRITE.parent.mkdir(parents=True, exist_ok=True)
+        KERNEL_WRITE.write_text(payload)
+    except OSError as exc:
+        raise HTTPException(503, f"cannot write {KERNEL_WRITE}: {exc}")
+    time.sleep(0.05)
+    try:
+        raw = KERNEL_READ.read_text()
+        state = json.loads(raw)
+    except FileNotFoundError:
+        return {
+            "ok": False,
+            "sent": sent,
+            "trits": trits,
+            "payload": payload,
+            "read": None,
+            "error": f"read path unavailable: {KERNEL_READ}",
+        }
+    except json.JSONDecodeError as exc:
+        return {
+            "ok": False,
+            "sent": sent,
+            "trits": trits,
+            "payload": payload,
+            "read": None,
+            "error": f"invalid read JSON: {exc}",
+        }
+    read_value = state.get("tryte_6_value")
+    return {
+        "ok": read_value == sent,
+        "sent": sent,
+        "read": read_value,
+        "trits": trits,
+        "payload": payload,
+        "state": state,
+        "error": None if read_value == sent else f"readback mismatch: sent {sent}, read {read_value}",
+    }
+
+
+@app.post("/daemon/tick")
+def daemon_tick(req: _TickReq) -> dict[str, Any]:
+    result = _daemon_tick(bridge=req.bridge)
+    result["bridge_enabled"] = req.bridge
+    result["mode"] = req.mode
+    result["kernel_sync"] = _last_sync()
+    result["machine"] = mt.evaluate()
+    result["ok"] = result["exit_code"] == 0 and (
+        (not req.bridge) or (result["kernel"] or "").startswith("ok")
+    )
+    return result
+
+
+@app.get("/production/state")
+def production_state() -> dict[str, Any]:
+    return {
+        "gemelo_db": str(DB_PATH),
+        "counts": {
+            "gemelo_snapshots": _count("gemelo_snapshots"),
+            "shadow_telemetry": _count("shadow_telemetry"),
+            "kernel_ternary_sync": _count("kernel_ternary_sync"),
+        },
+        "last_snapshot": _last_rows(
+            "gemelo_snapshots",
+            "id, cycle, writer_role, status, pressure_level, recorded_at",
+            1,
+        ),
+        "last_shadow": _last_rows(
+            "shadow_telemetry",
+            "id, cycle, cycle_type, action, syndrome_7, kleene_gate, kernel_tryte_val, recorded_at",
+            1,
+        ),
+        "last_kernel_sync": _last_sync(),
+        "machine": mt.evaluate(),
+        "machine_history": mt.last(MACHINE_DB, 5),
+    }
+
+
+@app.get("/machine/ternary")
+def machine_ternary() -> dict[str, Any]:
+    state = mt.evaluate(MACHINE_DB)
+    return {"ok": True, "state": state, "history": mt.last(MACHINE_DB, 5)}
+
+
+@app.get("/erika/activations")
+def activations(vectors: bool = False, limit: int = 20) -> dict[str, Any]:
+    if not ACT_DIR.exists():
+        return {"status": "no_data", "reason": f"activation dir not found: {ACT_DIR}"}
+    files = sorted(
+        ACT_DIR.glob("*.npz"), key=lambda p: p.stat().st_mtime, reverse=True
+    )[: max(0, limit)]
+    items = []
+    for path in files:
+        item: dict[str, Any] = {
+            "file": path.name,
+            "size_bytes": path.stat().st_size,
+            "mtime": time.time(),
+        }
+        if vectors and np is not None:
+            try:
+                with np.load(path, allow_pickle=False) as data:
+                    keys = list(data.keys())
+                    item["keys"] = keys
+                    if "vectors" in keys:
+                        arr = data["vectors"]
+                        item["vectors"] = {
+                            "shape": list(arr.shape),
+                            "dtype": str(arr.dtype),
+                            "preview": [float(x) for x in arr.reshape(-1)[:64]],
+                        }
+            except Exception as exc:  # noqa: BLE001
+                item["error"] = str(exc)
+        items.append(item)
+    return {"status": "ok", "count": len(items), "items": items}
+
+
+@app.get("/erika/affect")
+def erika_affect() -> dict[str, Any]:
+    path = _latest_npz()
+    if path is None:
+        return {"status": "no_data", "reason": "no NPZ captures"}
+    arr = _load_npz_vectors(path)
+    if arr is None or arr.ndim != 2:
+        return {"status": "no_data", "file": path.name, "reason": "vectors is not 2D"}
+    norms = [float(abs(row).mean()) for row in arr]
+    return {
+        "status": "ok",
+        "file": path.name,
+        "layers": int(arr.shape[0]),
+        "hidden": int(arr.shape[1]),
+        "hidden_norm_mean": round(sum(norms) / len(norms), 6),
+        "hidden_norm_min": round(min(norms), 6),
+        "hidden_norm_max": round(max(norms), 6),
+    }
+
+
+@app.get("/erika/motor")
+def erika_motor() -> dict[str, Any]:
+    path = _latest_npz()
+    if path is None:
+        return {"status": "no_data", "reason": "no NPZ captures"}
+    arr = _load_npz_vectors(path)
+    if arr is None or arr.ndim != 2:
+        return {"status": "no_data", "file": path.name, "reason": "vectors is not 2D"}
+    # Cheap proxy for the MPS/chi_eff view: spread of per-layer norms.
+    norms = [float(abs(row).mean()) for row in arr]
+    mean = sum(norms) / len(norms)
+    var = sum((n - mean) ** 2 for n in norms) / len(norms)
+    return {
+        "status": "ok",
+        "file": path.name,
+        "layers": int(arr.shape[0]),
+        "norm_mean": round(mean, 6),
+        "norm_std": round(var ** 0.5, 6),
+        "latest_layer_norm": round(norms[-1], 6),
+    }
+
+
+@app.get("/erika/steer/status")
+def steer_status() -> dict[str, Any]:
+    path = ROOT / "runtime_config/steer_state.json"
+    if path.exists():
+        try:
+            return {"ok": True, "active": True, "state": json.loads(path.read_text())}
+        except json.JSONDecodeError:
+            pass
+    return {"ok": True, "active": False, "source": "none"}
+
+
+@app.post("/v1/chat/completions")
+async def chat_completions(req: Request) -> JSONResponse:
+    if not UPSTREAM:
+        raise HTTPException(
+            502,
+            "ERIKA_UPSTREAM_URL not configured; start llama-server/llama.cpp with the GGUF "
+            "(e.g. Qwen3-8B) or point ERIKA_UPSTREAM_URL at its /v1/chat/completions base",
+        )
+    body = await req.json()
+    try:
+        async with httpx.AsyncClient(timeout=300.0) as client:
+            upstream = await client.post(f"{UPSTREAM}/v1/chat/completions", json=body)
+            return JSONResponse(
+                status_code=upstream.status_code,
+                content=upstream.json(),
+                media_type="application/json",
+            )
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(502, f"upstream error: {exc}")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("OMNI_ERIKA_PORT", "8081")))
