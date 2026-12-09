@@ -79,6 +79,8 @@ mod full_workspace_bridge_tests {
         loop_cfg.federation.jsonl_path = tmp.path().join("fed_events.jsonl");
         loop_cfg.federation.sqlite_path = tmp.path().join("fed_dodec.sqlite");
         loop_cfg.federation.parquet_dir = tmp.path().join("fed_parquets");
+        // Isolate unit test from any live host /run/omnimind/kernel_basal_pulse_latest.json
+        loop_cfg.basal_pulse_paths.clear();
 
         let mut iloop = IntegrationLoop::with_shared_workspace(loop_cfg, Arc::clone(&shared_ws));
         let results = iloop.run_n_cycles(3);

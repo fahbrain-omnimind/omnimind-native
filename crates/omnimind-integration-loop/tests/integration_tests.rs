@@ -31,6 +31,7 @@ fn test_config(dir: &std::path::Path) -> IntegrationLoopConfig {
             qdrant_url: None,
             writer_id: "integration_loop".to_string(),
         },
+        basal_pulse_paths: Vec::new(),
         ..Default::default()
     }
 }
