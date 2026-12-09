@@ -21,6 +21,11 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 
+# Supervisor/runtime artifacts
+logs/
+runtime_config/pids/
+runtime_config/kernel_ternary/
+
 # Secrets, keys, environment files
 .env
 .env.*
