@@ -16,6 +16,8 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+
 use core::sync::atomic::{AtomicU64, Ordering};
 use linux_kernel_module::{cstr, println, KernelResult, Module, FileOperations, IoctlCommand};
 
