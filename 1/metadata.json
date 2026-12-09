@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M9E9QH346YM3RS89WHF81A52",
+  "session_id": "01a25994-7f22-7ba3-a4d3-265c9306e4a6",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-09T21:01:25.089231525Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "scripts/quantum/consolidate_20261209_round_to_unified_db.py"
+  ],
+  "agent": "Codex",
+  "model": "openrouter-cheap",
+  "turn_id": "5493cef916ff",
+  "checkpoint_transcript_start": 6,
+  "transcript_lines_at_start": 6,
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
