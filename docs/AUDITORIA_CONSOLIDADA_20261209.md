@@ -103,3 +103,68 @@ existem (`sovereign_refusal_contract`, blocklists).
 - Receita e ressalvas em `docs/QEMU_TCG_NO_KVM.md`. Nota do repo: auditoria de 19/11
   registra **zero interseção ABI** entre o DKMS real (procfs) e o `qemu_kernel_module`
   (chrdev); testar no QEMU não valida o módulo real do i5.
+
+## 7. Auditoria de sistema: processos, bancos e serviços (2026-12-09 06:04)
+
+- Processos/serviços: container sem systemd; jupyter/drive/tailscale/sshd/fileshim OK;
+  1 zumbi benigno; sem órfãos de QEMU/zstd; recursos folgados (mem 2,7/13 GB, disco 19%).
+- `tribunal_v4.db`: quick_check ok; 95 runs; anomalia CHSH quantificada: **27 rows
+  PASS_QUANTUM com chsh_S > 2√2 (picos 3,84)**, concentradas em `wukong_real` →
+  artefato/mislabel a reclassificar em base derivada.
+- Canônico: quick_check ok; FK `quantum_counts→quantum_runs(id)` quebrada (0 órfãos
+  reais); GHZ `shots=0` em 4 rows com counts que somam 4096 → defeito de campo,
+  corrigível por derivação; 5 rows CHSH > 2√2 (1 sem counts; 4 ibm_fez só com resumo
+  S1/S2, recuperáveis via `job_ids_json` + sidecars).
+- Backups `.zst` PASS; sidecars 1.068; detalhe completo em
+  `AUDITORIA_SISTEMA_PROCESSOS_BANCOS_SERVICOS_20261209.md`.
+
+## 8. Dataset Kaggle Paper B × paper v3.1b (2026-12-09)
+
+- Baixado `fabriciodasilva/omnimind-paper-b-quantum-canonical` (22.347.776 B, SHA-256
+  `de355607...ab94`, criado 11:20 UTC); quick_check ok.
+- **Todos os números-chave do paper v3.1b conferem**: 2.117 runs, 8.914.058 shots,
+  606 encounters, splits IBM/WK/sim, GHZ 231 (44 origin_real, 0,8474/0,5651),
+  borromean 88 (8, C3 0,2456), qtda 35, grover 22 (14, 0,1739), tribunal 70
+  (máx 3,832), phase 260 (100% aer), septenary 714 (697 aer = 97,6%, 6 WK_C180_2
+  sem job_id), fila 375. 717/723 runs antigos contidos (6 sem job_id no antigo).
+- **Defeitos persistem no publicado**: FK `quantum_counts→quantum_runs(id)` quebrada;
+  GHZ `shots=0` (ids 155–158, counts somam 4096); 102 linhas CHSH sem `counts_json`
+  (contradiz nota Q.7.6 "agora completos"); colunas `ry_calibration_*` 100% NULL nas
+  70 linhas do tribunal (qualificação só em prosa); 1 resíduo de path interno
+  `/home/fahbrain/...` em slack de página (some após VACUUM; contradiz "H1=0" e o
+  metadata de sanitização). Emails/tokens reais: 0.
+- Detalhe: `AUDITORIA_DATASET_KAGGLE_PAPER_B_20261209.md` em `estudos/auditorias/`.
+
+## 9. Re-auditoria pós-atualização dos papers (2026-12-09 11:57 UTC)
+
+- **O Kaggle ainda serve o build antigo**: re-download byte-idêntico (`de355607…`,
+  22.347.776 B, creationDate 11:20). O Paper B atualizado já cita o build novo
+  (`448aa81e…`, 22.265.856 B, VACUUM + FK OK + 0 resíduos) — **não publicado**.
+  A1–A5 continuam válidos para o artefato público.
+- Paper B corrigido onde apontado: septenary 714/97,6% (697/714) ✓; Q.7.6/checklist
+  `74/176` com counts e 102 NULL (93 aer_ideal + 9 placeholders) ✓; coorte tribunal
+  com `ry_calibration_factor` NULL ✓ (nuance: 3 summaries já calibrados).
+- Paper 3 v4.2 conferido: 317 = 93+98+126 (310 em 09-08 = 89+95+126, +7 em 09-11);
+  70 summaries 21/17/16/16; 13 hardware (12+1); vereditos 13/43/14; `tribunal_v4.db`
+  95/129/20/6; 10 numpy_ideal (09-08) + 10 WK (11-20); S calibrado 2,36–2,69 no
+  `result_json`; máx 3,832 — tudo ✅.
+- Novos achados: claim "36 jobs CHSH em `quantum_counts` (608.256 shots)" não existe
+  no canônico (só qtask_reprocess 244 / ghz_sinthome 2; 258.026 counts); corrupção
+  calibrada com trio inconsistente (n=50, detected=29, rate=0,9667=29/30);
+  §4.7.1/4.7.8 não reproduzíveis (valores de bifurcação ausentes); §7 com números
+  velhos (1.113/10/723); polinômio Ry não rastreável aos 20 pontos; escopo
+  "presentes no canônico" mistura `tribunal_v4.db`.
+- Detalhe: `AUDITORIA_RE_AUDIT_PAPERS_V42_20261209.md` em `estudos/auditorias/`.
+
+## 10. Papers 12:08 + 3ª tentativa de download (2026-12-09 12:12)
+
+- Kaggle segue servindo `de355607…` (22.347.776 B, 11:20) — build novo `448aa81e…`
+  ainda não publicado (3ª tentativa).
+- Papers 12:08 corrigidos: §7 do Paper 3 atualizada (2.117/317/snapshot 448aa81e);
+  corrupção com denominadores documentados (ids 68/80/93 verificados; 68/80 mantêm
+  `n_corruptions=50` divergente); bifurcação anotada como não persistida (`chsh_S`
+  NULL); polinômio histórico 09-08 + calibrações 11-23/11-30 verificadas em
+  `tribunal_v4_calibration_runs`.
+- Paper B: `74/176` ✓, mas counts dos 36 jobs CHSH **não estão** no canônico público
+  (`result_payload_json` de 25–659 B; job de amostra ausente) — pendente no build novo.
+- Detalhe: `AUDITORIA_RE_AUDIT_PAPERS_V42_20261209.md` §5.
