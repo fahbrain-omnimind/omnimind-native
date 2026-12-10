@@ -42,7 +42,9 @@ Runs `20261210T133225Z-2b4a245c` (valid, 353 arquivos, 127.141.472
 bytes) e `20261210T133109Z-fdc6826c` (valid, 353/127.073.562), ambos no
 GDrive privado, sem erros/avisos; o mais novo inclui os logs de 90k coding.
 O `130225Z` e o `125749Z` foram descartados pela retenção de 2; o drill de
-restore completo ainda não foi executado.
+restore completo ainda não foi executado em produção; o drill de 2026-12-10
+restaurou o run `20261210T143225Z-b292f9bf` em `/tmp/omnimind/restore-drill-20261210`
+(583 arquivos/271.809.493 bytes no manifesto; script `ok:true`).
 
 Padrões de exclusão: `.git`, `target`, `node_modules`, `__pycache__`, `.venv`,
 `*.log`, nomes com `token`/`secret`, `*.key`/`*.pem`, arquivos temporários.

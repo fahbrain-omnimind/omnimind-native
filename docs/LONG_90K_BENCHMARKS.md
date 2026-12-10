@@ -1,7 +1,7 @@
 # Turnos longos 90k, coding e baterias de validação
 
 > STATUS: BASE / RASCUNHO — evidências de 2026-12-10; não é benchmark
-> final. Gemma local não está baixado.
+> final. Gemma is out of scope in this VM; Erika 27B Qwen is the target.
 
 ## Erika 27B / L4 — evidência já obtida
 
@@ -32,8 +32,8 @@
   escopo. **Não foi aplicada/testada**; é saída de modelo, não prova de
   correção. O prompt/resposta foram copiados para `logs/` de 90k para o
   backup; o manifesto de coding segue scaffold, com este proxy registrado.
-- Gemma local não rodou; este é Erika como proxy. 2 cargas grandes ainda
-  dão 500; 1 grande + 1 pequena/série/2048/4096 pendentes.
+- Gemma local não rodou e está fora de escopo nesta VM; o alvo é Erika Qwen.
+  2 cargas grandes ainda dão 500; 1 grande + 1 pequena/série/2048/4096 pendentes.
 
 ## Gemma-4 / omni_worker — estudo, não esta VM
 
@@ -73,8 +73,9 @@ Não executado. Erika pode ser proxy; Gemma só após download/VRAM/aprovação.
 
 ## Pendente
 
-- Executar coding/90k com Erika e registrar evidência.
+- Executar coding/90k com Erika e registrar evidência (seis tarefas, não só o proxy).
 - Executar série longa/repetição; 1 grande + 1 pequena; 2048/4096.
-- Baixar/testar Gemma local (aprovação/VRAM/licença).
+- Aplicar/testar a revisão de coding do proxy Erika.
 - Fallback/1M/visão/direct Hermes↔Erika; restore; proxy de I/O real.
 - Baterias psicodiagnósticas: só manifesto/validação, não execução.
+- Gemma-4/omni_worker: estudo/monografia, fora de escopo nesta VM; não executar aqui.

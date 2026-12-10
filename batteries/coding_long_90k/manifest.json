@@ -25,23 +25,6 @@
       "local": true,
       "evidence_90k": true,
       "note": "Proxy local; 90k validado em pedido, não em coding ainda."
-    },
-    "gemma4_e4b": {
-      "local": false,
-      "source": "Kaggle/T4/omni_worker",
-      "note": "Estudo/monografia; não baixado aqui."
-    },
-    "gemma4_12b_qat": {
-      "local": false,
-      "source": "Kaggle/T4/omni_worker"
-    },
-    "gemma4_31b": {
-      "local": false,
-      "source": "Kaggle/T4/omni_worker"
-    },
-    "gemma4_26b_a4b": {
-      "local": false,
-      "source": "Kaggle/T4/omni_worker"
     }
   },
   "tasks": [
@@ -110,7 +93,7 @@
   },
   "not_run": [
     "aplicar/validar a revisão de coding do proxy Erika",
-    "coding/90k com Gemma local",
+    "coding/90k completo com Erika (seis tarefas)",
     "série longa/repetição",
     "1 grande + 1 pequena",
     "2048/4096",
