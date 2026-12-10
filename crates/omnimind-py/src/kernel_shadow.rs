@@ -184,7 +184,7 @@ impl PyNativeSharedWorkspace {
 
     fn write_float_at(&self, offset: usize, value: f32) -> PyResult<()> {
         use std::os::unix::fs::FileExt;
-        if offset.checked_add(4).map_or(true, |end| end > self.size_bytes) {
+        if offset.checked_add(4).is_none_or(|end| end > self.size_bytes) {
             return Err(pyo3::exceptions::PyIndexError::new_err("Offset out of bounds"));
         }
         self.file
@@ -194,7 +194,7 @@ impl PyNativeSharedWorkspace {
 
     fn read_float_at(&self, offset: usize) -> PyResult<f32> {
         use std::os::unix::fs::FileExt;
-        if offset.checked_add(4).map_or(true, |end| end > self.size_bytes) {
+        if offset.checked_add(4).is_none_or(|end| end > self.size_bytes) {
             return Err(pyo3::exceptions::PyIndexError::new_err("Offset out of bounds"));
         }
         let mut bytes = [0u8; 4];

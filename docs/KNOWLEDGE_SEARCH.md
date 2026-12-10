@@ -128,9 +128,11 @@ as variáveis acima; isso evita varrer diretórios grandes.
   de conteúdo ou path extraction.
 - Respostas não imprimem tokens; `HF_TOKEN` fica só no ambiente. O control
   plane atual foi iniciado em `127.0.0.1:8081` (sem exposição externa).
-- Hardening pendente (não finalizado): auth/rate/semaphore no control plane,
-  limites por tenant/IP e política de exposição de datasets privados. A
-  implementação é read-only, mas não deve ser exposta sem essa camada.
+- Control plane: bind padrão `127.0.0.1` e auth fail-closed (token quando
+  habilitado; loopback auto-auth; non-loopback sem token recusa 503) já
+  implementados. Pendente: rate limit/semaphore, limites por tenant/IP e
+  política de exposição de datasets privados. A implementação é read-only, mas
+  não deve ser exposta sem essa camada.
 
 ## Limites/performance
 

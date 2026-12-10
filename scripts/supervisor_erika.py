@@ -29,6 +29,7 @@ import os
 import shutil
 import signal
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -36,7 +37,7 @@ import time
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 LOG = logging.getLogger("supervisor-erika")
@@ -52,7 +53,7 @@ class Profile:
     systemd: bool
     container: bool
     vm: bool
-    virt: Optional[str]
+    virt: str | None
     kernel_proc: bool
     suggested_runner: str  # systemd | loop
 
@@ -126,10 +127,10 @@ def resolve_kernel_mode(
     root: Path,
     proc_available: bool,
     allow_missing: bool = False,
-    proc_write: Optional[Path] = None,
-    proc_read: Optional[Path] = None,
-    sim_write: Optional[Path] = None,
-    sim_read: Optional[Path] = None,
+    proc_write: Path | None = None,
+    proc_read: Path | None = None,
+    sim_write: Path | None = None,
+    sim_read: Path | None = None,
 ) -> KernelPlan:
     proc_write = proc_write or Path("/proc/omnimind/ternary")
     proc_read = proc_read or Path("/proc/omnimind/ternary_state")
@@ -168,7 +169,7 @@ class Circuit:
         self.max_consecutive = max_consecutive
         self.open_s = open_s
         self.consecutive = 0
-        self.opened_at: Optional[float] = None
+        self.opened_at: float | None = None
 
     def record_failure(self) -> None:
         self.consecutive += 1
@@ -252,7 +253,9 @@ def run_audit(
         str(out),
     ]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=timeout, check=False
+        )
     except subprocess.TimeoutExpired:
         out.unlink(missing_ok=True)
         return {"ok": False, "error": f"audit timeout after {timeout}s"}
@@ -350,8 +353,8 @@ class Supervisor:
         act_dir: Path,
         kernel_mode: str,
         allow_missing_kernel: bool,
-        kernel_write: Optional[Path],
-        kernel_read: Optional[Path],
+        kernel_write: Path | None,
+        kernel_read: Path | None,
         base_delay: float,
         max_delay: float,
         max_consecutive: int,
@@ -396,8 +399,8 @@ class Supervisor:
             sim_write=kernel_write,
             sim_read=kernel_read,
         )
-        self.daemon_proc: Optional[subprocess.Popen] = None
-        self.server_proc: Optional[subprocess.Popen] = None
+        self.daemon_proc: subprocess.Popen | None = None
+        self.server_proc: subprocess.Popen | None = None
         self.daemon_started_at = 0.0
         self.pids_dir = root / "runtime_config/pids"
         self.logs_dir = root / "logs"
@@ -484,7 +487,7 @@ class Supervisor:
         self._stop_child("erika-server", self.server_proc)
         self.server_proc = None
 
-    def _stop_child(self, name: str, proc: Optional[subprocess.Popen]) -> None:
+    def _stop_child(self, name: str, proc: subprocess.Popen | None) -> None:
         if proc is None:
             self._clear_pid(name)
             return
@@ -573,14 +576,16 @@ class Supervisor:
 
         restarted: list[str] = []
         if start:
-            if self.services in ("daemon", "both"):
-                if self.daemon_proc is None or self.daemon_proc.poll() is not None:
-                    self.start_daemon()
-                    restarted.append("daemon")
-            if self.services in ("server", "both"):
-                if self.server_proc is None or self.server_proc.poll() is not None:
-                    self.start_server()
-                    restarted.append("server")
+            if self.services in ("daemon", "both") and (
+                self.daemon_proc is None or self.daemon_proc.poll() is not None
+            ):
+                self.start_daemon()
+                restarted.append("daemon")
+            if self.services in ("server", "both") and (
+                self.server_proc is None or self.server_proc.poll() is not None
+            ):
+                self.start_server()
+                restarted.append("server")
             if restarted and not self._wait_health(self.start_timeout):
                 pass  # health check abaixo registra o problema
 
@@ -741,11 +746,14 @@ class Supervisor:
 
     def _systemd_active(self, unit: str) -> bool:
         return subprocess.run(
-            ["systemctl", "is-active", "--quiet", unit], capture_output=True
+            ["systemctl", "is-active", "--quiet", unit], capture_output=True,
+            check=False,
         ).returncode == 0
 
     def _systemd_restart(self, unit: str) -> bool:
-        return subprocess.run(["systemctl", "restart", unit], capture_output=True).returncode == 0
+        return subprocess.run(
+            ["systemctl", "restart", unit], capture_output=True, check=False
+        ).returncode == 0
 
     def cycle_systemd(self, start: bool = True) -> dict[str, Any]:
         problems: list[str] = []
@@ -781,8 +789,45 @@ class Supervisor:
             "mode": "systemd",
         }
 
-    def write_env(self, out: Path) -> None:
-        out.parent.mkdir(parents=True, exist_ok=True)
+    def _validated_env_output(self, out: Path, *, allow_cwd: bool) -> Path:
+        """Resolve and confine an env output to trusted locations."""
+        out = out.expanduser()
+        if out.is_symlink():
+            raise ValueError(f"env output must not be a symlink: {out}")
+        parent = out.parent
+        if parent.is_symlink():
+            raise ValueError(f"env output parent must not be a symlink: {parent}")
+        if not parent.is_dir():
+            raise ValueError(f"env output parent directory does not exist: {parent}")
+        if not os.access(parent, os.W_OK):
+            raise PermissionError(f"env output parent is not writable: {parent}")
+        if out.exists() and out.is_dir():
+            raise ValueError(f"env output is a directory: {out}")
+        resolved = out.resolve()
+        roots = [Path("/etc/omnimind").resolve()]
+        project_root = self.root.resolve()
+        if project_root != Path(project_root.anchor):
+            roots.append(project_root)
+        if allow_cwd:
+            cwd = Path.cwd().resolve()
+            if cwd != Path(cwd.anchor):
+                roots.append(cwd)
+        for root in roots:
+            try:
+                resolved.relative_to(root)
+                return resolved
+            except ValueError:
+                continue
+        temp = Path(tempfile.gettempdir()).resolve()
+        if _is_public_temp_path(resolved) and _has_private_component(resolved, temp):
+            return resolved
+        raise ValueError(
+            "env output must be inside the project root, /etc/omnimind, "
+            f"the working directory, or a private temporary directory: {resolved}"
+        )
+
+    def write_env(self, out: Path, *, allow_cwd: bool = True) -> None:
+        target = self._validated_env_output(out, allow_cwd=allow_cwd)
         uvicorn_bin = os.getenv("OMNI_UVICORN_BIN", "uvicorn")
         content = f"""# Gerado por supervisor_erika.py em {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
 OMNI_ENV_MODE={self.profile.mode}
@@ -801,8 +846,8 @@ OMNI_ACT_VEC_DIR={self.act_dir}
 OMNI_ERIKA_HOST={self.host}
 OMNI_ERIKA_PORT={self.port}
 """
-        out.write_text(content)
-        LOG.info("env escrito: %s", out)
+        target.write_text(content)
+        LOG.info("env escrito: %s", target)
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -839,8 +884,79 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _is_private_dir(path: Path) -> bool:
+    """Return True when `path` is a directory owned by the current user with 0700."""
+    try:
+        st = path.stat()
+    except OSError:
+        return False
+    return (
+        stat.S_ISDIR(st.st_mode)
+        and st.st_uid == os.geteuid()
+        and (st.st_mode & 0o077) == 0
+    )
+
+
+def _is_public_temp_path(path: Path) -> bool:
+    """Return True when `path` is below the system temporary directory."""
+    try:
+        temp = Path(tempfile.gettempdir()).resolve()
+        resolved = path.resolve()
+    except OSError:
+        return False
+    return resolved == temp or temp in resolved.parents
+
+
+def _has_private_component(path: Path, stop: Path) -> bool:
+    """Return True when path or a directory above it is private (0700)."""
+    current = path if path.is_dir() else path.parent
+    while True:
+        if _is_private_dir(current):
+            return True
+        if current == stop or current.parent == current:
+            return False
+        current = current.parent
+
+
+def _ensure_private_dir(path: Path) -> Path:
+    """Create or validate a directory accessible only to the current user."""
+    path = Path(path).expanduser()
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError(f"runtime directory path must not contain symlinks: {path}")
+    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if path.is_symlink():
+        raise ValueError(f"runtime directory must not be a symlink: {path}")
+    try:
+        st = path.stat()
+    except OSError as exc:
+        raise ValueError(f"cannot access runtime directory {path}: {exc}") from exc
+    if not stat.S_ISDIR(st.st_mode):
+        raise ValueError(f"not a directory: {path}")
+    if st.st_uid != os.geteuid():
+        raise PermissionError(f"runtime directory not owned by the current user: {path}")
+    if st.st_mode & 0o077:
+        path.chmod(0o700)
+    return path
+
+
+def _validate_shm_path(path: Path) -> Path:
+    """Validate a caller-provided shared-memory path and resolve its parent."""
+    path = Path(path).expanduser()
+    if path.is_symlink():
+        raise ValueError(f"--shm must not be a symlink: {path}")
+    parent = path.parent.resolve()
+    if not parent.is_dir():
+        raise ValueError(f"--shm parent directory does not exist: {parent}")
+    return parent / path.name
+
+
 def resolve_paths(args: argparse.Namespace) -> dict[str, Path]:
     root = args.root
+    if args.shm is not None:
+        shm = _validate_shm_path(args.shm)
+    else:
+        shm_dir = _ensure_private_dir(root / "runtime_config" / "shm")
+        shm = shm_dir / "omnimind_gemelo_observer.bin"
     return {
         "daemon_bin": args.daemon_bin
         or (root / "target/release/omnimind-gemelo-daemon")
@@ -848,7 +964,7 @@ def resolve_paths(args: argparse.Namespace) -> dict[str, Path]:
         else (root / "target/debug/omnimind-gemelo-daemon"),
         "gemelo_db": args.gemelo_db or root / "data/monitor/sovereign_gemelo_runtime.sqlite",
         "machine_db": args.machine_db or root / "data/monitor/machine_ternary.sqlite",
-        "shm": args.shm or Path("/dev/shm/omnimind_gemelo_observer.bin"),
+        "shm": shm,
         "act_dir": args.act_dir or root / "data/monitor/activation_vectors",
     }
 
@@ -932,9 +1048,12 @@ def main() -> int:
             if os.geteuid() != 0:
                 LOG.error("install-systemd requer root; use sudo ou escreva o env manualmente")
                 return 2
+            # Create only the fixed system configuration directory; never
+            # mkdir a parent derived from a user-supplied --env-out path.
+            Path("/etc/omnimind").mkdir(parents=True, exist_ok=True)
             sup = make_supervisor(args)
             env_out = args.env_out or Path("/etc/omnimind/erika-baremetal.env")
-            sup.write_env(env_out)
+            sup.write_env(env_out, allow_cwd=False)
             unit_dir = Path("/etc/systemd/system")
             for unit in sup.systemd_units():
                 src = ROOT / "deploy/systemd" / unit
@@ -976,6 +1095,9 @@ def main() -> int:
                 return 0
             return sup.run_forever()
     except KernelModeError as exc:
+        LOG.error("%s", exc)
+        return 2
+    except (ValueError, PermissionError) as exc:
         LOG.error("%s", exc)
         return 2
     except KeyboardInterrupt:

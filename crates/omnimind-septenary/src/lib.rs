@@ -35,6 +35,9 @@ impl C64 {
         }
     }
 
+    /// Inherent `add` mirrors the Python complex API; the type intentionally does
+    /// not implement `std::ops::Add` to avoid changing the public call surface.
+    #[allow(clippy::should_implement_trait)]
     #[inline]
     pub fn add(self, rhs: Self) -> Self {
         Self {
@@ -223,11 +226,11 @@ impl SeptenaryNavigator {
         self.step_6_update_desire(action);
         self.step_7_dissipate();
 
-        let cycle_type = if self.cycle_count % 21 == 0 {
+        let cycle_type = if self.cycle_count.is_multiple_of(21) {
             self.rsi_state = [C64::new(0.1, 0.0), C64::new(0.8, 0.0), C64::new(0.1, 0.0)];
             normalize_slice(&mut self.rsi_state);
             CycleType::Macro
-        } else if self.cycle_count % 14 == 0 {
+        } else if self.cycle_count.is_multiple_of(14) {
             CycleType::Meso
         } else {
             CycleType::Micro

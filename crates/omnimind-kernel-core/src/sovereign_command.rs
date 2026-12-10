@@ -478,9 +478,10 @@ pub struct ExecutionPlan {
 // ============================================================================
 
 /// Command persistence / transport sink configuration.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub enum CommandSink {
     /// Keep commands solely in the in-memory `CommandRegistry`.
+    #[default]
     InMemory,
     /// Append every dispatched command as a JSONL line on disk (`std::fs` + `serde_json`).
     JsonlFile { path: PathBuf },
@@ -490,12 +491,6 @@ pub enum CommandSink {
         qdrant_url: String,
         collection: String,
     },
-}
-
-impl Default for CommandSink {
-    fn default() -> Self {
-        Self::InMemory
-    }
 }
 
 /// Append a `SovereignCommand` to a JSONL file (creating parent directories if needed).
@@ -690,7 +685,7 @@ impl CommandRegistry {
                 None => best = Some((cmd, parsed_ts)),
                 Some((_, best_ts)) => {
                     if let Some(ts) = parsed_ts {
-                        if best_ts.map_or(true, |bt| ts > bt) {
+                        if best_ts.is_none_or(|bt| ts > bt) {
                             best = Some((cmd, Some(ts)));
                         }
                     }
@@ -803,7 +798,7 @@ impl SovereignCommandGenerator {
         let serialized = format!(
             "{} {}",
             protocol.as_str(),
-            params.to_string()
+            params
         )
         .to_lowercase();
         for token in &self.policy.forbidden_tokens {
@@ -1521,12 +1516,14 @@ mod tests {
             collection: DEFAULT_QDRANT_COMMANDS_COLLECTION.to_string(),
         });
 
-        let mut state = SystemState::default();
-        state.phi = 0.85;
-        state.psi = 0.90;
-        state.sigma = 0.80;
-        state.maat = 0.65;
-        state.volition = "RESEARCH_CYCLE_42".to_string();
+        let state = SystemState {
+            phi: 0.85,
+            psi: 0.90,
+            sigma: 0.80,
+            maat: 0.65,
+            volition: "RESEARCH_CYCLE_42".to_string(),
+            ..Default::default()
+        };
 
         let plan = gen.evaluate_system_state_and_act(&state);
         assert_eq!(plan.step_id, "RESEARCH_CYCLE_42");

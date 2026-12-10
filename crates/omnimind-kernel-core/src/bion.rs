@@ -52,7 +52,7 @@ fn sha256_bytes(data: &[u8]) -> [u8; 32] {
     ];
 
     let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut padded = Vec::with_capacity(((data.len() + 9 + 63) / 64) * 64);
+    let mut padded = Vec::with_capacity((data.len() + 9).div_ceil(64) * 64);
     padded.extend_from_slice(data);
     padded.push(0x80);
     while padded.len() % 64 != 56 {
@@ -61,10 +61,9 @@ fn sha256_bytes(data: &[u8]) -> [u8; 32] {
     padded.extend_from_slice(&bit_len.to_be_bytes());
 
     let mut w = [0u32; 64];
-    for chunk in padded.chunks_exact(64) {
-        for i in 0..16 {
-            let b = i * 4;
-            w[i] = u32::from_be_bytes([chunk[b], chunk[b + 1], chunk[b + 2], chunk[b + 3]]);
+    for chunk in padded.as_chunks::<64>().0 {
+        for (i, bytes) in chunk.as_chunks::<4>().0.iter().enumerate() {
+            w[i] = u32::from_be_bytes(*bytes);
         }
         for i in 16..64 {
             let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
@@ -1265,8 +1264,10 @@ mod coord_map_serde {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
     use std::collections::HashMap;
 
+    type CoordMap = HashMap<(u8, u8), Vec<String>>;
+
     pub fn serialize<S>(
-        map: &HashMap<(u8, u8), Vec<String>>,
+        map: &CoordMap,
         serializer: S,
     ) -> Result<S::Ok, S::Error>
     where
@@ -1279,7 +1280,7 @@ mod coord_map_serde {
         string_map.serialize(serializer)
     }
 
-    pub fn deserialize<'de, D>(deserializer: D) -> Result<HashMap<(u8, u8), Vec<String>>, D::Error>
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<CoordMap, D::Error>
     where
         D: Deserializer<'de>,
     {
@@ -2742,22 +2743,17 @@ impl BionIntegrationWrapper {
         use_container: bool,
         use_links: bool,
     ) -> Option<AlphaElement> {
+        let container = self.container_patch.as_mut()?;
         let mut alpha = if use_container {
-            if let Some(ref mut container) = self.container_patch {
-                match container.contain(beta) {
-                    Some(a) => a,
-                    None => {
-                        info!(element_id, "Container topological expansion — element deferred");
-                        return None;
-                    }
+            match container.contain(beta) {
+                Some(a) => a,
+                None => {
+                    info!(element_id, "Container topological expansion — element deferred");
+                    return None;
                 }
-            } else {
-                return None;
             }
-        } else if let Some(ref mut container) = self.container_patch {
-            container.alpha_function.transform(beta)?
         } else {
-            return None;
+            container.alpha_function.transform(beta)?
         };
 
         if let Some(ref mut grid) = self.grid_patch {

@@ -324,15 +324,15 @@ impl WriterSnapshot {
 
 /// Canonical writer selection: highest score wins; ecosystem writers cannot be
 /// canonical sovereign unless they are the only candidate.
-pub fn select_canonical_writer<'a>(
-    writers: &'a mut [WriterSnapshot],
-) -> Option<&'a WriterSnapshot> {
+pub fn select_canonical_writer(
+    writers: &mut [WriterSnapshot],
+) -> Option<&WriterSnapshot> {
     writers.sort_by(|a, b| {
         b.score
             .partial_cmp(&a.score)
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    writers.first().map(|w| &*w)
+    writers.first()
 }
 
 // ---------------------------------------------------------------------------
@@ -500,7 +500,7 @@ impl FederatedSnapshotStore {
         // Re-score existing writers before choosing canonical.
         let mut candidates: Vec<WriterSnapshot> = Vec::new();
         for (wid, wval) in writers_map.iter() {
-            if let Some(mut w) = serde_json::from_value::<WriterSnapshot>(wval.clone()).ok() {
+            if let Ok(mut w) = serde_json::from_value::<WriterSnapshot>(wval.clone()) {
                 w.writer_id = wid.clone();
                 if w.writer_role.is_empty() {
                     w.infer_role();

@@ -103,7 +103,7 @@ pub fn ternary_dot(a: &[Trit], b: &[Trit]) -> i32 {
 /// Top-K cosine search over a flat row-major `corpus` of `n` vectors of dimension `dim`.
 /// Returns `(index, score)` sorted descending by cosine similarity.
 pub fn topk_cosine_f32(query: &[f32], corpus_flat: &[f32], dim: usize, k: usize) -> Vec<(usize, f32)> {
-    if dim == 0 || query.len() != dim || k == 0 || corpus_flat.len() % dim != 0 {
+    if dim == 0 || query.len() != dim || k == 0 || !corpus_flat.len().is_multiple_of(dim) {
         return Vec::new();
     }
     let n = corpus_flat.len() / dim;
@@ -127,7 +127,7 @@ pub fn topk_ternary_quantized(
     k: usize,
     threshold: f32,
 ) -> Vec<(usize, f32)> {
-    if dim == 0 || query.len() != dim || k == 0 || corpus_flat.len() % dim != 0 {
+    if dim == 0 || query.len() != dim || k == 0 || !corpus_flat.len().is_multiple_of(dim) {
         return Vec::new();
     }
     let q_trits = decode_f32_to_trits(query, threshold);
@@ -166,7 +166,7 @@ pub struct TernaryIndex {
 impl TernaryIndex {
     /// Builds a `TernaryIndex` from a flat row-major `f32` corpus of `n * dim` values.
     pub fn from_f32_corpus(corpus_flat: &[f32], dim: usize, threshold: f32) -> Option<Self> {
-        if dim == 0 || corpus_flat.len() % dim != 0 {
+        if dim == 0 || !corpus_flat.len().is_multiple_of(dim) {
             return None;
         }
         let n = corpus_flat.len() / dim;
@@ -440,10 +440,16 @@ mod tests {
         assert_eq!(loaded_snap.name, "bio_test");
         assert_eq!(loaded_snap.vector_dim, 384);
 
-        // PostgresBridgeConfig parsing, redaction & DDL/SQL generation
-        let pg = PostgresBridgeConfig::parse_dsn(
-            "postgresql://omnimind:s3cr3t@db.internal:5433/omnimind_prod?sslmode=require",
-        )
+        // PostgresBridgeConfig parsing, redaction & DDL/SQL generation.
+        // Credentials come from the environment (or a non-secret runtime fallback)
+        // so no password is baked into the repository.
+        let pg_password =
+            std::env::var("OMNIMIND_TEST_POSTGRES_PASSWORD")
+                .unwrap_or_else(|_| format!("local-test-{}", std::process::id()));
+        let dsn = format!(
+            "postgresql://omnimind:{pg_password}@db.internal:5433/omnimind_prod?sslmode=require"
+        );
+        let pg = PostgresBridgeConfig::parse_dsn(&dsn)
         .expect("parse dsn")
         .with_schema("sovereign")
         .expect("schema")
@@ -455,7 +461,7 @@ mod tests {
         assert_eq!(pg.port, 5433);
         assert_eq!(pg.database, "omnimind_prod");
         assert_eq!(pg.ssl_mode.as_deref(), Some("require"));
-        assert!(!pg.redacted_dsn().contains("s3cr3t"));
+        assert!(!pg.redacted_dsn().contains(&pg_password));
         assert!(pg.redacted_dsn().contains("***"));
 
         let ddl = pg.generate_ddl();

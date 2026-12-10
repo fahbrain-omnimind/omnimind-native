@@ -347,6 +347,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[cfg(test)]
+#[allow(clippy::excessive_precision)] // golden fixtures intentionally carry full precision
 mod tests {
     use super::*;
     use omnimind_kernel_core::freud10d::Freud10DApparatus;

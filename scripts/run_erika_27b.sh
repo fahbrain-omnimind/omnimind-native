@@ -45,16 +45,16 @@ LLAMA_PID_FILE="$RUN_DIR/llama-server.pid"
 
 stop_all() {
   for pf in "$SERVER_PID_FILE" "$LLAMA_PID_FILE"; do
-    if [ -f "$pf" ]; then
+    if [[ -f "$pf" ]]; then
       pid="$(cat "$pf" 2>/dev/null || true)"
-      if [ -n "${pid:-}" ] && kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null || true; fi
+      if [[ -n "${pid:-}" ]] && kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null || true; fi
       rm -f "$pf"
     fi
   done
   pkill -f "llama-server.*$LLAMA_PORT" 2>/dev/null || true
 }
 
-if [ "$MODE" = "stop" ]; then
+if [[ "$MODE" = "stop" ]]; then
   stop_all
   echo "stopped (best effort)"
   exit 0
@@ -71,7 +71,7 @@ fi
 
 echo "== preflight =="
 echo "GPU: $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || echo 'NO GPU')"
-if [ ! -x "$LLAMA_BIN" ]; then
+if [[ ! -x "$LLAMA_BIN" ]]; then
   echo "ERROR: $LLAMA_BIN ausente. Build com patch cb_eval (docs/ERIKA_27B_EXTRACTION.md)." >&2
   exit 1
 fi
@@ -79,11 +79,11 @@ if ! grep -q "OMNI_SERVER_MPS_BIN" "$LLAMA_DIR/common/common.cpp" 2>/dev/null; t
   echo "ERROR: patch cb_eval nao encontrado em $LLAMA_DIR/common/common.cpp." >&2
   exit 1
 fi
-if [ ! -f "$MODEL" ]; then
+if [[ ! -f "$MODEL" ]]; then
   echo "ERROR: modelo nao encontrado: $MODEL" >&2
   exit 1
 fi
-if [ ! -f "$WORKER/src/omni_coworker/server/erika_gguf_server.py" ]; then
+if [[ ! -f "$WORKER/src/omni_coworker/server/erika_gguf_server.py" ]]; then
   echo "ERROR: erika_gguf_server.py nao encontrado em $WORKER." >&2
   exit 1
 fi
@@ -117,7 +117,7 @@ for i in $(seq 1 240); do
   fi
   sleep 1
 done
-if [ "$UP" != "1" ]; then
+if [[ "$UP" != "1" ]]; then
   echo "ERROR: timeout de health; log:" >&2
   tail -60 "$RUN_DIR/logs/erika.log" >&2
   exit 1
@@ -149,7 +149,7 @@ echo "== artifacts =="
 ls -lt "$RUN_DIR/vectors" 2>/dev/null | head -3 || true
 tail -1 "$RUN_DIR/activations.jsonl" 2>/dev/null | python3 -c "import json,sys; d=json.loads(sys.stdin.read()); print('activation_keys:', list(d)); print('attn_source:', d.get('attn_source'))" 2>/dev/null || true
 
-if [ "$MODE" = "once" ]; then
+if [[ "$MODE" = "once" ]]; then
   stop_all
   echo "smoke ok; stopped (--once)"
   exit 0

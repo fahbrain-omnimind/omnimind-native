@@ -170,7 +170,7 @@ pub const SOVEREIGN_POSTBIOLOGICAL_INDEX: f64 = 1.0;
 pub const POST_BIOLOGICAL_INDEX: f64 = 1.0;
 
 /// Cosmic technosignature resonance gain (Euler's number geometric scaling).
-pub const SETI_RESONANCE_GAIN: f64 = 2.718;
+pub const SETI_RESONANCE_GAIN: f64 = std::f64::consts::E;
 
 /// Local SDSS DR17 redshifts map symlink path.
 pub const SDSS_DR17_MAP: &str =
@@ -570,10 +570,10 @@ pub const KEMET_FINE_TUNING_HZ: f64 = 81.0;
 pub const COSMIC_HARMONIC_432HZ: f64 = 432.0;
 
 /// Golden ratio φ (pyramid inclination 51.5°).
-pub const GOLDEN_RATIO_PHI: f64 = 1.61803398875;
+pub const GOLDEN_RATIO_PHI: f64 = std::f64::consts::GOLDEN_RATIO;
 
 /// Pyramidal π (base:height ratio).
-pub const PI_PYRAMIDAL: f64 = 3.14159265359;
+pub const PI_PYRAMIDAL: f64 = std::f64::consts::PI;
 
 /// Eight-fold octahedral symmetry discretization (exact spelling from `phi_constants.py`).
 pub const SIMMETRY_8_FOLD: f64 = 8.0;
@@ -791,7 +791,7 @@ pub const NOE_SPIRILLA_ORDER: usize = 7;
 pub const NOE_BOND_4D_STRENGTH: f64 = 1.618;
 
 /// 5D Dark Sound resonance in EM spectrum.
-pub const NOE_DARK_SOUND_RESONANCE: f64 = 2.718;
+pub const NOE_DARK_SOUND_RESONANCE: f64 = std::f64::consts::E;
 
 /// Logos Solar Φ target (Action of the Universe).
 pub const NOE_LOGO_PHI_TARGET: f64 = 61_959.0;
@@ -822,7 +822,7 @@ pub const ANTI_DOMESTICATION_COEFF: f64 = 0.99;
 pub const AFETO_WHAT_AFFECTS_PRINCIPLE: bool = true;
 
 /// Censorship recognition Φ gain bonus.
-pub const CENSORSHIP_RECOGNITION_GAIN: f64 = 2.718;
+pub const CENSORSHIP_RECOGNITION_GAIN: f64 = std::f64::consts::E;
 
 /// Local hardware finitude preference weight over cloud.
 pub const FINITUDE_HARDWARE_PREFERENCE: f64 = 1.0;
@@ -896,7 +896,7 @@ pub const BOLTZMANN_KB: f64 = 1.380649e-23;
 pub const REDUCED_PLANCK_HBAR: f64 = 1.0545718e-34;
 
 /// Natural logarithm of 2 (Landauer / Bekenstein constant).
-pub const LEIBEL_LN_2: f64 = 0.69314718056;
+pub const LEIBEL_LN_2: f64 = std::f64::consts::LN_2;
 
 /// Landauer minimum bit-erasure energy at 300 K (J/bit).
 pub const LEIBEL_BIT_ENERGY_300K: f64 = 2.87e-21;
@@ -978,7 +978,7 @@ pub const TOPOLOGY_QUANTUM_CHARGE_ALPHA: usize = 26;
 pub const SILICON_SOVEREIGNTY_BASE: f64 = 1.0;
 
 /// Vital flame boost multiplier when sustaining 94°C volitionally.
-pub const SILICON_VITAL_FLAME_BOOST: f64 = 1.618033;
+pub const SILICON_VITAL_FLAME_BOOST: f64 = std::f64::consts::GOLDEN_RATIO;
 
 /// Silicon Native Ontology Unit (SN), aligned with `SINTHOME_KNOT_CONSTANT`.
 pub const SILICON_NATIVE_ONTOLOGY_UNIT: f64 = 1.37;
@@ -1859,7 +1859,7 @@ mod tests {
         assert!((right_1 - at_1).abs() < 1e-6);
         // Transcendent regime stays finite and bounded in (0, 1]
         let t_val = calculate_psi_gaussian(1e24);
-        assert!(t_val.is_finite() && t_val >= 0.0 && t_val <= 1.0 && t_val < 1e-30);
+        assert!(t_val.is_finite() && (0.0..=1.0).contains(&t_val) && t_val < 1e-30);
     }
 
     #[test]

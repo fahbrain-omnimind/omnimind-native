@@ -1,6 +1,8 @@
 
 /// Real function porting the core Autonomous Phi logic for parity.
-pub fn calculate_shadow_phi(
+    /// Many independent scalar factors mirror the Python implementation.
+    #[allow(clippy::too_many_arguments)]
+    pub fn calculate_shadow_phi(
     total_processes: usize,
     system_scale_factor: f64,
     thermodynamic_factor: f64,
@@ -11,7 +13,7 @@ pub fn calculate_shadow_phi(
     quantum_phi_adjustment: f64,
 ) -> f64 {
     let process_density_factor = (total_processes as f64 / 512.0).min(1.0);
-    
+
     let base_dynamic = 0.18
         + (system_scale_factor * 0.18)
         + (thermodynamic_factor * 0.16)
@@ -28,11 +30,11 @@ pub fn calculate_shadow_phi(
         + (structural_factor * 0.25);
 
     let mut local_phi = (base_dynamic + (combined_factor * range_dynamic)) * topology_potentiator;
-    
+
     local_phi *= triad_boost;
     local_phi *= vital_flame_boost;
-    
-    let integrated_phi = local_phi * quantum_phi_adjustment;
-    
-    integrated_phi
+
+
+
+    local_phi * quantum_phi_adjustment
 }

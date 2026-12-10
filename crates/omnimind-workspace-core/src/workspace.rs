@@ -157,7 +157,8 @@ impl SharedWorkspace {
         let hf_feeder = HfMemoryFeeder::new(&config.hf_data_root);
         let mut graph = TopologicalSuperHyperGraph::new();
         let _ = &mut graph;
-        let w = Self {
+
+        Self {
             source_generation: Mutex::new(Self::next_generation(&epoch)),
             config: config.clone(),
             embeddings: Mutex::new(HashMap::new()),
@@ -195,8 +196,7 @@ impl SharedWorkspace {
             last_lateral_ingest_report: Mutex::new(None),
             last_sinks_synth_mono: Mutex::new(0.0),
             last_sinks_synth_report: Mutex::new(None),
-        };
-        w
+        }
     }
 
     fn next_generation(epoch: &str) -> String {
@@ -541,7 +541,7 @@ impl SharedWorkspace {
                 };
                 let mut features = Vec::new();
                 for block in ["kernel", "system", "total"] {
-                    if let Some(Value::Object(sub)) = payload.get(block).map(|v| v.clone()) {
+                    if let Some(Value::Object(sub)) = payload.get(block).cloned() {
                         let mut keys: Vec<&String> = sub.keys().collect();
                         keys.sort();
                         for k in keys {
@@ -713,9 +713,9 @@ impl SharedWorkspace {
             } else {
                 "absent".to_string()
             };
-            if entry.get("status").and_then(|v| v.as_str()) == Some("absent") {
-                entry.insert("status".into(), json!(status));
-            } else if status != "parsed" {
+            if entry.get("status").and_then(|v| v.as_str()) == Some("absent")
+                || status != "parsed"
+            {
                 entry.insert("status".into(), json!(status));
             }
             if status != "parsed" {
@@ -1199,7 +1199,7 @@ impl SharedWorkspace {
                 *slot = feats[i] as f32;
             }
             self.write_module_state(
-                *name,
+                name,
                 &vec,
                 Some(meta.clone()),
                 Some(*producer),
@@ -2515,7 +2515,7 @@ impl SharedWorkspace {
         step_id: &str,
         phi_raw: Option<f64>,
     ) -> Value {
-        let psi_gauss = phi_raw.map(|p| psi_gaussian(p)).unwrap_or(0.5);
+        let psi_gauss = phi_raw.map(psi_gaussian).unwrap_or(0.5);
 
         // Innovation: statistical rarity vs registered previous concepts.
         let innovation = novelty_statistical_rarity(step_content, previous_steps);
@@ -2645,6 +2645,8 @@ impl SharedWorkspace {
     }
 
     /// `calculate_consciousness_triad` — integrate φ/ψ/σ for a step.
+    /// Many independent step/context inputs mirror the Python API; not grouped.
+    #[allow(clippy::too_many_arguments)]
     pub fn calculate_consciousness_triad(
         &self,
         step_id: &str,
@@ -3240,7 +3242,7 @@ impl SharedWorkspace {
         }
         {
             let mut history = self.history.lock();
-            for (_k, states) in &snap.history_tail {
+            for states in snap.history_tail.values() {
                 for s in states {
                     history.push(s.clone());
                 }

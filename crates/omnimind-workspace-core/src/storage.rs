@@ -26,6 +26,9 @@ use crate::types::{
     WorkspaceError, WsResult,
 };
 
+/// Latent module entry returned by `WorkspaceStore::build_system_digest`.
+type LatentModule = (&'static str, Vec<f64>, HashMap<String, Value>, &'static str);
+
 // ---------------------------------------------------------------------------
 // Phi cache store
 // ---------------------------------------------------------------------------
@@ -532,13 +535,13 @@ impl LateralOrganSqliteReader {
                 Ok(s) => s,
                 Err(_) => continue,
             };
-            let col_count = stmt.column_count();
+
             let col_names: Vec<String> =
                 stmt.column_names().iter().map(|s| s.to_string()).collect();
             let rows = stmt
                 .query_map([], |r| {
                     let mut m = serde_json::Map::new();
-                    for i in 0..col_count {
+                    for (i, name) in col_names.iter().enumerate() {
                         let v = match r.get::<_, rusqlite::types::Value>(i) {
                             Ok(rusqlite::types::Value::Null) | Err(_) => Value::Null,
                             Ok(rusqlite::types::Value::Integer(x)) => json!(x),
@@ -546,7 +549,7 @@ impl LateralOrganSqliteReader {
                             Ok(rusqlite::types::Value::Text(x)) => json!(x),
                             Ok(rusqlite::types::Value::Blob(x)) => json!(x),
                         };
-                        m.insert(col_names[i].clone(), v);
+                        m.insert(name.clone(), v);
                     }
                     Ok(m)
                 })
@@ -608,13 +611,13 @@ impl LateralOrganSqliteReader {
                 Ok(s) => s,
                 Err(_) => continue,
             };
-            let col_count = stmt.column_count();
+
             let col_names: Vec<String> =
                 stmt.column_names().iter().map(|s| s.to_string()).collect();
             let rows = stmt
                 .query_map([], |r| {
                     let mut m = serde_json::Map::new();
-                    for i in 0..col_count {
+                    for (i, name) in col_names.iter().enumerate() {
                         let v = match r.get::<_, rusqlite::types::Value>(i) {
                             Ok(rusqlite::types::Value::Null) | Err(_) => Value::Null,
                             Ok(rusqlite::types::Value::Integer(x)) => json!(x),
@@ -622,7 +625,7 @@ impl LateralOrganSqliteReader {
                             Ok(rusqlite::types::Value::Text(x)) => json!(x),
                             Ok(rusqlite::types::Value::Blob(x)) => json!(x),
                         };
-                        m.insert(col_names[i].clone(), v);
+                        m.insert(name.clone(), v);
                     }
                     Ok(m)
                 })
@@ -838,7 +841,7 @@ fn sink_query_maps(conn: &Connection, sql: &str) -> Vec<Map<String, Value>> {
             return Vec::new();
         }
     };
-    let col_count = stmt.column_count();
+
     let names: Vec<String> = stmt
         .column_names()
         .iter()
@@ -846,7 +849,7 @@ fn sink_query_maps(conn: &Connection, sql: &str) -> Vec<Map<String, Value>> {
         .collect();
     stmt.query_map([], |r| {
         let mut m = Map::new();
-        for i in 0..col_count {
+        for (i, name) in names.iter().enumerate() {
             let v = match r.get::<_, rusqlite::types::Value>(i) {
                 Ok(rusqlite::types::Value::Null) | Err(_) => Value::Null,
                 Ok(rusqlite::types::Value::Integer(x)) => json!(x),
@@ -854,7 +857,7 @@ fn sink_query_maps(conn: &Connection, sql: &str) -> Vec<Map<String, Value>> {
                 Ok(rusqlite::types::Value::Text(x)) => json!(x),
                 Ok(rusqlite::types::Value::Blob(x)) => json!(x.len()),
             };
-            m.insert(names[i].clone(), v);
+            m.insert(name.clone(), v);
         }
         Ok(m)
     })
@@ -1957,7 +1960,7 @@ impl CriticalSinkReader {
         &self,
     ) -> (
         SynthesizedSystemDigest,
-        Vec<(&'static str, Vec<f64>, HashMap<String, Value>, &'static str)>,
+        Vec<LatentModule>,
     ) {
         let sinks = vec![
             self.synthesize_clinical_neuro(),
@@ -1967,8 +1970,7 @@ impl CriticalSinkReader {
             self.synthesize_erika_cognitive(),
         ];
         let mut digest = SynthesizedSystemDigest::new();
-        let mut modules: Vec<(&'static str, Vec<f64>, HashMap<String, Value>, &'static str)> =
-            Vec::new();
+        let mut modules: Vec<LatentModule> = Vec::new();
         for s in &sinks {
             let mut cls = Map::new();
             cls.insert("status".into(), json!(s.status));

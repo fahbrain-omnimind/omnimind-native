@@ -84,6 +84,9 @@ impl MemoryThermodynamicLedger {
     }
 
     /// Record an operation with thermodynamic cost
+    /// Thermodynamic operation record; parameters mirror the Python API as
+    /// independent scalar inputs rather than a context struct.
+    #[allow(clippy::too_many_arguments)]
     pub fn record_operation(
         &self,
         operation_type: &str,
@@ -1009,10 +1012,10 @@ pub fn read_gpu_temp_celsius() -> Option<f64> {
             for f in files.flatten() {
                 let fname = f.file_name().to_string_lossy().to_string();
                 if fname.starts_with("temp") && fname.ends_with("_input") {
-                    let milli = read_sysfs_int(&f.path());
+                    let milli = read_sysfs_int(f.path());
                     if milli > 0 {
                         let c = milli as f64 / 1000.0;
-                        if best.map_or(true, |b| c > b) {
+                        if best.is_none_or(|b| c > b) {
                             best = Some(c);
                         }
                     }
@@ -2136,9 +2139,11 @@ mod tests {
 
     #[test]
     fn test_vm_cpu_busy_ratio() {
-        let mut a = VmFullTelemetrySnapshot::default();
-        a.cpu_user = 100;
-        a.cpu_idle = 900;
+        let a = VmFullTelemetrySnapshot {
+            cpu_user: 100,
+            cpu_idle: 900,
+            ..Default::default()
+        };
         let mut b = a.clone();
         b.cpu_user = 150;
         b.cpu_system = 30;
@@ -2151,12 +2156,14 @@ mod tests {
 
     #[test]
     fn test_mem_swap_ratios() {
-        let mut snap = VmFullTelemetrySnapshot::default();
-        snap.mem_total_kb = 1000;
-        snap.mem_available_kb = 250;
+        let snap = VmFullTelemetrySnapshot {
+            mem_total_kb: 1000,
+            mem_available_kb: 250,
+            swap_total_kb: 400,
+            swap_free_kb: 100,
+            ..Default::default()
+        };
         assert!((snap.mem_used_ratio() - 0.75).abs() < 1e-9);
-        snap.swap_total_kb = 400;
-        snap.swap_free_kb = 100;
         assert!((snap.swap_used_ratio() - 0.75).abs() < 1e-9);
         let empty = VmFullTelemetrySnapshot::default();
         assert_eq!(empty.mem_used_ratio(), 0.0);

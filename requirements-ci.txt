@@ -1,0 +1,9 @@
+# Locked CI Python dependencies.
+#
+# Install with:
+#   python -m pip install --only-binary :all: -r requirements-ci.txt
+#
+# Pinned versions keep CI reproducible and avoid unpinned/transitive resolution.
+maturin==1.16.0
+pytest==9.2.0
+numpy==2.5.5

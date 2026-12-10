@@ -188,8 +188,7 @@ fn normalize_tags(tags: &[String]) -> BTreeSet<String> {
         let text = tag
             .trim()
             .to_lowercase()
-            .replace('-', "_")
-            .replace(' ', "_");
+            .replace(['-', ' '], "_");
         if !text.is_empty() {
             normalized.insert(text);
         }
@@ -760,6 +759,9 @@ impl PedagogicalRefusalEngine {
     /// Computes Freirean liberation / praxis boost factor (`>= 1.0`).
     /// Dialogical teaching, autopoietic action, and sovereign refusal of domination all
     /// strengthen subject autonomy (`SystemState.praxis_boost`).
+    /// Many independent scalar pedagogical inputs; kept explicit for parity and
+    /// readability with the reference implementation rather than grouped.
+    #[allow(clippy::too_many_arguments)]
     fn compute_liberation_boost(
         &self,
         mode: PedagogicalMode,

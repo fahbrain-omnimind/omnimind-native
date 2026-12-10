@@ -22,6 +22,9 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 
+/// Previous per-process counters keyed by PID.
+type PrevCounters = BTreeMap<u32, (u64, Option<(u64, u64)>)>;
+
 /// Raw per-process sample from `/proc/<pid>/`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ProcessSample {
@@ -105,7 +108,7 @@ pub struct ProcessFlowSnapshot {
 /// Observer holding previous counters for delta-based shares.
 #[derive(Debug, Clone, Default)]
 pub struct ProcessFlowObserver {
-    prev: BTreeMap<u32, (u64, Option<(u64, u64)>)>,
+    prev: PrevCounters,
     prev_pids: std::collections::BTreeSet<u32>,
     prev_instant: Option<std::time::Instant>,
     pub history: VecDeque<ProcessFlowSnapshot>,
@@ -283,7 +286,7 @@ fn container_hint_from_pid1() -> bool {
 
 /// Fuses samples with previous counters into shares + coverage reading.
 pub fn fuse(
-    prev: &BTreeMap<u32, (u64, Option<(u64, u64)>)>,
+    prev: &PrevCounters,
     samples: &[ProcessSample],
     invisible: usize,
 ) -> ProcessFlowSnapshot {
@@ -292,7 +295,7 @@ pub fn fuse(
 
 /// Full fuse including the optional physical bit layer.
 pub fn fuse_with_bits(
-    prev: &BTreeMap<u32, (u64, Option<(u64, u64)>)>,
+    prev: &PrevCounters,
     samples: &[ProcessSample],
     invisible: usize,
     total_bits_s: Option<f64>,

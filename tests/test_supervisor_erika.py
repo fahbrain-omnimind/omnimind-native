@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -14,7 +16,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import supervisor_erika as sup  # noqa: E402
+import supervisor_erika as sup
 
 
 def test_detect_forced_modes(monkeypatch) -> None:
@@ -212,6 +214,7 @@ def test_print_plan_simulated(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
         env=env,
+        check=False,
     )
     assert proc.returncode == 0, proc.stderr
     data = json.loads(proc.stdout)
@@ -240,6 +243,7 @@ def test_print_plan_proc_missing_fails_without_override(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
         env=env,
+        check=False,
     )
     assert proc.returncode == 2
 
@@ -265,8 +269,61 @@ def test_write_env_includes_paths(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
         env=env,
+        check=False,
     )
     assert proc.returncode == 0, proc.stderr
     text = out.read_text()
     assert "OMNI_KERNEL_MODE=simulated" in text
     assert "runtime_config/kernel_ternary/ternary" in text
+
+
+def test_default_shm_is_private_under_root(tmp_path: Path) -> None:
+    supervisor = _loop_supervisor(tmp_path, shm=None)
+    assert supervisor.shm == tmp_path / "runtime_config/shm/omnimind_gemelo_observer.bin"
+    assert supervisor.shm.parent.stat().st_mode & 0o777 == 0o700
+
+
+def test_private_runtime_dir_rejects_symlink_parent(tmp_path: Path) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(real)
+    with pytest.raises(ValueError):
+        sup._ensure_private_dir(link / "shm")
+
+
+def test_explicit_shm_missing_parent_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError):
+        _loop_supervisor(tmp_path, shm=tmp_path / "missing" / "shm.bin")
+
+
+def test_explicit_shm_symlink_rejected(tmp_path: Path) -> None:
+    target = tmp_path / "target.bin"
+    target.write_text("x", encoding="utf-8")
+    link = tmp_path / "shm.bin"
+    link.symlink_to(target)
+    with pytest.raises(ValueError):
+        _loop_supervisor(tmp_path, shm=link)
+
+
+def test_write_env_refuses_missing_parent_and_symlink(tmp_path: Path) -> None:
+    supervisor = _loop_supervisor(tmp_path)
+    with pytest.raises(ValueError):
+        supervisor.write_env(tmp_path / "missing" / "out.env")
+
+    target = tmp_path / "target.env"
+    link = tmp_path / "link.env"
+    link.symlink_to(target)
+    with pytest.raises(ValueError):
+        supervisor.write_env(link)
+
+
+def test_write_env_rejects_public_temp_output(tmp_path: Path) -> None:
+    supervisor = _loop_supervisor(tmp_path)
+    public = Path(tempfile.mkdtemp(prefix="omnimind-env-public-"))
+    public.chmod(0o755)
+    try:
+        with pytest.raises(ValueError):
+            supervisor.write_env(public / "out.env", allow_cwd=False)
+    finally:
+        shutil.rmtree(public)

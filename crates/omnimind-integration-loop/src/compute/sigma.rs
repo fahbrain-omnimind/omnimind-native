@@ -34,7 +34,9 @@ fn clip01(x: f64) -> f64 {
 ///
 /// `continuity_depth` e `last_sigma` precisam ser passados explicitamente
 /// (são state interno do daemon).
-pub fn compute_sigma_operational_support(
+/// Sigma integration with many independent inputs (mirrors Python).
+    #[allow(clippy::too_many_arguments)]
+    pub fn compute_sigma_operational_support(
     phi_raw_nats: f64,
     phi_iit_normalized: f64,
     phi_trans_support: f64,

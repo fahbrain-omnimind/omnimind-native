@@ -209,7 +209,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
     ];
 
     let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut padded = Vec::with_capacity(((data.len() + 9 + 63) / 64) * 64);
+    let mut padded = Vec::with_capacity((data.len() + 9).div_ceil(64) * 64);
     padded.extend_from_slice(data);
     padded.push(0x80);
     while (padded.len() % 64) != 56 {
@@ -217,7 +217,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
     }
     padded.extend_from_slice(&bit_len.to_be_bytes());
 
-    for chunk in padded.chunks_exact(64) {
+    for chunk in padded.as_chunks::<64>().0 {
         let mut w = [0u32; 64];
         for i in 0..16 {
             w[i] = u32::from_be_bytes([
@@ -1165,7 +1165,7 @@ impl NeutrosophicTriplet {
     /// Normalize to `0 <= T + I + F <= 3` and verify non-negativity.
     pub fn validate(&mut self) -> bool {
         let total = self.truth + self.indeterminacy + self.falsity;
-        if total > 3.0 && total > 0.0 {
+        if total > 3.0 {
             let scale = 3.0 / total;
             self.truth *= scale;
             self.indeterminacy *= scale;
@@ -2946,7 +2946,7 @@ impl DodecatiadDefender {
             alpha * adjusted_ci + (1.0 - alpha) * self.ci_baseline.historical_average;
 
         // 4. Persist every 10 cycles
-        if self.persist_to_disk && self.ci_baseline.total_cycles % 10 == 0 {
+        if self.persist_to_disk && self.ci_baseline.total_cycles.is_multiple_of(10) {
             let _ = self.save_ci_baseline();
         }
 
@@ -4009,12 +4009,14 @@ mod tests {
     #[test]
     fn test_system_state_sync_roundtrip() {
         let mut def = DodecatiadDefender::new_in_memory();
-        let mut state = SystemState::default();
-        state.phi = 2.5;
-        state.psi = 0.77;
-        state.sigma = 0.91;
-        state.epsilon = 0.35;
-        state.maat = 0.82;
+        let mut state = SystemState {
+            phi: 2.5,
+            psi: 0.77,
+            sigma: 0.91,
+            epsilon: 0.35,
+            maat: 0.82,
+            ..Default::default()
+        };
         def.update_from_system_state(&state);
         assert!((def.dodecatiad_houses["phi"] - 2.5).abs() < 1e-12);
         assert!((def.dodecatiad_houses["mu"] - 0.82).abs() < 1e-12);

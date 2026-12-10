@@ -141,7 +141,7 @@ fn read_mps(path: &Path, n: usize, d: usize) -> Result<Vec<f32>, String> {
         ));
     }
     let mut values = Vec::with_capacity(n * d);
-    for chunk in raw[..expected].chunks_exact(4) {
+    for chunk in raw[..expected].as_chunks::<4>().0 {
         values.push(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
     }
     Ok(values)
@@ -158,13 +158,13 @@ fn svd_values(matrix: DMatrix<f32>) -> Vec<f32> {
 fn factor_sites(d: usize) -> Vec<usize> {
     let mut odd = d;
     let mut twos = 0usize;
-    while odd % 2 == 0 && odd > 1 {
+    while odd.is_multiple_of(2) && odd > 1 {
         odd /= 2;
         twos += 1;
     }
-    if odd > 1 && twos <= MAX_DIM_SITES - 1 {
+    if odd > 1 && twos < MAX_DIM_SITES {
         let mut sites = vec![odd];
-        sites.extend(std::iter::repeat(2).take(twos));
+        sites.extend(std::iter::repeat_n(2, twos));
         return sites;
     }
     if odd == 1 {
@@ -223,7 +223,7 @@ fn hub_indices(n: usize) -> Vec<usize> {
 
 fn isqrt_div(d: usize) -> usize {
     let mut d1 = (d as f64).sqrt() as usize;
-    while d1 > 1 && d % d1 != 0 {
+    while d1 > 1 && !d.is_multiple_of(d1) {
         d1 -= 1;
     }
     d1.max(1)
@@ -365,7 +365,7 @@ fn npy_header(descr: &str, shape: &[usize]) -> Vec<u8> {
     };
     let mut header = format!("{{'descr': '{descr}', 'fortran_order': False, 'shape': {shape_str}, }}");
     let pad = (64 - ((header.len() + 1) % 64)) % 64;
-    header.extend(std::iter::repeat(' ').take(pad));
+    header.extend(std::iter::repeat_n(' ', pad));
     header.push('\n');
     let len = header.len();
     assert!(len <= u16::MAX as usize, "npy header too large");
@@ -408,7 +408,7 @@ fn write_npy_string(
         let ch = value.chars().nth(i).unwrap_or('\0') as u32;
         data.extend_from_slice(&ch.to_le_bytes());
     }
-    zw.start_file(&format!("{name}.npy"), zip::write::SimpleFileOptions::default())
+    zw.start_file(format!("{name}.npy"), zip::write::SimpleFileOptions::default())
         .map_err(|e| e.to_string())?;
     zw.write_all(&header).map_err(|e| e.to_string())?;
     zw.write_all(&data).map_err(|e| e.to_string())?;

@@ -158,7 +158,9 @@ fn extract_nasio(obs: &Value) -> (f64, bool) {
     (clip01(base), true)
 }
 
-fn default_extractor(name: &str) -> Option<fn(&Value) -> (f64, bool)> {
+type LackExtractor = fn(&Value) -> (f64, bool);
+
+fn default_extractor(name: &str) -> Option<LackExtractor> {
     Some(match name {
         "freud" => extract_freud,
         "ferenczi" => extract_ferenczi,

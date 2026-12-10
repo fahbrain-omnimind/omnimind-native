@@ -10,7 +10,7 @@ cd "$ROOT"
 export PATH="${HOME}/.cargo/bin:${PATH}"
 
 VER="$(cargo tree -p omnimind-shadow -i zip --prefix none 2>/dev/null | awk '/^zip / {print $2; exit}')"
-if [ -z "${VER:-}" ]; then
+if [[ -z "${VER:-}" ]]; then
   echo "ERROR: zip crate not found in omnimind-shadow dependency graph" >&2
   exit 1
 fi

@@ -239,7 +239,7 @@ mod tests {
         // diff = (24 - (-1.22)) / 2.0 = 12.61
         // exp(-0.5 * 12.61^2) = exp(-79.5) ≈ 0 — mas não deve ser exatamente 0
         let result = calculate_psi_gaussian(1e24);
-        assert!(result >= 0.0 && result <= 1.0);
+        assert!((0.0..=1.0).contains(&result));
         assert!(result < 1e-30); // Muito pequeno mas não NaN
     }
 

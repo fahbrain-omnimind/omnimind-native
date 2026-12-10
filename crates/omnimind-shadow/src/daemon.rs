@@ -247,6 +247,7 @@ impl GemeloStorage {
     }
 
     /// Inserts one `shadow_telemetry` row (same shape as `shadow_cycles`).
+    #[allow(clippy::too_many_arguments)]
     pub fn persist_shadow_telemetry(
         &self,
         cycle: u64,
@@ -347,8 +348,8 @@ impl GemeloStorage {
                 sync.environment,
                 sync.sent_value as i64,
                 sync.read_value.map(i64::from),
-                sync.read_seq.map(i64::from),
-                sync.read_writes.map(i64::from),
+                sync.read_seq,
+                sync.read_writes,
                 i64::from(sync.ok),
                 i64::from(sync.skipped),
                 sync.error,
@@ -565,6 +566,7 @@ impl SovereignGemelo54Daemon {
 
     /// Lazily boots the native engines (only on first full-twin tick —
     /// parity with the Python deferred full boot).
+    #[allow(clippy::field_reassign_with_default)] // assemble a fully isolated config
     fn ensure_native_engines(&mut self) {
         if self.kernel.is_none() {
             self.kernel = Some(TranscendentKernel::new(false));

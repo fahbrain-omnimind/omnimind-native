@@ -221,19 +221,10 @@ fn psi_pressure(avg10: Option<f64>) -> Option<f64> {
 }
 
 /// State estimator with bounded history (deltas available to callers).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct StateEstimator {
     pub thresholds: StateThresholds,
     pub history: VecDeque<StateEstimate>,
-}
-
-impl Default for StateEstimator {
-    fn default() -> Self {
-        Self {
-            thresholds: StateThresholds::default(),
-            history: VecDeque::new(),
-        }
-    }
 }
 
 impl StateEstimator {

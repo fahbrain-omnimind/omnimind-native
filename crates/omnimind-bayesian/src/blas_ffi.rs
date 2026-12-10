@@ -211,6 +211,8 @@ pub fn lapack_dgesdd(a: &mut [f64], m: usize, n: usize) -> (Vec<f64>, Vec<f64>, 
 
 /// Pure-Rust matrix multiply (row-major): `C = alpha * A * B + beta * C`.
 /// `a`: (m x k), `b`: (k x n), `c`: (m x n) mutable.
+/// Signature mirrors the BLAS/FFI GEMM layout, so the argument count is intentional.
+#[allow(clippy::too_many_arguments)]
 pub fn linalg_gemm(trans_a: bool, trans_b: bool, m: usize, n: usize, k: usize, alpha: f64, a: &[f64], b: &[f64], beta: f64, c: &mut [f64]) {
     // Compute A * B using nalgebra
     use nalgebra::DMatrix;

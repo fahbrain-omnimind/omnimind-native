@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if ! command -v cargo >/dev/null 2>&1; then
   for c in "$HOME/.cargo/env" "/usr/local/cargo/env"; do
-    if [ -f "$c" ]; then . "$c"; break; fi
+    if [[ -f "$c" ]]; then . "$c"; break; fi
   done
 fi
 MPS="${1:?usage: $0 /path/mps.bin [out.npz]}"

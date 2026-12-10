@@ -195,7 +195,7 @@ pub fn compute_laplace_evidence(
     lambda_p: f64,
 ) -> Option<LaplaceEvidenceResult> {
     let d = x.len();
-    if d == 0 || b.len() != d || w_flat.len() % d != 0 || tau_x <= 0.0 || lambda_p <= 0.0 {
+    if d == 0 || b.len() != d || !w_flat.len().is_multiple_of(d) || tau_x <= 0.0 || lambda_p <= 0.0 {
         return None;
     }
     let k = w_flat.len() / d;
@@ -443,8 +443,8 @@ pub fn compute_oizumi_phi_star(
             mean[c] += series_flat[t * n_channels + c];
         }
     }
-    for c in 0..n_channels {
-        mean[c] /= t_steps as f64;
+    for mean in &mut mean {
+        *mean /= t_steps as f64;
     }
 
     let mut cov_xx = vec![0.0f64; n_channels * n_channels]; // Cov(X_{t-1}, X_{t-1})

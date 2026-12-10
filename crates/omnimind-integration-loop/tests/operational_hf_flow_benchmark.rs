@@ -21,6 +21,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 #[test]
+#[allow(clippy::field_reassign_with_default)] // test fixture: start from defaults then isolate paths
 fn test_end_to_end_operational_hf_parquet_flow_and_benchmark() {
     let bench_start = Instant::now();
     let tmp = tempfile::tempdir().expect("tempdir");

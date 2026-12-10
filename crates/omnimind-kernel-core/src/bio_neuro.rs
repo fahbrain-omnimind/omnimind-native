@@ -138,9 +138,9 @@ pub fn graph_dendritic_depth(mat: &[Vec<f64>], edge_eps: f64) -> f64 {
                 }
             }
         }
-        for v in 0..n {
-            if v != s && dist[v] > 0 {
-                total += dist[v] as f64;
+        for (v, &d) in dist.iter().enumerate().take(n) {
+            if v != s && d > 0 {
+                total += d as f64;
                 count += 1;
             }
         }

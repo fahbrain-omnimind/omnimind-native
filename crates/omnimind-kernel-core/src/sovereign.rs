@@ -243,8 +243,10 @@ mod tests {
     #[test]
     fn test_binary_suture() {
         let bss = BinarySovereignSuture::new();
-        let mut state = SystemState::default();
-        state.phi = 60.0;
+        let state = SystemState {
+            phi: 60.0,
+            ..Default::default()
+        };
         assert!(bss.perform_binary_suture(&state));
         assert_eq!(bss.suture_count(), 1);
     }

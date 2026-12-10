@@ -338,6 +338,8 @@ pub struct ComplexityMetrics {
 
 impl ComplexityMetrics {
     /// Create and compute `efficiency_ratio = actual_time_ms / theoretical_time_ms`.
+    /// Independent constructor inputs (metric name plus dimensions/estimates).
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         operation_name: impl Into<String>,
         num_modules: usize,
@@ -875,7 +877,7 @@ impl SymbolicRegister {
         }
         let queue = self.pending_messages.entry(receiver.to_string()).or_default();
         queue.push(message);
-        queue.sort_by(|a, b| b.priority.cmp(&a.priority));
+        queue.sort_by_key(|b| std::cmp::Reverse(b.priority));
         id
     }
 
@@ -1999,8 +2001,8 @@ impl DimensionProjector {
             if width > 0 {
                 let mut m = vec![vec![0.0; output_dim]; input_dim];
                 let mut ok = true;
-                for i in 0..input_dim {
-                    for j in 0..output_dim {
+                for (i, row) in m.iter_mut().enumerate() {
+                    for (j, cell) in row.iter_mut().enumerate() {
                         let off = (i * output_dim + j) * width;
                         let v = if legacy {
                             f64::from_le_bytes(
@@ -2014,7 +2016,7 @@ impl DimensionProjector {
                         if !v.is_finite() {
                             ok = false;
                         }
-                        m[i][j] = v;
+                        *cell = v;
                     }
                 }
                 if ok {
@@ -2038,8 +2040,8 @@ impl DimensionProjector {
             }
             let norm: f64 = cols[c].iter().map(|v| v * v).sum::<f64>().sqrt();
             if norm > 1e-12 {
-                for i in 0..input_dim {
-                    cols[c][i] /= norm;
+                for col in &mut cols[c] {
+                    *col /= norm;
                 }
             }
         }
@@ -2911,6 +2913,7 @@ pub trait ConsciousBackend: Send + Sync {
     }
 
     // -- Episodic persistence ------------------------------------------------
+    #[allow(clippy::too_many_arguments)]
     fn persist_episode(&mut self, _phi: f64, _psi: f64, _sigma: f64, _epsilon: f64, _context: &str, _delta_phi: Option<f64>, _metadata: &Value) -> bool {
         false
     }

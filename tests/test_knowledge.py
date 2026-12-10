@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import gzip
 import json
+import shutil
 import sqlite3
 import subprocess
 import sys
 import tarfile
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -15,7 +17,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from knowledge import cross, hf, local, parquet
+from knowledge import cross, local, parquet
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "scripts" / "erika_knowledge_search.py"
@@ -150,6 +152,72 @@ def test_search_local_lanes(workspace: dict[str, Path]) -> None:
     }
 
 
+def test_defaults_do_not_use_public_temp_paths() -> None:
+    public_markers = ("/tmp/", "/var/tmp/", "/dev/shm/")
+    defaults = [
+        *local.DEFAULT_ROOTS,
+        *local.DEFAULT_DBS,
+        *local.DEFAULT_ARCHIVE_GLOBS,
+    ]
+    for value in defaults:
+        assert not any(marker in value for marker in public_markers), value
+
+
+def test_public_temp_root_requires_private_permissions() -> None:
+    public = Path(tempfile.mkdtemp(prefix="omnimind-knowledge-public-"))
+    public.chmod(0o755)
+    try:
+        (public / "note.md").write_text("psi sigma\n", encoding="utf-8")
+        result = local.search_text("psi", roots=[public])
+        assert result["hit_count"] == 0
+        assert result["scanned_files"] == 0
+    finally:
+        shutil.rmtree(public)
+
+
+def test_private_temp_root_is_allowed(tmp_path: Path) -> None:
+    private = tmp_path / "private"
+    private.mkdir(mode=0o700)
+    (private / "note.md").write_text("psi sigma\n", encoding="utf-8")
+    result = local.search_text("psi", roots=[private])
+    assert result["hit_count"] == 1
+
+
+def test_public_temp_db_requires_private_parent() -> None:
+    public = Path(tempfile.mkdtemp(prefix="omnimind-knowledge-public-db-"))
+    public.chmod(0o755)
+    try:
+        db = public / "test.sqlite"
+        con = sqlite3.connect(db)
+        con.execute("CREATE TABLE notes(id INTEGER PRIMARY KEY, text TEXT)")
+        con.execute("INSERT INTO notes(text) VALUES ('psi sigma')")
+        con.commit()
+        con.close()
+
+        result = local.search_sqlite("psi", dbs=[db])
+        assert result["hit_count"] == 0
+        assert any("not a safe read path" in error["error"] for error in result["errors"])
+    finally:
+        shutil.rmtree(public)
+
+
+def test_public_temp_archive_requires_private_parent() -> None:
+    public = Path(tempfile.mkdtemp(prefix="omnimind-knowledge-public-arch-"))
+    public.chmod(0o755)
+    try:
+        source = public / "note.md"
+        source.write_text("psi sigma\n", encoding="utf-8")
+        archive = public / "docs.tar.gz"
+        with tarfile.open(archive, "w:gz") as tf:
+            tf.add(source, arcname="note.md")
+
+        result = local.search_archives("psi", archives=[archive])
+        assert result["hit_count"] == 0
+        assert result["archives"] == []
+    finally:
+        shutil.rmtree(public)
+
+
 def test_query_sql_read_only_policy() -> None:
     for sql in (
         "DROP TABLE x",
@@ -178,7 +246,7 @@ def test_query_sql_read_only_policy() -> None:
 
 
 def test_cross_merges_and_dedupes(monkeypatch, workspace: dict[str, Path]) -> None:
-    def fake_search(repo: str, query: str, k: int = 5, **kwargs):  # noqa: ANN001
+    def fake_search(repo: str, query: str, k: int = 5, **kwargs):
         return {
             "repo": repo,
             "hits": [

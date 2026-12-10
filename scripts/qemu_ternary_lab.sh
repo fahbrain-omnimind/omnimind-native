@@ -236,18 +236,18 @@ boot_vm() {
   grep -q "OMNIMIND_QEMU_EDGE_OK" "$LOG" && edge_ok=1
   grep -q "$DAEMON_MARKER" "$LOG" && daemon_ok=1
   if grep -q "$MARKER" "$LOG"; then
-    if [ "$edge_ok" = "1" ] || [ "$REQUIRE_EDGE" != "1" ]; then
+    if [[ "$edge_ok" = "1" ]] || [[ "$REQUIRE_EDGE" != "1" ]]; then
       log "SUCESSO: shim + readback no guest"
-      if [ "$daemon_ok" = "1" ]; then
+      if [[ "$daemon_ok" = "1" ]]; then
         log "SUCESSO: gêmeo Rust + ponte kernel no guest"
       else
         log "INFO: log do gêmeo in-guest não confirmado (não bloqueia; ver $LOG)"
       fi
       grep -E 'omnimind_ternary|OMNIMIND_QEMU|tryte_6_value|EDGE_|\[guest\]|kernel=ok' "$LOG" | tail -30
-      if [ "$edge_ok" = "1" ]; then
+      if [[ "$edge_ok" = "1" ]]; then
         return 0
       fi
-      if [ "$REQUIRE_EDGE" = "1" ]; then
+      if [[ "$REQUIRE_EDGE" = "1" ]]; then
         log "FALHA: EDGE_OK não confirmado"
         return 1
       fi

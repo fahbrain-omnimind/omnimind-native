@@ -14,7 +14,7 @@ Uso como servidor MCP stdio:
 
 Uso CLI (testes/diagnostico):
     python3 mcp/omnimind_state_mcp.py --cli kernel-sources
-    python3 mcp/omnimind_state_mcp.py --cli kernel --path /tmp/ternary_state
+    python3 mcp/omnimind_state_mcp.py --cli kernel --path ~/.local/share/omnimind/ternary_state
     python3 mcp/omnimind_state_mcp.py --cli sqlite-tables --db data/monitor/sovereign_gemelo_runtime.sqlite
     python3 mcp/omnimind_state_mcp.py --cli sql --db ... --sql "SELECT * FROM _migrations"
     python3 mcp/omnimind_state_mcp.py --cli db-integrity --db ...
@@ -190,7 +190,7 @@ def _rows_to_dicts(rows: list[sqlite3.Row], limit: int) -> tuple[list[dict[str, 
         if index >= limit:
             truncated = True
             break
-        out.append({key: _jsonable(row[key]) for key in row.keys()})
+        out.append({key: _jsonable(row[key]) for key in row.keys()})  # noqa: SIM118  # sqlite3.Row iterates values, not keys
     return out, truncated
 
 
@@ -355,7 +355,7 @@ def gguf_metadata_impl(path: str) -> dict[str, Any]:
             if name in reader.fields:
                 try:
                     return _gguf_value(reader.fields[name])
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001, S112  # per-field parse errors are expected
                     continue
         return default
 
@@ -459,7 +459,7 @@ def activation_npz_impl(limit: int = 5, directory: str = "") -> dict[str, Any]:
                     "size_bytes": file.stat().st_size,
                     "keys": list(archive.keys()),
                 }
-                for key in archive.keys():
+                for key in archive:
                     if key == "vectors":
                         vectors = archive[key]
                         info[key] = {
@@ -512,7 +512,7 @@ def model_inventory_impl(directory: str = "/content/models") -> dict[str, Any]:
 # MCP stdio (somente leitura)
 # ---------------------------------------------------------------------------
 
-def run_mcp_server() -> None:
+def _build_mcp_server():
     from mcp.server.fastmcp import FastMCP
 
     mcp = FastMCP("omnimind-state-readonly")
@@ -522,9 +522,11 @@ def run_mcp_server() -> None:
         """Le o estado JSON do kernel ternario (proc ou simulado). Nunca escreve."""
         return kernel_state_impl(path)
 
-    @mcp.tool()
-    def kernel_sources() -> dict[str, Any]:
+    @mcp.tool(name="kernel_sources")
+    def _kernel_sources_tool() -> dict[str, Any]:
         """Lista candidatos de estado do kernel e qual sera usado em auto."""
+        # Chame a implementacao de modulo, nao esta ferramenta: o nome local
+        # anterior criava uma recursao infinita ao registrar a ferramenta.
         return kernel_sources()
 
     @mcp.tool()
@@ -557,7 +559,11 @@ def run_mcp_server() -> None:
         """Inventaria GGUF de um diretorio com dimensoes principais."""
         return model_inventory_impl(directory)
 
-    mcp.run(transport="stdio")
+    return mcp
+
+
+def run_mcp_server() -> None:
+    _build_mcp_server().run(transport="stdio")
 
 
 def main(argv: list[str] | None = None) -> int:

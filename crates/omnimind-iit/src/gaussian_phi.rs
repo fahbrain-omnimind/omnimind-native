@@ -113,7 +113,7 @@ pub fn cholesky_logdet(cov: &DMatrix<f64>, reg: f64) -> f64 {
         let l = chol.l();
         let mut all_positive = true;
         for i in 0..d {
-            if !(l[(i, i)] > 0.0) {
+            if l[(i, i)] <= 0.0 || l[(i, i)].is_nan() {
                 all_positive = false;
                 break;
             }
@@ -267,13 +267,15 @@ fn combinations(items: &[usize], k: usize) -> Vec<Vec<usize>> {
     out
 }
 
+type SpectralPartitions = (Vec<(Vec<usize>, Vec<usize>)>, f64);
+
 /// Partições candidatas por bisseção espectral (vetor de Fiedler) + singletons.
 /// Retorna (partições ordenadas lexicograficamente, λ₂ do Laplaciano).
 fn spectral_bisection_partitions(
     sigma_00_reg: &DMatrix<f64>,
     a_full: &DMatrix<f64>,
     d: usize,
-) -> (Vec<(Vec<usize>, Vec<usize>)>, f64) {
+) -> SpectralPartitions {
     // W = 0.5 * (|A·Σ| + |A·Σ|ᵀ), diagonal zerada, piso 1e-12
     let mut w = symmetrized_abs_sum(a_full, sigma_00_reg);
     for i in 0..d {

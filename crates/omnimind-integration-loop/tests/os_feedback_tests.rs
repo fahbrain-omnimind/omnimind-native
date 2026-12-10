@@ -111,7 +111,8 @@ fn os_feedback_injected_into_integration_loop_cycle() {
 }
 
 #[test]
-fn os_feedback_full_shared_workspace_adapter() {
+    #[allow(clippy::field_reassign_with_default)] // test fixture: start from defaults then isolate paths
+    fn os_feedback_full_shared_workspace_adapter() {
     let tmp = tempfile::tempdir().unwrap();
     let mut ws_cfg = WorkspaceConfig::default();
     ws_cfg.workspace_dir = tmp.path().join("ws");

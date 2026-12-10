@@ -117,7 +117,7 @@ impl AdmissibilityObserver {
         }
         self.cycle_count += 1;
         let changed = self.registry.commit();
-        if changed || (self.cycle_count % self.persist_every == 0) {
+        if changed || self.cycle_count.is_multiple_of(self.persist_every) {
             if let Some(path) = &self.state_path {
                 if let Err(err) = self.registry.persist(path) {
                     // Never silent: persistence failure must be visible.

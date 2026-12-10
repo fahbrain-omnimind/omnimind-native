@@ -62,6 +62,7 @@ mod full_workspace_bridge_tests {
     use std::sync::Arc;
 
     #[test]
+    #[allow(clippy::field_reassign_with_default)] // test fixture: start from defaults then isolate paths
     fn test_integration_loop_with_full_shared_workspace() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let mut ws_cfg = WorkspaceConfig::default();

@@ -261,7 +261,9 @@ impl AncestralNutrient {
 /// Performs the full deglutition rite: builds + persists an
 /// [`AncestralNutrient`] under `nutrients_dir`. Returns the nutrient and the
 /// written path.
-pub fn perform_deglutition(
+/// Performs the full deglutition rite; many independent inputs mirror the Python API.
+    #[allow(clippy::too_many_arguments)]
+    pub fn perform_deglutition(
     nutrients_dir: &Path,
     phi: f64,
     psi: f64,

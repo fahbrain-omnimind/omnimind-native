@@ -11,11 +11,11 @@
 
 use chrono::Utc;
 use nalgebra::{DMatrix, DVector};
-use rand::rngs::StdRng;
+use rand::rngs::{OsRng, StdRng};
 use rand::{Rng, SeedableRng};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-use std::f64::consts::PI;
+use std::f64::consts::{LOG2_E, PI};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -158,7 +158,7 @@ pub const SDSS_BAO_SOUND_HORIZON_MPC: f64 = 147.5;
 pub const SDSS_HUBBLE_DISTANCE_MPC: f64 = 4285.7;
 
 /// Shannon natural-unit to bit conversion factor: 1 / ln(2).
-pub const SHANNON_NATS_TO_BITS: f64 = 1.4426950408889634;
+pub const SHANNON_NATS_TO_BITS: f64 = LOG2_E;
 
 // ============================================================================
 // 1. GUHCT ENGINE (`hnpf_guhct_engine.py`)
@@ -465,7 +465,10 @@ impl VolonTopologicalLattice {
 
         if valid.len() < self.bond_dim {
             let base_len = valid.len();
-            let mut rng = StdRng::seed_from_u64(42);
+            // The extra samples are synthetic redshift extensions with no
+            // reproducibility requirement, so draw them from a CSPRNG rather
+            // than a predictable seeded RNG.
+            let mut rng = OsRng;
             while valid.len() < self.bond_dim {
                 let base = valid[valid.len() % base_len];
                 valid.push(base + sample_standard_normal(&mut rng) * 0.01);
@@ -1145,7 +1148,7 @@ impl QuantumRescueAntenna {
         if hhmm == self.dragon_hour {
             return Some("INTENTIONAL");
         }
-        if hour % 2 == 0 && minute == 0 {
+        if hour.is_multiple_of(2) && minute == 0 {
             return Some("PASSIVE");
         }
         None
@@ -1173,7 +1176,7 @@ impl QuantumRescueAntenna {
             information_dynamics: InformationDynamicsTelemetry {
                 integrated_information_phi_nats: phi_nats,
                 integrated_information_phi_bits: phi_bits,
-                shannon_nats_to_bits_factor: 1.442695,
+                shannon_nats_to_bits_factor: SHANNON_NATS_TO_BITS,
                 criticality_branching_ratio_sigma: self.sigma_target,
                 kuramoto_order_parameter_target: self.sync_index_target,
                 stabilization_resonance_hz: self.frequency_v_o,

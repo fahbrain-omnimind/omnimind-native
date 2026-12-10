@@ -84,7 +84,7 @@ fn compute_parity_temporal_neutrosophic_shadow() {
     // Neutrosophic quadruple + topsis + availability + entropy + phi_hnos
     let q = compute::neutrosophic_construct_quadruple(0.7, 0.6, 0.05);
     assert!(q.get("a").is_some());
-    let topsis = compute::neutrosophic_quadruple_topsis(&[q.clone()], None, None);
+    let topsis = compute::neutrosophic_quadruple_topsis(std::slice::from_ref(&q), None, None);
     let scores = topsis.as_array().unwrap();
     assert_eq!(scores.len(), 1);
     let avail = compute::neutrosophic_calculate_availability(0.7, 0.6);

@@ -537,7 +537,7 @@ impl SOCDetector {
                     im -= x * angle.sin();
                 }
                 let mag2 = re * re + im * im;
-                let one_sided_scale = if k == 0 || (n % 2 == 0 && k == half) {
+                let one_sided_scale = if k == 0 || (n.is_multiple_of(2) && k == half) {
                     1.0
                 } else {
                     2.0
@@ -1131,10 +1131,12 @@ mod tests {
         assert!(!active_rigid.iter().any(|m| m.animal.contains("Preto Velho")));
 
         // SystemState integration check
-        let mut state = SystemState::default();
-        state.phi = 1.0;
-        state.psi = 0.7;
-        state.sigma = 0.5;
+        let state = SystemState {
+            phi: 1.0,
+            psi: 0.7,
+            sigma: 0.5,
+            ..Default::default()
+        };
         let from_state = resonator.check_active_medicines_from_state(&state);
         assert!(from_state.iter().any(|m| m.animal == "Jaguar"));
     }

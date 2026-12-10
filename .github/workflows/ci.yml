@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Security & License Gate
         run: bash scripts/security_check.sh
@@ -27,12 +27,12 @@ jobs:
         run: bash scripts/check_zip_version.sh
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@5b3b10d2ad529f79b70ddb35a2a3bb3bd2d52967 # v1.120.0
         with:
           components: rustfmt, clippy
 
       - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Install system OpenBLAS/LAPACK for optional system-blas feature
         run: |
@@ -46,15 +46,15 @@ jobs:
         run: cargo test -p omnimind-bayesian --features system-blas
 
       - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
 
       - name: Build PyO3 wheel via maturin & run pytest suite
         run: |
-          pip install maturin pytest numpy
+          python -m pip install --only-binary :all: -r requirements-ci.txt
           cd crates/omnimind-py && maturin build --release --interpreter python3
-          pip install ../../target/wheels/omnimind_native-*.whl
+          python -m pip install --only-binary :all: ../../target/wheels/omnimind_native-*.whl
           cd ../.. && pytest -v tests/test_omnimind_native.py
 
   docs-and-secrets-check:
@@ -63,7 +63,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Verify required docs exist
         run: |

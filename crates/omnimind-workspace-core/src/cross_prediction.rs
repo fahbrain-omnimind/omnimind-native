@@ -126,7 +126,7 @@ fn discretize(xs: &[f64], bins: usize) -> Option<Vec<usize>> {
             hi = x;
         }
     }
-    if !(hi > lo) {
+    if hi <= lo {
         return None;
     }
     let w = (hi - lo) / bins as f64;

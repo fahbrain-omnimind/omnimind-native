@@ -208,11 +208,13 @@ mod tests {
 
     #[test]
     fn test_borromean_product() {
-        let mut state = SystemState::default();
-        state.phi = 10.0;
-        state.sigma = 0.8;
-        state.psi = 1.5;
-        state.epsilon = 0.3;
+        let state = SystemState {
+            phi: 10.0,
+            sigma: 0.8,
+            psi: 1.5,
+            epsilon: 0.3,
+            ..Default::default()
+        };
         assert!((state.borromean_product() - 3.6).abs() < 1e-10);
     }
 

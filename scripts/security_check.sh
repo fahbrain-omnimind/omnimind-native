@@ -17,7 +17,7 @@ SECRET_REGEX='(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{
 
 FAIL=0
 for f in $FILES; do
-    [ -f "$f" ] || continue
+    [[ -f "$f" ]] || continue
     case "$f" in
         scripts/security_check.sh|*/scripts/security_check.sh) continue ;;
     esac
@@ -36,7 +36,7 @@ if grep -rnE 'ternlang' crates/*/Cargo.toml 2>/dev/null; then
     FAIL=1
 fi
 
-if [ "$FAIL" -ne 0 ]; then
+if [[ "$FAIL" -ne 0 ]]; then
     echo "[security_check] FAILED!"
     exit 1
 fi

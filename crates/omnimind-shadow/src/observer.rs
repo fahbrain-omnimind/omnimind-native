@@ -39,8 +39,10 @@ use std::path::{Path, PathBuf};
 
 /// Operating mode of the Gêmeo (parity with the Python bootstrap policy).
 #[derive(Debug, Clone, PartialEq)]
+#[derive(Default)]
 pub enum GemeloOperatingMode {
     /// Lightweight temporal observer (default bootstrap behavior).
+    #[default]
     ObserverOnly,
     /// Always run native Rust twin cycles (TranscendentKernel/IntegrationLoop).
     NativeFullTwin,
@@ -49,11 +51,6 @@ pub enum GemeloOperatingMode {
     AutoFailover { primary_stale_threshold_s: f64 },
 }
 
-impl Default for GemeloOperatingMode {
-    fn default() -> Self {
-        Self::ObserverOnly
-    }
-}
 
 /// Fully configurable path/layout for the Gêmeo. `for_project_root` derives
 /// every path from the project root; `from_env` honors `PROJECT_ROOT`.
@@ -721,6 +718,8 @@ impl GemeloObserverState {
     /// `[healthy, standby, sigma, maat, phi, lexemes_n, pressure_code,
     /// swap_pct]` vector (parity with `_publish_observer_nsh`) plus the
     /// septenary membrane and shadow verdict inside a `modules` map.
+    /// Publishes the NSH observer frame; many independent inputs mirror the Python API.
+    #[allow(clippy::too_many_arguments)]
     pub fn publish_observer_nsh(
         &self,
         primary: &PrimaryCooperativeSnapshot,

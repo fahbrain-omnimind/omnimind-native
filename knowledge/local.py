@@ -10,27 +10,30 @@ import gzip
 import json
 import os
 import sqlite3
+import stat
 import tarfile
+import tempfile
 import zipfile
+from collections.abc import Iterator, Sequence
 from fnmatch import fnmatch
 from pathlib import Path
-from typing import Any, Iterator, Sequence
+from typing import Any
 from urllib.parse import quote
 
 from . import parquet
 
+# Defaults avoid publicly writable system directories. Use
+# OMNI_KNOWLEDGE_ROOTS/ARCHIVES/DBS to opt into a private 0700 runtime
+# directory when needed.
 DEFAULT_ROOTS = [
     "/content/omnimind-kilombo-sovereign",
     "/content/OMNIMIND-KILOMBO-LIVE",
     "/content/omnimind-native",
-    "/tmp/omnimind/erika_review",
 ]
 
 DEFAULT_DBS = [
     "/content/omnimind-native/data/monitor/sovereign_gemelo_runtime.sqlite",
     "/content/omnimind-native/data/monitor/machine_ternary.sqlite",
-    "/tmp/omnimind/erika_live/data/monitor/sovereign_gemelo_runtime.sqlite",
-    "/tmp/omnimind/erika_live/machine.sqlite",
 ]
 
 DEFAULT_ARCHIVE_GLOBS = (
@@ -39,8 +42,6 @@ DEFAULT_ARCHIVE_GLOBS = (
     "/content/*.tar",
     "/content/*.zip",
     "/content/Doxihewu-OmniMind-Kernel/*.tar.gz",
-    "/tmp/omnimind/*.tar.gz",
-    "/tmp/omnimind/*.zip",
 )
 
 EXCLUDE_DIRS = {
@@ -156,6 +157,61 @@ HIGH_PRIORITY_SUFFIXES = (
 LIKE_ESCAPE_SQL = "ESCAPE '\\'"
 
 
+def _is_public_temp_path(path: Path) -> bool:
+    """Return True when `path` is below the system temporary directory."""
+    try:
+        temp = Path(tempfile.gettempdir()).resolve()
+        resolved = path.resolve()
+    except OSError:
+        return False
+    return resolved == temp or temp in resolved.parents
+
+
+def _is_private_dir(path: Path) -> bool:
+    """Return True when `path` is a directory owned by the current user with 0700."""
+    try:
+        st = path.stat()
+    except OSError:
+        return False
+    return (
+        stat.S_ISDIR(st.st_mode)
+        and st.st_uid == os.geteuid()
+        and (st.st_mode & 0o077) == 0
+    )
+
+
+def _has_private_component(path: Path, stop: Path) -> bool:
+    """Return True when path or a directory above it is private (0700)."""
+    current = path if path.is_dir() else path.parent
+    while True:
+        if _is_private_dir(current):
+            return True
+        if current == stop or current.parent == current:
+            return False
+        current = current.parent
+
+
+def _validated_read_path(path: Path, *, expect_dir: bool) -> Path | None:
+    """Resolve and validate an existing read-only input path.
+
+    Paths below the system temporary directory are accepted only when a
+    directory on the path is private (0700, owned by the current user). This
+    avoids reading through shared, attacker-writable directories while still
+    allowing explicit opt-in to a private temp path.
+    """
+    try:
+        resolved = path.expanduser().resolve()
+    except OSError:
+        return None
+    if _is_public_temp_path(resolved):
+        temp = Path(tempfile.gettempdir()).resolve()
+        if not _has_private_component(resolved, temp):
+            return None
+    if expect_dir:
+        return resolved if resolved.is_dir() else None
+    return resolved if resolved.is_file() else None
+
+
 def _terms(query: str, max_terms: int = 5) -> list[str]:
     return parquet.terms(query, max_terms=max_terms)
 
@@ -178,11 +234,19 @@ def _priority(name: str) -> int:
 
 def _resolve_roots(roots: Sequence[str] | None) -> list[Path]:
     if roots:
-        return [Path(p).expanduser() for p in roots if p]
-    env = os.environ.get("OMNI_KNOWLEDGE_ROOTS")
-    if env:
-        return [Path(p).expanduser() for p in env.split(os.pathsep) if p]
-    return [Path(p) for p in DEFAULT_ROOTS]
+        candidates = [Path(p).expanduser() for p in roots if p]
+    else:
+        env = os.environ.get("OMNI_KNOWLEDGE_ROOTS")
+        if env:
+            candidates = [Path(p).expanduser() for p in env.split(os.pathsep) if p]
+        else:
+            candidates = [Path(p) for p in DEFAULT_ROOTS]
+    validated: list[Path] = []
+    for candidate in candidates:
+        resolved = _validated_read_path(candidate, expect_dir=True)
+        if resolved is not None:
+            validated.append(resolved)
+    return validated
 
 
 def _candidate_files(
@@ -316,15 +380,23 @@ def search_text(
 
 def _archive_paths(archives: Sequence[str] | None) -> list[Path]:
     if archives:
-        return [Path(p).expanduser() for p in archives if p and Path(p).is_file()]
-    env = os.environ.get("OMNI_KNOWLEDGE_ARCHIVES")
-    if env:
-        return [Path(p).expanduser() for p in env.split(os.pathsep) if p and Path(p).is_file()]
-    found: set[Path] = set()
-    for pattern in DEFAULT_ARCHIVE_GLOBS:
-        if pattern.startswith("/"):
-            found.update(Path(pattern).parent.glob(Path(pattern).name))
-    return sorted(found)
+        candidates = [Path(p).expanduser() for p in archives if p]
+    else:
+        env = os.environ.get("OMNI_KNOWLEDGE_ARCHIVES")
+        if env:
+            candidates = [Path(p).expanduser() for p in env.split(os.pathsep) if p]
+        else:
+            found: set[Path] = set()
+            for pattern in DEFAULT_ARCHIVE_GLOBS:
+                if pattern.startswith("/"):
+                    found.update(Path(pattern).parent.glob(Path(pattern).name))
+            candidates = sorted(found)
+    validated: list[Path] = []
+    for candidate in candidates:
+        resolved = _validated_read_path(candidate, expect_dir=False)
+        if resolved is not None:
+            validated.append(resolved)
+    return sorted(set(validated))
 
 
 def _search_member(
@@ -506,10 +578,16 @@ def search_sqlite(
     if not terms_:
         return {"error": "empty query terms", "hits": [], "terms": []}
 
-    db_paths = [Path(p).expanduser() for p in (dbs or _default_dbs())]
+    db_paths: list[Path] = []
+    errors: list[dict[str, str]] = []
+    for raw in dbs or _default_dbs():
+        db = _validated_read_path(Path(raw).expanduser(), expect_dir=False)
+        if db is None:
+            errors.append({"db": str(raw), "error": "not found or not a safe read path"})
+            continue
+        db_paths.append(db)
     hits: list[dict[str, Any]] = []
     db_results: list[dict[str, Any]] = []
-    errors: list[dict[str, str]] = []
 
     for db in db_paths:
         if not db.exists():

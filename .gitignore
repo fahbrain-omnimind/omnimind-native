@@ -1,7 +1,7 @@
 # Rust build artifacts
 /target/
 **/target/
-Cargo.lock
+# Cargo.lock is committed for reproducible workspace builds (Sonar text:S8570).
 
 # Kernel module build artifacts
 *.ko

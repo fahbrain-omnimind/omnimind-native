@@ -2126,7 +2126,7 @@ mod tests {
         // Tryte packing: 7 trits → 2 trytes (second zero-padded).
         let tys = trits_to_trytes(&trits);
         assert_eq!(tys.len(), 2);
-        assert_eq!(tys[0].to_i16(), 1 * 1 + 0 * 3 + (-1) * 9 + 1 * 27 + (-1) * 81 + 0 * 243);
+        assert_eq!(tys[0].to_i16(), (1 + -9 + 27 + -81));
         assert_eq!(tys[1].to_i16(), 1);
         // Tryte integer roundtrip.
         assert_eq!(Tryte::from_i16(364).unwrap().to_i16(), 364);

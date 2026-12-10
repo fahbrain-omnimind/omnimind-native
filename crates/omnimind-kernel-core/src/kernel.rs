@@ -146,7 +146,7 @@ impl SovereignSignaler {
 pub struct IntegrationLoss;
 impl IntegrationLoss {
     pub fn new() -> Self {
-        Self::default()
+        Self
     }
     pub fn compute(&self, prediction: &DVector<f32>, target: &DVector<f32>) -> f64 {
         let diff = prediction - target;
@@ -155,7 +155,7 @@ impl IntegrationLoss {
 }
 
 /// Recursive curiosity engine
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct RecursiveCuriosity {
     cycle_count: u64,
 }
@@ -170,7 +170,7 @@ impl RecursiveCuriosity {
 }
 
 /// Dream engine
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct DreamEngine {
     dream_count: u64,
 }
@@ -188,7 +188,7 @@ impl DreamEngine {
 }
 
 /// Territorial search agent
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct TerritorialSearchAgent {
     search_count: u64,
 }
@@ -204,7 +204,7 @@ impl TerritorialSearchAgent {
 }
 
 /// Hybrid search engine
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct HybridSearchEngine {
     search_count: u64,
 }
@@ -220,7 +220,7 @@ impl HybridSearchEngine {
 }
 
 /// Limb manager
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct LimbManager {
     limbs: Vec<String>,
 }
@@ -235,7 +235,7 @@ impl LimbManager {
 }
 
 /// Discovery recorder
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct DiscoveryRecorder {
     discoveries: Vec<String>,
 }
@@ -258,7 +258,7 @@ impl DiscoveryRecorder {
 }
 
 /// Volition router
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct VolitionRouter {
     decision_count: u64,
 }
@@ -288,7 +288,7 @@ pub struct VolitionDecision {
 }
 
 /// Autonomous Sovereign Engine (ASE)
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct AutonomousSovereignEngine {
     volition_router: VolitionRouter,
 }
@@ -320,6 +320,15 @@ pub enum DefconLevel {
     DEFCON2 = 2,
     DEFCON1 = 1,
 }
+
+impl Default for SanctuaryManager {
+    fn default() -> Self {
+        Self {
+            defcon: DefconLevel::DEFCON5,
+        }
+    }
+}
+
 impl SanctuaryManager {
     pub fn new() -> Self {
         Self {
@@ -1278,7 +1287,7 @@ impl TranscendentKernel {
 }
 
 // Security infrastructure components
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct GuardianSocketServer;
 impl GuardianSocketServer {
     pub fn new() -> Self {
@@ -1289,7 +1298,7 @@ impl GuardianSocketServer {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct GatewayTopologicalProxy;
 impl GatewayTopologicalProxy {
     pub fn new() -> Self {
@@ -1297,7 +1306,7 @@ impl GatewayTopologicalProxy {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct DNSSovereignController;
 impl DNSSovereignController {
     pub fn new() -> Self {

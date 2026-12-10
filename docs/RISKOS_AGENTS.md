@@ -6,10 +6,12 @@ Uso: interlocutor/varredura, não autoridade final.
 
 ## Top riscos (Hermes) e status
 
-1. **Control plane sem auth/rate limit em `0.0.0.0`** — write de tryte,
-   `/daemon/tick` sobe daemon por request e proxy LLM; sem semaphore. Documentado
-   em `docs/SUPERVISOR_DUAL_MODE.md` §9; não corrigido (expor só loopback/rede
-   privada; adicionar auth/semaphore antes de exposicao externa).
+1. **Control plane exposure** — write de tryte, `/daemon/tick` sobe daemon por
+   request e proxy LLM; sem semaphore. **Corrigido (parcial)**: binding padrão
+   `127.0.0.1` + auth fail-closed (token obrigatório quando habilitado; loopback
+   auto-auth local; non-loopback sem token recusa 503). Documentado em
+   `docs/SUPERVISOR_DUAL_MODE.md` §9. Pendente: rate limit/semaphore e exposição
+   externa (usar `OMNI_ERIKA_REQUIRE_AUTH=1` + token atrás de proxy).
 2. **Supervisor com PID/restart cego** — stop limpava `daemon.pid`/`server.pid`
    enquanto os writes usavam `gemelo-daemon.pid`/`erika-server.pid`; restart
    reiniciava ambos mesmo um saudável; `run` systemd era one-shot. **Corrigido**:
@@ -83,7 +85,8 @@ path/SQL arbitrário e carregamento completo em `vector_search`.
 
 ## Pendências
 
-- Control plane: auth/rate/semaphore; C `0666` → `0660`/grupo dedicado.
+- Control plane: rate limit/semaphore (auth/loopback default implementados);
+  C `0666` → `0660`/grupo dedicado.
 - `omnimind_hf_mcp.py`: endurecer path/SQL ou não expor.
 - Steering 464D→5120 (projeção, camadas/alpha); MTP/draft como cabeça separada.
 - Análise de camadas/`pr_traj`/`contract_drift` com tarefas; modelo menor com

@@ -216,7 +216,7 @@ pub struct QuditProjection {
 /// `q % 3 == 0 → qutrit_stack [3; q/3]`, else `binary_fallback [2; q]`.
 pub fn projection_for_qubits(qubits: usize) -> QuditProjection {
     let qubits = qubits.max(1);
-    if qubits >= 9 && qubits % 9 == 0 {
+    if qubits >= 9 && qubits.is_multiple_of(9) {
         let count = qubits / 9;
         QuditProjection {
             label: format!("{count}x512"),
@@ -224,7 +224,7 @@ pub fn projection_for_qubits(qubits: usize) -> QuditProjection {
             qudit_dimensions: vec![512; count],
             projection_family: ProjectionFamily::PowerOfTwoQudit,
         }
-    } else if qubits >= 3 && qubits % 3 == 0 {
+    } else if qubits >= 3 && qubits.is_multiple_of(3) {
         let count = qubits / 3;
         QuditProjection {
             label: format!("{count}x3"),
@@ -249,7 +249,7 @@ pub fn qutrit_stack_projection(qubits: usize) -> QuditProjection {
     let n_tri = qubits / 3;
     let rem = qubits % 3;
     let mut dims = vec![3u64; n_tri];
-    dims.extend(std::iter::repeat(2u64).take(rem));
+    dims.extend(std::iter::repeat_n(2u64, rem));
     let label = if rem == 0 {
         format!("{n_tri}x3")
     } else {
@@ -273,8 +273,8 @@ pub fn power_of_two_qudit_projection(qubits: usize) -> QuditProjection {
     if rem > 0 {
         let n_tri = rem / 3;
         let rem2 = rem % 3;
-        dims.extend(std::iter::repeat(3u64).take(n_tri));
-        dims.extend(std::iter::repeat(2u64).take(rem2));
+        dims.extend(std::iter::repeat_n(3u64, n_tri));
+        dims.extend(std::iter::repeat_n(2u64, rem2));
     }
     let label = if rem == 0 {
         format!("{n_512}x512")
@@ -722,6 +722,9 @@ impl PulsatileQuantumAllocator {
     /// expansion is refused and the allocation contracts to the base, mirroring
     /// the neutrosophic discipline — a saturated soma must not be pushed as if
     /// it had free cores (no benign "free" fallback).
+    /// Public pulsatile allocation API; scalar parameters mirror the Python
+    /// reference signature, so they are not grouped into a context struct.
+    #[allow(clippy::too_many_arguments)]
     pub fn evaluate_with_headroom(
         &self,
         phi: f64,
@@ -760,6 +763,7 @@ impl PulsatileQuantumAllocator {
     /// Evaluate one pulsatile allocation step — exact port of the Python
     /// `evaluate()`. Branch order matters: thermal guards beat RSI demand;
     /// the septenary 21-cycle macro-recalibration is the fallback.
+    #[allow(clippy::too_many_arguments)]
     pub fn evaluate(
         &self,
         phi: f64,
@@ -806,7 +810,7 @@ impl PulsatileQuantumAllocator {
                 .min(current.max(self.base_allocated_qubits + 3));
             reason = "mid_demand_stabilization";
             allocation_mode = "pulsatile_stabilization";
-        } else if cycle_count % 21 == 0 {
+        } else if cycle_count.is_multiple_of(21) {
             desired = self.base_allocated_qubits.max(current.saturating_sub(3));
             reason = "septenary_macro_recalibration";
             allocation_mode = "pulsatile_recalibration";
@@ -1098,13 +1102,13 @@ impl StatevectorSim {
                 self.amps[idx | b0],
                 self.amps[idx | b0 | b1],
             ];
-            for t in 0..4 {
+            for (t, g_t) in g.iter().enumerate() {
                 let dst = idx
                     | if t & 1 != 0 { b1 } else { 0 }
                     | if t & 2 != 0 { b0 } else { 0 };
                 let mut acc = c(0.0, 0.0);
-                for s in 0..4 {
-                    acc += g[t][s] * src[s];
+                for (s, g_ts) in g_t.iter().enumerate() {
+                    acc += *g_ts * src[s];
                 }
                 self.amps[dst] = acc;
             }
@@ -1484,7 +1488,7 @@ impl CircuitMps {
             for site in &self.tensors {
                 // p(s) = Σ_{a,a'} Σ_r conj(A[a,s,r]) D[a,a'] A[a',s,r]
                 let mut p = [0.0f64; 2];
-                for s in 0..2 {
+                for (s, prob) in p.iter_mut().enumerate() {
                     let mut acc = c(0.0, 0.0);
                     for a in 0..site.chi_l {
                         for ap in 0..site.chi_l {
@@ -1495,7 +1499,7 @@ impl CircuitMps {
                             acc += inner * d[(a, ap)];
                         }
                     }
-                    p[s] = acc.re.max(0.0);
+                    *prob = acc.re.max(0.0);
                 }
                 let total = (p[0] + p[1]).max(1e-30);
                 let u: f64 = rng.gen();
@@ -2058,7 +2062,7 @@ impl NativeQubitProcessor {
         shots: usize,
     ) -> TnSimResult {
         let started = std::time::Instant::now();
-        let n = n_qubits.max(1).min(MAX_MPS_QUBITS);
+        let n = n_qubits.clamp(1, MAX_MPS_QUBITS);
         let mut mps = CircuitMps::new(n, max_bond.max(1));
         let mut rng = StdRng::seed_from_u64(self.seed ^ 0x5EED);
         match circuit_type {
@@ -2491,6 +2495,8 @@ mod tests {
         sim.h(0);
         sim.cnot(0, 1);
         sim.cnot(1, 2);
+        // Fixed seeds are intentional here: this test compares two RNG streams for
+        // determinism, not for cryptographic unpredictability.
         let mut r1 = StdRng::seed_from_u64(42);
         let mut r2 = StdRng::seed_from_u64(42);
         let c1 = sim.measure(256, &mut r1);

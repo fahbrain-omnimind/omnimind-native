@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 /// Composite hook: observer (registry) + federation (ledger/gate).
+#[derive(Default)]
 pub struct AdmissibilityHook {
     pub observer: AdmissibilityObserver,
     pub federation: AdmissibilityFederation,
@@ -57,14 +58,6 @@ impl AdmissibilityHook {
     }
 }
 
-impl Default for AdmissibilityHook {
-    fn default() -> Self {
-        Self {
-            observer: AdmissibilityObserver::default(),
-            federation: AdmissibilityFederation::default(),
-        }
-    }
-}
 
 #[cfg(test)]
 mod tests {

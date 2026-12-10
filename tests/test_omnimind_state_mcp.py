@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import sqlite3
@@ -12,7 +13,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "mcp"))
 
-import omnimind_state_mcp as mcp  # noqa: E402
+import omnimind_state_mcp as mcp
 
 REAL_GGUF = Path(
     "/content/models/erika-qwen38-q4_k_m/"
@@ -196,6 +197,22 @@ def test_real_gguf_metadata() -> None:
     assert result["rope_dim"] == 64
     assert result["size_label"] == "27B"
     assert 27.0 < result["approx_params_b"] < 27.6
+
+
+def test_kernel_sources_tool_is_not_recursive() -> None:
+    server = mcp._build_mcp_server()
+    tools = asyncio.run(server.list_tools())
+    assert "kernel_sources" in {tool.name for tool in tools}
+
+    result = asyncio.run(server.call_tool("kernel_sources", {}))
+    if isinstance(result, tuple):
+        payload = result[1]
+    elif isinstance(result, dict):
+        payload = result
+    else:
+        payload = json.loads(result[0].text)
+    assert payload["ok"] is True
+    assert "candidates" in payload
 
 
 def test_path_outside_allowlist_rejected(tmp_path: Path, monkeypatch) -> None:

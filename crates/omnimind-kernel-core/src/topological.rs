@@ -104,7 +104,7 @@ pub struct OfficialPhiRealFormulation;
 
 impl OfficialPhiRealFormulation {
     pub fn new() -> Self {
-        Self::default()
+        Self
     }
 
     /// Calculate real Φ from consciousness, integration, subjectivity
@@ -204,7 +204,7 @@ impl HybridTopologicalEngine {
 
         // Betti numbers from current state as simplicial complex
         let mut complex = SimplicialComplex::new();
-        for (_i, &v) in current.iter().enumerate() {
+        for &v in current.iter() {
             if v.abs() > 0.1 {
                 complex.add_vertex(DVector::from_element(1, v));
             }

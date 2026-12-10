@@ -297,21 +297,13 @@ impl IntegrationLoopGate {
 }
 
 /// Coordinates admissibility regimes with consultive gate and impact ledger.
+#[derive(Default)]
 pub struct AdmissibilityFederation {
     validators: BTreeMap<String, Box<dyn AdmissibilityValidator>>,
     pub gate: IntegrationLoopGate,
     pub ledger_path: Option<PathBuf>,
 }
 
-impl Default for AdmissibilityFederation {
-    fn default() -> Self {
-        Self {
-            validators: BTreeMap::new(),
-            gate: IntegrationLoopGate::default(),
-            ledger_path: None,
-        }
-    }
-}
 
 impl AdmissibilityFederation {
     /// Federation with an optional append-only ledger path.

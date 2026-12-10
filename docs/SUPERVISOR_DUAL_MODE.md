@@ -134,9 +134,11 @@ cargo test -p omnimind-shadow
 
 ## 9. Hardening/pendências (auditoria com Hermes/Cline)
 
-- Control plane sem auth/rate limit em `0.0.0.0` (`/kernel/ternary/write`,
-  `/daemon/tick`, proxy LLM): expor só loopback/rede privada e adicionar auth/
-  semaphore antes de exposicao externa (Hermes, risco 1).
+- Control plane: binding padrão `127.0.0.1` e auth fail-closed (token quando
+  habilitado; loopback auto-auth; non-loopback sem token recusa 503) para
+  `/kernel/ternary/write`, `/daemon/tick` e proxy LLM. Antes de exposição
+  externa, adicione rate limit/semaphore e use `OMNI_ERIKA_REQUIRE_AUTH=1` com
+  token atrás de proxy (Hermes, risco 1).
 - C shim com `0666` em `/proc/omnimind/ternary` e no device: endurecer para
   `0660`/grupo dedicado quando o serviço tiver usuário/grupo, com audit/rate.
   Escrita do `/kernel/ternary/write` ficou atômica (tmp+rename) fora de `/proc`;

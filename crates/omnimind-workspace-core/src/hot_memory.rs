@@ -224,6 +224,9 @@ impl HotMemory {
             .create(true)
             .read(true)
             .write(true)
+            // Fixed-offset mailbox: intentionally do not truncate so the
+            // channel length and existing frames are preserved (zero-filled below).
+            .truncate(false)
             .open(path)
             .and_then(|mut f| {
                 use std::io::{Seek, SeekFrom, Write};
@@ -332,6 +335,8 @@ impl HotMemory {
 /// Build a `HotSnapshot` from live workspace state.
 /// `history_tail` gets the last `history_tail_len` states per module.
 /// `recent_cross_predictions` gets the last `cross_tail_len` metrics.
+/// Many independent inputs mirror the Python snapshot builder; not grouped.
+#[allow(clippy::too_many_arguments)]
 pub fn build_hot_snapshot(
     cfg: &WorkspaceConfig,
     cycle: u64,

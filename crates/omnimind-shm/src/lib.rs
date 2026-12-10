@@ -320,7 +320,7 @@ pub fn write_omnihot1_file(
 }
 
 /// Returns the canonical QEMU user-space arguments (`-object memory-backend-file,...,share=on`
-/// + `-device ivshmem-plain`) to share an `OMNIHOT1` `/dev/shm` file directly between the host
+/// and `-device ivshmem-plain`) to share an `OMNIHOT1` `/dev/shm` file directly between the host
 /// user-space runtime and a QEMU guest without requiring host kernel module loading (`insmod`).
 pub fn qemu_ivshmem_args(shm_path: impl AsRef<Path>, size_mb: usize) -> Vec<String> {
     let size_mb = size_mb.max(16);

@@ -163,7 +163,7 @@ fn causal_cross_prediction_computes() {
         let s = vec![((i % 7) as f32 - 3.0) * 0.3; 8];
         ws.write_module_state("driver", &s, None, None, None, None);
         let t_val = if i == 0 { 0.0f32 } else { ((i - 1) % 7) as f32 * 0.27 - 0.8 };
-        ws.write_module_state("follower", &vec![t_val; 8], None, None, None, None);
+        ws.write_module_state("follower", &[t_val; 8], None, None, None, None);
     }
     let m = ws.compute_cross_prediction_causal("driver", "follower", n + 4, "granger_transfer");
     assert!(m.mutual_information >= 0.0);
@@ -355,8 +355,8 @@ fn gaussian_phi_star_on_correlated_histories() {
     let n = 20;
     for i in 0..n {
         let v = ((i * 3 + 2) % 13) as f32 / 13.0;
-        ws.write_module_state("g1", &vec![v; 4], None, None, None, None);
-        ws.write_module_state("g2", &vec![v * 0.9 + 0.05; 4], None, None, None, None);
+        ws.write_module_state("g1", &[v; 4], None, None, None, None);
+        ws.write_module_state("g2", &[v * 0.9 + 0.05; 4], None, None, None, None);
     }
     let star = ws.compute_gaussian_phi_star(n + 4);
     if let Some(s) = star {
@@ -406,5 +406,5 @@ fn dimension_projector_persists_f32_contract() {
             assert!((a - b).abs() < 1e-6, "mismatch at [{i}][{j}]: {a} vs {b}");
         }
     }
-    assert_eq!(p2.project(&vec![1.0f64; 8]).len(), 4);
+    assert_eq!(p2.project(&[1.0f64; 8]).len(), 4);
 }

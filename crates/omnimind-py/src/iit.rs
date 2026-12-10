@@ -19,6 +19,8 @@ use pyo3::types::PyDict;
 /// Φ*/Φ_G gaussianos sobre uma série temporal (T × D, row-major), com MIP.
 ///
 /// `method`: "brute_force" | "spectral" | "auto" (mesma semântica do Python).
+/// PyO3 binding mirroring the Python IIT API; the long signature is intentional.
+#[allow(clippy::too_many_arguments)]
 #[pyfunction]
 #[pyo3(signature = (series_flat, t_steps, n_channels, tau=1, reg=1e-8, method="auto", max_exact_dim=10))]
 fn iit_gaussian_phi_star<'py>(

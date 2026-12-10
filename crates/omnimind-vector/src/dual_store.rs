@@ -917,7 +917,7 @@ impl DualVectorStore {
 
 fn merge_hits(parquet_hits: Vec<SearchHit>, qdrant_hits: Vec<SearchHit>, k: usize) -> Vec<SearchHit> {
     let mut by_id: HashMap<String, SearchHit> = HashMap::new();
-    for hit in parquet_hits.into_iter().chain(qdrant_hits.into_iter()) {
+    for hit in parquet_hits.into_iter().chain(qdrant_hits) {
         by_id
             .entry(hit.id.clone())
             .and_modify(|existing| {

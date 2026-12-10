@@ -35,7 +35,9 @@
 ///
 /// Returns:
 ///   Score float (quanto maior, melhor o snapshot)
-pub fn score_live_writer_snapshot(
+/// Scoring port with many independent evidence inputs (mirrors Python).
+    #[allow(clippy::too_many_arguments)]
+    pub fn score_live_writer_snapshot(
     sigma: f64,
     psi: f64,
     omega: f64,

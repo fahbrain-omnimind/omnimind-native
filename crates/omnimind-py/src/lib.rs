@@ -156,6 +156,8 @@ impl FaultyHelper for omnimind_ternary::SyndromeDiagnosis {
 }
 
 /// Computes exact normalized ELBO + breakdown dict (`expected_recon_nll`, `likelihood_norm_const`, `kl_to_prior`, `elbo`, `neg_elbo`).
+/// PyO3 binding mirroring the Python ELBO API; the long signature is intentional.
+#[allow(clippy::too_many_arguments)]
 #[pyfunction]
 #[pyo3(signature = (x, w_flat, b, mu, sigma, tau_x=1.0, lambda_p=1.0))]
 fn exact_elbo<'py>(
@@ -1192,6 +1194,8 @@ fn parquet_dual_append(
     Ok(path.display().to_string())
 }
 
+/// PyO3 binding mirroring the Python transatlantic weaver API; long signature intentional.
+#[allow(clippy::too_many_arguments)]
 #[pyfunction]
 #[pyo3(signature = (pl_name, hostname, ecc=None, smax_au=None, teq_k=None, mass_earth=None, disc_method="Transit"))]
 fn weave_exoplanet_transatlantic_py<'py>(
