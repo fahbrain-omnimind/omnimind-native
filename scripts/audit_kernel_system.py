@@ -29,7 +29,6 @@ import json
 import os
 import sqlite3
 import sys
-import tempfile
 from pathlib import Path
 
 from path_safety import (
@@ -39,20 +38,21 @@ from path_safety import (
     read_regular_text,
     safe_input_path,
     safe_output_path,
+    temp_root,
 )
 
 Check = tuple[str, str, str]  # name, status (OK/WARN/FAIL), detail
 
 AUDIT_READ_ROOTS: tuple[Path, ...] = (
     Path.cwd(),
-    Path(tempfile.gettempdir()),
+    temp_root(),
     Path("/tmp/data"),
     Path("/proc/omnimind"),
     *DEFAULT_READ_ROOTS,
 )
 AUDIT_WRITE_ROOTS: tuple[Path, ...] = (
     Path.cwd(),
-    Path(tempfile.gettempdir()),
+    temp_root(),
     Path("/tmp/data"),
 )
 

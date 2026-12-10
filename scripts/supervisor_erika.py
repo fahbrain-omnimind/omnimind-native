@@ -193,7 +193,10 @@ class Circuit:
 
 
 def http_health(port: int, host: str = "127.0.0.1", timeout: float = 2.0) -> tuple[bool, str]:
-    url = f"http://{host}:{port}/health"
+    if host not in {"127.0.0.1", "localhost", "::1"}:
+        return False, "health host must be loopback for plain HTTP"
+    host_part = f"[{host}]" if host == "::1" else host
+    url = f"http://{host_part}:{port}/health"  # noqa: S5332 - loopback-only, no credentials (NOSONAR)
     try:
         with urllib.request.urlopen(url, timeout=timeout) as resp:
             payload = json.loads(resp.read())
@@ -206,7 +209,8 @@ def db_freshness(db: Path, stale_s: float, grace_s: float, started_at: float) ->
     if not db.exists():
         return False, f"db ausente: {db}"
     try:
-        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=5)
+        # as_uri() percent-encodes URI syntax in the path.
+        conn = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
         try:
             row = conn.execute("SELECT MAX(ts_utc) FROM shadow_telemetry").fetchone()
         finally:

@@ -29,6 +29,8 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
 SCRIPTS = ROOT / "scripts"
 SERVER = ROOT / "server"
 for _path in (str(SCRIPTS), str(SERVER), str(ROOT)):

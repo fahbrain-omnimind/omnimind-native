@@ -23,6 +23,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 ENV_VARS = ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")
 DEFAULT_ENDPOINT = "https://huggingface.co"
@@ -95,8 +96,29 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _validate_endpoint(endpoint: str) -> str:
+    """Restrict whoami calls to the Hugging Face origin (SSRF guard)."""
+    parts = urlsplit(endpoint)
+    try:
+        port = parts.port
+    except ValueError as exc:
+        raise HfAuthError("endpoint has an invalid port") from exc
+    if (
+        parts.scheme != "https"
+        or parts.hostname != "huggingface.co"
+        or parts.username is not None
+        or parts.password is not None
+        or port not in (None, 443)
+        or parts.path not in ("", "/")
+        or parts.query
+        or parts.fragment
+    ):
+        raise HfAuthError("endpoint must be https://huggingface.co with no user/port/path/query/fragment")
+    return endpoint.rstrip("/")
+
+
 def _whoami_request(token: str, endpoint: str = DEFAULT_ENDPOINT, timeout: float = 5.0) -> dict[str, Any]:
-    url = endpoint.rstrip("/") + "/api/whoami-v2"
+    url = _validate_endpoint(endpoint) + "/api/whoami-v2"
     request = urllib.request.Request(
         url,
         headers={

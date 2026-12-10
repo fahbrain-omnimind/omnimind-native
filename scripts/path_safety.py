@@ -24,16 +24,36 @@ from pathlib import Path
 
 PathLike = str | os.PathLike[str]
 
+
+def temp_root() -> Path:
+    """Return a trusted OmniMind temp directory.
+
+    If ``$TMPDIR``/``/tmp`` is owned by the current user and not group or
+    world-writable, it is used directly. Otherwise a private ``omnimind``
+    child is returned and callers must pass it through ``ensure_private_dir``
+    (0700) before persisting data.
+    """
+    base = Path(tempfile.gettempdir())
+    try:
+        st = base.stat()
+    except OSError:
+        return base / "omnimind"
+    if st.st_uid == os.geteuid() and (st.st_mode & 0o022) == 0:
+        return base
+    # S5443: the shared parent is only used to derive a private child.
+    return base / "omnimind"  # noqa: S5443 - shared parent only derives a private child (NOSONAR)
+
+
 DEFAULT_READ_ROOTS: tuple[Path, ...] = (
     Path.cwd(),
-    Path(tempfile.gettempdir()),
+    temp_root(),
     Path("/tmp/data"),
     Path("/proc/omnimind"),
 )
 DEFAULT_WRITE_ROOTS: tuple[Path, ...] = (
     Path.cwd(),
-    Path(tempfile.gettempdir()),
-    Path(tempfile.gettempdir()) / "omnimind",
+    temp_root(),
+    temp_root() / "omnimind",
     Path("/tmp/data"),
 )
 

@@ -45,6 +45,7 @@ from omnimind_backup_supervisor import (
 from path_safety import (
     UnsafePathError,
     safe_directory_path,
+    temp_root,
 )
 
 
@@ -240,7 +241,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Verify and restore an OmniMind backup run")
     parser.add_argument("--run-dir", type=Path, help="local run directory to restore")
     parser.add_argument("--run-id", type=str, help="run id to find in --local-root or --gdrive-root")
-    parser.add_argument("--local-root", type=Path, default=Path("/tmp/omnimind/omnimind_backups"))
+    parser.add_argument("--local-root", type=Path, default=temp_root() / "omnimind_backups")
     parser.add_argument(
         "--gdrive-root",
         type=Path,

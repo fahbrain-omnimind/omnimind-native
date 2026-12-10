@@ -38,7 +38,6 @@ import re
 import shutil
 import sqlite3
 import sys
-import tempfile
 import time
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -53,6 +52,7 @@ from path_safety import (
     ensure_private_dir,
     safe_directory_path,
     safe_input_path,
+    temp_root,
 )
 from sanitize_for_upload import make_redactor, scan_parquet, scan_text
 
@@ -60,7 +60,7 @@ SCHEMA = "omnimind-backup-supervisor-v1"
 MANIFEST_SCHEMA = "omnimind-backup-manifest-v1"
 RESTORATION_SCHEMA = "omnimind-backup-restoration-v1"
 RUN_ID_RE = re.compile(r"^\d{8}T\d{6}Z-[0-9a-f]{8}$")
-DEFAULT_LOCAL_ROOT = Path(tempfile.gettempdir()) / "omnimind" / "omnimind_backups"
+DEFAULT_LOCAL_ROOT = temp_root() / "omnimind_backups"
 DEFAULT_GDRIVE_ROOT = Path("/content/drive/MyDrive/omnimind_native_backups")
 DEFAULT_INTERVAL_S = 1800
 MAX_KEEP = 2
@@ -245,7 +245,7 @@ def _sha256_file(path: Path) -> str:
 def _read_roots(config: dict[str, Any]) -> tuple[Path, ...]:
     roots = [
         Path.cwd(),
-        Path(tempfile.gettempdir()),
+        temp_root(),
         Path("/tmp/data"),
         Path("/content/drive/MyDrive"),
         Path("/proc/omnimind"),

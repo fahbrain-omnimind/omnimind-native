@@ -110,3 +110,22 @@ def test_cli_does_not_print_token(monkeypatch: pytest.MonkeyPatch) -> None:
     assert data["token_configured"] is True
     assert data["source"] == "env:HF_TOKEN"
     assert "valid" in data
+
+def test_whoami_endpoint_allowlist_blocks_ssrf(monkeypatch: pytest.MonkeyPatch) -> None:
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network request attempted for non-allowlisted endpoint")
+
+    monkeypatch.setattr(hf_auth.urllib.request, "build_opener", forbidden)
+    for endpoint in (
+        "https://evil.example",
+        "http://huggingface.co",
+        "https://huggingface.co:8443",
+        "https://user:hunter2@huggingface.co",
+        "https://huggingface.co/api",
+        "https://huggingface.co/api?x=1",
+        "https://huggingface.co/#frag",
+    ):
+        with pytest.raises(hf_auth.HfAuthError):
+            hf_auth._whoami_request("hf_test_token", endpoint=endpoint)
+    assert hf_auth._validate_endpoint("https://huggingface.co") == "https://huggingface.co"
+    assert hf_auth._validate_endpoint("https://huggingface.co/") == "https://huggingface.co"

@@ -25,7 +25,6 @@ import os
 import socket
 import stat
 import sys
-import tempfile
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -49,8 +48,10 @@ from path_safety import (
     safe_input_path,
     safe_output_path,
     sha256_file,
+    temp_root,
 )
 
+from server import erika_status as erika_status_module
 from server.erika_status import Thresholds, build_status
 
 try:
@@ -65,11 +66,11 @@ DEFAULT_STEER_STATE = ROOT / "runtime_config/steer_state.json"
 _DEFAULT_LIVE_ACT_DIR = Path(
     os.getenv(
         "OMNI_ACT_VEC_LIVE_DIR",
-        str(Path(tempfile.gettempdir()) / "omnimind" / "erika27b" / "vectors"),
+        str(temp_root() / "erika27b" / "vectors"),
     )
 )
 _DEFAULT_OUT_DIR = Path(
-    os.getenv("OMNI_AUDIT_DIR", str(Path(tempfile.gettempdir()) / "omnimind" / "audits"))
+    os.getenv("OMNI_AUDIT_DIR", str(temp_root() / "audits"))
 )
 DEFAULT_LIVE_ACT_DIR = _DEFAULT_LIVE_ACT_DIR
 DEFAULT_OUT_DIR = _DEFAULT_OUT_DIR
@@ -369,15 +370,15 @@ def main(argv: list[str] | None = None) -> int:
         _validate_base_url(args.base_url, args.allow_remote_base_url)
         read_roots: tuple[Path, ...] = (
             ROOT,
-            Path(tempfile.gettempdir()),
+            temp_root(),
             Path("/tmp/data"),
             Path("/proc/omnimind"),
             *args.allow_root,
         )
         write_roots: tuple[Path, ...] = (
             args.out_dir,
-            Path(tempfile.gettempdir()),
-            Path(tempfile.gettempdir()) / "omnimind",
+            temp_root(),
+            temp_root() / "omnimind",
             ROOT,
             *args.allow_output_root,
         )
@@ -399,6 +400,13 @@ def main(argv: list[str] | None = None) -> int:
          Path(str(args.machine_db) + "-wal"), args.steer_state],
         read_roots,
     )
+    # build_status reads through erika_status.STATUS_READ_ROOTS; include the
+    # audit's explicit --allow-root entries so custom bank roots work.
+    original_status_roots = erika_status_module.STATUS_READ_ROOTS
+    erika_status_module.STATUS_READ_ROOTS = (
+        *original_status_roots,
+        *args.allow_root,
+    )
     try:
         status = build_status(
             gemelo_db=args.gemelo_db,
@@ -412,6 +420,8 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # noqa: BLE001
         print(f"ERROR: build_status failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
+    finally:
+        erika_status_module.STATUS_READ_ROOTS = original_status_roots
 
     probes: list[dict[str, Any]] = []
     http_failures: list[str] = []

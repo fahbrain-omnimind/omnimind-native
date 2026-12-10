@@ -14,7 +14,6 @@ import io
 import json
 import sqlite3
 import sys
-import tempfile
 import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -34,11 +33,12 @@ from path_safety import (
     read_regular_bytes,
     read_regular_text,
     safe_input_path,
+    temp_root,
 )
 
 STATUS_READ_ROOTS: tuple[Path, ...] = (
     ROOT,
-    Path(tempfile.gettempdir()),
+    temp_root(),
     Path("/tmp/data"),
     Path("/proc/omnimind"),
     *DEFAULT_READ_ROOTS,
@@ -146,14 +146,17 @@ class Thresholds:
 
 
 def _connect_ro(path: Path) -> sqlite3.Connection | None:
-    if not path.exists():
-        return None
     try:
-        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+        resolved = safe_input_path(
+            path, STATUS_READ_ROOTS, must_exist=True, allow_symlink=False
+        )
+        # Path.as_uri() percent-encodes '?' '#' and other URI syntax, so a
+        # CLI-supplied filename cannot inject extra SQLite parameters.
+        conn = sqlite3.connect(resolved.as_uri() + "?mode=ro", uri=True, timeout=5)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA query_only=ON")
         return conn
-    except sqlite3.Error:
+    except (UnsafePathError, FileNotFoundError, OSError, sqlite3.Error):
         return None
 
 
