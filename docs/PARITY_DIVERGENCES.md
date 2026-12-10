@@ -118,9 +118,14 @@ desenvolvimento paralelo de princípio.
 
 - **M1a (docs)**: feito — correção do header “bit-a-bit”, este registro, atualização
   do `KILOMBO_STANDARD_ALIGNMENT.md`.
-- **M1b (golden tests)**: em/concluído conforme commits — Kuramoto (testes do
-  Kilombo), freud10d (fixtures/core), kernel_compute (funções puras/comuns).
-  Não há paridade numérica completa ainda.
+- **M1b (golden tests)**: concluído — 5/5 Kuramoto (`kuramoto_golden.rs`,
+  incluindo os 5 casos inline do Kilombo e o triad empty/bounded), 6/6 freud10d
+  (forward de 3 passos, divergência de neutrosophic, build_perception v1/v2,
+  to_x1000/format + 2 existentes) e 3 golden de kernel_compute no módulo
+  existente (mais 4 de kernel_shadow; `cargo test -p omnimind-py --lib
+  --no-default-features` → 7/7; o crate é cdylib/extension-module). O teste
+  `hopf_monitor_and_lif` também passa. Não há paridade numérica completa
+  ainda (M1c/CI).
 - **M1c (API)**: pendente — decidir/portar surface PyO3 do freud10d e as 3
   pyfunctions do kernel_compute, com testes de contrato.
 - CI: job de parity com fixtures; falha se divergência não estiver registrada.
