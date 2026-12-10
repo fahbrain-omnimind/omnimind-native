@@ -1,5 +1,18 @@
 # OmniMind Native Porting Log
 
+## Reality check / Python-first (2026-12-10)
+
+The live system’s core is Python/shell; the native root is the Rust/C++ target
+with selected ports. `src/` has 2,471 files / 612,029 lines and `scripts/` has
+7,301 files / 1,446,291 lines (6,636 `.py`, 2,144 `.sh`). The Phase 1/2 entries
+above are historical native-port records; they must not be read as current
+live-system status. The matrix’s actual paths/LOC are authoritative. The live
+system is Python-first; `src/`+`scripts/` are the system; pending/deprecated/
+stub/shim/redirect/superseded/legacy are marked in `DIRECTORY_CONTRACT.yaml` /
+marker files; remendos are patch fixtures; no block port; Rust only where it
+pays. See `docs/PYTHON_INVENTORY_2026-12-10.md` and
+`scripts/python_inventory.py`.
+
 ## Porting Progress: Python → Rust/C++/Nonbinary Trinity
 
 ### Phase 0: Audit & Baseline (2026-11-19) ✅

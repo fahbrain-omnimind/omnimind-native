@@ -18,6 +18,26 @@ a reference.
 - `PORTING_LOG.md` section 1.4 was stale (it treated `omnimind-sovereign-daemon`
   and `omnimind-py` as native crates/files). Fixed as docs; no code changed.
 
+## Reality check / Python-first (2026-12-10)
+
+The live system’s core is Python/shell: `src/` has 2,471 files / 612,029 lines
+and `scripts/` has 7,301 files / 1,446,291 lines, including 6,636 `.py` and
+2,144 `.sh`. The native root is a Rust/C++ target with selected native ports.
+The claim that “the important code is Rust” is misleading for the live i5
+system; Rust is a selective port for hot/control/proc/DKMS/machine-ternary
+paths, not the bulk. The matrix’s actual paths/LOC are authoritative.
+
+`src/` and `scripts/` are the system; all their modules are in scope. The
+`DIRECTORY_CONTRACT.yaml` markers (deprecated, historical_stub_or_shim, stub,
+shim, redirect, superseded, compatibility, legacy, _recuperado/_recuperada,
+non_python_or_empty, autopoietic_repair) and 1,207 marker files mark the mixed
+surface. Policy: Python-first/reference/parity for active/integration modules;
+archive/redirect/verify for deprecated/stub/shim/redirect/superseded/legacy;
+contract/fixture for pending; patch ledger/fixtures for remendos/autopoietic
+repairs. No block port; no removal of remendos before parity; Rust only where it
+pays. Full inventory: `docs/PYTHON_INVENTORY_2026-12-10.md` and
+`scripts/python_inventory.py`.
+
 ## Daemons / small contracts
 
 Reported LOC in this message vs actual live files are listed separately; the
