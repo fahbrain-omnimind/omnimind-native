@@ -71,12 +71,11 @@
 - [x] `os_feedback.rs`: `OsTelemetryProvenance` (`BareMetalSilicon` | `VmHostCapture` | `QemuSimulated` with `is_qemu_simulated: true`), `HostSomaticPlumbing`, `VagusNerveModulator`, `JouleUnifier`, `SomaticCellFeedback`, `RhizomeImmuneObserver`, `OsLayerFeedbackHub` wired into `IntegrationLoop::execute_cycle_sync`
 - [x] `loop_engine.rs`: `LoopWorkspace` trait + `DefaultLoopWorkspace` + `FullSharedWorkspaceLoopAdapter` (direct bridge to `omnimind_workspace_core::SharedWorkspace`), `IntegrationLoop` full cycle & snapshots (70 tests passing, 0 warnings)
 
-#### 1.4 Sovereign Daemon & Daemon 54 Gêmeo → omnimind-sovereign-daemon & omnimind-shadow ✅ (2026-11-19)
-**Source**: `/content/omnimind-kilombo-sovereign/src/kernel/sovereign_daemon/` + `src/kernel/sovereign_daemon_54.py`
+#### 1.4 Sovereign Daemon & Daemon 54 — map/port, no native crate
 
-**Status**: Complete native ports:
-- `omnimind-sovereign-daemon`: Governor loop, UNIX socket IPC, ancestral nutrient persistence, system sensors snapshot
-- `omnimind-shadow`: `SovereignGemelo54Daemon` + CLI `omnimind-gemelo-daemon` supporting `ObserverOnly` (default zero-burden observer reading `OMNIHOT1`, SQLite, and JSON snapshots), `NativeFullTwin` (native `TranscendentKernel` + `SharedWorkspace` + `IntegrationLoop` in ~140 µs/cycle), and `AutoFailover`, plus 10-pillar ontological checker and 12-species environmental biosensors (19 tests passing, 0 warnings)
+**Source (live, actual)**: `/content/omnimind-kilombo-sovereign-live/scripts/sovereign/sovereign_daemon.py` (4332 LOC) and `sovereign_daemon_54.py` (3539 LOC). There is no `omnimind-sovereign-daemon` crate; `omnimind-shadow` exists as a crate for the 54 daemon, but the standalone scripts are the source; `omnimind-py` is a PyO3 extension, not a crate. The old path `/content/omnimind-kilombo-sovereign/...` and the “complete native ports / 19 tests” claim are stale.
+
+**Status**: mapping/contract in `docs/PORTING_MATRIX_2026-12-10.md`; incremental port pending. IPC, state_builder (~1050 reported), storage, sensors, ontology and cmd. High impact if the daemon is the control plane; high difficulty for the body, medium for the contract. First slice: contract/spec for IPC frames, state_builder inputs/outputs, procfs sensors, storage transactions, then read-only parity and one operation. No code port yet.
 
 ### Phase 2: Supporting Crates Status
 
@@ -90,7 +89,7 @@
 | `omnimind-shadow` | `sovereign_daemon_54.py` (`SovereignGemelo54Daemon`) | ✅ Complete (19 tests) |
 | `omnimind-consciousness` | `phi_*.py`, `shared_workspace.py` | ✅ Complete (3 tests) |
 | `omnimind-affect` | `affect.py` (28D + Spinoza Conatus + Panksepp 7) | ✅ Complete (4 tests) |
-| `omnimind-py` | PyO3 bindings | ✅ Complete |
+| `omnimind-py` | PyO3 extension, not a crate | ✅ Build/import verified via maturin; link/libPython fixed |
 
 ### Phase 3: QEMU Kernel Module ✅ (2026-11-19)
 

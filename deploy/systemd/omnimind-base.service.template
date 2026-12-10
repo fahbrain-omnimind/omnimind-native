@@ -1,0 +1,21 @@
+# Example parameterized systemd unit (not a drop-in for every service)
+
+[Unit]
+Description=OmniMind service (parameterized)
+After=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/omnimind/omnimind.env
+Environment=OMNIMIND_ROOT=%h/omnimind
+Environment=OMNIMIND_VENV=%h/omnimind/.venv
+Environment=OMNIMIND_LOGS=%h/omnimind/logs
+WorkingDirectory=${OMNIMIND_ROOT}
+ExecStart=${OMNIMIND_VENV}/bin/python ${OMNIMIND_ROOT}/scripts/<entry>.py
+User=%u
+Group=%u
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
