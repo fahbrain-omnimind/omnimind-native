@@ -196,9 +196,11 @@ def http_health(port: int, host: str = "127.0.0.1", timeout: float = 2.0) -> tup
     if host not in {"127.0.0.1", "localhost", "::1"}:
         return False, "health host must be loopback for plain HTTP"
     host_part = f"[{host}]" if host == "::1" else host
-    url = f"http://{host_part}:{port}/health"  # noqa: S5332 - loopback-only, no credentials (NOSONAR)
+    # Loopback-only health probe: plain HTTP is intentional (no TLS, no
+    # credentials; remote hosts are rejected above). Sonar S5332 accepted.
+    url = f"http://{host_part}:{port}/health"  # NOSONAR
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as resp:  # NOSONAR - loopback-only health probe
+        with urllib.request.urlopen(url, timeout=timeout) as resp:  # NOSONAR
             payload = json.loads(resp.read())
         return resp.status == 200 and payload.get("status") == "ok", f"status={payload.get('status')}"
     except Exception as exc:  # noqa: BLE001
