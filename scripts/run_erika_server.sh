@@ -19,6 +19,11 @@ export OMNI_MACHINE_TERNARY_DB="${OMNI_MACHINE_TERNARY_DB:-$ROOT/data/monitor/ma
 export OMNI_KERNEL_TERNARY_WRITE="${OMNI_KERNEL_TERNARY_WRITE:-/proc/omnimind/ternary}"
 export OMNI_KERNEL_TERNARY_READ="${OMNI_KERNEL_TERNARY_READ:-/proc/omnimind/ternary_state}"
 export OMNI_ACT_VEC_DIR="${OMNI_ACT_VEC_DIR:-$ROOT/data/monitor/activation_vectors}"
+# L4 fica na TDP em idle (~72 W). Sem folga, o eixo power viria -1 por 0,05 W.
+# Faixa com tolerância: ZERO em TDP, NEG só com folga real (>5%).
+export OMNI_POWER_WARN="${OMNI_POWER_WARN:-1.0}"
+export OMNI_POWER_CRIT="${OMNI_POWER_CRIT:-1.05}"
+export ERIKA_CTX_SIZE="${ERIKA_CTX_SIZE:-65536}"
 
 exec uvicorn server.erika_server:app \
   --host "${OMNI_ERIKA_HOST:-0.0.0.0}" \

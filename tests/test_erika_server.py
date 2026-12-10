@@ -243,6 +243,40 @@ def test_daemon_tick_simulated_echo(tmp_path: Path, monkeypatch) -> None:
     assert body["kernel_sync"]["sent_value"] == body["kernel_sync"]["read_value"]
 
 
+def test_kernel_write_simulated_echo(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1")
+    client = TestClient(srv.app)
+    resp = client.post("/kernel/ternary/write", json={"value": 280})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["ok"] is True, body
+    assert body["mode"] == "simulated"
+    assert body["read"] == 280
+    assert srv.KERNEL_READ.exists()
+    read = client.get("/kernel/ternary")
+    assert read.status_code == 200
+    state = read.json()["state"]
+    assert state["tryte_6_value"] == 280
+    assert state["simulated"] is True
+
+
+def test_daemon_tick_simulated_writes_readback_file(tmp_path: Path, monkeypatch) -> None:
+    if not Path(os.getenv("OMNI_TEST_DAEMON_BIN", "target/debug/omnimind-gemelo-daemon")).exists():
+        pytest.skip("daemon binary not built")
+    configure(tmp_path, monkeypatch)
+    monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1")
+    srv.KERNEL_READ.unlink(missing_ok=True)
+    client = TestClient(srv.app)
+    assert client.post("/daemon/tick", json={"bridge": False}).status_code == 200
+    body = client.post("/daemon/tick", json={"bridge": True}).json()
+    assert body["ok"] is True, body
+    assert srv.KERNEL_READ.exists()
+    state = json.loads(srv.KERNEL_READ.read_text())
+    assert state["tryte_6_value"] == body["kernel_sync"]["sent_value"]
+    assert state["simulated"] is True
+
+
 def test_production_state_reports_rows(tmp_path: Path, monkeypatch) -> None:
     if not Path(os.getenv("OMNI_TEST_DAEMON_BIN", "target/debug/omnimind-gemelo-daemon")).exists():
         pytest.skip("daemon binary not built")

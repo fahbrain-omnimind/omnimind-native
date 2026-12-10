@@ -112,6 +112,29 @@ def _daemon_env() -> dict[str, str]:
     return env
 
 
+def _simulated_kernel_state(
+    value: int, seq: int | None = None, writes: int | None = None
+) -> dict[str, Any]:
+    return {
+        "tryte_6_value": int(value),
+        "seq": seq,
+        "writes": writes,
+        "simulated": True,
+        "environment": "simulated",
+    }
+
+
+def _write_simulated_kernel_state(
+    value: int, seq: int | None = None, writes: int | None = None
+) -> dict[str, Any]:
+    KERNEL_READ.parent.mkdir(parents=True, exist_ok=True)
+    state = _simulated_kernel_state(value, seq, writes)
+    tmp = KERNEL_READ.with_name(f"{KERNEL_READ.name}.tmp{os.getpid()}")
+    tmp.write_text(json.dumps(state))
+    tmp.replace(KERNEL_READ)
+    return state
+
+
 def _daemon_tick(bridge: bool) -> dict[str, Any]:
     if not DAEMON_BIN.exists():
         raise HTTPException(
@@ -272,6 +295,18 @@ def models() -> dict[str, Any]:
 
 @app.get("/kernel/ternary")
 def kernel_read() -> dict[str, Any]:
+    simulated = not str(KERNEL_READ).startswith("/proc/")
+    echo = os.getenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1") != "0"
+    if not KERNEL_READ.exists() and simulated and echo:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "ok": False,
+                "mode": "simulated",
+                "path": str(KERNEL_READ),
+                "error": "no simulated state yet; POST /kernel/ternary/write first",
+            },
+        )
     try:
         raw = KERNEL_READ.read_text()
     except FileNotFoundError:
@@ -310,6 +345,20 @@ def kernel_write(req: WriteTernaryReq) -> dict[str, Any]:
     except OSError as exc:
         raise HTTPException(503, f"cannot write {KERNEL_WRITE}: {exc}")
     time.sleep(0.05)
+    simulated = not str(KERNEL_READ).startswith("/proc/")
+    echo = os.getenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1") != "0"
+    if simulated and echo:
+        state = _write_simulated_kernel_state(sent)
+        return {
+            "ok": True,
+            "mode": "simulated",
+            "sent": sent,
+            "read": sent,
+            "trits": trits,
+            "payload": payload,
+            "state": state,
+            "error": None,
+        }
     try:
         raw = KERNEL_READ.read_text()
         state = json.loads(raw)
@@ -353,6 +402,14 @@ def daemon_tick(req: _TickReq) -> dict[str, Any]:
     result["ok"] = result["exit_code"] == 0 and (
         (not req.bridge) or (result["kernel"] or "").startswith("ok")
     )
+    if (req.bridge and result.get("ok")
+            and not str(KERNEL_READ).startswith("/proc/")
+            and os.getenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1") != "0"):
+        sync = result.get("kernel_sync") or {}
+        if sync.get("ok") == 1 and sync.get("sent_value") is not None:
+            _write_simulated_kernel_state(
+                int(sync["sent_value"]), sync.get("read_seq"), sync.get("read_writes")
+            )
     return result
 
 
