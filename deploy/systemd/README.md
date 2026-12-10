@@ -11,6 +11,13 @@ systemd specifiers (`%h`, `%u`), and explicit environment variables
 template or drop-in. Operational units were not rewritten blindly; applying the
 35 is the next increment after this template/generator example.
 
+The 35-unit inventory is in [MAPPING_35.md](MAPPING_35.md). The generator is
+`scripts/parameterize_systemd.py` in the native root; it writes only to
+`--output-dir` and never modifies live sources. Note that systemd requires the
+first `ExecStart` argument to be an absolute path or a plain executable name, so
+the generated commands use `/usr/bin/env ${OMNIMIND_VENV}/bin/...` rather than
+putting `${OMNIMIND_VENV}` directly in first position.
+
 Example base template (adapt service name/executable per unit):
 
 ```ini
@@ -24,8 +31,8 @@ EnvironmentFile=-%h/.config/omnimind/omnimind.env
 Environment=OMNIMIND_ROOT=%h/omnimind
 Environment=OMNIMIND_VENV=%h/omnimind/.venv
 Environment=OMNIMIND_LOGS=%h/omnimind/logs
-WorkingDirectory=${OMNIMIND_ROOT}
-ExecStart=${OMNIMIND_VENV}/bin/python ${OMNIMIND_ROOT}/scripts/<entry>.py
+WorkingDirectory=%h/omnimind
+ExecStart=/usr/bin/env ${OMNIMIND_VENV}/bin/python ${OMNIMIND_ROOT}/scripts/<entry>.py
 User=%u
 Group=%u
 Restart=on-failure

@@ -10,8 +10,8 @@ EnvironmentFile=-%h/.config/omnimind/omnimind.env
 Environment=OMNIMIND_ROOT=%h/omnimind
 Environment=OMNIMIND_VENV=%h/omnimind/.venv
 Environment=OMNIMIND_LOGS=%h/omnimind/logs
-WorkingDirectory=${OMNIMIND_ROOT}
-ExecStart=${OMNIMIND_VENV}/bin/python ${OMNIMIND_ROOT}/scripts/<entry>.py
+WorkingDirectory=%h/omnimind
+ExecStart=/usr/bin/env ${OMNIMIND_VENV}/bin/python ${OMNIMIND_ROOT}/scripts/<entry>.py
 User=%u
 Group=%u
 Restart=on-failure

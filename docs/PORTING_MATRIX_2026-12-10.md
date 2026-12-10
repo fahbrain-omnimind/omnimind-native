@@ -73,11 +73,13 @@ reported numbers may come from another version/copy and should be confirmed.
 - Native `deploy/systemd`: 5 units (backup supervisor, Erika, gemelo daemon, timers).
 - Live: `scripts/systemd` 33, `scripts/services` 277, `systemd/units` 20,
   `config/systemd` 20. The 35 hardcoded-path units use `/home/fahbrain`,
-  `User/Group=fahbrain`, `.venv`, `PYTHONPATH`, `/mnt/offload`, `/content/hf_data`.
+  `User/Group=fahbrain`, `.venv` and `PYTHONPATH`; `/mnt/offload` and
+  `/content/hf_data` do not occur in any live unit (checked).
 - Action: parameterized templates/`EnvironmentFile`/systemd specifiers, not
-  literals. A template/generator example and mapping are in
-  `deploy/systemd/README.md`; applying the 35 live units is the next increment.
-  Operational units were not rewritten blindly.
+  literals. The template/README is in `deploy/systemd/`; the 35-unit inventory
+  is `deploy/systemd/MAPPING_35.md` and the generator is
+  `scripts/parameterize_systemd.py` (native root). Applying the 35 live units is
+  the next increment. Operational units were not rewritten blindly.
 
 ## Affect mesh / AF_UNIX 132D
 
