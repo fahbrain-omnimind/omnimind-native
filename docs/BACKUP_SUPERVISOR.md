@@ -38,12 +38,11 @@ exemplo comente/ajuste em `config/backup_supervisor.example.json`):
 
 ### Evidência 2026-12-10
 
-Run `20261210T130225Z-278acf79`: status `valid`, 344 arquivos,
-122.191.160 bytes, remoto no GDrive privado, sem erros/avisos; inclui 133
-NPZ (64 ativos + 69 arquivados), `activations.jsonl`, 11 probes/respostas,
-análise JSONL/summary e telemetria. Retenção 2 válidos; o run anterior foi
-descartado após este novo válido. O drill de restore completo ainda não foi
-executado.
+Runs `20261210T133109Z-fdc6826c` (valid, 353 arquivos, 127.073.562
+bytes) e `20261210T130225Z-278acf79` (valid, 344/122.191.160), ambos no
+GDrive privado, sem erros/avisos; o novo inclui os logs de 90k coding.
+O `125749Z` foi descartado pela retenção de 2; o drill de restore completo
+ainda não foi executado.
 
 Padrões de exclusão: `.git`, `target`, `node_modules`, `__pycache__`, `.venv`,
 `*.log`, nomes com `token`/`secret`, `*.key`/`*.pem`, arquivos temporários.
