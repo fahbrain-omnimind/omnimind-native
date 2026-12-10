@@ -3,7 +3,11 @@
 - Data: 2026-12-10
 - Repo nativo: `/content/omnimind-native` (branch `docs/base-mappings-apache2`, HEAD `8a5b707`)
 - Referência live: `/content/omnimind-kilombo-sovereign-live`
-- Status: **contrato/spec + plano**, sem código de port. Nenhum corpo foi portado, nenhum arquivo live foi modificado, nada foi commitado/pushado, e nenhum modelo foi rodado.
+- Status: **Slice 0/1 implementado** em `crates/omnimind-sovereign-observer`
+  (codec OMNI3, `state_builder` puro e canonicização de pressão; 18 testes
+  verdes; sem corpo, storage, cmd/governor ou escrita). O plano/contrato segue
+  em §2–§5; a parity de campo com o live em execução continua pendente de
+  decisão do operador.
 - Escopo: IPC, `state_builder`, storage, sensors, ontology e `cmd`/governor. O corpo executório (kernel, integração, física, LLM) fica fora deste mapa.
 
 ## 0. Como ler este documento
@@ -74,9 +78,9 @@ Existem dois sockets e dois protocolos com o mesmo magic. Confundir as lanes é 
 Frame comum (10 bytes de cabeçalho):
 
 ```
-offset 0..4   magic "OMNI3"
+offset 0..5   magic "OMNI3"
 offset 5      version u8
-offset 6..9   length u32 big-endian = bytes de payload
+offset 6..10  length u32 big-endian = bytes de payload
 offset 10..   payload JSON UTF-8
 ```
 
@@ -271,6 +275,25 @@ Por que primeiro: é a base do observador e da lane v2, é testável hermeticame
 - Contratos extraídos: 2 sockets, 14 ops (9 atuadoras), 3 tabelas SQLite (13 colunas cada), 6 superfícies de `state_builder`, 5 caminhos procfs/sysfs do Rust, constantes de lease (45 s/30 s/30 s/600 s/3600 s/20).
 - Leituras estáticas: `_atomic_write_json` (tmp pid + chown/chmod 0664 + `os.replace`, sem fsync), persist SQLite (WAL + índices + commit + dual-write Parquet best-effort), publisher (0600, listen 4, 5 s, push-on-connect), executor (HMAC, ts ±30 s, lease, dedupe 600 s, allowlist, rate, journal).
 - **Não executado**: `cargo check/test/build`, execução dos daemons, conexão real aos sockets, escrita/lease/outbox, modelo/LLM, commit/push. Nada foi modificado nos repos live/nativos (só o novo doc no nativo).
+
+### 6.1 Slice 0/1 implementado (2026-12-10)
+
+- Crate `omnimind-sovereign-observer` (`crates/omnimind-sovereign-observer`):
+  - `frame`: OMNI3 10-byte header (5 magic + 1 version + 4 length), JSON, 4 MB
+    ceiling; 8 tests (roundtrip v1/v2, empty, 300 KB, truncated header/body,
+    bad magic/version, >4 MB).
+  - `state`: função pura com superfícies injetadas; phi NATS/dodeca, divisão
+    por 15 floor, ausência de psi/sigma/epsilon -> expanded Null + absent_fields,
+    axé/blit Null quando falta fonte, `maat/gamma` dodeca/fallback/raws; 5 tests.
+  - `sensors`: canonicização `normal/moderate/critical`, thresholds nativos,
+    missing -> `unknown` (não zero); 4 tests.
+  - CLI stdin/stdout read-only (`cargo run -p ...`); sem socket/escrita.
+  - `cargo fmt -p`, `cargo test -p`: **18 passed**; `cargo check -p`: verde.
+- Fora do slice: storage/SQLite/Parquet, lane v2/auth/lease/outbox/jornal,
+  governor/telemetria/relieve e o corpo executório. A parity de campo exige
+  observação read-only do live em execução — decisão do operador.
+- O doc anterior dizia “sem código”; esta seção substitui esse status para o
+  slice 0/1. O body/governor permanece fora.
 
 ## 7. Discrepâncias e bloqueios
 

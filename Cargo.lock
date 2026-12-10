@@ -1437,6 +1437,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnimind-sovereign-observer"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "omnimind-ternary"
 version = "0.1.0"
 

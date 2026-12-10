@@ -1,0 +1,10 @@
+[package]
+name = "omnimind-sovereign-observer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Read-only OMNI3 frame codec, pure state_builder and pressure canonicalization for sovereign_daemon slice 0/1."
+
+[dependencies]
+serde_json = "1.0"

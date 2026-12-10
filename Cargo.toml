@@ -7,6 +7,7 @@ members = [
     "crates/omnimind-vector",
     "crates/omnimind-shm",
     "crates/omnimind-shadow",
+    "crates/omnimind-sovereign-observer",
     "crates/omnimind-consciousness",
     "crates/omnimind-affect",
     "crates/omnimind-iit",
