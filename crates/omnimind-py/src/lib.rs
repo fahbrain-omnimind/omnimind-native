@@ -43,6 +43,7 @@ use std::sync::Arc;
 
 mod iit;
 mod kernel_compute;
+mod kernel_freud10d;
 mod kernel_kuramoto;
 mod kernel_shadow;
 
@@ -1327,6 +1328,7 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     iit::register(m)?;
     kernel_shadow::register(m)?;
     kernel_compute::register(m)?;
+    kernel_freud10d::register(m)?;
     kernel_kuramoto::register(m)?;
     Ok(())
 }

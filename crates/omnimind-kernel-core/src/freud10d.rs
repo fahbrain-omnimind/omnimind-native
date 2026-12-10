@@ -120,6 +120,20 @@ impl Freud10DApparatus {
         }
     }
 
+    /// Reseta state/histórios (compatível com o `reset` PyO3 do Kilombo).
+    /// `prev_state` é mantido para preservar a semântica do Kilombo; `forward`
+    /// repopula o state a partir da percepção.
+    pub fn reset(&mut self) {
+        self.state = [0.0; N_DIMS];
+        self.tension_history.clear();
+        self.pleasure_history.clear();
+    }
+
+    /// Matriz de conectividade 10×10 (para surface PyO3/topo/structural).
+    pub fn connectivity(&self) -> [[f32; N_DIMS]; N_DIMS] {
+        self.w
+    }
+
     /// Forward pass: aplica perception → 5 iterações tanh(W.t() @ state).
     pub fn forward(&mut self, perception: &[f32]) -> (f32, [f32; N_DIMS]) {
         let mut state = [0.0f32; N_DIMS];

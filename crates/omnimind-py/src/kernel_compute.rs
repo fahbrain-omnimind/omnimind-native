@@ -926,6 +926,50 @@ pub fn neutrosophic_phi_hnos(base_phi: f64, indeterminacy: f64) -> f64 {
     }
 }
 
+/// Codifica escalar `x` em tripla neutrosófica (T, I, F) via três regiões em
+/// torno de `ref_val` com meia-largura `half_width`. Compatível com o Kilombo.
+#[pyfunction]
+pub fn neutrosophic_three_region_encode(
+    x: f64,
+    ref_val: f64,
+    half_width: f64,
+) -> (f64, f64, f64) {
+    let h = half_width.abs().max(1e-12);
+    let d = (x - ref_val).abs() / h;
+    let t = clip01(1.0 - d);
+    let i = clip01(1.0 - (2.0 * t - 1.0).abs());
+    let f = clip01(d - 0.5);
+    (t, i, f)
+}
+
+/// Testa admissibilidade de aresta: T >= min_t, I <= max_i, F <= max_f.
+#[pyfunction]
+pub fn neutrosophic_edge_admissible(
+    t: f64,
+    i: f64,
+    f: f64,
+    min_t: f64,
+    max_i: f64,
+    max_f: f64,
+) -> bool {
+    t >= min_t && i <= max_i && f <= max_f
+}
+
+/// Verifica monotonicidade de filtração aninhada (T não-decrescente,
+/// I/F não-crescentes) dentro de tolerância numérica.
+#[pyfunction]
+pub fn neutrosophic_filtration_nested_ok(
+    t_prev: f64,
+    i_prev: f64,
+    f_prev: f64,
+    t_next: f64,
+    i_next: f64,
+    f_next: f64,
+) -> bool {
+    const EPS: f64 = 1e-12;
+    t_next + EPS >= t_prev && i_next <= i_prev + EPS && f_next <= f_prev + EPS
+}
+
 // ============================================================================
 // 9. scoring (F7)
 // ============================================================================
@@ -2309,6 +2353,9 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(neutrosophic_calculate_availability, m)?)?;
     m.add_function(wrap_pyfunction!(neutrosophic_sarannya_entropy, m)?)?;
     m.add_function(wrap_pyfunction!(neutrosophic_phi_hnos, m)?)?;
+    m.add_function(wrap_pyfunction!(neutrosophic_three_region_encode, m)?)?;
+    m.add_function(wrap_pyfunction!(neutrosophic_edge_admissible, m)?)?;
+    m.add_function(wrap_pyfunction!(neutrosophic_filtration_nested_ok, m)?)?;
     m.add_function(wrap_pyfunction!(score_live_writer_snapshot, m)?)?;
     m.add_function(wrap_pyfunction!(record_somatic_snapshot_rust, m)?)?;
     m.add_function(wrap_pyfunction!(record_vagus_event_rust, m)?)?;
@@ -2337,6 +2384,24 @@ mod tests {
         assert!((calculate_psi_gaussian(0.06) - 1.0).abs() < 1e-15);
         assert!((neutrosophic_sarannya_entropy(0.8, 0.1, 0.2) - 0.676).abs() < 1e-15);
         assert!((neutrosophic_phi_hnos(10.0, 0.3) - 13.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn neutrosophic_three_region_edge_filtration_golden() {
+        // Kilombo neutrosophic.rs: three regions around ref_val.
+        assert_eq!(neutrosophic_three_region_encode(0.0, 0.0, 1.0), (1.0, 0.0, 0.0));
+        assert_eq!(neutrosophic_three_region_encode(0.5, 0.0, 1.0), (0.5, 1.0, 0.0));
+        assert_eq!(neutrosophic_three_region_encode(1.0, 0.0, 1.0), (0.0, 0.0, 0.5));
+
+        assert!(neutrosophic_edge_admissible(0.5, 0.5, 0.5, 0.5, 0.5, 0.5));
+        assert!(!neutrosophic_edge_admissible(0.49, 0.5, 0.5, 0.5, 0.5, 0.5));
+        assert!(!neutrosophic_edge_admissible(0.5, 0.51, 0.5, 0.5, 0.5, 0.5));
+        assert!(!neutrosophic_edge_admissible(0.5, 0.5, 0.51, 0.5, 0.5, 0.5));
+
+        assert!(neutrosophic_filtration_nested_ok(0.2, 0.8, 0.3, 0.3, 0.7, 0.2));
+        assert!(neutrosophic_filtration_nested_ok(0.2, 0.8, 0.3, 0.2, 0.8, 0.3));
+        assert!(!neutrosophic_filtration_nested_ok(0.3, 0.7, 0.2, 0.2, 0.7, 0.2));
+        assert!(!neutrosophic_filtration_nested_ok(0.2, 0.8, 0.3, 0.2, 0.81, 0.3));
     }
 
     #[test]
