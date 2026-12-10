@@ -39,7 +39,7 @@ cmake --build build --target llama-server -j12
 ## Execução direta (validada)
 
 ```bash
-D=/tmp/opencode/extract2
+D=/tmp/omnimind/extract2
 mkdir -p "$D"
 export OMNI_SERVER_MPS_BIN="$D/mps.bin"
 export OMNI_SERVER_STEER_BIN="$D/steer.bin"
@@ -70,7 +70,7 @@ adapta sozinho ao modelo real (64×5120). Comandos:
 
 ```bash
 cd /content/omni_worker
-D=/tmp/opencode/extract3
+D=/tmp/omnimind/extract3
 mkdir -p "$D/vectors"
 
 PYTHONPATH=/content/omni_worker/src \

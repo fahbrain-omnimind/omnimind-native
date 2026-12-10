@@ -204,7 +204,7 @@ Cobertura adicionada:
 Validação manual com proc simulado (sem kernel module):
 
 ```bash
-D=/tmp/opencode/omni_bridge_test   # qualquer diretório temporário
+D=/tmp/omnimind/omni_bridge_test   # qualquer diretório temporário
 # ... criar data/current_sovereign_state.json, data/consciousness/dodecatiad_live.json,
 #     runtime_config/kernel_basal_pulse_latest.json (ver tests/gemelo_daemon.rs)
 printf '{"tryte_6_value":279,"seq":1,"writes":1}' > "$D/ternary_state"

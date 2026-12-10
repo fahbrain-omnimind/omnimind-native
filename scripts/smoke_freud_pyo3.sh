@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 export PATH="$HOME/.cargo/bin:$PATH"
-LOG="${OMNI_SMOKE_LOG:-/tmp/opencode/smoke_freud_build.log}"
+LOG="${OMNI_SMOKE_LOG:-/tmp/omnimind/smoke_freud_build.log}"
 mkdir -p "$(dirname "$LOG")"
 
 echo "== build extensão release =="

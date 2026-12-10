@@ -24,7 +24,7 @@ vida e a escrita controlada.
 cd /content/omnimind-native
 
 python3 mcp/omnimind_state_mcp.py --cli kernel-sources
-python3 mcp/omnimind_state_mcp.py --cli kernel --path /tmp/opencode/sup_demo3/ternary_state
+python3 mcp/omnimind_state_mcp.py --cli kernel --path /tmp/omnimind/sup_demo3/ternary_state
 python3 mcp/omnimind_state_mcp.py --cli sqlite-tables --db data/monitor/sovereign_gemelo_runtime.sqlite
 python3 mcp/omnimind_state_mcp.py --cli db-integrity --db data/monitor/sovereign_gemelo_runtime.sqlite
 python3 mcp/omnimind_state_mcp.py --cli sql \

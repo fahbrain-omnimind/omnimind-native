@@ -164,7 +164,7 @@ readback em `/proc/omnimind/ternary_state`. Guia completo:
 
 `server/erika_server.py` (FastAPI) é a camada de controle: orquestra o daemon
 Rust, o shim ternário do kernel (`/proc/omnimind/ternary*` ou shim simulado
-em `/tmp/opencode/omnimind/ternary*`) e o modelo de máquina ternária (trits
+em `/tmp/omnimind/omnimind/ternary*`) e o modelo de máquina ternária (trits
 `-1/0/+1` com Kleene). Não é servidor de inferência GGUF — o modelo Erika 27B
 qwen35 Q4_K_M roda upstream via `ERIKA_UPSTREAM_URL` (`:8098`).
 
@@ -186,7 +186,7 @@ qwen35 Q4_K_M roda upstream via `ERIKA_UPSTREAM_URL` (`:8098`).
   vector DB/semântica; hardening (auth/rate) e integração profunda continuam
   pendentes.
 - O control plane foi reiniciado com `ERIKA_CTX_SIZE=65536` e shim simulado
-  (`/tmp/opencode/omnimind/ternary*`); `/v1/models` reporta 65536. A
+  (`/tmp/omnimind/omnimind/ternary*`); `/v1/models` reporta 65536. A
   auditoria de runtime agora checa catalog e local search read-only.
 
 ## 12. Base kernel/sistema: auditoria, bancos e bugs

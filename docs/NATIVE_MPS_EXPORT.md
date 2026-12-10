@@ -16,7 +16,7 @@ Não chama Python.
 
 ## Paridade validada (64×5120, 27B qwen35)
 
-Com o MPS do smoke L4 (`/tmp/opencode/extract2/mps.bin`), contra
+Com o MPS do smoke L4 (`/tmp/omnimind/extract2/mps.bin`), contra
 `_compute_mps_from_vecs` do Python:
 
 | Métrica | Python | Rust | diff |
@@ -38,19 +38,19 @@ Reproduzir:
 cd /content/omnimind-native
 cargo build -p omnimind-shadow --bin omnimind-mps-export
 target/debug/omnimind-mps-export \
-  --mps /tmp/opencode/extract2/mps.bin \
-  --out /tmp/opencode/native.npz \
+  --mps /tmp/omnimind/extract2/mps.bin \
+  --out /tmp/omnimind/native.npz \
   --model erika-27b --ts 2026-12-10T00:00:00Z --task validation
 python3 - <<'PY'
 import numpy as np, json, sys
 sys.path.insert(0, "/content/omni_worker/src")
 from omni_coworker.server import erika_gguf_server as s
-raw = np.fromfile("/tmp/opencode/extract2/mps.bin", dtype=np.float32)
+raw = np.fromfile("/tmp/omnimind/extract2/mps.bin", dtype=np.float32)
 _, _, py = s._compute_mps_from_vecs(raw.reshape(64, 5120).astype(np.float16))
-native = json.load(open("/tmp/opencode/native.npz.metrics.json"))["mps_layer"]
+native = json.load(open("/tmp/omnimind/native.npz.metrics.json"))["mps_layer"]
 print(py)
 print(native)
-z = np.load("/tmp/opencode/native.npz")
+z = np.load("/tmp/omnimind/native.npz")
 print(z["vectors"].shape, z["vectors"].dtype, list(z.keys()))
 PY
 ```

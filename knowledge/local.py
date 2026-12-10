@@ -23,14 +23,14 @@ DEFAULT_ROOTS = [
     "/content/omnimind-kilombo-sovereign",
     "/content/OMNIMIND-KILOMBO-LIVE",
     "/content/omnimind-native",
-    "/tmp/opencode/erika_review",
+    "/tmp/omnimind/erika_review",
 ]
 
 DEFAULT_DBS = [
     "/content/omnimind-native/data/monitor/sovereign_gemelo_runtime.sqlite",
     "/content/omnimind-native/data/monitor/machine_ternary.sqlite",
-    "/tmp/opencode/erika_live/data/monitor/sovereign_gemelo_runtime.sqlite",
-    "/tmp/opencode/erika_live/machine.sqlite",
+    "/tmp/omnimind/erika_live/data/monitor/sovereign_gemelo_runtime.sqlite",
+    "/tmp/omnimind/erika_live/machine.sqlite",
 ]
 
 DEFAULT_ARCHIVE_GLOBS = (
@@ -39,8 +39,8 @@ DEFAULT_ARCHIVE_GLOBS = (
     "/content/*.tar",
     "/content/*.zip",
     "/content/Doxihewu-OmniMind-Kernel/*.tar.gz",
-    "/tmp/opencode/*.tar.gz",
-    "/tmp/opencode/*.zip",
+    "/tmp/omnimind/*.tar.gz",
+    "/tmp/omnimind/*.zip",
 )
 
 EXCLUDE_DIRS = {

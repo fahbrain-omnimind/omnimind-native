@@ -45,7 +45,7 @@ o notebook.
   "mode": "cross",
   "repo": "fabricioslv/omnimind-dodecatiad-v3-evidence",
   "roots": ["/content/omnimind-native/docs"],
-  "archives": ["/tmp/opencode/knowledge.zip"],
+  "archives": ["/tmp/omnimind/knowledge.zip"],
   "dbs": ["/content/omnimind-native/data/monitor/machine_ternary.sqlite"],
   "k": 3,
   "include_private": false,
@@ -107,9 +107,9 @@ opcional; use apenas se for necessário acessar privados.
 
 Roots padrão: `/content/omnimind-kilombo-sovereign`,
 `/content/OMNIMIND-KILOMBO-LIVE`, `/content/omnimind-native`,
-`/tmp/opencode/erika_review`. DBS padrão: as bases de runtime do repo e
-`/tmp/opencode/erika_live`. Arquivos padrão: globs em `/content` e
-`/tmp/opencode` (`.tar.gz`, `.tgz`, `.tar`, `.zip`, mais o snapshot
+`/tmp/omnimind/erika_review`. DBS padrão: as bases de runtime do repo e
+`/tmp/omnimind/erika_live`. Arquivos padrão: globs em `/content` e
+`/tmp/omnimind` (`.tar.gz`, `.tgz`, `.tar`, `.zip`, mais o snapshot
 Doxihewu). Para buscar algo específico, passe `--roots/--archives/--dbs` ou
 as variáveis acima; isso evita varrer diretórios grandes.
 
@@ -162,7 +162,7 @@ as variáveis acima; isso evita varrer diretórios grandes.
 - Live em `:8081` após rebuild: catalog 200/62, schema 200/50 colunas, local
   200/8 hits, hf 200/1 hit, cross 200/5 hits, validações 400. O control
   plane foi reiniciado com `ERIKA_CTX_SIZE=65536` e caminhos simulados
-  `/tmp/opencode/omnimind/ternary*`; `/v1/models` agora reporta 65536.
+  `/tmp/omnimind/omnimind/ternary*`; `/v1/models` agora reporta 65536.
 - `scripts/audit_erika_runtime.sh`: checagens de catalog e local search
   read-only; 1 WARN esperado de ALSA headless, sem FAIL.
 - Smoke HF opcional: `scripts/smoke_knowledge_hf.sh` (rede/token se precisar

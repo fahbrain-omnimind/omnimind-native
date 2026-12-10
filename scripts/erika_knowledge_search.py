@@ -63,7 +63,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--archives",
         action="append",
         default=None,
-        help="archive files (repeatable; default: /content and /tmp/opencode globs)",
+        help="archive files (repeatable; default: /content and /tmp/omnimind globs)",
     )
     parser.add_argument(
         "--dbs",

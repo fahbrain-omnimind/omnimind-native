@@ -11,7 +11,7 @@
 # Variáveis:
 #   KERNEL   imagem do kernel (default: /boot/vmlinuz-6.8.0-155-generic)
 #   KDIR     headers do mesmo kernel (default: /lib/modules/6.8.0-155-generic/build)
-#   WORK     diretório de artefatos (default: /tmp/opencode/qemu_ternary_lab)
+#   WORK     diretório de artefatos (default: /tmp/omnimind/qemu_ternary_lab)
 #   WITH_MODULE=0  não embute o .ko (testa somente /proc,/dev montados)
 
 set -euo pipefail
@@ -20,7 +20,7 @@ MODE="${1:-full}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KERNEL="${KERNEL:-/boot/vmlinuz-6.8.0-155-generic}"
 KDIR="${KDIR:-/lib/modules/6.8.0-155-generic/build}"
-WORK="${WORK:-/tmp/opencode/qemu_ternary_lab}"
+WORK="${WORK:-/tmp/omnimind/qemu_ternary_lab}"
 WITH_MODULE="${WITH_MODULE:-1}"
 WITH_DAEMON="${WITH_DAEMON:-1}"
 REQUIRE_EDGE="${REQUIRE_EDGE:-0}"

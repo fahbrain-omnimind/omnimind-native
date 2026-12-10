@@ -4,7 +4,7 @@
 # Verifica processos, ports, health, GPU/RAM/disk, o trio ternário (simulado
 # ou /proc), o audit_kernel_system.py (SQLite/daemon/proc) e o estado ALSA
 # (headless esperado: sem /dev/snd). Não escreve nos alvos; só relatório em
-# /tmp/opencode/audits/ (ou $OMNI_AUDIT_DIR).
+# /tmp/omnimind/audits/ (ou $OMNI_AUDIT_DIR).
 #
 # Uso:
 #   scripts/audit_erika_runtime.sh
@@ -14,7 +14,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT_DIR="${OMNI_AUDIT_DIR:-/tmp/opencode/audits}"
+OUT_DIR="${OMNI_AUDIT_DIR:-/tmp/omnimind/audits}"
 mkdir -p "$OUT_DIR"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 MD="$OUT_DIR/runtime_${TS}.md"
@@ -24,7 +24,7 @@ CONTROL_PORT="${CONTROL_PORT:-8081}"
 LLAMA_PORT="${LLAMA_PORT:-18098}"
 GEMELO_DB="${OMNI_GEMELO_DB:-$ROOT/data/monitor/sovereign_gemelo_runtime.sqlite}"
 MACHINE_DB="${OMNI_MACHINE_TERNARY_DB:-$ROOT/data/monitor/machine_ternary.sqlite}"
-KERNEL_READ="${OMNI_KERNEL_TERNARY_READ:-/tmp/opencode/omnimind/ternary_state}"
+KERNEL_READ="${OMNI_KERNEL_TERNARY_READ:-/tmp/omnimind/omnimind/ternary_state}"
 DAEMON_BIN="${OMNI_DAEMON_BIN:-$ROOT/target/release/omnimind-gemelo-daemon}"
 
 FAIL=0
@@ -94,25 +94,25 @@ check_ram() {
 
 check_disk() {
   local pct
-  pct="$(df -P /tmp/opencode 2>/dev/null | awk 'NR==2 {gsub("%","",$5); print $5}')"
+  pct="$(df -P /tmp/omnimind 2>/dev/null | awk 'NR==2 {gsub("%","",$5); print $5}')"
   if [ -n "$pct" ] && [ "$pct" -ge 90 ] 2>/dev/null; then
-    add WARN "disk /tmp/opencode" "uso ${pct}%"
+    add WARN "disk /tmp/omnimind" "uso ${pct}%"
   else
-    add OK "disk /tmp/opencode" "uso ${pct:-?}%"
+    add OK "disk /tmp/omnimind" "uso ${pct:-?}%"
   fi
 }
 
 check_kernel_ternary() {
   local code body
-  code="$(curl -s -o /tmp/opencode/.audit_kernel_json -m 5 -w '%{http_code}' http://127.0.0.1:$CONTROL_PORT/kernel/ternary 2>/dev/null || echo 000)"
+  code="$(curl -s -o /tmp/omnimind/.audit_kernel_json -m 5 -w '%{http_code}' http://127.0.0.1:$CONTROL_PORT/kernel/ternary 2>/dev/null || echo 000)"
   if [ "$code" = "200" ]; then
-    add OK "kernel ternary read" "HTTP 200: $(head -c 160 /tmp/opencode/.audit_kernel_json)"
+    add OK "kernel ternary read" "HTTP 200: $(head -c 160 /tmp/omnimind/.audit_kernel_json)"
   elif [ "$code" = "503" ]; then
     add WARN "kernel ternary read" "HTTP 503 (sem estado simulado; POST /kernel/ternary/write)"
   else
     add FAIL "kernel ternary read" "HTTP $code"
   fi
-  rm -f /tmp/opencode/.audit_kernel_json
+  rm -f /tmp/omnimind/.audit_kernel_json
 }
 
 check_db_audit() {
@@ -159,9 +159,9 @@ check_db_audit
 check_alsa
 
 # Control server machine health (deve ser 0/zero com a faixa de potência)
-mcode="$(curl -s -m 5 -o /tmp/opencode/.audit_machine_json -w '%{http_code}' http://127.0.0.1:$CONTROL_PORT/machine/ternary 2>/dev/null || echo 000)"
+mcode="$(curl -s -m 5 -o /tmp/omnimind/.audit_machine_json -w '%{http_code}' http://127.0.0.1:$CONTROL_PORT/machine/ternary 2>/dev/null || echo 000)"
 if [ "$mcode" = "200" ]; then
-  mhealth="$(python3 -c "import json; d=json.load(open('/tmp/opencode/.audit_machine_json')); s=d.get('state',{}); print(s.get('health','?'))" 2>/dev/null || echo '?')"
+  mhealth="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_machine_json')); s=d.get('state',{}); print(s.get('health','?'))" 2>/dev/null || echo '?')"
   if [ "$mhealth" = "0" ] || [ "$mhealth" = "1" ]; then
     add OK "machine ternary" "health=$mhealth (zero/pos; power com tolerância)"
   elif [ "$mhealth" = "-1" ]; then
@@ -172,13 +172,13 @@ if [ "$mcode" = "200" ]; then
 else
   add FAIL "machine ternary" "HTTP $mcode"
 fi
-rm -f /tmp/opencode/.audit_machine_json
+rm -f /tmp/omnimind/.audit_machine_json
 
 # Read-only knowledge API: catalog (HF) + local search smoke (no network needed)
-kcode="$(curl -s -m 10 -o /tmp/opencode/.audit_knowledge_json -w '%{http_code}' "http://127.0.0.1:$CONTROL_PORT/knowledge/catalog?limit=1" 2>/dev/null || echo 000)"
+kcode="$(curl -s -m 10 -o /tmp/omnimind/.audit_knowledge_json -w '%{http_code}' "http://127.0.0.1:$CONTROL_PORT/knowledge/catalog?limit=1" 2>/dev/null || echo 000)"
 if [ "$kcode" = "200" ]; then
-  kotot="$(python3 -c "import json; d=json.load(open('/tmp/opencode/.audit_knowledge_json')); print(d.get('total','?'))" 2>/dev/null || echo '?')"
-  kro="$(python3 -c "import json; d=json.load(open('/tmp/opencode/.audit_knowledge_json')); print(d.get('read_only'))" 2>/dev/null || echo '?')"
+  kotot="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_knowledge_json')); print(d.get('total','?'))" 2>/dev/null || echo '?')"
+  kro="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_knowledge_json')); print(d.get('read_only'))" 2>/dev/null || echo '?')"
   if [ "$kro" = "True" ]; then
     add OK "knowledge catalog" "total=$kotot read_only=true"
   else
@@ -189,15 +189,15 @@ elif [ "$kcode" = "000" ] || [ "$kcode" = "502" ] || [ "$kcode" = "504" ]; then
 else
   add FAIL "knowledge catalog" "HTTP $kcode"
 fi
-rm -f /tmp/opencode/.audit_knowledge_json
+rm -f /tmp/omnimind/.audit_knowledge_json
 
-klocal_code="$(curl -s -m 20 -o /tmp/opencode/.audit_knowledge_local_json -w '%{http_code}' \
+klocal_code="$(curl -s -m 20 -o /tmp/omnimind/.audit_knowledge_local_json -w '%{http_code}' \
   -X POST -H 'content-type: application/json' \
   --data '{"query":"M1c","mode":"local","roots":["/content/omnimind-native/docs"],"k":3}' \
   http://127.0.0.1:$CONTROL_PORT/knowledge/search 2>/dev/null || echo 000)"
 if [ "$klocal_code" = "200" ]; then
-  khits="$(python3 -c "import json; d=json.load(open('/tmp/opencode/.audit_knowledge_local_json')); print(d.get('hit_count','?'))" 2>/dev/null || echo '?')"
-  kro2="$(python3 -c "import json; d=json.load(open('/tmp/opencode/.audit_knowledge_local_json')); print(d.get('read_only'))" 2>/dev/null || echo '?')"
+  khits="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_knowledge_local_json')); print(d.get('hit_count','?'))" 2>/dev/null || echo '?')"
+  kro2="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_knowledge_local_json')); print(d.get('read_only'))" 2>/dev/null || echo '?')"
   if [ "$khits" != "0" ] && [ "$kro2" = "True" ]; then
     add OK "knowledge local search" "hits=$khits read_only=true"
   else
@@ -206,7 +206,7 @@ if [ "$klocal_code" = "200" ]; then
 else
   add WARN "knowledge local search" "HTTP $klocal_code"
 fi
-rm -f /tmp/opencode/.audit_knowledge_local_json
+rm -f /tmp/omnimind/.audit_knowledge_local_json
 
 {
   echo "# Runtime audit Erika — $TS"

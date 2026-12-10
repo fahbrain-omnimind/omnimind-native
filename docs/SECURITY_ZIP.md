@@ -68,7 +68,7 @@ Use `zip >= 9.0.5` and explicit per-entry handling, not unchecked `extract()`:
 ```bash
 cargo test -p omnimind-shadow
 bash scripts/check_zip_version.sh
-bash scripts/validate_mps_export.sh /tmp/opencode/extract1/mps.bin \
+bash scripts/validate_mps_export.sh /tmp/omnimind/extract1/mps.bin \
   /tmp/omnimind/mps_export_validation.npz
 ```
 

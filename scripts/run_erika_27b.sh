@@ -26,7 +26,7 @@ PORT="${PORT:-8098}"
 LLAMA_PORT="${LLAMA_PORT:-18098}"
 NGL="${NGL:-99}"
 CTX="${CTX:-4096}"
-RUN_DIR="${RUN_DIR:-/tmp/opencode/erika27b}"
+RUN_DIR="${RUN_DIR:-/tmp/omnimind/erika27b}"
 VENV_PYTHON="${VENV_PYTHON:-python3}"
 MODE="run"
 
@@ -140,7 +140,7 @@ print("content:", repr(msg.get("content"))[:400])
 print("attn_source:", tel.get("attn_source"))
 print("chi_eff_mean:", mps.get("chi_eff_mean"))
 print("svd_entropy_mean:", mps.get("svd_entropy_mean"))
-print("npz_files:", len(__import__("glob").glob("/tmp/opencode/erika27b/vectors/*.npz")) if __import__("os").path.isdir("/tmp/opencode/erika27b/vectors") else 0)
+print("npz_files:", len(__import__("glob").glob("/tmp/omnimind/erika27b/vectors/*.npz")) if __import__("os").path.isdir("/tmp/omnimind/erika27b/vectors") else 0)
 if not ch.get("finish_reason") == "stop" or not msg.get("content"):
     print("SMOKE_WARN: resposta vazia/sem stop (ver log/telemetry)")
 PY
