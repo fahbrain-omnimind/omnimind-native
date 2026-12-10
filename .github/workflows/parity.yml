@@ -9,10 +9,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/setup-rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+
+      - name: Zip security gate (>= 9.0.5)
+        run: bash scripts/check_zip_version.sh
 
       - name: Freud10D core golden
         run: cargo test -p omnimind-kernel-core freud10d

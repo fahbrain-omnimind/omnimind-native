@@ -481,3 +481,42 @@ fn main() {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Read;
+
+    #[test]
+    fn zip_writer_roundtrip_contains_npy_entries() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("out.npz");
+        let file = File::create(&path).unwrap();
+        let mut zw = zip::ZipWriter::new(file);
+        write_npy_vectors(
+            &mut zw,
+            &[half::f16::from_f32(1.5), half::f16::from_f32(-2.0)],
+            2,
+            2,
+        )
+        .unwrap();
+        write_npy_string(&mut zw, "model", "erika-27b").unwrap();
+        zw.finish().unwrap();
+
+        let file = File::open(&path).unwrap();
+        let mut za = zip::ZipArchive::new(file).unwrap();
+        assert_eq!(za.len(), 2);
+
+        let mut names: Vec<String> = Vec::new();
+        for i in 0..za.len() {
+            names.push(za.by_index(i).unwrap().name().unwrap().to_string());
+        }
+        names.sort();
+        assert_eq!(names, ["model.npy", "vectors.npy"]);
+
+        let mut data = Vec::new();
+        za.by_name("vectors.npy").unwrap().read_to_end(&mut data).unwrap();
+        assert!(data.starts_with(b"\x93NUMPY"), "not a NPY payload");
+        assert_eq!(&data[data.len() - 4..], &[0x00, 0x3E, 0x00, 0xC0]);
+    }
+}

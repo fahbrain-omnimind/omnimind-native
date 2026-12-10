@@ -11,7 +11,7 @@ if ! command -v cargo >/dev/null 2>&1; then
   done
 fi
 MPS="${1:?usage: $0 /path/mps.bin [out.npz]}"
-OUT="${2:-/tmp/opencode/mps_export_validation.npz}"
+OUT="${2:-/tmp/omnimind/mps_export_validation.npz}"
 WORKER="${OMNI_WORKER_ROOT:-/content/omni_worker}"
 
 cd "$ROOT"
