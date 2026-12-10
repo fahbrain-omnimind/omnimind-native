@@ -1,0 +1,47 @@
+# Documentação — índice e status
+
+> STATUS: BASE / RASCUNHO — não finalizado. Esta página é o porta de entrada;
+> use o protocolo em `REVIEW_PROTOCOL.md` antes de tratar qualquer item como
+> público ou estável.
+
+## Comece por
+
+- `../README.md` — visão, licença, modelos, MCPs e testes.
+- `REVIEW_PROTOCOL.md` — status, checklist, ADR e regras de publicação.
+- `adr/0001-base-draft-e-licenca-apache-2.md` — decisão de licença/base e
+  consequências.
+- `MAPAMENTO_I5_BASE_TECNICA.md` — i5 → nativo, 25 módulos, brechas e próximos
+  passos (BASE).
+- `MAPAMENTO_KILOMBO_SOVEREIGN_LIVE.md` — repo live `ebe4c1f5` × nativo,
+  paridade/gaps e o que não portar (BASE).
+- `MAPAMENTO_DADOS_E_DOCS.md` — dados, HF, política público/privado, inventário
+  e checklist de publicação (BASE).
+
+## Arquitetura e operação
+
+- `../ARCHITECTURE.md`, `../COMECE_AQUI.md`, `../DEPLOYMENT.md`,
+  `../QEMU_KERNEL_MODULE.md`, `../GIT_SYNC.md`.
+- `STATUS_2026-12-10.md`, `ACOMPANHAMENTO_SESSAO_20261209.md`,
+  `BACKUP_SUPERVISOR.md`, `SUPERVISOR_DUAL_MODE.md`, `OPERATIONAL_FLOW_BENCHMARK.md`.
+- `KERNEL_SYSTEM_AUDIT.md`, `KERNEL_TERNARY_BRIDGE.md`, `DAEMON54_GEMELO_NATIVE_ARCHITECTURE.md`,
+  `PYTHON_NATIVE_PORT.md`, `PARITY_DIVERGENCES.md`, `KILOMBO_STANDARD_ALIGNMENT.md`,
+  `NATIVE_MPS_EXPORT.md`, `QDRANT_GENETIC_RUST_ADAPTER.md`.
+
+## MCPs e dados
+
+- `HYPERGRAPH_MCP.md`, `MCP_STATE_READONLY.md`, `KNOWLEDGE_SEARCH.md`,
+  `AVMM_DATA_POLICY.md`, `ERIKA_SERVER_INTEGRATION.md`, `ERIKA_ACTIVITY_READINESS.md`.
+- `studies/` — auditorias/estudos; tratar como restrito quando houver PHI/terceiros.
+
+## Decisões e histórico
+
+- `adr/` — registro de decisões (comece por ADR-0001).
+- `PORTING_LOG.md`, `RESEARCH_REPORT.md` (arquivar/se marcar histórico), `lcov.info`
+  (se não for público).
+
+## Regras
+
+- Todo documento tem status; `BASE` não é final.
+- Nada de segredos, caminhos absolutos, PHI ou dados privados em arquivos públicos.
+- Atualizar este índice quando criar/remover docs.
+- Corrigir ortografia/repetições; não propagar erros do autor.

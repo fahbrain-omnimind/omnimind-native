@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! QEMU Kernel Module — OmniMind Ternary Integration
 //!
 //! This module provides a Linux kernel interface (via QEMU for development)

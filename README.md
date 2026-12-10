@@ -1,0 +1,76 @@
+# OmniMind Native
+
+> **STATUS: BASE / RASCUNHO — não finalizado.** O repositório é privado por ora.
+> Documentos, READMEs e decisões são avaliados continuamente; nada aqui deve
+> ser tratado como público ou estável sem revisão.
+
+OmniMind Native reúne o núcleo nativo (Rust, C/C++ e Python) do sistema
+OmniMind: integração com kernel/QEMU, estado e sombra (gemelo), afetividade,
+workspace, memória, IIT/admissibilidade e a camada de controle Erika. O foco é
+reduzir Python no caminho crítico e manter contratos verificáveis.
+
+## O que está aqui
+
+- `crates/` — crates nativas (ternary, septenary, bayesian, vector, shm, shadow,
+  consciousness, affect, iit, py, kernel-core, workspace-core, integration-loop,
+  admissibility).
+- `kernel_module/` — módulo de kernel GPL-2.0 (`omnimind_ternary.c`); preservado
+  como está, fora do escopo Apache-2.0.
+- `qemu_kernel_module/` — módulo Rust para QEMU, licenciado Apache-2.0.
+- `server/`, `mcp/`, `scripts/`, `deploy/` — control plane Erika, MCPs read-only,
+  automação e systemd.
+- `docs/` — arquitetura, status, estudos, MCP e os mapeamentos base
+  `MAPAMENTO_I5_BASE_TECNICA.md`, `MAPAMENTO_KILOMBO_SOVEREIGN_LIVE.md` e
+  `MAPAMENTO_DADOS_E_DOCS.md`.
+- `tests/` — suíte Python/CI; os testes Rust estão nos crates.
+
+## Licença
+
+Apache-2.0 para o código original (`LICENSE`, `Cargo.toml`,
+`qemu_kernel_module/`). O componente `kernel_module/omnimind_ternary.c`
+permanece GPL-2.0 e não é coberto pelo Apache-2.0; ver
+`THIRD_PARTY_LICENSES.md`. Auditais históricos podem ainda citar a licença
+anterior (CC-BY-NC-ND-4.0); isso é registro histórico, não a licença atual do
+repositório.
+
+## Modelos e contas
+
+- Conta free / tarefas pesadas: `nvidia/nemotron-3.5-super-vl:free` via
+  OpenRouter, ou os modelos Nemotron 3.5 via `NVIDIA_API_KEY` (por exemplo,
+  `nvidia/nemotron-3.5-super-vl-120b-a12b`).
+- Conta com crédito: `upstage/solar-mini-4-5` via OpenRouter.
+
+O caminho é o provedor direto (OpenRouter/NVIDIA); o opencode é o CLI client.
+Não há um proxy próprio no meio.
+
+## MCPs
+
+Três servidores locais read-only, configurados no opencode e no Hermes:
+
+- `omnimind-state` — estado/SQLite/GGUF/NPZ read-only.
+- `omnimind-hypergraph` — hipergrafo público AVMM (90 repos, 47.578 nós).
+- `omnimind-hf` — Parquet/DuckDB/search vetorial.
+
+O Hermes usa o venv dedicado `/opt/omnimind-mcp-venv` (MCP SDK 2.x quebra a API
+`FastMCP` dos scripts; o venv mantém `mcp<2` + duckdb/numpy/pyarrow). O
+`omnimind-hf` aponta para `/tmp/data/avmm/hg-public`; o acervo
+`mathematics_neuro_engineer` ainda não foi localizado/downloadado e é pendente.
+
+## Documentação e revisão
+
+- `docs/REVIEW_PROTOCOL.md` — status, checklist, ADR e regras de publicação.
+- `docs/adr/` — decisões e rastreabilidade (comece por ADR-0001).
+- `docs/README.md` — índice da documentação.
+- Os `MAPAMENTO_*` são base, não finalizados.
+
+## Testes
+
+CI: `cargo test --workspace --exclude omnimind-py`, teste PyO3/pytest e gates de
+segurança/licença. Rode `bash scripts/security_check.sh` antes de commitar.
+
+## Segredos e dados
+
+Nunca commite tokens, chaves, dados privados, pesos, Parquet/GGUF/NPZ ou caminhos
+absolutos. Dados públicos vão para o Hugging Face; privados ficam separados.
+Os estudos mantêm rastreabilidade de decisões, mas não repetem erros de
+digitação: revisão de português/ortografia faz parte do checklist.
