@@ -57,7 +57,7 @@ erros, riscos e pontos que o autor pode ter pulado, com evidência.
 ## Modelos/capacidade
 
 - Descoberta dinâmica; não fixar 550B/Solar por a priori. Verificar disponibilidade,
-  contexto, preco/capacidade e rotação de free.
+  contexto, preço/capacidade e rotação de free.
 - 550B free para diff/contexto longo; Solar Mini 4.5 para curto/com crédito;
   Erika local para revisão de código quando a tarefa for ela.
 - Pensamento: `enable_thinking=true` ajuda em raciocínio; `false` para
