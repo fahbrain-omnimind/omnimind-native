@@ -35,13 +35,17 @@ repositório.
 
 ## Modelos e contas
 
-- Conta free / tarefas pesadas: `nvidia/nemotron-3.5-super-vl:free` via
-  OpenRouter, ou os modelos Nemotron 3.5 via `NVIDIA_API_KEY` (por exemplo,
-  `nvidia/nemotron-3.5-super-vl-120b-a12b`).
-- Conta com crédito: `upstage/solar-mini-4-5` via OpenRouter.
+- Conta free / tarefas pesadas: `nvidia/nemotron-3.5-super-vl:free` e
+  `nvidia/nemotron-3-ultra-550b-a55b:free` (550B, 1M) via OpenRouter, ou os
+  modelos Nemotron 3.5 via `NVIDIA_API_KEY` (por exemplo,
+  `nvidia/nemotron-3.5-super-vl-120b-a12b` na API da NVIDIA).
+- Conta com crédito: `upstage/solar-mini-4-5` via OpenRouter (preço atual
+  ~US$ 0,01/M entrada e 0,04/M saída na listagem).
 
-Ver `docs/MODEL_ROUTING.md` para a matriz de testes e as pendências do
-acervo vetorizado/livros.
+Ver `docs/MODEL_ROUTING.md` para a matriz de testes, a descoberta dinâmica
+(438 modelos / 14 gratuitos no snapshot de 2026-12-10) e o acervo
+vetorizado/livros. `python3 scripts/list_free_models.py` lista o catálogo
+completo e separa os gratuitos; não fixe modelo a priori.
 
 O caminho é o provedor direto (OpenRouter/NVIDIA); o opencode é o CLI client.
 Não há um proxy próprio no meio.
@@ -56,9 +60,23 @@ Três servidores locais read-only, configurados no opencode e no Hermes:
 
 O Hermes usa o venv dedicado `/opt/omnimind-mcp-venv` (MCP SDK 2.x quebra a API
 `FastMCP` dos scripts; o venv mantém `mcp<2` + duckdb/numpy/pyarrow). O
-`omnimind-hf` aponta para `/tmp/data/avmm/hg-public`; o acervo
-`mathematics_neuro_engineer` ainda não foi localizado/downloadado e é pendente.
-Ver `docs/MCP_HERMES.md`.
+`omnimind-hf` aponta para `/tmp/data/avmm/hg-public`; o acervo fornecido foi
+selecionado em `docs/HF_DATA_SELECTION.md` (39 arquivos/~0,33 GB), e o
+`mathematics_neuro_engineer` exato ainda não foi localizado. Ver
+`docs/MCP_HERMES.md`.
+
+## Operações, auditoria e descoberta de modelos
+
+- `scripts/audit_ops.py` + `docs/AUDIT_AGENT.md` +
+  `prompts/audit_ops_agent.md`: audit read-only de atividade, tickets,
+  ciclos e pastas; o agente de modelo produz o plano de ações. Não escreve
+  nos bancos/pastas.
+- `scripts/list_free_models.py`: descoberta completa de modelos e lista de
+  gratuitos; a "preferida" é heurística, não restrição.
+- `scripts/fetch_hf_math_subset.py`: baixa só o núcleo matemático/vetorizado
+  (~0,33 GB), não os 15 GB do acervo.
+- `tests/test_audit_ops.py`, `tests/test_list_free_models.py`: cobertura dos
+  novos caminhos.
 
 ## CLI do sistema operacional e integração de baixa latência
 
@@ -82,6 +100,7 @@ escalar.
 
 CI: `cargo test --workspace --exclude omnimind-py`, teste PyO3/pytest e gates de
 segurança/licença. Rode `bash scripts/security_check.sh` antes de commitar.
+Python: `pytest -q tests/test_audit_ops.py tests/test_list_free_models.py`.
 
 ## Segredos e dados
 

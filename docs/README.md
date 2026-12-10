@@ -31,7 +31,17 @@
 
 - `HYPERGRAPH_MCP.md`, `MCP_STATE_READONLY.md`, `KNOWLEDGE_SEARCH.md`,
   `AVMM_DATA_POLICY.md`, `ERIKA_SERVER_INTEGRATION.md`, `ERIKA_ACTIVITY_READINESS.md`.
+- `MCP_HERMES.md` — configuração dos MCPs no Hermes (venv mcp<2, env, pegadinhas).
+- `HF_DATA_SELECTION.md` — inventário/seleção dos repos HF (núcleo math ~0,33 GB; sem os 15 GB).
 - `studies/` — auditorias/estudos; tratar como restrito quando houver PHI/terceiros.
+
+## Operações, auditoria e modelos
+
+- `AUDIT_AGENT.md` — workflow read-only de atividade/tickets/ciclos/pastas e o prompt do agente.
+- `MODEL_ROUTING.md` — matriz de testes, descoberta dinâmica (438/14/33), 550B e Solar Mini.
+- `scripts/audit_ops.py`, `scripts/list_free_models.py`, `scripts/fetch_hf_math_subset.py` — implementação.
+- `prompts/audit_ops_agent.md` — prompt do agente de auditoria.
+- `tests/test_audit_ops.py`, `tests/test_list_free_models.py` — testes.
 
 ## Decisões e histórico
 
