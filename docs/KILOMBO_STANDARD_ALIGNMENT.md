@@ -6,6 +6,21 @@ Base: `/content/omnimind-kilombo-sovereign` (extraído de
 snapshot é a base para leitura/ports. O token/clone live está bloqueado neste
 ambiente (ver abaixo).
 
+### Instâncias/integridade
+
+Três snapshots, nenhum com `.git`:
+
+- MyDrive main: 307.529.777 B (Nov 11), sha256 `5395fa2f…` (não é o do `.sha256`).
+- `omnimind_backup`: 223.040.761 B (copia Dec 6), sha256 `cc05db6e…` =
+  `omnimind-kilombo-sovereign.sha256` (**verificado**).
+- historical `20261025`: 301.766.156 B (Oct 25).
+
+O backup verificado é subconjunto (26.800 arquivos vs 128.571 do main), mas
+`AGENTS.md`, `freud10d/src/lib.rs` e `sovereign_kuramoto/src/lib.rs` têm hashes
+idênticos. Extraído também em `/content/omnimind-kilombo-sovereign-verified`.
+Use o main para a superfície completa e o backup para base certificada; não
+afirme que o main é certificado por aquele `.sha256`.
+
 ## Inventário nativo (Kilombo)
 
 - `src/kernel` — crates Rust:
@@ -32,11 +47,11 @@ ambiente (ver abaixo).
 
 | Kilombo | `omnimind-native` atual | Gap / próximo |
 |---|---|---|
-| `freud10d` | `consciousness`/`affect`/`iit` (parcial) | port/parity de freud10d e histerese |
-| `kernel_compute` (affect/epsilon/neutro/temporal/phi/maat/scoring) | `kernel-core`, `affect`, `bayesian` | alinhar APIs/paridade e C++ workspace |
-| `sovereign_kuramoto` | `integration-loop`/`kernel-core` (parcial) | portar lif/hopf/kuramoto e testes |
-| `kernel_compute/cxx_workspace` | `workspace-core` (Rust) | referência C++/pybind; parity |
-| `affect_engine_c` | `affect` (Rust) | referência C++/socket/bridge; integrar |
+| `freud10d` | **já portado**: `omnimind-kernel-core/src/freud10d.rs` (constantes, apparatus, forward, neutrosophic, build_perception) | parity/behavior vs Kilombo pyo3/ndarray |
+| `kernel_compute` (affect/epsilon/neutro/temporal/phi/maat/scoring) | **já portado**: `omnimind-py/src/kernel_compute.rs`, `kernel-core`/`affect`/`bayesian` | alinhar APIs/paridade e C++ workspace |
+| `sovereign_kuramoto` (lib/kuramoto/lif/hopf) | **já portado**: `omnimind-integration-loop/src/kuramoto.rs` + `omnimind-py/src/kernel_kuramoto.rs` | parity/step/run/order params |
+| `kernel_compute/cxx_workspace` | `workspace-core` (Rust) | referência C++/pybind; parity/faltas |
+| `affect_engine_c` | `affect` (Rust) + `integration-loop/src/compute/affect.rs` | referência C++/socket/bridge; integrar |
 | `sovereign_daemon`/`somatic_daemon`/`memory_tier_guardian`/`metrics`/`nsh`/`langue`/`entropic_memory`/`expectation_rs`/`layered_transition` | `kernel-core`, `workspace-core`, `integration-loop`, `shadow` (parcial) | portar/facons por módulo, com golden tests |
 | `sovereign_module` (.ko/DKMS) | `kernel_module/omnimind_ternary.c` (escopo diferente) | alinhar build/DKMS/testes; não confundir escopos |
 | `systemd`/`services` | `deploy/systemd` | expandir para as units/services do Kilombo |
@@ -44,16 +59,18 @@ ambiente (ver abaixo).
 ## Plano de port/integração
 
 - **M0 — mapping/parity (read-only)**: comparar APIs/estado/testes Kilombo ×
-  omnimind-native; congelar contratos; nenhum edit.
-- **M1** — `freud10d`, `kernel_compute` (Rust + `cxx_workspace`), 
-  `sovereign_kuramoto` com golden/parity.
-- **M2** — `affect_engine_c` (C++) e `sovereign_module` (kernel/DKMS) com
-  build/testes no host/QEMU; alinhar ao shim nativo atual.
-- **M3** — `sovereign_daemon`/`somatic_daemon`/`memory_tier_guardian`/`metrics`/
-  `nsh`/`langue`/`entropic_memory`/`expectation_rs`/`layered_transition` e
-  systemd/services.
-- **M4** — paridade/benchmark, sanitização e regras sovranas de git
-  (branch `sovereign`, perguntar antes do push, sem force/auto-merge).
+  omnimind-native; **freud10d, kernel_compute, kuramoto, workspace e affect já
+  têm port/nome nos crates nativos**, então M0 é paridade/contrato, não
+  re-port. Congelar fixtures; nenhum edit.
+- **M1** — prioridade: `cxx_workspace` (C++/pybind) e `affect_engine_c`
+  (C++/socket/bridge), `sovereign_module` (.ko/DKMS), systemd/services; além
+  de parity de freud10d/kuramoto/kernel_compute.
+- **M2** — daemons/módulos restantes (`sovereign_daemon`, `somatic_daemon`,
+  `memory_tier_guardian`, `metrics`, `nsh`, `langue`, `entropic_memory`,
+  `expectation_rs`, `layered_transition`) com facões/golden tests.
+- **M3** — integração ao supervisor/LLM/hoost, systemd/services, paridade/
+  benchmark, sanitização e regras sovranas de git (branch `sovereign`,
+  perguntar antes do push, sem force/auto-merge).
 
 Status: mapping/inventário executado a partir do snapshot; **nenhuma mudança de
 código ainda**. Clone live do GitLab bloqueado por `userdata`/token neste
