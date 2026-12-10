@@ -55,6 +55,18 @@ O Hermes usa o venv dedicado `/opt/omnimind-mcp-venv` (MCP SDK 2.x quebra a API
 `FastMCP` dos scripts; o venv mantém `mcp<2` + duckdb/numpy/pyarrow). O
 `omnimind-hf` aponta para `/tmp/data/avmm/hg-public`; o acervo
 `mathematics_neuro_engineer` ainda não foi localizado/downloadado e é pendente.
+Ver `docs/MCP_HERMES.md`.
+
+## CLI do sistema operacional e integração de baixa latência
+
+O agente/CLI é a camada de operação do sistema, não apenas uma interface de
+chat. Ele deve ser local-first, read-only no essencial e desenhado para uma
+comunidade com baixa integração de kernel: contratos explícitos, falha fechada,
+sem dados privados em caminhos públicos e rastreabilidade de decisões. A
+integração de leitura passa pelos MCPs (estado, hipergrafo, Parquet/vec search),
+permitindo consultar o sistema sem escrever segredos ou dados sensíveis. Essa
+é uma premissa de projeto, não uma promessa de desempenho: medir antes de
+escalar.
 
 ## Documentação e revisão
 

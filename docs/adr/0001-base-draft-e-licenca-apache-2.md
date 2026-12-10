@@ -33,6 +33,10 @@ de decisões sem repetir erros de digitação.
    `/tmp/data/avmm/hg-public`.
 8. Commits/push em branch com revisão; não fazer push direto sem avaliação quando
    o documento for público.
+9. Documentar o CLI/agente como camada de operação do sistema (local-first,
+   read-only no essencial, baixa integração de kernel, leitura via MCPs e
+   rastreabilidade), com medidos de latência/disponibilidade antes de prometer
+   desempenho.
 
 ## Consequências
 
