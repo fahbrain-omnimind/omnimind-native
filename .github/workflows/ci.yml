@@ -27,7 +27,7 @@ jobs:
         run: bash scripts/check_zip_version.sh
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@5b3b10d2ad529f79b70ddb35a2a3bb3bd2d52967 # v1.120.0
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-12-10 (pinned after bad 1.120.0 commit)
         with:
           toolchain: stable
           components: rustfmt, clippy
