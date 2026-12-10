@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: CC-BY-NC-ND-4.0
 //! Aparato Psíquico Freudiano 10D — Pure-Rust (unificado em `omnimind-kernel-core`).
 //!
-//! Paridade bit-a-bit com `src/kernel/freud10d/src/lib.rs` e
-//! `scripts/sovereign/freud10d_kernel_loader.py` sem dependência de Python/PyO3.
+//! Port functional do core de `src/kernel/freud10d/src/lib.rs` e
+//! `scripts/sovereign/freud10d_kernel_loader.py`, sem Python/PyO3.
+//!
+//! NÃO é paridade bit-a-bit: a surface PyO3 de Kilombo (`state_dict`,
+//! `state_vector`, `topographic_flow`, `structural_conflict`,
+//! `get_10d_metrics`, `tension_history_len/window`, `reset`, `version`,
+//! `inrc_*`, `neutrosophic_state`, `inrc_recommend`,
+//! `freudian_values_from_state`, `#[pymodule]`) não está portada, e
+//! `neutrosophic` usa convenção T/I/F diferente (evidência independente vs
+//! penalidade de tensão global). Ver `docs/PARITY_DIVERGENCES.md`.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

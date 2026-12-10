@@ -60,9 +60,9 @@ afirme que o main é certificado por aquele `.sha256`.
 
 | Kilombo | `omnimind-native` atual | Gap / próximo |
 |---|---|---|
-| `freud10d` | **já portado**: `omnimind-kernel-core/src/freud10d.rs` (constantes, apparatus, forward, neutrosophic, build_perception) | parity/behavior vs Kilombo pyo3/ndarray |
-| `kernel_compute` (affect/epsilon/neutro/temporal/phi/maat/scoring) | **já portado**: `omnimind-py/src/kernel_compute.rs`, `kernel-core`/`affect`/`bayesian` | alinhar APIs/paridade e C++ workspace |
-| `sovereign_kuramoto` (lib/kuramoto/lif/hopf) | **já portado**: `omnimind-integration-loop/src/kuramoto.rs` + `omnimind-py/src/kernel_kuramoto.rs` | parity/step/run/order params |
+| `freud10d` | **core portado**: `omnimind-kernel-core/src/freud10d.rs` (constantes, apparatus, forward, neutrosophic, build_perception) | surface PyO3 e neutrosophic com divergência; ver `PARITY_DIVERGENCES.md` |
+| `kernel_compute` (affect/epsilon/neutro/temporal/phi/maat/scoring) | 30/33 nomes em comum; `omnimind-py/src/kernel_compute.rs`, `kernel-core`/`affect`/`bayesian` | golden M1b; portar/mapear 3 pyfunctions em M1c |
+| `sovereign_kuramoto` (lib/kuramoto/lif/hopf) | portado; `lif` byte-idêntico, `hopf` só diff de import, wrappers completos; testes inline removidos | golden M1b |
 | `kernel_compute/cxx_workspace` | `workspace-core` (Rust) | referência C++/pybind; parity/faltas |
 | `affect_engine_c` | `affect` (Rust) + `integration-loop/src/compute/affect.rs` | referência C++/socket/bridge; integrar |
 | `sovereign_daemon`/`somatic_daemon`/`memory_tier_guardian`/`metrics`/`nsh`/`langue`/`entropic_memory`/`expectation_rs`/`layered_transition` | `kernel-core`, `workspace-core`, `integration-loop`, `shadow` (parcial) | portar/facons por módulo, com golden tests |
@@ -102,9 +102,13 @@ afirme que o main é certificado por aquele `.sha256`.
   128.572 arquivos/sha `5395fa2f...` (sidecar novo); o backup antigo tem
   26.800 e casa com o `.sha256` antigo (mais antigo, não corrompido).
 
-Status: mapping/inventário executado a partir do snapshot; **nenhuma mudança de
-código ainda**. Live/archive e secrets script estão disponíveis; M0 parity é o
-próximo passo.
+Status: M0 read-only concluído (mapping/parity). M1a: docs corrigidas e
+`docs/PARITY_DIVERGENCES.md` criado. M1b: golden tests em andamento/concluídos
+(conforme commits). Não é cópia: mesmo sistema, repos com modificações locais;
+Gemma para dual-brain com modelos menores, aqui só Erika 27B na GPU; control
+plane kernel-sistema acoplado (modo simulado/echo no VM); máquina maior futura
+com mesmo observador. Operação: Erika ctx 65536/~18,1 GB, auditoria
+`scripts/audit_erika_runtime.sh`, ALSA headless esperado.
 
 ## Clone/token
 
