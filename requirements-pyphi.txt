@@ -1,0 +1,7 @@
+# PyPhi runtime for the mesh/IIT lane.
+# PyPhi 1.2.0 uses `from collections import Iterable`, which is unavailable in
+# Python 3.10+. Keep this in a Python 3.9 venv; do not add it to the 3.14
+# runtime lock. The canonical lane is scripts/mesh/mesh_pyphi_iit.py.
+pyphi==1.2.0
+numpy==2.0.2
+scipy==1.13.1

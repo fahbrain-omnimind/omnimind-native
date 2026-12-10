@@ -9,8 +9,8 @@ not a mid-conversation switch — the current turn keeps its already loaded cont
 - OpenRouter metadata: `context_length = 524288` (524k)
 - Hermes `model.context_length` set to `524288`
 - Hermes `compression.threshold` set to `0.90`
-- Hermes `compression.target_ratio` left at `0.20`
-- `agent.max_turns` left at `150`
+- `compression.target_ratio` left at `0.20`
+- Hermes `agent.max_turns` set to `300` (was `150`); `500` remains available.
 
 The previous live values were `compression.threshold = 0.50` and
 `compression.target_ratio = 0.20`. That threshold starts compaction at half the context,

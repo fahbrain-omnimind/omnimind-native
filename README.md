@@ -50,6 +50,10 @@ reduzir Python no caminho crítico e manter contratos verificáveis.
   `scripts/build_omnimind_py.sh` — build PyO3 com maturin (não `cargo build`),
   wheel cp314, import OK e 12/12 testes PyO3; core 449/0; clippy sem
   warnings.
+- `docs/PYPHI_AUDIT_2026-12-10.md` + `PENDENCIAS_2026-12-10.md` +
+  `requirements-pyphi.txt`/`bootstrap_pyphi_env.sh` — PyPhi 1.2.0 só em
+  Python 3.9 (3.13/3.14 falham em `collections.Iterable`), malha
+  `no_recurrent_scc`, logs/smoke, split de lock e backlog P0–P3 (BASE).
 - `batteries/coding_large/` — bateria grande com Erika (10 cases × rodadas,
   max_tokens explícito, isolamento, ledger fora do repo); sem download de Gemma.
 

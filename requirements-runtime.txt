@@ -1,9 +1,13 @@
 # Runtime lock for the omni_worker/Erika stack on L4.
-# Derived from /content/omni_worker/requirements.lock.txt; pyphi is added because
-# scripts/mesh/mesh_pyphi_iit.py and src/consciousness/pyphi_validator.py import it.
+# Derived from /content/omni_worker/requirements.lock.txt; PyPhi is intentionally
+# separate (Python 3.9, requirements-pyphi.txt) because it imports
+# collections.Iterable, unavailable in this 3.14 runtime.
 # Install with: scripts/bootstrap_env.sh --install
 # Check with:   scripts/bootstrap_env.sh --check
 
+# PyPhi 1.2.0 is intentionally not in this 3.14 runtime: it imports
+# `collections.Iterable`, removed in Python 3.10+. Use the separate
+# requirements-pyphi.txt / bootstrap_pyphi_env.sh (Python 3.9) for the mesh lane.
 agent-client-protocol==0.12.1
 faiss-cpu==1.15.1
 fastapi==0.141.1
@@ -15,7 +19,6 @@ pandas==3.1.0
 psutil==5.9.5
 pyarrow==23.0.1
 pydantic==2.14.1
-pyphi==1.2.0
 pytest==9.2.0
 pytest-asyncio==1.4.1.post1
 ruff==0.17.3

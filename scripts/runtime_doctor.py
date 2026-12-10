@@ -53,7 +53,7 @@ def installed_version(name: str) -> str | None:
 
 
 IMPORT_ALIASES = {
-    "agent-client-protocol": "agent_client_protocol",
+    "agent-client-protocol": "acp",
     "faiss-cpu": "faiss",
     "pyphi": "pyphi",
     "sse-starlette": "sse_starlette",

@@ -67,6 +67,12 @@
   varredura JSON/CSV de zeros/vazios.
 - `HERMES_CONTEXT_COMPACTION.md` — Hermes context/compaction (524k, 0.90)
   e ressalvas de 1M/520k (BASE).
+- `PYPHI_AUDIT_2026-12-10.md` / `PENDENCIAS_2026-12-10.md` — PyPhi 1.2.0
+  3.9 vs 3.14, malha `no_recurrent_scc`, logs/smoke, split de lock e backlog
+  P0–P3 (BASE).
+- `requirements-pyphi.txt` + `scripts/bootstrap_pyphi_env.sh` — PyPhi 1.2.0
+  em Python 3.9 (`.venv-pyphi39`), separado do runtime 3.14.
+- `requirements-runtime.txt` — 25 pacotes; PyPhi não entra no 3.14.
 - `requirements-tools.txt` + `scripts/build_omnimind_py.sh` — toolchain
   black/ruff/maturin/pytest/numpy/psutil e build/instalação do PyO3.
 - `scripts/audit_ops.py`, `scripts/list_free_models.py`, `scripts/fetch_hf_math_subset.py`,
