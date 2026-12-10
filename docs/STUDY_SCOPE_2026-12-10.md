@@ -56,6 +56,8 @@ estudos desenvolvidos.
 - Entrega: `docs/LIVE_REVIEWS_2026-12-10/` (`REPORT.md`, `coverage.md`, índices, lotes, sínteses, findings, tools). Live intacto; sem segredos/PHI no repo nativo.
 - Próximos: revisão manual de autonomia/DLP/privileged; manifesto canônico/hash do livro-mãe; ler os 182 Parquet não lidos/8 binários/1 JSON; aprofundar 106 análises/192 estudos se for auditoria exaustiva; validar sínteses Erika nas fontes.
 
+- Revisão ampliada: base 875/72 → 1.107/92 (+232; 13,8%); 20 lotes EXP + 6 re-execuções R (98 registros), 3.137 s/171.464 tokens; 128 Parquet lidos por excerto, 6 falsos positivos de binário corrigidos, 1 JSON truncado reparado, 5 DOCX lidos, 32 high/medium e 60 low prioritários; 9 JSON grandes/6 PNG validados estruturalmente; 1.283 referências (1.094 no índice, 152 caminho diferente, 15 fora das raízes, 7 ferramentas, 15 genuinamente ausentes); síntese corrige 10 → 3 ausentes + 1 caminho diferente. Artefatos em `expanded/`; base continua 875/72; mesclagem opcional via `tools/make_coverage.py`. Limitações: excerto, não integral; 2 Parquet binários/PNG/JSON não interpretados; sínteses automáticas.
+
 ## Status
 
 Documento de escopo; a implementação/port fica no native. O inventário do live
