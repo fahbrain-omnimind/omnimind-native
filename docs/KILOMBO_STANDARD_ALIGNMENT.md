@@ -21,6 +21,19 @@ idênticos. Extraído também em `/content/omnimind-kilombo-sovereign-verified`.
 Use o main para a superfície completa e o backup para base certificada; não
 afirme que o main é certificado por aquele `.sha256`.
 
+### Live GitLab (branch `sovereign`, commit `c61f3fe...`)
+
+- Projeto `zephyrix/omnimind-kilombo` (id 85302370), default `sovereign`,
+  commit `c61f3fefd1609581d254af763ef03599964e05af`.
+- Archive API (`/repository/archive.tar.gz`): 225.939.743 B / 27.216 arquivos,
+  extraído em `/content/OMNIMIND-KILOMBO-LIVE/...` (sem `.git`). Os hashes de
+  `AGENTS.md`, `freud10d` e `sovereign_kuramoto` batem com o tarball atual.
+- `git clone` com `GLAB_DEV_TOKEN` falhou (HTTP Basic/escopo de repo); se
+  precisar de `.git`/histórico, use token com `read_repository` ou a UI.
+- Tarball atual: 128.572 arquivos, sha256 `5395fa2f...` (sidecar novo);
+  backup antigo: 26.800 arquivos e casa com o `.sha256` antigo. O backup é
+  mais antigo, não corrompido.
+
 ## Inventário nativo (Kilombo)
 
 - `src/kernel` — crates Rust:
@@ -72,9 +85,26 @@ afirme que o main é certificado por aquele `.sha256`.
   benchmark, sanitização e regras sovranas de git (branch `sovereign`,
   perguntar antes do push, sem force/auto-merge).
 
+## Live GitLab e secrets
+
+- Projeto `zephyrix/omnimind-kilombo` (id 85302370), branch `sovereign`,
+  commit `c61f3fefd1609581d254af763ef03599964e05af`. O archive da API
+  (`/repository/archive.tar.gz`) baixou 225.939.743 B / 27.216 arquivos e foi
+  extraído para `/content/OMNIMIND-KILOMBO-LIVE/...` (sem `.git`). Os hashes
+  de `AGENTS.md`, `freud10d` e `sovereign_kuramoto` batem com o tarball.
+- `git clone` com `GLAB_DEV_TOKEN` falhou (HTTP Basic/escopo de repo); para
+  `.git`/histórico use token com `read_repository` ou a UI.
+- Secrets: `/content/load_secrets.sh` (11 exports, modo 600) é gerado no
+  **kernel do notebook** (onde `userdata` funciona) e consumido no terminal
+  com `source /content/load_secrets.sh`. No terminal puro, `userdata` falha
+  (`AttributeError: 'NoneType'...`) por não haver kernel/frontend Colab.
+  Não imprimir/commitar o script; rotacionar/após uso. O tarball atual tem
+  128.572 arquivos/sha `5395fa2f...` (sidecar novo); o backup antigo tem
+  26.800 e casa com o `.sha256` antigo (mais antigo, não corrompido).
+
 Status: mapping/inventário executado a partir do snapshot; **nenhuma mudança de
-código ainda**. Clone live do GitLab bloqueado por `userdata`/token neste
-ambiente (ver abaixo).
+código ainda**. Live/archive e secrets script estão disponíveis; M0 parity é o
+próximo passo.
 
 ## Clone/token
 
