@@ -88,3 +88,8 @@ path/SQL arbitrário e carregamento completo em `vector_search`.
 - Steering 464D→5120 (projeção, camadas/alpha); MTP/draft como cabeça separada.
 - Análise de camadas/`pr_traj`/`contract_drift` com tarefas; modelo menor com
   avaliação fixa antes de qualquer autonomia.
+- 2026-12-10: auditorias Hermes/Cline ampliadas (livro/papers/bancos/port/
+  calibração). Ver `docs/STATUS_2026-12-10.md` e
+  `docs/PYTHON_NATIVE_PORT.md`. Exportador nativo validado (paridade 0.0013);
+  launcher GPU 27B smoke validado; port/orquestração/calibração/retestes
+  continuam pendentes (não finalizar como concluído).
