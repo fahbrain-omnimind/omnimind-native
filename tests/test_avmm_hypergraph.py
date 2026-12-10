@@ -5,6 +5,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 HYPERGRAPH = ROOT / "scripts" / "avmm_hypergraph.py"
 
@@ -80,3 +82,30 @@ def test_max_repos_per_type() -> None:
     assert stats["hf_available_by_type"]["dataset"] == 2
     assert stats["hf_repos_by_type"]["dataset"] == 1
     assert stats["hf_repos"] == 3  # model + one dataset + space
+
+
+def test_private_dir_creation(tmp_path: Path) -> None:
+    nested = tmp_path / "a" / "b"
+    assert hg._ensure_private_dir(nested) == nested
+    assert nested.stat().st_mode & 0o777 == 0o700
+
+    group_readable = tmp_path / "group-readable"
+    group_readable.mkdir()
+    group_readable.chmod(0o755)
+    with pytest.raises(ValueError):
+        hg._ensure_private_dir(group_readable)
+
+
+def test_safe_output_refuses_symlink_and_unsafe_parent(tmp_path: Path) -> None:
+    target = tmp_path / "target.json"
+    target.write_text("{}", encoding="utf-8")
+    link = tmp_path / "link.json"
+    link.symlink_to(target)
+    with pytest.raises(ValueError):
+        hg._safe_output_path(link)
+
+    unsafe = tmp_path / "unsafe"
+    unsafe.mkdir()
+    unsafe.chmod(0o777)
+    with pytest.raises(ValueError):
+        hg._safe_output_path(unsafe / "out.json")

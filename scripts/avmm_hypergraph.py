@@ -11,24 +11,23 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
+import stat
 import subprocess
 import sys
-import time
-from datetime import datetime, timezone
-from itertools import combinations
+import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 try:
     import pyarrow as pa
     import pyarrow.parquet as pq
-except Exception:  # pragma: no cover
+except Exception:  # noqa: BLE001  # pragma: no cover - optional pyarrow import
     pa = None
     pq = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sanitize_for_upload import make_redactor, scan_parquet, scan_text  # noqa: E402
+from sanitize_for_upload import scan_parquet, scan_text
 
 EXCLUDE_DIRS = {
     ".git", ".hg", ".svn", "target", "node_modules", "__pycache__", ".venv",
@@ -42,13 +41,13 @@ INCLUDE_SUFFIXES = {
     ".css", ".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".java", ".kt", ".go",
     ".rb", ".php", ".pl", ".lua", ".tex", ".bib", ".cmake", ".mk", ".proto",
     ".log", ".ipynb", ".parquet", ".sqlite", ".sqlite3", ".db", ".zip", ".tar",
-    ".gz", ".tgz", ".jsonl",
+    ".gz", ".tgz",
 }
 PRIORITY_TERMS = ("report", "audit", "review", "study", "docs", "readme", "notes")
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def _sha256(path: Path, limit: int = 2_000_000) -> str | None:
@@ -97,7 +96,7 @@ def _git_info(root: Path) -> dict[str, Any]:
                 stderr=subprocess.DEVNULL,
                 timeout=10,
             ).strip()
-        except Exception:
+        except Exception:  # noqa: BLE001  # optional git metadata failure
             return None
     info["head"] = git("rev-parse", "HEAD")
     info["branch"] = git("rev-parse", "--abbrev-ref", "HEAD")
@@ -119,10 +118,10 @@ def _hf_items(api, author: str, include_private: bool) -> dict[str, list[tuple[s
         except TypeError:
             try:
                 rows = fetcher(limit=1000)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001  # optional listing failure
                 print(f"WARN: {repo_type} list failed: {exc}", file=sys.stderr)
                 continue
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # optional listing failure
             print(f"WARN: {repo_type} list failed: {exc}", file=sys.stderr)
             continue
         for item in rows:
@@ -336,6 +335,101 @@ def edges_name(parquet: Path) -> str:
     return parquet.name.replace(".parquet", ".edges.parquet")
 
 
+def _ensure_safe_ancestors(path: Path) -> None:
+    """Refuse paths below a non-sticky group/world-writable directory."""
+    current = path.parent
+    while True:
+        if current.is_symlink():
+            raise ValueError(f"refusing symlink parent directory: {current}")
+        if current.exists():
+            st = current.stat()
+            if not stat.S_ISDIR(st.st_mode):
+                raise ValueError(f"not a directory: {current}")
+            if (st.st_mode & 0o022) and not (st.st_mode & stat.S_ISVTX):
+                raise ValueError(
+                    "parent directory is group/world-writable without sticky bit: "
+                    f"{current}"
+                )
+            if current.parent == current:
+                return
+            current = current.parent
+        else:
+            if current.parent == current:
+                return
+            current = current.parent
+
+
+def _ensure_private_dir(path: Path, *, create: bool = True) -> Path:
+    """Return *path* as a private (0700) directory, or fail closed.
+
+    Existing directories must be owned by the current user and must be private
+    (no group/other permissions). Missing directories are created with mode 0700
+    explicitly, never relying on the process umask. Symlinks are rejected.
+    """
+    path = path.expanduser()
+    if path.is_symlink():
+        raise ValueError(f"refusing symlink directory: {path}")
+    _ensure_safe_ancestors(path)
+
+    if path.exists():
+        st = path.stat()
+        if not stat.S_ISDIR(st.st_mode):
+            raise ValueError(f"not a directory: {path}")
+        if st.st_uid != os.geteuid():
+            raise ValueError(f"directory not owned by current user: {path}")
+        if st.st_mode & 0o077:
+            raise ValueError(f"directory is not private (group/other permissions): {path}")
+        return path
+
+    if not create:
+        raise FileNotFoundError(path)
+
+    missing: list[Path] = []
+    current = path
+    while True:
+        if current.is_symlink():
+            raise ValueError(f"refusing symlink directory: {current}")
+        if current.exists():
+            break
+        missing.append(current)
+        if current.parent == current:
+            break
+        current = current.parent
+
+    for directory in reversed(missing):
+        try:
+            directory.mkdir(mode=0o700)
+        except FileExistsError:
+            pass
+        if directory.is_symlink() or not directory.is_dir():
+            raise ValueError(f"not a directory: {directory}")
+        os.chmod(directory, 0o700)
+
+    st = path.lstat()
+    if not stat.S_ISDIR(st.st_mode):
+        raise ValueError(f"not a directory: {path}")
+    if st.st_uid != os.geteuid():
+        raise ValueError(f"directory not owned by current user: {path}")
+    if st.st_mode & 0o077:
+        raise ValueError(f"directory is not private (group/other permissions): {path}")
+    return path
+
+
+def _safe_output_path(path: Path) -> Path:
+    """Validate *path* for writing and return a symlink-free, private-parent path."""
+    path = path.expanduser()
+    if path.is_symlink():
+        raise ValueError(f"refusing symlink output path: {path}")
+    parent = path.parent.resolve()
+    _ensure_private_dir(parent)
+    candidate = parent / path.name
+    if candidate.is_symlink():
+        raise ValueError(f"refusing symlink output path: {candidate}")
+    if candidate.exists() and candidate.is_dir():
+        raise ValueError(f"output path is a directory: {candidate}")
+    return candidate
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build the AVMM hypergraph (public first).")
     parser.add_argument("--author", default=os.environ.get("OMNI_KNOWLEDGE_AUTHOR", "fabricioslv"))
@@ -346,22 +440,40 @@ def main() -> int:
     parser.add_argument("--local-roots", action="append", default=None)
     parser.add_argument("--max-local-files", type=int, default=2000)
     parser.add_argument("--max-hash-bytes", type=int, default=2_000_000)
-    parser.add_argument("--out", type=Path, default=Path("/tmp/omnimind/avmm/hypergraph.json"))
+    parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--allow-risky", action="store_true")
     args = parser.parse_args()
 
-    roots = [
-        Path(p) for p in (args.local_roots or [
+    # CLI-supplied paths are untrusted when this tool is driven by an LLM:
+    # validate roots and outputs before any filesystem access.
+    roots: list[Path] = []
+    if args.include_local:
+        raw_roots = args.local_roots or [
             "/content/omnimind-native",
             "/content/omni_worker",
             "/content/OMNIMIND-KILOMBO-LIVE",
             "/content/Doxihewu-OmniMind-Kernel",
-        ])
-    ]
-    out_json = args.out
-    out_json.parent.mkdir(parents=True, exist_ok=True)
-    redact = make_redactor([])
+        ]
+        for raw in raw_roots:
+            root = Path(raw).expanduser()
+            if root.is_symlink():
+                print(f"ERROR: local root must not be a symlink: {root}", file=sys.stderr)
+                return 2
+            if not root.exists():
+                print(f"WARN: local root not found: {root}", file=sys.stderr)
+                continue
+            if not root.is_dir():
+                print(f"ERROR: local root not a directory: {root}", file=sys.stderr)
+                return 2
+            roots.append(root.resolve())
+        if not roots:
+            print("ERROR: no valid local roots", file=sys.stderr)
+            return 2
 
+    if args.out is None:
+        out_json = Path(tempfile.mkdtemp(prefix="avmm-hypergraph-")) / "hypergraph.json"
+    else:
+        out_json = _safe_output_path(args.out)
     print("HF listing...", file=sys.stderr)
     try:
         from huggingface_hub import HfApi

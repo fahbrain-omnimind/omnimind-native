@@ -15,13 +15,15 @@ import json
 import os
 import re
 import shutil
+import stat
 import sys
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any
 
 try:
     import pyarrow.parquet as pq
-except Exception:  # pragma: no cover
+except Exception:  # noqa: BLE001  # pragma: no cover - optional pyarrow import
     pq = None
 
 
@@ -204,7 +206,7 @@ def _parquet_string_columns(path: Path) -> list[tuple[str, Any]]:
         return []
     try:
         table = pq.read_table(path)
-    except Exception:
+    except Exception:  # noqa: BLE001  # unreadable parquet -> no string columns
         return []
     out = []
     for name in table.column_names:
@@ -219,7 +221,7 @@ def pa_string(tp: Any) -> bool:
         import pyarrow as pa
 
         return pa.types.is_string(tp) or pa.types.is_large_string(tp)
-    except Exception:
+    except Exception:  # noqa: BLE001  # non-pyarrow type -> not a string column
         return False
 
 
@@ -228,7 +230,7 @@ def scan_parquet(path: Path, pids: Iterable[int] | None = None) -> list[dict[str
     for col, values in _parquet_string_columns(path):
         try:
             texts = values.to_pylist()
-        except Exception:
+        except Exception:  # noqa: BLE001, S112  # per-column parse errors are skipped
             continue
         for idx, value in enumerate(texts):
             if not isinstance(value, str):
@@ -266,7 +268,6 @@ def process_file(
             target.parent.mkdir(parents=True, exist_ok=True)
             try:
                 import pyarrow as pa
-                import pyarrow.compute as pc
 
                 table = pq.read_table(path)
                 for col, values in _parquet_string_columns(path):
@@ -310,13 +311,12 @@ def process_file(
 
     if not _is_text(path):
         result["action"] = "binary_skipped"
-        if allow_binary_copy:
+        if allow_binary_copy and redact_dir is not None:
             # Only copy binaries when explicitly requested; they are not scanned.
-            if redact_dir is not None:
-                target = redact_dir / path.name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(path, target)
-                result["action"] = "copied_binary_unscanned"
+            target = redact_dir / path.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
+            result["action"] = "copied_binary_unscanned"
         return result
 
     try:
@@ -345,6 +345,110 @@ def redact_text(text: str, pids: Iterable[int] | None) -> str:
     return make_redactor(pids)(text)
 
 
+def _ensure_safe_ancestors(path: Path) -> None:
+    """Refuse paths below a non-sticky group/world-writable directory."""
+    current = path.parent
+    while True:
+        if current.is_symlink():
+            raise ValueError(f"refusing symlink parent directory: {current}")
+        if current.exists():
+            st = current.stat()
+            if not stat.S_ISDIR(st.st_mode):
+                raise ValueError(f"not a directory: {current}")
+            if (st.st_mode & 0o022) and not (st.st_mode & stat.S_ISVTX):
+                raise ValueError(
+                    "parent directory is group/world-writable without sticky bit: "
+                    f"{current}"
+                )
+            if current.parent == current:
+                return
+            current = current.parent
+        else:
+            if current.parent == current:
+                return
+            current = current.parent
+
+
+def _ensure_private_dir(path: Path, *, create: bool = True) -> Path:
+    """Return *path* as a private (0700) directory, or fail closed.
+
+    Existing directories must be owned by the current user and must be private
+    (no group/other permissions). Missing directories are created with mode 0700
+    explicitly, never relying on the process umask. Symlinks are rejected.
+    """
+    path = path.expanduser()
+    if path.is_symlink():
+        raise ValueError(f"refusing symlink directory: {path}")
+    _ensure_safe_ancestors(path)
+
+    if path.exists():
+        st = path.stat()
+        if not stat.S_ISDIR(st.st_mode):
+            raise ValueError(f"not a directory: {path}")
+        if st.st_uid != os.geteuid():
+            raise ValueError(f"directory not owned by current user: {path}")
+        if st.st_mode & 0o077:
+            raise ValueError(f"directory is not private (group/other permissions): {path}")
+        return path
+
+    if not create:
+        raise FileNotFoundError(path)
+
+    missing: list[Path] = []
+    current = path
+    while True:
+        if current.is_symlink():
+            raise ValueError(f"refusing symlink directory: {current}")
+        if current.exists():
+            break
+        missing.append(current)
+        if current.parent == current:
+            break
+        current = current.parent
+
+    for directory in reversed(missing):
+        try:
+            directory.mkdir(mode=0o700)
+        except FileExistsError:
+            pass
+        if directory.is_symlink() or not directory.is_dir():
+            raise ValueError(f"not a directory: {directory}")
+        os.chmod(directory, 0o700)
+
+    st = path.lstat()
+    if not stat.S_ISDIR(st.st_mode):
+        raise ValueError(f"not a directory: {path}")
+    if st.st_uid != os.geteuid():
+        raise ValueError(f"directory not owned by current user: {path}")
+    if st.st_mode & 0o077:
+        raise ValueError(f"directory is not private (group/other permissions): {path}")
+    return path
+
+
+def _safe_output_path(path: Path) -> Path:
+    """Validate *path* for writing and return a symlink-free, private-parent path."""
+    path = path.expanduser()
+    if path.is_symlink():
+        raise ValueError(f"refusing symlink output path: {path}")
+    parent = path.parent.resolve()
+    _ensure_private_dir(parent)
+    candidate = parent / path.name
+    if candidate.is_symlink():
+        raise ValueError(f"refusing symlink output path: {candidate}")
+    if candidate.exists() and candidate.is_dir():
+        raise ValueError(f"output path is a directory: {candidate}")
+    return candidate
+
+
+def _safe_input_path(path: Path) -> Path:
+    """Resolve an existing CLI input path (file or directory)."""
+    path = path.expanduser()
+    resolved = path.resolve()
+    if not resolved.exists():
+        raise FileNotFoundError(f"path not found: {path}")
+    return resolved
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sanitize/redact files before upload.")
     parser.add_argument("paths", nargs="+", type=Path)
@@ -356,12 +460,42 @@ def main() -> int:
     parser.add_argument("--allow-binary-copy", action="store_true")
     args = parser.parse_args()
 
+    # CLI-supplied paths are untrusted when this tool is driven by an LLM:
+    # resolve them, reject symlinks, and require private directories before use.
     pids = list(args.pid)
-    if args.pids and args.pids.is_file():
-        pids.extend(int(line.strip()) for line in args.pids.read_text().splitlines() if line.strip().isdigit())
+    pids_path: Path | None = None
+    if args.pids is not None:
+        try:
+            pids_path = _safe_input_path(args.pids)
+            if not pids_path.is_file():
+                raise ValueError(f"--pids is not a regular file: {args.pids}")
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: invalid --pids path: {exc}", file=sys.stderr)
+            return 2
+        pids.extend(
+            int(line.strip())
+            for line in pids_path.read_text(encoding="utf-8", errors="replace").splitlines()
+            if line.strip().isdigit()
+        )
 
-    redact_root = args.redact_dir.resolve() if args.redact_dir is not None else None
-    out_resolved = args.out.resolve() if args.out is not None else None
+    redact_dir: Path | None = None
+    if args.redact_dir is not None:
+        try:
+            redact_dir = _ensure_private_dir(args.redact_dir.expanduser())
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: invalid --redact-dir: {exc}", file=sys.stderr)
+            return 2
+
+    out_path: Path | None = None
+    if args.out is not None:
+        try:
+            out_path = _safe_output_path(args.out)
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: invalid --out path: {exc}", file=sys.stderr)
+            return 2
+
+    redact_root = redact_dir.resolve() if redact_dir is not None else None
+    out_resolved = out_path.resolve() if out_path is not None else None
     excluded: set[Path] = set()
     if redact_root is not None:
         excluded.add(redact_root)
@@ -370,32 +504,30 @@ def main() -> int:
 
     files: list[Path] = []
     for raw in args.paths:
-        if raw.is_dir():
-            for p in raw.rglob("*"):
-                if not p.is_file():
-                    continue
-                resolved = p.resolve()
-                if any(resolved == ex or resolved.is_relative_to(ex) for ex in excluded):
+        try:
+            resolved = _safe_input_path(raw)
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: invalid input path {raw}: {exc}", file=sys.stderr)
+            return 2
+        if any(resolved == ex or resolved.is_relative_to(ex) for ex in excluded):
+            continue
+        if resolved.is_dir():
+            for p in resolved.rglob("*"):
+                if p.is_symlink() or not p.is_file():
                     continue
                 files.append(p)
         else:
-            resolved = raw.resolve()
-            if any(resolved == ex or resolved.is_relative_to(ex) for ex in excluded):
-                continue
-            files.append(raw)
+            files.append(resolved)
     files = sorted(set(files))
 
-    if args.redact_dir is not None:
-        args.redact_dir.mkdir(parents=True, exist_ok=True)
-
     results = [
-        process_file(path, pids, args.redact_dir, args.allow_binary_copy)
+        process_file(path, pids, redact_dir, args.allow_binary_copy)
         for path in files
     ]
     findings = [f for r in results for f in r["findings"]]
     risky = bool(findings)
     redacted_ok = (
-        args.redact_dir is not None
+        redact_dir is not None
         and all(
             r["action"]
             in {
@@ -425,11 +557,10 @@ def main() -> int:
             {k: v for k, v in r.items() if k != "findings"} | {"findings_count": len(r["findings"])}
             for r in results
         ],
-        "redact_dir": str(args.redact_dir) if args.redact_dir else None,
+        "redact_dir": str(redact_dir) if redact_dir is not None else None,
     }
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    if out_path is not None:
+        out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     for r in results:
         if r["findings"]:
@@ -446,7 +577,7 @@ def main() -> int:
             "SANITIZE: risky findings redacted; publish only from the redacted copy",
             file=sys.stderr,
         )
-    print(f"sanitize: OK files={len(results)} findings={len(findings)} redact_dir={args.redact_dir}")
+    print(f"sanitize: OK files={len(results)} findings={len(findings)} redact_dir={redact_dir}")
     return 0
 
 

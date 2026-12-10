@@ -21,14 +21,29 @@ import json
 import os
 import re
 import shutil
+import stat
 import sys
-from datetime import datetime, timezone
+import tempfile
+from collections.abc import Iterable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 SCHEMA = "avmm-purge-plan-v1"
-DEFAULT_ROOTS = ("/tmp/omnimind", "/tmp/data")
-DEFAULT_BACKUP_ROOT = Path("/tmp/data/avmm/purge-backups")
+
+
+def _default_roots() -> tuple[Path, Path]:
+    """Return the default ephemeral roots under the system temp directory.
+
+    The temp base is resolved by the standard library (honoring TMPDIR) instead
+    of hard-coding a world-writable path. Outputs and backups below it are
+    always placed in private 0700 directories created by :func:`_ensure_private_dir`.
+    """
+    base = Path(tempfile.gettempdir())
+    return base / "omnimind", base / "data"
+
+
+DEFAULT_ROOTS = _default_roots()
 DEFAULT_EXCLUDE_DIRS = {".git", ".hg", ".svn"}
 
 CYCLE_SUFFIXES = {".sqlite", ".sqlite3", ".db"}
@@ -48,7 +63,7 @@ METADATA_RE = re.compile(
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def _sha256(path: Path) -> str:
@@ -57,6 +72,108 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: fh.read(1024 * 1024), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _ensure_safe_ancestors(path: Path) -> None:
+    """Refuse paths below a non-sticky group/world-writable directory.
+
+    A 0700 target only protects its contents if its parent cannot be used to
+    rename/replace it. System temp directories normally have the sticky bit,
+    which prevents other users from moving entries they do not own.
+    """
+    current = path.parent
+    while True:
+        if current.is_symlink():
+            raise ValueError(f"refusing symlink parent directory: {current}")
+        if current.exists():
+            st = current.stat()
+            if not stat.S_ISDIR(st.st_mode):
+                raise ValueError(f"not a directory: {current}")
+            if (st.st_mode & 0o022) and not (st.st_mode & stat.S_ISVTX):
+                raise ValueError(
+                    "parent directory is group/world-writable without sticky bit: "
+                    f"{current}"
+                )
+            if current.parent == current:
+                return
+            current = current.parent
+        else:
+            if current.parent == current:
+                return
+            current = current.parent
+
+
+def _ensure_private_dir(path: Path, *, create: bool = True) -> Path:
+    """Return *path* as a private (0700) directory, or fail closed.
+
+    Existing directories must be owned by the current user and must be private
+    (no group/other permissions). Missing directories (and missing ancestors)
+    are created with mode 0700 explicitly, never relying on the process umask.
+    Symlinks are rejected so a shared parent cannot redirect writes.
+    """
+    path = path.expanduser()
+    if path.is_symlink():
+        raise ValueError(f"refusing symlink directory: {path}")
+    _ensure_safe_ancestors(path)
+
+    if path.exists():
+        st = path.stat()
+        if not stat.S_ISDIR(st.st_mode):
+            raise ValueError(f"not a directory: {path}")
+        if st.st_uid != os.geteuid():
+            raise ValueError(f"directory not owned by current user: {path}")
+        if st.st_mode & 0o077:
+            raise ValueError(f"directory is not private (group/other permissions): {path}")
+        return path
+
+    if not create:
+        raise FileNotFoundError(path)
+
+    missing: list[Path] = []
+    current = path
+    while True:
+        if current.is_symlink():
+            raise ValueError(f"refusing symlink directory: {current}")
+        if current.exists():
+            break
+        missing.append(current)
+        if current.parent == current:
+            break
+        current = current.parent
+
+    for directory in reversed(missing):
+        try:
+            directory.mkdir(mode=0o700)
+        except FileExistsError:
+            # Another process may have won the race; validate what exists now.
+            pass
+        if directory.is_symlink() or not directory.is_dir():
+            raise ValueError(f"not a directory: {directory}")
+        os.chmod(directory, 0o700)
+
+    st = path.lstat()
+    if not stat.S_ISDIR(st.st_mode):
+        raise ValueError(f"not a directory: {path}")
+    if st.st_uid != os.geteuid():
+        raise ValueError(f"directory not owned by current user: {path}")
+    if st.st_mode & 0o077:
+        raise ValueError(f"directory is not private (group/other permissions): {path}")
+    return path
+
+
+def _safe_output_path(path: Path) -> Path:
+    """Validate *path* for writing and return a symlink-free, private-parent path."""
+    path = path.expanduser()
+    if path.is_symlink():
+        raise ValueError(f"refusing symlink output path: {path}")
+    parent = path.parent.resolve()
+    _ensure_private_dir(parent)
+    candidate = parent / path.name
+    if candidate.is_symlink():
+        raise ValueError(f"refusing symlink output path: {candidate}")
+    if candidate.exists() and candidate.is_dir():
+        raise ValueError(f"output path is a directory: {candidate}")
+    return candidate
 
 
 def _rel(path: Path, root: Path) -> str:
@@ -145,8 +262,7 @@ def build_plan(
     exclude_dirs: set[str],
     exclude_paths: set[Path],
 ) -> dict[str, Any]:
-    now = datetime.now(timezone.utc).timestamp()
-    cutoff = retention_days * 86400.0
+    now = datetime.now(UTC).timestamp()
     items: list[dict[str, Any]] = []
     redacted: list[dict[str, Any]] = []
     counts = {
@@ -160,7 +276,14 @@ def build_plan(
     }
     totals = {"scanned_bytes": 0, "delete_bytes": 0, "deleted_bytes": 0}
     truncated = False
-    backup_root_resolved = backup_root.resolve() if backup_root else None
+    if backup_root is None:
+        backup_root_resolved = None
+    elif apply:
+        backup_root_resolved = _ensure_private_dir(backup_root).resolve()
+    else:
+        backup_root_resolved = backup_root.resolve()
+        if backup_root_resolved.exists():
+            _ensure_private_dir(backup_root_resolved)
 
     for path, kind in iter_files(roots, exclude_dirs, exclude_paths):
         counts["scanned"] += 1
@@ -240,7 +363,7 @@ def build_plan(
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if target.exists():
                     stem, suffix = target.stem, target.suffix
-                    target = target.with_name(f"{stem}.{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}{suffix}")
+                    target = target.with_name(f"{stem}.{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}{suffix}")
                 if action == "delete":
                     shutil.copy2(path, target)
                     src_hash = _sha256(path)
@@ -369,6 +492,9 @@ def main() -> int:
     roots = args.root or [Path(p) for p in DEFAULT_ROOTS]
     valid_roots: list[Path] = []
     for raw in roots:
+        if raw.is_symlink():
+            print(f"ERROR: root must not be a symlink: {raw}", file=sys.stderr)
+            return 2
         root = raw.expanduser().resolve()
         if not root.is_dir():
             print(f"WARN: root not a directory: {root}", file=sys.stderr)
@@ -394,9 +520,9 @@ def main() -> int:
     backup_root = args.backup_dir
     if args.apply:
         if backup_root is None:
-            backup_root = DEFAULT_BACKUP_ROOT / _now().replace(":", "").replace("-", "")
-        backup_root = backup_root.expanduser().resolve()
-        backup_root.mkdir(parents=True, exist_ok=True)
+            backup_root = Path(tempfile.mkdtemp(prefix="avmm-purge-backups-"))
+        else:
+            backup_root = _ensure_private_dir(backup_root.expanduser())
     else:
         backup_root = None
 
@@ -418,8 +544,13 @@ def main() -> int:
         exclude_paths,
     )
 
-    out = args.out or Path("/tmp/omnimind/avmm") / f"purge-plan-{_now().replace(':', '').replace('-', '')}.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
+    if args.out is None:
+        out = (
+            Path(tempfile.mkdtemp(prefix="avmm-purgel-plan-"))
+            / f"purge-plan-{_now().replace(':', '').replace('-', '')}.json"
+        )
+    else:
+        out = _safe_output_path(args.out)
     out.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
     redacted_path = out.with_suffix(".redacted.json")
     redacted_path.write_text(
@@ -446,7 +577,9 @@ def main() -> int:
 
             script = Path(__file__).resolve().parent / "sanitize_for_upload.py"
             spec = importlib.util.spec_from_file_location("sanitize_for_upload", script)
-            assert spec and spec.loader
+            if spec is None or spec.loader is None:
+                print("ERROR: unable to load sanitize_for_upload.py", file=sys.stderr)
+                return 2
             san = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(san)
             text = redacted_path.read_text(encoding="utf-8")

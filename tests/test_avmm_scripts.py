@@ -2,16 +2,15 @@
 """Tests for the AVMM sanitizer and SQLite -> Parquet/JSON export (fixtures only)."""
 from __future__ import annotations
 
+import gzip
 import importlib.util
 import json
-import gzip
 import sqlite3
 import subprocess
 import sys
 from pathlib import Path
 
 import pyarrow.parquet as pq
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SANITIZE = ROOT / "scripts" / "sanitize_for_upload.py"
@@ -38,6 +37,7 @@ def _run(args: list[Path]) -> subprocess.CompletedProcess[str]:
         [sys.executable, str(SANITIZE), *map(str, args)],
         capture_output=True,
         text=True,
+        check=False,
     )
 
 
@@ -55,13 +55,13 @@ def test_redact_keeps_timestamp_and_redacts_secrets() -> None:
     text = (
         "at 2026-08-16 21:53:00+00:00 "
         f"token {FAKE_HF} "
-        "ip 192.168.1.42 path /tmp/omnimind/x"
+        "ip 192.168.1.42 path /content/omnimind/x"
     )
     out = sanitize.make_redactor()(text)
     assert "2026-08-16 21:53:00+00:00" in out
     assert FAKE_HF not in out
     assert "192.168.1.42" not in out
-    assert "/tmp/omnimind/x" not in out
+    assert "/content/omnimind/x" not in out
     assert "<REDACTED:HF_TOKEN>" in out
     assert "<REDACTED:IP>" in out
     assert "<REDACTED:PATH>" in out
@@ -74,7 +74,7 @@ def test_sanitize_gate_and_redaction(tmp_path: Path) -> None:
     (src / "risky.txt").write_text(
         f"token {FAKE_HF}\n"
         "ip 192.168.1.42\n"
-        "path /tmp/omnimind/x\n",
+        "path /content/omnimind/x\n",
         encoding="utf-8",
     )
     out = tmp_path / "report.json"
@@ -92,7 +92,7 @@ def test_sanitize_gate_and_redaction(tmp_path: Path) -> None:
     red_text = (redacted / "risky.txt").read_text(encoding="utf-8")
     assert FAKE_HF not in red_text
     assert "192.168.1.42" not in red_text
-    assert "/tmp/omnimind/x" not in red_text
+    assert "/content/omnimind/x" not in red_text
     assert "<REDACTED:HF_TOKEN>" in red_text
 
 
@@ -119,7 +119,7 @@ def test_qanda_placeholder_is_idempotent() -> None:
 def test_gzip_redaction(tmp_path: Path) -> None:
     src = tmp_path / "src"
     src.mkdir()
-    payload = f"token {FAKE_HF}\nip 192.168.1.42 path /tmp/omnimind/x\n"
+    payload = f"token {FAKE_HF}\nip 192.168.1.42 path /content/omnimind/x\n"
     with gzip.open(src / "secret.txt.gz", "wt", encoding="utf-8") as fh:
         fh.write(payload)
     with gzip.open(src / "clean.txt.gz", "wt", encoding="utf-8") as fh:
@@ -131,12 +131,14 @@ def test_gzip_redaction(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["redacted"] is True
-    red = gzip.open(redacted / "secret.txt.gz", "rt", encoding="utf-8").read()
+    with gzip.open(redacted / "secret.txt.gz", "rt", encoding="utf-8") as fh:
+        red = fh.read()
     assert FAKE_HF not in red
     assert "192.168.1.42" not in red
-    assert "/tmp/omnimind/x" not in red
+    assert "/content/omnimind/x" not in red
     assert "<REDACTED:HF_TOKEN>" in red
-    assert gzip.open(redacted / "clean.txt.gz", "rt", encoding="utf-8").read() == "clean\n"
+    with gzip.open(redacted / "clean.txt.gz", "rt", encoding="utf-8") as fh:
+        assert fh.read() == "clean\n"
 
 
 def test_export_sqlite_redacted(tmp_path: Path) -> None:
@@ -147,7 +149,7 @@ def test_export_sqlite_redacted(tmp_path: Path) -> None:
     )
     con.execute(
         "INSERT INTO cycles VALUES (1, ?, ?)",
-        ('{"log": "/tmp/omnimind/logs/x.log"}', "/tmp/omnimind/reports/x.json"),
+        ('{"log": "/content/omnimind/logs/x.log"}', "/content/omnimind/reports/x.json"),
     )
     con.commit()
     con.close()
@@ -157,8 +159,11 @@ def test_export_sqlite_redacted(tmp_path: Path) -> None:
         [sys.executable, str(EXPORT), str(db), "--out-dir", str(out_dir), "--sanitize"],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode == 0, proc.stderr
+    assert out_dir.stat().st_mode & 0o777 == 0o700
+    assert (out_dir / "redacted").stat().st_mode & 0o777 == 0o700
     manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["publishable"] is True
     assert manifest["publish_from"] == "redacted"
@@ -174,8 +179,8 @@ def test_export_sqlite_redacted(tmp_path: Path) -> None:
         if isinstance(v, str)
     ]
     red_joined = "\n".join(red_texts)
-    assert "/tmp/omnimind/logs/x.log" not in red_joined
-    assert "/tmp/omnimind/reports/x.json" not in red_joined
+    assert "/content/omnimind/logs/x.log" not in red_joined
+    assert "/content/omnimind/reports/x.json" not in red_joined
     assert "<REDACTED:PATH>" in red_joined
 
     raw_table = pq.read_table(out_dir / "cycles.parquet")
@@ -185,4 +190,94 @@ def test_export_sqlite_redacted(tmp_path: Path) -> None:
         for v in raw_table.column(col).to_pylist()
         if isinstance(v, str)
     ]
-    assert "/tmp/omnimind/logs/x.log" in "\n".join(raw_texts)
+    assert "/content/omnimind/logs/x.log" in "\n".join(raw_texts)
+
+
+def _make_cycles_db(db: Path) -> None:
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE cycles (id INTEGER PRIMARY KEY, telemetry_json TEXT)")
+    con.execute("INSERT INTO cycles VALUES (1, ?)", ('{"log": "/content/omnimind/logs/x.log"}',))
+    con.commit()
+    con.close()
+
+
+def test_export_default_out_dir_is_private(tmp_path: Path) -> None:
+    db = tmp_path / "cycles.sqlite"
+    _make_cycles_db(db)
+    proc = subprocess.run(
+        [sys.executable, str(EXPORT), str(db)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    out_dir = Path(proc.stdout.strip().splitlines()[-1].split(": ", 1)[1])
+    assert out_dir.is_dir()
+    assert out_dir.stat().st_mode & 0o777 == 0o700
+    assert (out_dir / "manifest.json").is_file()
+
+
+def test_sanitize_refuses_non_private_directories(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "clean.txt").write_text("hello\n", encoding="utf-8")
+
+    unsafe_out = tmp_path / "unsafe-out"
+    unsafe_out.mkdir()
+    unsafe_out.chmod(0o777)
+    proc = _run([src, "--out", unsafe_out / "report.json"])
+    assert proc.returncode == 2
+    assert "invalid --out" in proc.stderr
+    assert not (unsafe_out / "report.json").exists()
+
+    unsafe_redact = tmp_path / "unsafe-redact"
+    unsafe_redact.mkdir()
+    unsafe_redact.chmod(0o777)
+    proc = _run([src, "--redact-dir", unsafe_redact])
+    assert proc.returncode == 2
+    assert "invalid --redact-dir" in proc.stderr
+
+    group_readable = tmp_path / "group-readable"
+    group_readable.mkdir()
+    group_readable.chmod(0o755)
+    proc = _run([src, "--out", group_readable / "report.json"])
+    assert proc.returncode == 2
+    assert "invalid --out" in proc.stderr
+
+
+def test_sanitize_refuses_symlink_output(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "clean.txt").write_text("hello\n", encoding="utf-8")
+    target = tmp_path / "target.json"
+    target.write_text("{}", encoding="utf-8")
+    link = tmp_path / "link.json"
+    link.symlink_to(target)
+    proc = _run([src, "--out", link])
+    assert proc.returncode == 2
+    assert "invalid --out" in proc.stderr
+
+
+def test_sanitize_reads_pids_file(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "log.txt").write_text("pid 12345 done\n", encoding="utf-8")
+    pids = tmp_path / "pids.txt"
+    pids.write_text("12345\n", encoding="utf-8")
+    out = tmp_path / "report.json"
+    redacted = tmp_path / "redacted"
+
+    proc = _run([src, "--out", out, "--redact-dir", redacted, "--pids", pids])
+    assert proc.returncode == 0, proc.stderr
+    red_log = (redacted / "log.txt").read_text(encoding="utf-8")
+    assert "12345" not in red_log
+    assert "<REDACTED:PID>" in red_log
+
+
+def test_sanitize_rejects_non_file_pids(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "clean.txt").write_text("hello\n", encoding="utf-8")
+    proc = _run([src, "--pids", tmp_path])
+    assert proc.returncode == 2
+    assert "invalid --pids" in proc.stderr

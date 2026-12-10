@@ -10,6 +10,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 PURGE = ROOT / "scripts" / "avmm_purge_plan.py"
 
@@ -52,7 +54,7 @@ def make_tree(root: Path) -> None:
 
 
 def test_classify_policy() -> None:
-    root = Path("/tmp/purge-root")
+    root = Path("purge-root")
     cases = {
         Path("/content/omnimind-native/src/lib.rs"): "central",
         Path(root / "cycles/x.sqlite"): "cycle_db",
@@ -128,6 +130,7 @@ def test_apply_backup_and_preserve(tmp_path: Path) -> None:
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode == 0, proc.stderr
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
@@ -181,6 +184,7 @@ def test_apply_prune_derived_opt_in(tmp_path: Path) -> None:
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode == 0, proc.stderr
     plan = json.loads((tmp_path / "plan2.json").read_text(encoding="utf-8"))
@@ -198,6 +202,7 @@ def test_apply_requires_retention(tmp_path: Path) -> None:
         [sys.executable, str(PURGE), "--root", str(root), "--apply"],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode == 2
     assert "retention-days" in proc.stderr
@@ -220,8 +225,119 @@ def test_public_report_has_no_absolute_paths(tmp_path: Path) -> None:
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode == 0, proc.stderr
     redacted = (tmp_path / "plan.redacted.json").read_text(encoding="utf-8")
     assert str(root) not in redacted
-    assert "/tmp/" not in redacted
+    assert str(tmp_path) not in redacted
+
+
+def test_private_dir_creation_and_refusal(tmp_path: Path) -> None:
+    target = tmp_path / "private"
+    assert purge._ensure_private_dir(target) == target
+    assert target.stat().st_mode & 0o777 == 0o700
+
+    nested = tmp_path / "a" / "b" / "c"
+    assert purge._ensure_private_dir(nested) == nested
+    for directory in (nested.parent, nested.parent.parent, nested):
+        assert directory.stat().st_mode & 0o777 == 0o700
+
+    unsafe = tmp_path / "unsafe"
+    unsafe.mkdir()
+    unsafe.chmod(0o777)
+    with pytest.raises(ValueError):
+        purge._ensure_private_dir(unsafe)
+
+    group_readable = tmp_path / "group-readable"
+    group_readable.mkdir()
+    group_readable.chmod(0o755)
+    with pytest.raises(ValueError):
+        purge._ensure_private_dir(group_readable)
+
+    link = tmp_path / "link"
+    link.symlink_to(unsafe)
+    with pytest.raises(ValueError):
+        purge._ensure_private_dir(link)
+
+
+def test_safe_output_refuses_symlink_and_unsafe_parent(tmp_path: Path) -> None:
+    target = tmp_path / "target.json"
+    target.write_text("{}", encoding="utf-8")
+    link = tmp_path / "link.json"
+    link.symlink_to(target)
+    with pytest.raises(ValueError):
+        purge._safe_output_path(link)
+
+    unsafe = tmp_path / "unsafe"
+    unsafe.mkdir()
+    unsafe.chmod(0o777)
+    with pytest.raises(ValueError):
+        purge._safe_output_path(unsafe / "out.json")
+
+
+def test_rejects_symlink_root(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    make_tree(root)
+    link = tmp_path / "link"
+    link.symlink_to(root, target_is_directory=True)
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(PURGE),
+            "--root",
+            str(link),
+            "--retention-days",
+            "1",
+            "--out",
+            str(tmp_path / "plan.json"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "symlink" in proc.stderr.lower()
+
+
+def test_default_plan_output_is_private(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    make_tree(root)
+    proc = subprocess.run(
+        [sys.executable, str(PURGE), "--root", str(root), "--retention-days", "1"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    payload = json.loads(proc.stdout)
+    out = Path(payload["out"])
+    assert out.is_file()
+    assert out.parent.stat().st_mode & 0o777 == 0o700
+
+
+def test_apply_default_backup_is_private(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    make_tree(root)
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(PURGE),
+            "--root",
+            str(root),
+            "--retention-days",
+            "0.001",
+            "--apply",
+            "--out",
+            str(tmp_path / "plan.json"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    plan = json.loads((tmp_path / "plan.json").read_text(encoding="utf-8"))
+    backup = Path(plan["backup_dir"])
+    assert backup.is_dir()
+    assert backup.stat().st_mode & 0o777 == 0o700
+    assert (backup / "files" / "cache" / "old.txt").is_file()
