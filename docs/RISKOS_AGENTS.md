@@ -60,6 +60,8 @@ path/SQL arbitrário e carregamento completo em `vector_search`.
   `attn_source=llama_server_cb_eval`, `chi_eff_mean=12.5359`,
   `svd_entropy_mean=0.2223`, `ipr_mean=0.004391`; NPZ `(64,5120)` float16.
 - `max_tokens=16` retornava content vazio (template/raciocínio); usar 128–256.
+- Builder de steering (`scripts/build_steer_matrix.py`, `docs/STEER_MATRIX.md`);
+  upstream 464D → 5120 é experimental e rotulado (flag explícita).
 - Malha upstream `omnimind-psychoanalytic-mesh` é 464D (entradas 64/32), não
   5120; steering exige projeção/expansão explícita.
 

@@ -211,6 +211,9 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
 - Supervisor hardening: PID `gemelo-daemon`/`erika-server` consistentes,
   restart só do serviço doente e `run` systemd em loop. 3 testes novos
   (38 no conjunto explícito).
+- Builder de steering (`scripts/build_steer_matrix.py`, 4 testes): formato
+  12B + n_layers×hidden_dim f32; upstream 464D → 5120 é experimental e exige
+  `--allow-experimental-upstream` (ver `docs/STEER_MATRIX.md`).
 - Extração validada com `llama-server` + patch `cb_eval`: MPS/NPZ 64×5120
   (bloco 64 é MTP/nextn, fora do principal), métricas MPS no telemetry do
   servidor Erika. Ver `docs/ERIKA_27B_EXTRACTION.md`.

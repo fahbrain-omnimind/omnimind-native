@@ -110,8 +110,11 @@ séries, `-mm` só se houver mmproj. O `cb_eval` não é flag: é ligado por
   entradas 64/32 (`freud.superego_projection` 64×64, `nasio.A` 32×32,
   `lacan.W_Outro` 16×16). **Não** é uma matriz de 5120 para hidden states.
 - Para usar como sinal de steering é preciso projetar/expander 464D (ou as
-  entradas 64/32) para o espaço 5120 e escolher camadas/alpha; o formato do
-  steer bin é `<i32 n_layers><i32 hidden_dim><f32 alpha>` + vetores por camada.
+  entradas 64/32) para o espaço 5120 e escolher camadas/alpha. O builder
+  `scripts/build_steer_matrix.py` faz isso de forma determinística (QR/seeded)
+  e escreve o binário `<i32 n_layers><i32 hidden_dim><f32 alpha>` + vetores;
+  a projeção da malha é **experimental** e exige `--allow-experimental-upstream`.
+  Ver `docs/STEER_MATRIX.md`.
 - O patch aplica o steer sincronamente em cada `l_out` antes do flush; o servidor
   lê o mesmo bin para `/erika/steer/status` e `/erika/steer/load`.
 
