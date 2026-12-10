@@ -207,6 +207,9 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   kernel/SQLite/GGUF/NPZ sem escrita; SQLite em `mode=ro` com whitelist de
   statements; NPZ só resumo. 6 testes. Modelo real: qwen35, 65 camadas,
   5120/17408, 24/4, rope 64, ctx 262144, ~27.321B params, 16,81 GB Q4_K_M.
+- Extração validada com `llama-server` + patch `cb_eval`: MPS/NPZ 64×5120
+  (bloco 64 é MTP/nextn, fora do principal), métricas MPS no telemetry do
+  servidor Erika. Ver `docs/ERIKA_27B_EXTRACTION.md`.
 - Lab: `WITH_DAEMON=1 scripts/qemu_ternary_lab.sh full` exige edge OK e desliga
   o guest com `poweroff -f` (sem panic). O log do daemon in-guest ainda não é
   capturado (INFO não bloqueante); o caminho daemon→proc→SQLite é validado
