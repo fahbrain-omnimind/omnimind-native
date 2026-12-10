@@ -9,7 +9,9 @@
 //! contract (absent nuclei are explicit, never silently zeroed into the
 //! clinical dilution of present channels).
 
-use crate::bio_neuro::{clip01, BioNeuroSnapshot, BioNeuroTelemetry, BioNeuroWeightResolver, SchmittHysteresisGate};
+use crate::bio_neuro::{
+    clip01, BioNeuroSnapshot, BioNeuroTelemetry, BioNeuroWeightResolver, SchmittHysteresisGate,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -92,8 +94,8 @@ fn extract_klein(obs: &Value) -> (f64, bool) {
 }
 
 fn extract_winnicott(obs: &Value) -> (f64, bool) {
-    let true_self = opt_f64(obs, "winnicott_true_self_mean")
-        .or_else(|| opt_f64(obs, "winnicott_true_self"));
+    let true_self =
+        opt_f64(obs, "winnicott_true_self_mean").or_else(|| opt_f64(obs, "winnicott_true_self"));
     match true_self {
         Some(v) => (clip01(1.0 - clip01(v)), true),
         None => (0.0, false),
@@ -204,11 +206,13 @@ pub struct DimensionalLackGraph {
 
 impl Default for DimensionalLackGraph {
     fn default() -> Self {
-        let schmitt_gates = [("ferenczi", SchmittHysteresisGate::default()),
-            ("nasio", SchmittHysteresisGate::default())]
-            .into_iter()
-            .map(|(k, v)| (k.to_string(), v))
-            .collect();
+        let schmitt_gates = [
+            ("ferenczi", SchmittHysteresisGate::default()),
+            ("nasio", SchmittHysteresisGate::default()),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
         Self {
             resolver: BioNeuroWeightResolver::default(),
             propagation_steps: 2,
@@ -223,12 +227,18 @@ impl Default for DimensionalLackGraph {
 }
 
 impl DimensionalLackGraph {
-    pub fn new(resolver: BioNeuroWeightResolver, propagation_steps: usize, floor_lack: f64) -> Self {
-        let schmitt_gates = [("ferenczi", SchmittHysteresisGate::default()),
-            ("nasio", SchmittHysteresisGate::default())]
-            .into_iter()
-            .map(|(k, v)| (k.to_string(), v))
-            .collect();
+    pub fn new(
+        resolver: BioNeuroWeightResolver,
+        propagation_steps: usize,
+        floor_lack: f64,
+    ) -> Self {
+        let schmitt_gates = [
+            ("ferenczi", SchmittHysteresisGate::default()),
+            ("nasio", SchmittHysteresisGate::default()),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
         Self {
             resolver,
             propagation_steps: propagation_steps.max(1),
@@ -277,8 +287,7 @@ impl DimensionalLackGraph {
             let frustration = opt_f64(hawking, "frustration");
             if urgency.is_some() || frustration.is_some() {
                 let h_sig = clip01(
-                    0.6 * clip01(urgency.unwrap_or(0.0))
-                        + 0.4 * clip01(frustration.unwrap_or(0.0)),
+                    0.6 * clip01(urgency.unwrap_or(0.0)) + 0.4 * clip01(frustration.unwrap_or(0.0)),
                 );
                 if let Some(v) = raw.get_mut("lacan") {
                     *v = clip01(*v + 0.25 * h_sig);
@@ -503,9 +512,7 @@ impl DimensionalLackGraph {
                 .collect();
             energies.push(0.5 * x.iter().map(|v| v * v).sum::<f64>());
         }
-        let monotone = energies
-            .windows(2)
-            .all(|pair| pair[1] <= pair[0] + 1e-12);
+        let monotone = energies.windows(2).all(|pair| pair[1] <= pair[0] + 1e-12);
         (monotone, energies)
     }
 }

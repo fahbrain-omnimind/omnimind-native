@@ -738,7 +738,13 @@ fn named_thermal_zone_mc(zones: &[(String, i64)], want: &str) -> Option<i64> {
 /// `x86_pkg_temp → coretemp → B0D4 → pch_cometlake → acpitz`, else
 /// `("fallback", 40000)` exactly like the kernel module.
 fn read_best_cpu_thermal_zone_mc(zones: &[(String, i64)]) -> (String, i64) {
-    const CANDIDATES: &[&str] = &["x86_pkg_temp", "coretemp", "B0D4", "pch_cometlake", "acpitz"];
+    const CANDIDATES: &[&str] = &[
+        "x86_pkg_temp",
+        "coretemp",
+        "B0D4",
+        "pch_cometlake",
+        "acpitz",
+    ];
     for cand in CANDIDATES {
         if let Some(mc) = named_thermal_zone_mc(zones, cand) {
             return (cand.to_string(), mc);
@@ -846,9 +852,7 @@ fn read_mem_pressure_level_sysfs() -> u8 {
 /// Port of kernel `read_cpu_freq_mhz`: `cpu0` cpufreq `scaling_cur_freq`
 /// (kHz → MHz); falls back to the first `cpu MHz` in `/proc/cpuinfo`.
 fn read_cpu_freq_mhz_sysfs() -> u64 {
-    let cur = read_sysfs_str(
-        "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq",
-    );
+    let cur = read_sysfs_str("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq");
     if let Ok(khz) = cur.trim().parse::<u64>() {
         if khz > 0 {
             return khz / 1000;
@@ -1283,9 +1287,8 @@ impl VmFullTelemetrySnapshot {
             if parts.is_empty() {
                 continue;
             }
-            let nums = || -> Vec<u64> {
-                parts[1..].iter().filter_map(|p| p.parse().ok()).collect()
-            };
+            let nums =
+                || -> Vec<u64> { parts[1..].iter().filter_map(|p| p.parse().ok()).collect() };
             match parts[0] {
                 "cpu" => {
                     let v = nums();
@@ -1445,12 +1448,10 @@ impl VmFullTelemetrySnapshot {
             return;
         }
         // cgroup v2 unified hierarchy
-        self.cgroup.memory_current =
-            read_cgroup_u64(base.join("memory.current"));
+        self.cgroup.memory_current = read_cgroup_u64(base.join("memory.current"));
         self.cgroup.memory_max = read_cgroup_u64(base.join("memory.max"));
         self.cgroup.memory_peak = read_cgroup_u64(base.join("memory.peak"));
-        self.cgroup.memory_swap_current =
-            read_cgroup_u64(base.join("memory.swap.current"));
+        self.cgroup.memory_swap_current = read_cgroup_u64(base.join("memory.swap.current"));
         self.cgroup.memory_swap_max = read_cgroup_u64(base.join("memory.swap.max"));
         self.cgroup.pids_current = read_cgroup_u64(base.join("pids.current"));
         self.cgroup.pids_max = read_cgroup_str(base.join("pids.max"));
@@ -1481,14 +1482,11 @@ impl VmFullTelemetrySnapshot {
         }
         // cgroup v1 fallbacks when v2 files are absent
         if self.cgroup.memory_current.is_none() {
-            self.cgroup.memory_current = read_cgroup_u64(
-                base.join("memory/memory.usage_in_bytes"),
-            );
+            self.cgroup.memory_current = read_cgroup_u64(base.join("memory/memory.usage_in_bytes"));
         }
         if self.cgroup.cpu_usage_usec.is_none() {
             self.cgroup.cpu_usage_usec =
-                read_cgroup_u64(base.join("cpuacct/cpuacct.usage"))
-                    .map(|ns| ns / 1000);
+                read_cgroup_u64(base.join("cpuacct/cpuacct.usage")).map(|ns| ns / 1000);
         }
     }
 
@@ -1539,8 +1537,7 @@ impl VmFullTelemetrySnapshot {
         if self.swap_total_kb == 0 {
             return 0.0;
         }
-        ((self.swap_total_kb.saturating_sub(self.swap_free_kb)) as f64
-            / self.swap_total_kb as f64)
+        ((self.swap_total_kb.saturating_sub(self.swap_free_kb)) as f64 / self.swap_total_kb as f64)
             .clamp(0.0, 1.0)
     }
 
@@ -1549,10 +1546,18 @@ impl VmFullTelemetrySnapshot {
     /// the counters did not advance.
     pub fn cpu_busy_ratio(&self, previous: Option<&Self>) -> Option<f64> {
         let prev = previous?;
-        let busy_now = self.cpu_user + self.cpu_nice + self.cpu_system
-            + self.cpu_irq + self.cpu_softirq + self.cpu_steal;
-        let busy_prev = prev.cpu_user + prev.cpu_nice + prev.cpu_system
-            + prev.cpu_irq + prev.cpu_softirq + prev.cpu_steal;
+        let busy_now = self.cpu_user
+            + self.cpu_nice
+            + self.cpu_system
+            + self.cpu_irq
+            + self.cpu_softirq
+            + self.cpu_steal;
+        let busy_prev = prev.cpu_user
+            + prev.cpu_nice
+            + prev.cpu_system
+            + prev.cpu_irq
+            + prev.cpu_softirq
+            + prev.cpu_steal;
         let total_now = busy_now + self.cpu_idle + self.cpu_iowait;
         let total_prev = busy_prev + prev.cpu_idle + prev.cpu_iowait;
         let d_busy = busy_now.checked_sub(busy_prev)?;
@@ -1786,19 +1791,17 @@ impl EmpiricalWearTracker {
         let scar_floor = 0.05_f64;
         let mut wear_recovery = 0.0;
         if thermal_stress < 0.1 && decayed_memory > thermal_stress {
-            wear_recovery = (cal.recovery_deep * cal.k_eff()
-                * cal.arrhenius_factor(temp_c)
-                * delta_t)
-                .min((self.cumulative_wear - scar_floor).max(0.0));
+            wear_recovery =
+                (cal.recovery_deep * cal.k_eff() * cal.arrhenius_factor(temp_c) * delta_t)
+                    .min((self.cumulative_wear - scar_floor).max(0.0));
         } else if thermal_stress < 0.3 {
-            wear_recovery = (cal.recovery_moderate * cal.k_eff()
-                * cal.arrhenius_factor(temp_c)
-                * delta_t)
-                .min((self.cumulative_wear - scar_floor).max(0.0));
+            wear_recovery =
+                (cal.recovery_moderate * cal.k_eff() * cal.arrhenius_factor(temp_c) * delta_t)
+                    .min((self.cumulative_wear - scar_floor).max(0.0));
         }
 
-        self.cumulative_wear = (self.cumulative_wear + wear_increment - wear_recovery)
-            .clamp(scar_floor, 1.0);
+        self.cumulative_wear =
+            (self.cumulative_wear + wear_increment - wear_recovery).clamp(scar_floor, 1.0);
         self.thermal_memory = new_thermal_memory;
         self.homeostatic_alert = cohesion < 0.55 && self.cumulative_wear > 0.45;
         self.cohesion_regime = if cohesion >= 0.70 {
@@ -1982,8 +1985,7 @@ pub fn element_diffusion_report(temp_c: f64) -> Vec<ElementDiffusionReading> {
     LATTICE_ELEMENTS
         .iter()
         .map(|p| {
-            let rate =
-                arrhenius_diffusion_rate(p.activation_energy_ev, temp_kelvin, DIFFUSION_D0);
+            let rate = arrhenius_diffusion_rate(p.activation_energy_ev, temp_kelvin, DIFFUSION_D0);
             let psychic_stress = (rate * 100.0 * p.freud_tension).clamp(0.0, 1.0);
             let diagnosis = if psychic_stress > 0.7 {
                 "critico"
@@ -2118,14 +2120,8 @@ mod tests {
     fn test_vm_full_capture() {
         let snap = VmFullTelemetrySnapshot::capture();
         assert_eq!(snap.environment, detect_telemetry_environment());
-        assert_eq!(
-            snap.is_qemu_simulated,
-            snap.environment.is_qemu_simulated()
-        );
-        assert_eq!(
-            snap.provenance_label,
-            snap.environment.provenance_label()
-        );
+        assert_eq!(snap.is_qemu_simulated, snap.environment.is_qemu_simulated());
+        assert_eq!(snap.provenance_label, snap.environment.provenance_label());
         // /proc/meminfo must exist on any Linux host.
         assert!(snap.mem_total_kb > 0);
         assert!(snap.meminfo_kb.contains_key("MemTotal"));
@@ -2348,8 +2344,14 @@ mod tests {
     fn test_power_supply_status_mapping() {
         assert_eq!(power_supply_status_to_enum("Full"), PS_STATUS_FULL);
         assert_eq!(power_supply_status_to_enum("Charging"), PS_STATUS_CHARGING);
-        assert_eq!(power_supply_status_to_enum("Discharging"), PS_STATUS_DISCHARGING);
-        assert_eq!(power_supply_status_to_enum("Not charging"), PS_STATUS_NOT_CHARGING);
+        assert_eq!(
+            power_supply_status_to_enum("Discharging"),
+            PS_STATUS_DISCHARGING
+        );
+        assert_eq!(
+            power_supply_status_to_enum("Not charging"),
+            PS_STATUS_NOT_CHARGING
+        );
         assert_eq!(power_supply_status_to_enum("Unknown"), PS_STATUS_UNKNOWN);
         assert_eq!(power_supply_status_to_enum("garbage"), -1);
     }
@@ -2362,7 +2364,9 @@ mod tests {
         std::thread::sleep(Duration::from_millis(1100));
         let snap = ledger._capture_thermal_snapshot();
         // Real CPU temp must be present and physically plausible.
-        let cpu = snap.cpu_temp.expect("cpu_temp must be read from real sensors");
+        let cpu = snap
+            .cpu_temp
+            .expect("cpu_temp must be read from real sensors");
         assert!(cpu > 0.0 && cpu < 150.0, "implausible cpu_temp: {cpu}");
         // hw_health_trit exposed from /proc/omnimind/hw_triad or sysfs fallback.
         let trit = snap.hw_health_trit.expect("hw_health_trit must be exposed");

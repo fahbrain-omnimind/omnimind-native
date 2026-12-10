@@ -24,13 +24,12 @@ pub use epsilon::compute_epsilon_axes;
 pub use maat::compute_maat_balance;
 pub use neutrosophic::{
     neutrosophic_apply_neo_transformation, neutrosophic_calculate_availability,
-    neutrosophic_construct_quadruple, neutrosophic_phi_hnos,
-    neutrosophic_quadruple_topsis, neutrosophic_sarannya_entropy,
+    neutrosophic_construct_quadruple, neutrosophic_phi_hnos, neutrosophic_quadruple_topsis,
+    neutrosophic_sarannya_entropy,
 };
 pub use phi_constants::{
-    calculate_psi_gaussian, clamp_phi_nats, denormalize_phi,
-    get_phi_control_log10_ceiling, get_phi_control_setpoint_ceiling, normalize_phi,
-    phi_control_log10_ceiling,
+    calculate_psi_gaussian, clamp_phi_nats, denormalize_phi, get_phi_control_log10_ceiling,
+    get_phi_control_setpoint_ceiling, normalize_phi, phi_control_log10_ceiling,
 };
 pub use phi_engine::calculate_shadow_phi;
 pub use scoring::score_live_writer_snapshot;

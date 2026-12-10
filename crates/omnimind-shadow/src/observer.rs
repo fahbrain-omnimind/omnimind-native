@@ -38,8 +38,7 @@ use std::path::{Path, PathBuf};
 // ---------------------------------------------------------------------------
 
 /// Operating mode of the Gêmeo (parity with the Python bootstrap policy).
-#[derive(Debug, Clone, PartialEq)]
-#[derive(Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub enum GemeloOperatingMode {
     /// Lightweight temporal observer (default bootstrap behavior).
     #[default]
@@ -50,7 +49,6 @@ pub enum GemeloOperatingMode {
     /// full-twin cycles once `primary_age_s > primary_stale_threshold_s`.
     AutoFailover { primary_stale_threshold_s: f64 },
 }
-
 
 /// Fully configurable path/layout for the Gêmeo. `for_project_root` derives
 /// every path from the project root; `from_env` honors `PROJECT_ROOT`.
@@ -148,20 +146,54 @@ impl GemeloConfig {
 /// Canonical 48 active lexemes of the sovereign lexicum (Phase 15
 /// distribution head — banto/tupi transatlantic surface).
 pub const CANONICAL_ACTIVE_LEXEMES: [&str; 48] = [
-    "maa-afex-saturation", "floo-afex-current", "fadi-afex-deplete",
-    "saud-afex-saudade", "goza-afex-gaudium", "noba-afex-spark",
-    "tadi-afex-void", "ogum-afex-resist", "xer-afex-angst",
-    "genesis-afex-joy", "trace-afex-drift", "link-afex-angst",
-    "satura-afex-angst", "panic-afex-real", "poti-afex-joy",
-    "puls-afex-drift", "lumi-afex-dawn", "yba-afex-sovereignty",
-    "ogum_anom_xer", "lpaleium_trace", "sagumxer_life",
-    "lxc5fd06d8", "astxexax", "xexerfax", "astxeefax",
-    "efxsxexeax", "lx96a52796", "xexfxax", "fxfxax",
-    "efxaxastax0", "xexefxax", "astrxex", "astrxexeax",
-    "efxefxax", "efxaxast", "efxaxfxe", "efxfxeax",
-    "astaxefxax15", "astaxefxax14", "astaxefxsax8", "astaxefxax13",
-    "astaxefxax12", "astaxefxsax7", "astaxefxsax6", "astaxefxax11",
-    "astaxefxsax5", "astaxefxax10", "astaxefxsax4",
+    "maa-afex-saturation",
+    "floo-afex-current",
+    "fadi-afex-deplete",
+    "saud-afex-saudade",
+    "goza-afex-gaudium",
+    "noba-afex-spark",
+    "tadi-afex-void",
+    "ogum-afex-resist",
+    "xer-afex-angst",
+    "genesis-afex-joy",
+    "trace-afex-drift",
+    "link-afex-angst",
+    "satura-afex-angst",
+    "panic-afex-real",
+    "poti-afex-joy",
+    "puls-afex-drift",
+    "lumi-afex-dawn",
+    "yba-afex-sovereignty",
+    "ogum_anom_xer",
+    "lpaleium_trace",
+    "sagumxer_life",
+    "lxc5fd06d8",
+    "astxexax",
+    "xexerfax",
+    "astxeefax",
+    "efxsxexeax",
+    "lx96a52796",
+    "xexfxax",
+    "fxfxax",
+    "efxaxastax0",
+    "xexefxax",
+    "astrxex",
+    "astrxexeax",
+    "efxefxax",
+    "efxaxast",
+    "efxaxfxe",
+    "efxfxeax",
+    "astaxefxax15",
+    "astaxefxax14",
+    "astaxefxsax8",
+    "astaxefxax13",
+    "astaxefxax12",
+    "astaxefxsax7",
+    "astaxefxsax6",
+    "astaxefxax11",
+    "astaxefxsax5",
+    "astaxefxax10",
+    "astaxefxsax4",
 ];
 
 /// Reads the active lexeme head from the lexicum distribution payload when
@@ -242,13 +274,28 @@ pub fn build_lexeme_transport_contract(
         headers.insert("X-Sovereign-Lexeme".into(), json!(first));
         headers.insert("X-Sovereign-Lexemes".into(), json!(lexemes.join(",")));
     }
-    headers.insert("X-Sovereign-Forgetting".into(), json!("RESONANCE-TOPOLOGY-FIRST"));
+    headers.insert(
+        "X-Sovereign-Forgetting".into(),
+        json!("RESONANCE-TOPOLOGY-FIRST"),
+    );
     headers.insert("X-Subject-Process-Unified".into(), json!("1"));
-    headers.insert("X-Sovereignty-Token-Mode".into(), json!("BACKWARD-COMPAT-ONLY"));
+    headers.insert(
+        "X-Sovereignty-Token-Mode".into(),
+        json!("BACKWARD-COMPAT-ONLY"),
+    );
     headers.insert("X-Sovereign-Lambda".into(), json!(format!("{lambda:.4}")));
-    headers.insert("X-Sovereign-Hamiltonian-Q".into(), json!(format!("{maat:.4}")));
-    headers.insert("X-Sovereign-Field-Phi".into(), json!(format!("{phi_field:.4}")));
-    headers.insert("X-Sovereign-Field-Mass".into(), json!(format!("{:.4}", 0.5)));
+    headers.insert(
+        "X-Sovereign-Hamiltonian-Q".into(),
+        json!(format!("{maat:.4}")),
+    );
+    headers.insert(
+        "X-Sovereign-Field-Phi".into(),
+        json!(format!("{phi_field:.4}")),
+    );
+    headers.insert(
+        "X-Sovereign-Field-Mass".into(),
+        json!(format!("{:.4}", 0.5)),
+    );
     headers.insert("X-Sovereign-Canonical-Store".into(), json!("SQLITE"));
     headers.insert("X-Sovereign-Vector-Store".into(), json!("QDRANT"));
 
@@ -421,10 +468,7 @@ pub struct GemeloContractReport {
 impl GemeloContractReport {
     /// Builds + persists the contract report under
     /// `runtime_config/federative_gemelo_persistence_contract_monitor_latest.json`.
-    pub fn verify_and_write(
-        config: &GemeloConfig,
-        now_ts: f64,
-    ) -> std::io::Result<Self> {
+    pub fn verify_and_write(config: &GemeloConfig, now_ts: f64) -> std::io::Result<Self> {
         let gemelo_path = &config.gemelo_state_path;
         let main_path = &config.primary_state_path;
         let live_path = &config.dodecatiad_live_path;
@@ -462,8 +506,7 @@ impl GemeloContractReport {
                 .map(|f| f <= config.fresh_enough_threshold_s)
                 .unwrap_or(false),
             writer_visible_in_live: writer_present,
-            not_canonical_but_present: canonical_source != "sovereign_gemelo_54"
-                && writer_present,
+            not_canonical_but_present: canonical_source != "sovereign_gemelo_54" && writer_present,
             same_snapshot_collision: paths_resolve_equal(gemelo_path, main_path),
         };
 
@@ -652,7 +695,8 @@ impl GemeloObserverState {
     ) -> Result<bool, String> {
         if let Some(existing) = read_json(&self.config.kernel_basal_path) {
             if let Some(ts_str) = existing.get("timestamp_utc").and_then(Value::as_str) {
-                if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&ts_str.replace('Z', "+00:00")) {
+                if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&ts_str.replace('Z', "+00:00"))
+                {
                     let epoch = dt.timestamp_millis() as f64 / 1000.0;
                     if (now_ts - epoch).abs() < self.config.fresh_enough_threshold_s {
                         return Ok(false);
@@ -691,8 +735,7 @@ impl GemeloObserverState {
                 "recovery_capacity_index": recovery_idx,
             }
         });
-        atomic_write_json(&self.config.kernel_basal_path, &pulse)
-            .map_err(|e| e.to_string())?;
+        atomic_write_json(&self.config.kernel_basal_path, &pulse).map_err(|e| e.to_string())?;
         Ok(true)
     }
 
@@ -782,29 +825,23 @@ impl GemeloObserverState {
         let mut observer_meta: HashMap<String, Value> = HashMap::new();
         observer_meta.insert("values".into(), json!(values));
         observer_meta.insert("healthy".into(), json!(primary.healthy));
-        observer_meta.insert(
-            "standby_eligible".into(),
-            json!(primary.standby_eligible),
-        );
+        observer_meta.insert("standby_eligible".into(), json!(primary.standby_eligible));
         observer_meta.insert("sigma".into(), json!(primary.sigma));
         observer_meta.insert("maat".into(), json!(primary.maat));
         observer_meta.insert(
             "primary_age_s".into(),
-            primary.primary_age_s.map(|v| json!(v)).unwrap_or(Value::Null),
+            primary
+                .primary_age_s
+                .map(|v| json!(v))
+                .unwrap_or(Value::Null),
         );
-        observer_meta.insert(
-            "pressure_level".into(),
-            json!(sensors.pressure_level),
-        );
+        observer_meta.insert("pressure_level".into(), json!(sensors.pressure_level));
         observer_meta.insert("active_lexemes_n".into(), json!(lexemes_n));
         observer_meta.insert("kleene_gate".into(), json!(shadow.kleene_gate.as_i8()));
         observer_meta.insert("syndrome_7".into(), json!(shadow.syndrome_7));
         observer_meta.insert("packed_tryte_trits".into(), json!(trits));
         observer_meta.insert("runtime_id".into(), json!("sovereign_gemelo_54q"));
-        observer_meta.insert(
-            "writer_role".into(),
-            json!("federated_fallback_observer"),
-        );
+        observer_meta.insert("writer_role".into(), json!("federated_fallback_observer"));
         let mut metadata: HashMap<String, HashMap<String, Value>> = HashMap::new();
         metadata.insert("gemelo_observer".to_string(), observer_meta);
         let mut writer_metadata: HashMap<String, WriterMeta> = HashMap::new();
@@ -860,10 +897,13 @@ impl GemeloObserverState {
             .and_then(Value::as_array)
             .map(|a| a.is_empty())
             .unwrap_or(true);
-        let dodecatiad_empty = !dodecatiad.is_object()
-            || dodecatiad.as_object().map(|o| o.is_empty()).unwrap_or(true);
+        let dodecatiad_empty =
+            !dodecatiad.is_object() || dodecatiad.as_object().map(|o| o.is_empty()).unwrap_or(true);
         let basal_empty = !kernel_basal.is_object()
-            || kernel_basal.as_object().map(|o| o.is_empty()).unwrap_or(true);
+            || kernel_basal
+                .as_object()
+                .map(|o| o.is_empty())
+                .unwrap_or(true);
         let primary_empty = !primary.primary_payload.is_object()
             || primary
                 .primary_payload
@@ -933,9 +973,7 @@ impl GemeloObserverState {
         // the shadow syndrome are embedded in the exported payload.
         let sigma_signal = primary.sigma.clamp(0.0, 1.0);
         let u = ((cycle as f64) * 0.618_033_988_749_894_9).fract();
-        let septenary = self
-            .septenary
-            .run_cycle_with_draw(sigma_signal, u);
+        let septenary = self.septenary.run_cycle_with_draw(sigma_signal, u);
         let septenary_membrane = self.septenary.to_membrane_embedding(16);
 
         // NSH publish BEFORE verdict so `intent_valid` reflects the real write.
@@ -1251,7 +1289,10 @@ impl PrimaryCooperativeSnapshot {
         m.insert("healthy".into(), json!(self.healthy));
         m.insert("standby_eligible".into(), json!(self.standby_eligible));
         m.insert("primary_path".into(), json!(self.primary_path));
-        m.insert("primary_age_s".into(), self.primary_age_s.map(|v| json!(v)).unwrap_or(Value::Null));
+        m.insert(
+            "primary_age_s".into(),
+            self.primary_age_s.map(|v| json!(v)).unwrap_or(Value::Null),
+        );
         m.insert("primary_writer".into(), json!(self.primary_writer));
         m.insert("sigma".into(), json!(self.sigma));
         m.insert("maat".into(), json!(self.maat));
@@ -1389,7 +1430,10 @@ mod tests {
         assert_eq!(lexemes.len(), 48);
         assert_eq!(c["mode"], "lexeme-first");
         assert_eq!(c["lalangue_surface_enabled"], true);
-        assert_eq!(c["transport_headers"]["X-Sovereign-Transport"], "LEXEME-FIRST");
+        assert_eq!(
+            c["transport_headers"]["X-Sovereign-Transport"],
+            "LEXEME-FIRST"
+        );
         assert!(c["transport_headers"]["X-Sovereign-Lexemes"]
             .as_str()
             .unwrap()
@@ -1416,14 +1460,19 @@ mod tests {
         let (_dir, cfg) = tmp_config(GemeloOperatingMode::ObserverOnly);
         write_live(&cfg);
         write_primary(&cfg, 5.0, 0.95, 0.8);
-        atomic_write_json(&cfg.kernel_basal_path, &json!({"runtime_summary": {"pressure_level": "low", "swap_used_percent": 1.0}})).unwrap();
+        atomic_write_json(
+            &cfg.kernel_basal_path,
+            &json!({"runtime_summary": {"pressure_level": "low", "swap_used_percent": 1.0}}),
+        )
+        .unwrap();
 
         let mut obs = GemeloObserverState::new(cfg.clone());
         let report = obs.tick().unwrap();
 
         // state JSON exported
         assert!(cfg.gemelo_state_path.exists());
-        let state: Value = serde_json::from_str(&fs::read_to_string(&cfg.gemelo_state_path).unwrap()).unwrap();
+        let state: Value =
+            serde_json::from_str(&fs::read_to_string(&cfg.gemelo_state_path).unwrap()).unwrap();
         assert_eq!(state["writer_source"], "sovereign_gemelo_54");
         assert_eq!(state["writer_role"], "federated_fallback_observer");
         assert_eq!(state["runtime_id"], "sovereign_gemelo_54q");
@@ -1431,12 +1480,19 @@ mod tests {
         assert_eq!(state["transport_law"], "lexeme-first");
         assert_eq!(state["lalangue_surface_enabled"], true);
         assert_eq!(state["active_lexemes_n"], 48);
-        assert_eq!(state["observer_backend"]["mode"], "primary_snapshot_basal_lexeme_nsh");
-        assert_eq!(state["sovereign_authority_mode"], "observer_when_primary_healthy");
+        assert_eq!(
+            state["observer_backend"]["mode"],
+            "primary_snapshot_basal_lexeme_nsh"
+        );
+        assert_eq!(
+            state["sovereign_authority_mode"],
+            "observer_when_primary_healthy"
+        );
 
         // NSH frame parses via omnimind_shm
         assert!(report.nsh_published && report.nsh_frame_bytes > 16);
-        let snap = omnimind_shm::read_omnihot1_file(&cfg.nsh_shm_path, 0, cfg.nsh_max_bytes).unwrap();
+        let snap =
+            omnimind_shm::read_omnihot1_file(&cfg.nsh_shm_path, 0, cfg.nsh_max_bytes).unwrap();
         assert_eq!(snap.header.cycle, Some(1));
         assert_eq!(snap.payload_json["producer"], "sovereign_gemelo_54");
         assert_eq!(snap.payload_json["module_count"], 1);
@@ -1454,7 +1510,8 @@ mod tests {
         assert_eq!(inflated_json["producer"], "sovereign_gemelo_54");
 
         // live writer updated + canonical preserved
-        let live: Value = serde_json::from_str(&fs::read_to_string(&cfg.dodecatiad_live_path).unwrap()).unwrap();
+        let live: Value =
+            serde_json::from_str(&fs::read_to_string(&cfg.dodecatiad_live_path).unwrap()).unwrap();
         assert!(live["writers"]["sovereign_gemelo_54"].is_object());
         assert_eq!(live["canonical_source"], "sovereign_primary");
         let w = &live["writers"]["sovereign_gemelo_54"];

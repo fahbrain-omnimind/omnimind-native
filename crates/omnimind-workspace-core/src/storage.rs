@@ -141,7 +141,8 @@ impl PhiCacheStore {
             }
             return Some(PhiCacheRow {
                 phi,
-                normalized_phi: normalized_phi.unwrap_or_else(|| omnimind_kernel_core::constants::normalize_phi(phi)),
+                normalized_phi: normalized_phi
+                    .unwrap_or_else(|| omnimind_kernel_core::constants::normalize_phi(phi)),
                 producer: producer.unwrap_or_else(|| "unknown".into()),
                 source_generation,
                 ts,
@@ -158,7 +159,13 @@ impl PhiCacheStore {
         let v: Value = serde_json::from_slice(&bytes).ok()?;
         // Accept either a bare number or an object.
         let (phi, normalized, producer, gen, ts) = if let Some(p) = v.as_f64() {
-            (p, omnimind_kernel_core::constants::normalize_phi(p), "json_fallback".to_string(), None, now_epoch())
+            (
+                p,
+                omnimind_kernel_core::constants::normalize_phi(p),
+                "json_fallback".to_string(),
+                None,
+                now_epoch(),
+            )
         } else {
             let phi = v.get("phi")?.as_f64()?;
             let normalized = v
@@ -174,7 +181,10 @@ impl PhiCacheStore {
                 .get("source_generation")
                 .and_then(|x| x.as_str())
                 .map(|s| s.to_string());
-            let ts = v.get("ts").and_then(|x| x.as_f64()).unwrap_or_else(now_epoch);
+            let ts = v
+                .get("ts")
+                .and_then(|x| x.as_f64())
+                .unwrap_or_else(now_epoch);
             (phi, normalized, producer, gen, ts)
         };
         if !phi.is_finite() {
@@ -281,7 +291,10 @@ impl PhiCacheStore {
             "source_generation": source_generation,
             "ts": ts,
         });
-        fs::write(&self.cfg.phi_cache_file, serde_json::to_vec_pretty(&json_obj)?)?;
+        fs::write(
+            &self.cfg.phi_cache_file,
+            serde_json::to_vec_pretty(&json_obj)?,
+        )?;
         // Audit.
         let row = PhiCacheRow {
             phi,
@@ -389,10 +402,7 @@ impl QuantumSignalReader {
                 .get("coherence")
                 .and_then(|v| v.as_f64())
                 .unwrap_or(0.0);
-            let entropy = meta
-                .get("entropy")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0);
+            let entropy = meta.get("entropy").and_then(|v| v.as_f64()).unwrap_or(0.0);
             let ts = meta
                 .get("timestamp")
                 .or_else(|| meta.get("ts"))
@@ -430,8 +440,14 @@ impl QuantumSignalReader {
             out.push(QuantumSignal {
                 id: rec.id.clone(),
                 phi,
-                coherence: meta_map.get("coherence").and_then(|v| v.as_f64()).unwrap_or(0.0),
-                entropy: meta_map.get("entropy").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                coherence: meta_map
+                    .get("coherence")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0),
+                entropy: meta_map
+                    .get("entropy")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0),
                 timestamp: meta_map
                     .get("timestamp")
                     .and_then(|v| v.as_f64())
@@ -485,12 +501,11 @@ impl LateralOrganSqliteReader {
 
     /// List tables in a SQLite file (helper for schema discovery).
     fn list_tables(conn: &Connection) -> Vec<String> {
-        let mut stmt = match conn.prepare(
-            "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name",
-        ) {
-            Ok(s) => s,
-            Err(_) => return Vec::new(),
-        };
+        let mut stmt =
+            match conn.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name") {
+                Ok(s) => s,
+                Err(_) => return Vec::new(),
+            };
         stmt.query_map([], |r| r.get::<_, String>(0))
             .map(|rows| rows.flatten().collect())
             .unwrap_or_default()
@@ -842,11 +857,7 @@ fn sink_query_maps(conn: &Connection, sql: &str) -> Vec<Map<String, Value>> {
         }
     };
 
-    let names: Vec<String> = stmt
-        .column_names()
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
+    let names: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
     stmt.query_map([], |r| {
         let mut m = Map::new();
         for (i, name) in names.iter().enumerate() {
@@ -870,10 +881,7 @@ fn sink_f(m: &Map<String, Value>, k: &str) -> f64 {
 }
 
 fn sink_s(m: &Map<String, Value>, k: &str) -> String {
-    m.get(k)
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string()
+    m.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string()
 }
 
 fn sink_n(m: &Map<String, Value>) -> f64 {
@@ -946,7 +954,11 @@ fn parse_iso_epoch(s: &str) -> Option<f64> {
         return None;
     }
     if let Ok(v) = t.parse::<f64>() {
-        return if v.is_finite() && v > 0.0 { Some(v) } else { None };
+        return if v.is_finite() && v > 0.0 {
+            Some(v)
+        } else {
+            None
+        };
     }
     if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(t) {
         return Some(dt.timestamp() as f64 + f64::from(dt.timestamp_subsec_nanos()) / 1e9);
@@ -1055,9 +1067,17 @@ impl CriticalSinkReader {
         s.detailed.insert(
             "feature_names".into(),
             json!([
-                "score_mean", "score_max", "top_state_share", "rsi_mean",
-                "jouissance_mean", "phi_mean", "psi_mean_half", "sigma_mean",
-                "epsilon_mean", "n_states_norm", "hits_per_collection_norm",
+                "score_mean",
+                "score_max",
+                "top_state_share",
+                "rsi_mean",
+                "jouissance_mean",
+                "phi_mean",
+                "psi_mean_half",
+                "sigma_mean",
+                "epsilon_mean",
+                "n_states_norm",
+                "hits_per_collection_norm",
                 "last_run_duration_norm",
             ]),
         );
@@ -1065,10 +1085,8 @@ impl CriticalSinkReader {
             "denominators".into(),
             json!({"psi": 2.0, "n_states": 16.0, "hits_per_collection": 8.0, "run_duration_s": 30.0}),
         );
-        s.detailed.insert(
-            "db".into(),
-            json!(self.clinical_db.display().to_string()),
-        );
+        s.detailed
+            .insert("db".into(), json!(self.clinical_db.display().to_string()));
         let conn = match sink_open(&self.clinical_db) {
             Some(c) => c,
             None => return s.absent("db_missing"),
@@ -1137,8 +1155,7 @@ impl CriticalSinkReader {
             fin01(hits_per_coll / 8.0),
             fin01(run_dur / 30.0),
         ];
-        s.classifications
-            .insert("buckets".into(), json!(buckets));
+        s.classifications.insert("buckets".into(), json!(buckets));
         s.classifications.insert(
             "last_run".into(),
             last_run.map(Value::Object).unwrap_or(Value::Null),
@@ -1183,10 +1200,18 @@ impl CriticalSinkReader {
         s.detailed.insert(
             "feature_names".into(),
             json!([
-                "score_mean", "n_window_norm", "n_lexemes_run_norm",
-                "top_lexeme_share", "n_sectors_norm", "n_families_norm",
-                "anchor_score_mean", "n_anchor_cat_norm", "prompt_leak_ratio",
-                "severity_mean", "run_gap_norm", "unknown_lexeme_share",
+                "score_mean",
+                "n_window_norm",
+                "n_lexemes_run_norm",
+                "top_lexeme_share",
+                "n_sectors_norm",
+                "n_families_norm",
+                "anchor_score_mean",
+                "n_anchor_cat_norm",
+                "prompt_leak_ratio",
+                "severity_mean",
+                "run_gap_norm",
+                "unknown_lexeme_share",
             ]),
         );
         s.detailed.insert(
@@ -1241,11 +1266,13 @@ impl CriticalSinkReader {
             }
         }
         if buckets.is_empty() && anchors.is_empty() {
-            return s.absent(if lexeme_reason == "db_missing" && anchor_reason == "db_missing" {
-                "db_missing"
-            } else {
-                "empty_window"
-            });
+            return s.absent(
+                if lexeme_reason == "db_missing" && anchor_reason == "db_missing" {
+                    "db_missing"
+                } else {
+                    "empty_window"
+                },
+            );
         }
         let n_rows: f64 = buckets.iter().map(sink_n).sum();
         add_shares(&mut buckets);
@@ -1307,25 +1334,30 @@ impl CriticalSinkReader {
         s.summary.insert("n_rows".into(), json!(n_rows));
         s.summary.insert("n_sectors".into(), json!(n_sectors));
         s.summary.insert("n_families".into(), json!(n_families));
-        s.summary.insert("n_anchor_rows".into(), json!(n_anchor_rows));
+        s.summary
+            .insert("n_anchor_rows".into(), json!(n_anchor_rows));
         s.summary.insert("score_mean".into(), json!(score_mean));
         s.summary
             .insert("prompt_leak_ratio".into(), json!(prompt_leak));
         s.summary
             .insert("unknown_lexeme_share".into(), json!(unknown_share));
-        s.summary.insert("top_lexeme".into(), json!(top_lexeme_label));
+        s.summary
+            .insert("top_lexeme".into(), json!(top_lexeme_label));
         s.summary
             .insert("top_lexeme_share".into(), json!(top_lexeme_share));
         s.summary.insert("run_age_s".into(), json!(run_age));
         s.detailed.insert("n_rows".into(), json!(n_rows));
-        s.detailed
-            .insert("lexeme_db".into(), json!(self.lexeme_db.display().to_string()));
+        s.detailed.insert(
+            "lexeme_db".into(),
+            json!(self.lexeme_db.display().to_string()),
+        );
         s.detailed.insert(
             "anchoring_db".into(),
             json!(self.anchoring_db.display().to_string()),
         );
         s.metrics.insert("prompt_leak_ratio".into(), prompt_leak);
-        s.metrics.insert("unknown_lexeme_share".into(), unknown_share);
+        s.metrics
+            .insert("unknown_lexeme_share".into(), unknown_share);
         s.metrics.insert("score_mean".into(), score_mean);
         s.metrics.insert("n_rows".into(), n_rows);
         s.labels.insert("top_lexeme".into(), top_lexeme_label);
@@ -1345,16 +1377,29 @@ impl CriticalSinkReader {
             "somatic_mesh_feedback",
             "somatic_mesh_runtime",
         );
-        s.detailed.insert("snapshot_window".into(), json!(SNAP_WINDOW));
-        s.detailed.insert("vagus_window".into(), json!(VAGUS_WINDOW));
+        s.detailed
+            .insert("snapshot_window".into(), json!(SNAP_WINDOW));
+        s.detailed
+            .insert("vagus_window".into(), json!(VAGUS_WINDOW));
         s.detailed.insert(
             "feature_names".into(),
             json!([
-                "phi_estimate", "body_temp_norm", "energy_pct_norm", "resonance",
-                "pain_n_norm", "pleasure_n_norm", "swap_used_ratio",
-                "root_used_pct_norm", "var_used_pct_norm", "oracle_healthy",
-                "vagus_critical_rate", "observe_only_share", "n_sources_norm",
-                "freshness", "rust_shadow_present", "notes_pain_flag",
+                "phi_estimate",
+                "body_temp_norm",
+                "energy_pct_norm",
+                "resonance",
+                "pain_n_norm",
+                "pleasure_n_norm",
+                "swap_used_ratio",
+                "root_used_pct_norm",
+                "var_used_pct_norm",
+                "oracle_healthy",
+                "vagus_critical_rate",
+                "observe_only_share",
+                "n_sources_norm",
+                "freshness",
+                "rust_shadow_present",
+                "notes_pain_flag",
             ]),
         );
         s.detailed.insert(
@@ -1362,10 +1407,8 @@ impl CriticalSinkReader {
             json!({"body_temp_c": 110.0, "energy_pct": 100.0, "signals": 8.0,
                    "disk_pct": 100.0, "sources": 8.0, "freshness_s": 300.0}),
         );
-        s.detailed.insert(
-            "db".into(),
-            json!(self.somatic_db.display().to_string()),
-        );
+        s.detailed
+            .insert("db".into(), json!(self.somatic_db.display().to_string()));
         let conn = match sink_open(&self.somatic_db) {
             Some(c) => c,
             None => return s.absent("db_missing"),
@@ -1442,21 +1485,20 @@ impl CriticalSinkReader {
             .iter()
             .any(|r| sink_s(r, "source") == "somatic_daemon_rust_shadow");
 
-        let (phi, temp, energy, resonance, pain, pleasure, swap, root_pct, var_pct) =
-            match &last {
-                Some(r) => (
-                    sink_f(r, "phi_estimate"),
-                    sink_f(r, "body_temperature_c"),
-                    sink_f(r, "energy_pct"),
-                    sink_f(r, "resonance"),
-                    sink_f(r, "pain_signals_n"),
-                    sink_f(r, "pleasure_signals_n"),
-                    sink_f(r, "swap_used_ratio"),
-                    sink_f(r, "root_used_pct"),
-                    sink_f(r, "var_used_pct"),
-                ),
-                None => (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
-            };
+        let (phi, temp, energy, resonance, pain, pleasure, swap, root_pct, var_pct) = match &last {
+            Some(r) => (
+                sink_f(r, "phi_estimate"),
+                sink_f(r, "body_temperature_c"),
+                sink_f(r, "energy_pct"),
+                sink_f(r, "resonance"),
+                sink_f(r, "pain_signals_n"),
+                sink_f(r, "pleasure_signals_n"),
+                sink_f(r, "swap_used_ratio"),
+                sink_f(r, "root_used_pct"),
+                sink_f(r, "var_used_pct"),
+            ),
+            None => (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        };
         let oracle_level = last
             .as_ref()
             .map(|r| sink_s(r, "oracle_overall_level"))
@@ -1511,8 +1553,7 @@ impl CriticalSinkReader {
             .insert("oracle_overall_level".into(), json!(oracle_level));
         s.summary.insert("last_source".into(), json!(last_source));
         s.summary.insert("phi_estimate".into(), json!(phi));
-        s.summary
-            .insert("body_temperature_c".into(), json!(temp));
+        s.summary.insert("body_temperature_c".into(), json!(temp));
         s.summary.insert("vagus_critical_n".into(), json!(crit_n));
         s.summary
             .insert("last_critical_reason".into(), json!(crit_reason));
@@ -1526,8 +1567,7 @@ impl CriticalSinkReader {
         );
         s.labels.insert("oracle_overall_level".into(), oracle_level);
         s.labels.insert("last_source".into(), last_source);
-        s.labels
-            .insert("last_critical_reason".into(), crit_reason);
+        s.labels.insert("last_critical_reason".into(), crit_reason);
         s.status = "ok".into();
         s
     }
@@ -1544,10 +1584,24 @@ impl CriticalSinkReader {
         s.detailed.insert(
             "feature_names".into(),
             json!([
-                "frac_sd00", "frac_sd01", "frac_sd02", "frac_sd03", "frac_sd04",
-                "frac_sd05", "frac_sd06", "frac_sd07", "frac_sd08", "frac_sd09",
-                "phi_omni_half", "phi_causal", "xi_soma_half", "omega_sinthome",
-                "phi_star", "phi_mps", "exec_ms_norm", "phi_delta_norm",
+                "frac_sd00",
+                "frac_sd01",
+                "frac_sd02",
+                "frac_sd03",
+                "frac_sd04",
+                "frac_sd05",
+                "frac_sd06",
+                "frac_sd07",
+                "frac_sd08",
+                "frac_sd09",
+                "phi_omni_half",
+                "phi_causal",
+                "xi_soma_half",
+                "omega_sinthome",
+                "phi_star",
+                "phi_mps",
+                "exec_ms_norm",
+                "phi_delta_norm",
             ]),
         );
         s.detailed.insert(
@@ -1685,15 +1739,25 @@ impl CriticalSinkReader {
             "erika_cognitive_mesh",
         );
         s.detailed.insert("bus_window".into(), json!(BUS_WINDOW));
-        s.detailed.insert("space_window".into(), json!(SPACE_WINDOW));
-        s.detailed.insert("episodes_window".into(), json!(EP_WINDOW));
+        s.detailed
+            .insert("space_window".into(), json!(SPACE_WINDOW));
+        s.detailed
+            .insert("episodes_window".into(), json!(EP_WINDOW));
         s.detailed.insert(
             "feature_names".into(),
             json!([
-                "unconsumed_ratio", "msg_rate", "testimony_share", "success_rate",
-                "latency_mean_norm", "latency_max_norm", "fallback_share",
-                "episode_rate", "episode_recency", "degradation_active",
-                "kaggle_available", "response_len_norm",
+                "unconsumed_ratio",
+                "msg_rate",
+                "testimony_share",
+                "success_rate",
+                "latency_mean_norm",
+                "latency_max_norm",
+                "fallback_share",
+                "episode_rate",
+                "episode_recency",
+                "degradation_active",
+                "kaggle_available",
+                "response_len_norm",
             ]),
         );
         s.detailed.insert(
@@ -1800,10 +1864,8 @@ impl CriticalSinkReader {
                 } else {
                     1.0
                 };
-                degradation_reason = truncate_label(
-                    v.get("reason").and_then(|x| x.as_str()).unwrap_or(""),
-                    160,
-                );
+                degradation_reason =
+                    truncate_label(v.get("reason").and_then(|x| x.as_str()).unwrap_or(""), 160);
                 degradation_age = v
                     .get("recorded_at_utc")
                     .and_then(|x| x.as_str())
@@ -1823,11 +1885,7 @@ impl CriticalSinkReader {
         add_shares(&mut episodes);
 
         let unconsumed: f64 = bus.iter().map(|r| sink_f(r, "unconsumed")).sum();
-        let unconsumed_ratio = if n_bus > 0.0 {
-            unconsumed / n_bus
-        } else {
-            0.0
-        };
+        let unconsumed_ratio = if n_bus > 0.0 { unconsumed / n_bus } else { 0.0 };
         let testimony_n: f64 = bus
             .iter()
             .filter(|r| sink_s(r, "msg_type") == "testimony")
@@ -1861,9 +1919,7 @@ impl CriticalSinkReader {
                 Some(acc.map(|a| a.max(e)).unwrap_or(e))
             })
             .map(|e| (now_epoch() - e).max(0.0));
-        let episode_recency = ep_age
-            .map(|a| 1.0 - (a / 86400.0).min(1.0))
-            .unwrap_or(0.0);
+        let episode_recency = ep_age.map(|a| 1.0 - (a / 86400.0).min(1.0)).unwrap_or(0.0);
 
         s.features = vec![
             fin01(unconsumed_ratio),
@@ -1904,8 +1960,7 @@ impl CriticalSinkReader {
         s.summary.insert("success_rate".into(), json!(success_rate));
         s.summary
             .insert("latency_mean_s".into(), json!(latency_mean));
-        s.summary
-            .insert("latency_max_s".into(), json!(latency_max));
+        s.summary.insert("latency_max_s".into(), json!(latency_max));
         s.summary
             .insert("fallback_share".into(), json!(fallback_share));
         s.summary
@@ -1920,7 +1975,8 @@ impl CriticalSinkReader {
             .insert("active_carrier".into(), json!(active_carrier));
         s.summary
             .insert("degradation_reason".into(), json!(degradation_reason));
-        s.detailed.insert("n_rows".into(), json!(n_bus + n_space + n_ep));
+        s.detailed
+            .insert("n_rows".into(), json!(n_bus + n_space + n_ep));
         s.detailed.insert(
             "bus_db".into(),
             json!(self.erika_bus_db.display().to_string()),
@@ -1956,12 +2012,7 @@ impl CriticalSinkReader {
     /// Consolidate the five sink syntheses into a [`SynthesizedSystemDigest`]
     /// plus the list of latent modules (`name`, `features`, `meta`, `producer`)
     /// the caller may write into the workspace.
-    pub fn build_system_digest(
-        &self,
-    ) -> (
-        SynthesizedSystemDigest,
-        Vec<LatentModule>,
-    ) {
+    pub fn build_system_digest(&self) -> (SynthesizedSystemDigest, Vec<LatentModule>) {
         let sinks = vec![
             self.synthesize_clinical_neuro(),
             self.synthesize_lexeme_anchoring(),
@@ -2246,11 +2297,7 @@ impl HfMemoryFeeder {
     /// Total records available.
     pub fn len(&self) -> usize {
         let _ = self.ensure_store();
-        self.store
-            .lock()
-            .as_ref()
-            .map(|s| s.len())
-            .unwrap_or(0)
+        self.store.lock().as_ref().map(|s| s.len()).unwrap_or(0)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -2362,11 +2409,7 @@ pub fn insert_phi_row(
 
 /// A measured `PhiMeasurement` helper for tests.
 #[cfg(test)]
-pub fn measured(
-    phi: f64,
-    producer: &str,
-    gen: &str,
-) -> crate::types::PhiMeasurement {
+pub fn measured(phi: f64, producer: &str, gen: &str) -> crate::types::PhiMeasurement {
     crate::types::PhiMeasurement {
         metric_id: "phi.test".into(),
         value: phi,

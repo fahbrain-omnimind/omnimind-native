@@ -10,7 +10,7 @@ use std::path::Path;
 use omnimind_workspace_core::types::{
     DimensionProjector, MeasurementStatus, MetricUnit, PhiMeasurement, PhiValue, WorkspaceConfig,
 };
-use omnimind_workspace_core::workspace::{SharedWorkspace, PLANCK_MASS_KG, GRAVITY_SPEED_AT};
+use omnimind_workspace_core::workspace::{SharedWorkspace, GRAVITY_SPEED_AT, PLANCK_MASS_KG};
 
 fn test_workspace(dir: &Path) -> SharedWorkspace {
     let workspace_dir = dir.join("workspace");
@@ -135,9 +135,12 @@ fn ordinary_cross_prediction_detects_causal_map() {
         .collect();
     // target_{i} = A·source_{i-1} (simple scale + shift), i>0; target_0 free.
     let tgt_series: Vec<Vec<f32>> = std::iter::once(emb(0.0, dim))
-        .chain(src_series.iter().take(n - 1).map(|s| {
-            s.iter().map(|&v| 2.0 * v + 0.1).collect::<Vec<f32>>()
-        }))
+        .chain(
+            src_series
+                .iter()
+                .take(n - 1)
+                .map(|s| s.iter().map(|&v| 2.0 * v + 0.1).collect::<Vec<f32>>()),
+        )
         .collect();
     for i in 0..n {
         ws.write_module_state("src", &src_series[i], None, None, None, None);
@@ -162,7 +165,11 @@ fn causal_cross_prediction_computes() {
     for i in 0..n {
         let s = vec![((i % 7) as f32 - 3.0) * 0.3; 8];
         ws.write_module_state("driver", &s, None, None, None, None);
-        let t_val = if i == 0 { 0.0f32 } else { ((i - 1) % 7) as f32 * 0.27 - 0.8 };
+        let t_val = if i == 0 {
+            0.0f32
+        } else {
+            ((i - 1) % 7) as f32 * 0.27 - 0.8
+        };
         ws.write_module_state("follower", &[t_val; 8], None, None, None, None);
     }
     let m = ws.compute_cross_prediction_causal("driver", "follower", n + 4, "granger_transfer");
@@ -181,13 +188,17 @@ fn phi_pipeline_runs_end_to_end() {
     for i in 0..n {
         let a = vec![((i * 5 + 1) % 9) as f32 / 10.0; 4];
         ws.write_module_state("ma", &a, None, None, None, None);
-        let b = if i == 0 { vec![0.0; 4] } else {
+        let b = if i == 0 {
+            vec![0.0; 4]
+        } else {
             // depends on previous a
             let pv = (((i - 1) * 5 + 1) % 9) as f32 / 10.0;
             vec![pv * 1.5 + 0.05; 4]
         };
         ws.write_module_state("mb", &b, None, None, None, None);
-        let c = if i == 0 { vec![0.0; 4] } else {
+        let c = if i == 0 {
+            vec![0.0; 4]
+        } else {
             let pv = (((i - 1) * 5 + 1) % 9) as f32 / 10.0;
             vec![pv * 0.8 - 0.02; 4]
         };
@@ -230,14 +241,21 @@ fn psi_sigma_triad_and_snapshot() {
     assert!(psi["psi_norm"].as_f64().unwrap() >= 0.0);
     assert!(psi["components"]["innovation_score"].as_f64().unwrap() >= 0.0);
 
-    let sigma = ws.calculate_sigma_sinthome("cycle_1", Some(&[0.3, 0.5]), Some(0.2), Some(50), None);
+    let sigma =
+        ws.calculate_sigma_sinthome("cycle_1", Some(&[0.3, 0.5]), Some(0.2), Some(50), None);
     let sv = sigma["sigma_value"].as_f64().unwrap();
     assert!((0.0..=1.0).contains(&sv));
 
     let triad = ws.calculate_consciousness_triad(
-        "step-1", Some("content"), Some(&["prev".into()]), Some("goal"),
-        Some(&["a".into(), "b".into()]), Some("c1"), Some(&[0.4]),
-        Some(0.1), Some(10),
+        "step-1",
+        Some("content"),
+        Some(&["prev".into()]),
+        Some("goal"),
+        Some(&["a".into(), "b".into()]),
+        Some("c1"),
+        Some(&[0.4]),
+        Some(0.1),
+        Some(10),
     );
     assert!(triad.phi >= 0.0 && triad.psi >= 0.0 && triad.sigma >= 0.0);
     let dict = triad.to_dict();
@@ -246,7 +264,8 @@ fn psi_sigma_triad_and_snapshot() {
     // Snapshot round-trip.
     let path = ws.save_state_snapshot("test").unwrap();
     assert!(path.exists());
-    let snap: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    let snap: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(snap["label"], "test");
     assert!(snap["modules"]["m1"].is_array());
     assert!(snap["physics"]["planck_energy_joules"].is_number());
@@ -269,9 +288,15 @@ fn advance_cycle_and_physics() {
 
     // seed_cycle_floor raises but never lowers.
     ws.seed_cycle_floor(10);
-    assert_eq!(ws.cycle_count.load(std::sync::atomic::Ordering::Relaxed), 10);
+    assert_eq!(
+        ws.cycle_count.load(std::sync::atomic::Ordering::Relaxed),
+        10
+    );
     ws.seed_cycle_floor(3);
-    assert_eq!(ws.cycle_count.load(std::sync::atomic::Ordering::Relaxed), 10);
+    assert_eq!(
+        ws.cycle_count.load(std::sync::atomic::Ordering::Relaxed),
+        10
+    );
 }
 
 #[test]
@@ -304,8 +329,7 @@ fn kernel_proc_organ_ingestion() {
     assert_eq!(report["available"], true);
     assert_eq!(report["organs"]["freud10d_state"]["status"], "parsed");
     assert_eq!(report["organs"]["state"]["status"], "parsed");
-    let written: Vec<String> =
-        serde_json::from_value(report["modules_written"].clone()).unwrap();
+    let written: Vec<String> = serde_json::from_value(report["modules_written"].clone()).unwrap();
     assert!(written.contains(&"kernel_organ_freud10d_state".to_string()));
     assert!(written.contains(&"kernel_organ_state".to_string()));
     // Exact rescaled values live in the module's scalars metadata
@@ -389,7 +413,6 @@ fn normalize_phi_roundtrip() {
     assert_eq!(m.status, MeasurementStatus::Measured);
 }
 
-
 #[test]
 fn dimension_projector_persists_f32_contract() {
     let dir = tempfile::tempdir().unwrap();
@@ -397,7 +420,11 @@ fn dimension_projector_persists_f32_contract() {
     let file = dir.path().join("projection_8_to_4.f32");
     assert!(file.exists(), "projector file must be created");
     let len = std::fs::metadata(&file).unwrap().len();
-    assert_eq!(len, (8 * 4 * 4) as u64, "payload must be f32 (4 bytes/value)");
+    assert_eq!(
+        len,
+        (8 * 4 * 4) as u64,
+        "payload must be f32 (4 bytes/value)"
+    );
     // Reload must read back the same matrix at f32 precision.
     let p2 = DimensionProjector::new(8, 4, dir.path());
     for i in 0..8 {

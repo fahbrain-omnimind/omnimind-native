@@ -142,7 +142,9 @@ pub struct SovereignSigner {
 
 impl SovereignSigner {
     pub fn new(signature: String) -> Self {
-        Self { phylogenetic_signature: signature }
+        Self {
+            phylogenetic_signature: signature,
+        }
     }
 
     pub fn sign(&self, payload: &[u8]) -> Vec<u8> {
@@ -218,9 +220,9 @@ impl AutonomousSignatureRotator {
     }
 }
 
+pub use crate::cosmic::SDSSExplorer;
 /// Re-exports of full zero-stub implementations (replacing former stubs)
 pub use crate::sovereign_command::SovereignCommandGenerator;
-pub use crate::cosmic::SDSSExplorer;
 
 #[cfg(test)]
 mod tests {

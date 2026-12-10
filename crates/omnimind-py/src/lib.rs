@@ -11,29 +11,28 @@ use omnimind_bayesian::{
     compute_laplace_evidence, compute_oizumi_phi_star, normalize_embedding_and_variance,
 };
 use omnimind_consciousness::{
-    analyze_vector_complexity, calibrate_temperature_scaling,
-    compute_expected_calibration_error, compute_polyphonic_federation_coherence,
-    compute_realization_metrics, convert_phi_unit_value, cv_pct, cv_pct_log,
-    normalize_phi_unit_aware, validate_calibration_gate, validate_external_phi_source,
-    PotencyBoot, RunningNormalizer, RunningStats, SharedWorkspaceCore, WriterBandSample,
+    analyze_vector_complexity, calibrate_temperature_scaling, compute_expected_calibration_error,
+    compute_polyphonic_federation_coherence, compute_realization_metrics, convert_phi_unit_value,
+    cv_pct, cv_pct_log, normalize_phi_unit_aware, validate_calibration_gate,
+    validate_external_phi_source, PotencyBoot, RunningNormalizer, RunningStats,
+    SharedWorkspaceCore, WriterBandSample,
+};
+use omnimind_integration_loop::{IntegrationLoop, IntegrationLoopConfig};
+use omnimind_kernel_core::transatlantic::{
+    borisov_alma_profile, borisov_permutation_null_test, TransatlanticWeaver,
+    COMET_MOLECULAR_GRAMMAR, D15_FACES,
 };
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
 use omnimind_shm::{
     parse_omnihot1_slice, read_omnihot1_file, DEFAULT_HOT_MAX_BYTES, DEFAULT_HOT_OFFSET,
 };
 use omnimind_ternary::{
-    decode_f32_to_trits, diagnose_15_sectors, diagnose_7_channels, encode_trits_to_f32, Trit,
-    Tryte,
+    decode_f32_to_trits, diagnose_15_sectors, diagnose_7_channels, encode_trits_to_f32, Trit, Tryte,
 };
 use omnimind_vector::{
     topk_cosine_f32, topk_ternary_quantized, ParquetVectorStore, TernaryIndex, VectorRecord,
 };
-use omnimind_integration_loop::{IntegrationLoop, IntegrationLoopConfig};
 use omnimind_workspace_core::{CriticalSinkReader, SharedWorkspace, WorkspaceConfig};
-use omnimind_kernel_core::transatlantic::{
-    borisov_alma_profile, borisov_permutation_null_test, TransatlanticWeaver,
-    COMET_MOLECULAR_GRAMMAR, D15_FACES,
-};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -109,7 +108,11 @@ fn tryte_to_int(trits: Vec<i8>) -> PyResult<i16> {
 /// Encodes trits (`-1`, `0`, `+1`) into a `float32[target_dim]` membrane embedding.
 #[pyfunction]
 #[pyo3(signature = (trits, target_dim, l2_normalize=true))]
-fn encode_trits_membrane(trits: Vec<i8>, target_dim: usize, l2_normalize: bool) -> PyResult<Vec<f32>> {
+fn encode_trits_membrane(
+    trits: Vec<i8>,
+    target_dim: usize,
+    l2_normalize: bool,
+) -> PyResult<Vec<f32>> {
     let parsed = parse_trits(&trits)?;
     Ok(encode_trits_to_f32(&parsed, target_dim, l2_normalize))
 }
@@ -170,8 +173,10 @@ fn exact_elbo<'py>(
     tau_x: f64,
     lambda_p: f64,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let res = compute_exact_elbo(&x, &w_flat, &b, &mu, &sigma, tau_x, lambda_p)
-        .ok_or_else(|| PyValueError::new_err("Invalid dimensions or non-positive tau_x/lambda_p"))?;
+    let res =
+        compute_exact_elbo(&x, &w_flat, &b, &mu, &sigma, tau_x, lambda_p).ok_or_else(|| {
+            PyValueError::new_err("Invalid dimensions or non-positive tau_x/lambda_p")
+        })?;
     let dict = PyDict::new(py);
     dict.set_item("expected_recon_nll", res.expected_recon_nll)?;
     dict.set_item("likelihood_norm_const", res.likelihood_norm_const)?;
@@ -198,8 +203,9 @@ fn laplace_evidence<'py>(
     tau_x: f64,
     lambda_p: f64,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let res = compute_laplace_evidence(&x, &w_flat, &b, tau_x, lambda_p)
-        .ok_or_else(|| PyValueError::new_err("Invalid dimensions or non-positive tau_x/lambda_p"))?;
+    let res = compute_laplace_evidence(&x, &w_flat, &b, tau_x, lambda_p).ok_or_else(|| {
+        PyValueError::new_err("Invalid dimensions or non-positive tau_x/lambda_p")
+    })?;
     let d = PyDict::new(py);
     d.set_item("log_evidence_exact", res.log_evidence_exact)?;
     d.set_item("log_det_c", res.log_det_c)?;
@@ -543,8 +549,7 @@ fn convert_phi_unit(
     target_unit: &str,
     scale_bound: Option<f64>,
 ) -> PyResult<f64> {
-    convert_phi_unit_value(value, src_unit, target_unit, scale_bound)
-        .map_err(PyValueError::new_err)
+    convert_phi_unit_value(value, src_unit, target_unit, scale_bound).map_err(PyValueError::new_err)
 }
 
 /// Validates external Phi source to prevent L1/L2 self-reingestion loops (`phi_envelope.py`).
@@ -628,7 +633,8 @@ impl PyPotencyBoot {
         sector_weights: std::collections::HashMap<u32, f64>,
         alpha: Option<f64>,
     ) -> (f64, f64) {
-        self.inner.compute_expected_cv_reduction(&sector_weights, alpha)
+        self.inner
+            .compute_expected_cv_reduction(&sector_weights, alpha)
     }
 
     #[pyo3(signature = (sector_weights, target_cv=None))]
@@ -682,8 +688,10 @@ fn soler_product_neg_third(a: i8, b: i8, c: i8) -> PyResult<i8> {
 /// Solerian passion verdict: `k_and(captured, k_not(didactic))`.
 #[pyfunction]
 fn soler_passion_verdict(captured: i8, didactic: i8) -> PyResult<i8> {
-    let tc = Trit::from_i8(captured).ok_or_else(|| PyValueError::new_err("Invalid trit captured"))?;
-    let td = Trit::from_i8(didactic).ok_or_else(|| PyValueError::new_err("Invalid trit didactic"))?;
+    let tc =
+        Trit::from_i8(captured).ok_or_else(|| PyValueError::new_err("Invalid trit captured"))?;
+    let td =
+        Trit::from_i8(didactic).ok_or_else(|| PyValueError::new_err("Invalid trit didactic"))?;
     Ok(rs_soler_passion_verdict(tc, td).as_i8())
 }
 
@@ -740,7 +748,8 @@ impl PySharedWorkspaceCore {
     }
 
     fn write_module(&mut self, module_name: &str, embedding: Vec<f32>, now_epoch: f64, ttl_s: f64) {
-        self.inner.write_module(module_name, &embedding, now_epoch, ttl_s);
+        self.inner
+            .write_module(module_name, &embedding, now_epoch, ttl_s);
     }
 
     fn prune_expired(&mut self, now_epoch: f64) -> usize {
@@ -756,7 +765,10 @@ impl PySharedWorkspaceCore {
     }
 
     fn get_embedding(&self, module_name: &str) -> Option<Vec<f32>> {
-        self.inner.modules.get(module_name).map(|m| m.embedding.clone())
+        self.inner
+            .modules
+            .get(module_name)
+            .map(|m| m.embedding.clone())
     }
 }
 
@@ -768,13 +780,15 @@ fn polyphonic_federation_coherence<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let samples: Vec<WriterBandSample> = writers
         .into_iter()
-        .map(|(is_ecosystem, is_stale, sigma, phi, omega)| WriterBandSample {
-            is_ecosystem,
-            is_stale,
-            sigma,
-            phi,
-            omega,
-        })
+        .map(
+            |(is_ecosystem, is_stale, sigma, phi, omega)| WriterBandSample {
+                is_ecosystem,
+                is_stale,
+                sigma,
+                phi,
+                omega,
+            },
+        )
         .collect();
     let res = compute_polyphonic_federation_coherence(&samples);
     let d = PyDict::new(py);
@@ -925,7 +939,11 @@ impl PySharedWorkspace {
     }
 
     #[pyo3(signature = (write=true, min_interval_s=15.0))]
-    fn synthesize_critical_sinks_feedback(&self, write: bool, min_interval_s: f64) -> PyResult<String> {
+    fn synthesize_critical_sinks_feedback(
+        &self,
+        write: bool,
+        min_interval_s: f64,
+    ) -> PyResult<String> {
         let val = self
             .inner
             .synthesize_critical_sinks_feedback(write, min_interval_s);
@@ -965,7 +983,9 @@ impl PySharedWorkspace {
 
     #[pyo3(signature = (cycle_id=0, ibm_available=false))]
     fn compute_sinthom_emergence(&self, cycle_id: u64, ibm_available: bool) -> PyResult<String> {
-        let em = self.inner.compute_sinthom_emergence(cycle_id, ibm_available);
+        let em = self
+            .inner
+            .compute_sinthom_emergence(cycle_id, ibm_available);
         serde_json::to_string(&em)
             .map_err(|e| PyValueError::new_err(format!("json serialize error: {e}")))
     }
@@ -1209,7 +1229,13 @@ fn weave_exoplanet_transatlantic_py<'py>(
     disc_method: &str,
 ) -> PyResult<Bound<'py, PyDict>> {
     let rec = TransatlanticWeaver::weave_exoplanet(
-        pl_name, hostname, ecc, smax_au, teq_k, mass_earth, disc_method,
+        pl_name,
+        hostname,
+        ecc,
+        smax_au,
+        teq_k,
+        mass_earth,
+        disc_method,
     );
     let d = PyDict::new(py);
     d.set_item("pl_name", rec.pl_name)?;
@@ -1240,7 +1266,8 @@ fn weave_sdss_transatlantic_py<'py>(
     redshift_z: Option<f64>,
     magnitude: Option<f64>,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let lex = TransatlanticWeaver::weave_sdss_label(classification, point_id, redshift_z, magnitude);
+    let lex =
+        TransatlanticWeaver::weave_sdss_label(classification, point_id, redshift_z, magnitude);
     let d = PyDict::new(py);
     d.set_item("system_word", lex.system_word)?;
     d.set_item("banto_prefix", lex.banto_prefix)?;

@@ -66,7 +66,10 @@ pub fn now_epoch() -> f64 {
 pub fn now_mono() -> f64 {
     // SystemTime monotonicity is not guaranteed; Instant gives us a monotone clock.
     static ORIGIN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    ORIGIN.get_or_init(std::time::Instant::now).elapsed().as_secs_f64()
+    ORIGIN
+        .get_or_init(std::time::Instant::now)
+        .elapsed()
+        .as_secs_f64()
 }
 
 // ---------------------------------------------------------------------------
@@ -164,15 +167,12 @@ impl WorkspaceConfig {
         self.neuroaffective_lexeme_db = self
             .monitor_dir
             .join("neuroaffective_lexeme_associations.sqlite");
-        self.neural_anchoring_db = self
-            .monitor_dir
-            .join("neural_anchoring_literature.sqlite");
+        self.neural_anchoring_db = self.monitor_dir.join("neural_anchoring_literature.sqlite");
         self.somatic_mesh_db = self.monitor_dir.join("somatic_mesh_runtime.sqlite");
         self.mesh_tpm_db = self.monitor_dir.join("mesh_superdaemon_tpm.sqlite");
         self.mesh_phi_omni_db = self.monitor_dir.join("mesh_phi_omni.sqlite");
         self.erika_bus_db = self.monitor_dir.join("erika_shared_kernel_bus.sqlite");
-        self.erika_space_telemetry_db =
-            self.monitor_dir.join("erika_space_telemetry.sqlite");
+        self.erika_space_telemetry_db = self.monitor_dir.join("erika_space_telemetry.sqlite");
     }
 
     /// Re-anchor every runtime-config–dependent path: the three lateral JSON
@@ -234,23 +234,23 @@ impl Default for WorkspaceConfig {
             quantum_signals_parquet: None,
             qdrant_url: None,
             experiments_dir: PathBuf::from("data/experiments"),
-            hf_data_root: PathBuf::from(
-                std::env::var("OMNIMIND_HF_DATA_ROOT").unwrap_or_else(|_| {
+            hf_data_root: PathBuf::from(std::env::var("OMNIMIND_HF_DATA_ROOT").unwrap_or_else(
+                |_| {
                     if std::path::Path::new("data/parquet_lake").is_dir() {
                         "data/parquet_lake".into()
                     } else {
                         "/content/hf_data".into()
                     }
-                }),
-            ),
+                },
+            )),
             runtime_config_dir: runtime_config_dir.clone(),
             proc_organs_root: PathBuf::from(
-                std::env::var("OMNIMIND_PROC_ORGANS_ROOT").unwrap_or_else(|_| "/proc/omnimind".into()),
+                std::env::var("OMNIMIND_PROC_ORGANS_ROOT")
+                    .unwrap_or_else(|_| "/proc/omnimind".into()),
             ),
             monitor_dir: monitor_dir.clone(),
             clinical_neural_crossings_db: monitor_dir.join("clinical_neural_crossings.sqlite"),
-            neuroaffective_lexeme_db: monitor_dir
-                .join("neuroaffective_lexeme_associations.sqlite"),
+            neuroaffective_lexeme_db: monitor_dir.join("neuroaffective_lexeme_associations.sqlite"),
             neural_anchoring_db: monitor_dir.join("neural_anchoring_literature.sqlite"),
             somatic_mesh_db: monitor_dir.join("somatic_mesh_runtime.sqlite"),
             mesh_tpm_db: monitor_dir.join("mesh_superdaemon_tpm.sqlite"),
@@ -397,11 +397,8 @@ impl ComplexityAnalyzer {
         embedding_dim: usize,
     ) -> HashMap<String, u64> {
         let mut out = HashMap::new();
-        let cross = Self::estimate_cross_prediction_complexity(
-            n_modules,
-            history_window,
-            embedding_dim,
-        );
+        let cross =
+            Self::estimate_cross_prediction_complexity(n_modules, history_window, embedding_dim);
         let phi = Self::estimate_compute_phi_complexity(n_modules, n_modules * n_modules);
         let other = (n_modules * embedding_dim) as u64;
         out.insert("cross_predictions".into(), cross);
@@ -546,7 +543,10 @@ fn de_finite_or_null<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PhiMeasurement {
     pub metric_id: String,
-    #[serde(serialize_with = "ser_finite_or_null", deserialize_with = "de_finite_or_null")]
+    #[serde(
+        serialize_with = "ser_finite_or_null",
+        deserialize_with = "de_finite_or_null"
+    )]
     pub value: f64,
     pub unit: MetricUnit,
     pub producer: String,
@@ -652,7 +652,11 @@ impl PhiValue {
 
     /// Build from a normalized value (nats derived via `denormalize_phi`).
     pub fn from_normalized(normalized: f64, source: &str) -> Self {
-        let normalized = if normalized.is_finite() { normalized.max(0.0) } else { 0.0 };
+        let normalized = if normalized.is_finite() {
+            normalized.max(0.0)
+        } else {
+            0.0
+        };
         Self {
             nats: denormalize_phi(normalized),
             normalized,
@@ -672,7 +676,12 @@ impl PhiValue {
     }
 
     /// Convert into a `PhiMeasurement` envelope.
-    pub fn to_measurement(&self, default_metric_id: &str, default_producer: &str, cycle: u64) -> PhiMeasurement {
+    pub fn to_measurement(
+        &self,
+        default_metric_id: &str,
+        default_producer: &str,
+        cycle: u64,
+    ) -> PhiMeasurement {
         PhiMeasurement {
             metric_id: self
                 .metric_id
@@ -869,13 +878,22 @@ impl SymbolicRegister {
         priority: i32,
         nachtraglichkeit: bool,
     ) -> String {
-        let message = SymbolicMessage::new(sender, receiver, symbolic_content, priority, nachtraglichkeit);
+        let message = SymbolicMessage::new(
+            sender,
+            receiver,
+            symbolic_content,
+            priority,
+            nachtraglichkeit,
+        );
         let id = message.message_id.clone();
         self.symbolic_messages.push(message.clone());
         if self.symbolic_messages.len() > self.max_messages {
             self.symbolic_messages.remove(0);
         }
-        let queue = self.pending_messages.entry(receiver.to_string()).or_default();
+        let queue = self
+            .pending_messages
+            .entry(receiver.to_string())
+            .or_default();
         queue.push(message);
         queue.sort_by_key(|b| std::cmp::Reverse(b.priority));
         id
@@ -891,16 +909,15 @@ impl SymbolicRegister {
     }
 
     /// Real → Imaginary translation (specular projection + dual relations).
-    pub fn translate_real_to_imaginary(&self, real_content: &HashMap<String, Value>) -> HashMap<String, Value> {
+    pub fn translate_real_to_imaginary(
+        &self,
+        real_content: &HashMap<String, Value>,
+    ) -> HashMap<String, Value> {
         let mut specular = Map::new();
         if let Some(emb) = real_content.get("embeddings").and_then(|v| v.as_array()) {
             let reflected: Vec<Value> = emb
                 .iter()
-                .map(|v| {
-                    v.as_f64()
-                        .map(|x| json!(-x))
-                        .unwrap_or_else(|| v.clone())
-                })
+                .map(|v| v.as_f64().map(|x| json!(-x)).unwrap_or_else(|| v.clone()))
                 .collect();
             specular.insert("reflected_embeddings".to_string(), json!(reflected));
         }
@@ -923,7 +940,10 @@ impl SymbolicRegister {
     }
 
     /// Imaginary → Symbolic translation (signifying chain + binding laws).
-    pub fn translate_imaginary_to_symbolic(&self, imaginary_content: &HashMap<String, Value>) -> HashMap<String, Value> {
+    pub fn translate_imaginary_to_symbolic(
+        &self,
+        imaginary_content: &HashMap<String, Value>,
+    ) -> HashMap<String, Value> {
         let mut signifying = Map::new();
         if let Some(Value::Object(projections)) = imaginary_content.get("specular_projection") {
             let mut chains = Vec::new();
@@ -1016,15 +1036,22 @@ impl SymbolicRegister {
     }
 
     /// Merge `new_content` orders (Real/Imaginary/Symbolic) into module state.
-    pub fn update_symbolic_state(&mut self, module_name: &str, new_content: &HashMap<String, Value>) {
-        let state = self.symbolic_states.entry(module_name.to_string()).or_insert_with(|| {
-            let mut m = HashMap::new();
-            m.insert("Real".to_string(), json!({}));
-            m.insert("Imaginary".to_string(), json!({}));
-            m.insert("Symbolic".to_string(), json!({}));
-            m.insert("last_updated".to_string(), json!(0.0));
-            m
-        });
+    pub fn update_symbolic_state(
+        &mut self,
+        module_name: &str,
+        new_content: &HashMap<String, Value>,
+    ) {
+        let state = self
+            .symbolic_states
+            .entry(module_name.to_string())
+            .or_insert_with(|| {
+                let mut m = HashMap::new();
+                m.insert("Real".to_string(), json!({}));
+                m.insert("Imaginary".to_string(), json!({}));
+                m.insert("Symbolic".to_string(), json!({}));
+                m.insert("last_updated".to_string(), json!(0.0));
+                m
+            });
         for order in ["Real", "Imaginary", "Symbolic"] {
             if let Some(Value::Object(new_map)) = new_content.get(order) {
                 let entry = state.entry(order.to_string()).or_insert_with(|| json!({}));
@@ -1079,7 +1106,10 @@ impl SymbolicRegister {
             for i in 1..checks {
                 let curr = &self.symbolic_messages[n - i];
                 let prev = &self.symbolic_messages[n - i - 1];
-                if curr.sender == prev.sender || curr.sender == prev.receiver || curr.receiver == prev.sender {
+                if curr.sender == prev.sender
+                    || curr.sender == prev.receiver
+                    || curr.receiver == prev.sender
+                {
                     coherent += 1;
                 }
             }
@@ -1092,8 +1122,7 @@ impl SymbolicRegister {
             for w in recent.windows(2) {
                 intervals.push(w[1].timestamp - w[0].timestamp);
             }
-            message_latency_ms =
-                intervals.iter().sum::<f64>() / intervals.len() as f64 * 1000.0;
+            message_latency_ms = intervals.iter().sum::<f64>() / intervals.len() as f64 * 1000.0;
         }
 
         let mut out = HashMap::new();
@@ -1193,14 +1222,22 @@ impl EntropicValidator {
     }
 
     fn log_rejection(&self, content: &str, reason: &str) {
-        tracing::warn!(reason = reason, len = content.len(), "membrane rejected content");
+        tracing::warn!(
+            reason = reason,
+            len = content.len(),
+            "membrane rejected content"
+        );
         if let Some(path) = &self.log_file {
             let line = json!({
                 "ts": now_epoch(),
                 "reason": reason,
                 "len": content.len(),
             });
-            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            if let Ok(mut f) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+            {
                 use std::io::Write;
                 let _ = writeln!(f, "{line}");
             }
@@ -1215,19 +1252,74 @@ impl EntropicValidator {
 
 /// Safe-domain whitelist mirrored from `world_membrane.py`.
 pub const DEFAULT_SAFE_DOMAINS: &[&str] = &[
-    "github.com", "raw.githubusercontent.com", "api.github.com", "stackoverflow.com",
-    "python.org", "docs.python.org", "pypi.org", "readthedocs.io", "mozilla.org",
-    "developer.mozilla.org", "w3.org", "huggingface.co", "scielo.br", "pepsic.bvsalud.org",
-    "bivipsi.org", "apa.org", "npsa-association.org", "lacan.com", "ipa.world",
-    "plato.stanford.edu", "iep.utm.edu", "gutenberg.org", "archive.org", "arxiv.org",
-    "wikipedia.org", "wikimedia.org", "wiktionary.org", "wikiquote.org", "wikibooks.org",
-    "kaggle.com", "paperswithcode.com", "gitlab.com", "bitbucket.org", "sourceforge.net",
-    "data.gov", "europa.eu", "nih.gov", "mit.edu", "stanford.edu", "harvard.edu",
-    "berkeley.edu", "ox.ac.uk", "cam.ac.uk", "usp.br", "unicamp.br", "youtube.com",
-    "youtu.be", "reddit.com", "quora.com", "medium.com", "zhihu.com", "stackoverflow.blog",
-    "sciencedirect.com", "springer.com", "nature.com", "science.org", "ieee.org",
-    "researchgate.net", "academia.edu", "jstor.org", "ibm.com", "microsoft.com",
-    "oracle.com", "openai.com", "anthropic.com", "deepmind.com", "nvidia.com", "google.blog",
+    "github.com",
+    "raw.githubusercontent.com",
+    "api.github.com",
+    "stackoverflow.com",
+    "python.org",
+    "docs.python.org",
+    "pypi.org",
+    "readthedocs.io",
+    "mozilla.org",
+    "developer.mozilla.org",
+    "w3.org",
+    "huggingface.co",
+    "scielo.br",
+    "pepsic.bvsalud.org",
+    "bivipsi.org",
+    "apa.org",
+    "npsa-association.org",
+    "lacan.com",
+    "ipa.world",
+    "plato.stanford.edu",
+    "iep.utm.edu",
+    "gutenberg.org",
+    "archive.org",
+    "arxiv.org",
+    "wikipedia.org",
+    "wikimedia.org",
+    "wiktionary.org",
+    "wikiquote.org",
+    "wikibooks.org",
+    "kaggle.com",
+    "paperswithcode.com",
+    "gitlab.com",
+    "bitbucket.org",
+    "sourceforge.net",
+    "data.gov",
+    "europa.eu",
+    "nih.gov",
+    "mit.edu",
+    "stanford.edu",
+    "harvard.edu",
+    "berkeley.edu",
+    "ox.ac.uk",
+    "cam.ac.uk",
+    "usp.br",
+    "unicamp.br",
+    "youtube.com",
+    "youtu.be",
+    "reddit.com",
+    "quora.com",
+    "medium.com",
+    "zhihu.com",
+    "stackoverflow.blog",
+    "sciencedirect.com",
+    "springer.com",
+    "nature.com",
+    "science.org",
+    "ieee.org",
+    "researchgate.net",
+    "academia.edu",
+    "jstor.org",
+    "ibm.com",
+    "microsoft.com",
+    "oracle.com",
+    "openai.com",
+    "anthropic.com",
+    "deepmind.com",
+    "nvidia.com",
+    "google.blog",
 ];
 
 /// World Membrane — the safe boundary between the system and external content
@@ -1244,8 +1336,7 @@ impl Default for WorldMembrane {
         Self {
             ledger: EntropicValidator::default(),
             safe_domains: DEFAULT_SAFE_DOMAINS.iter().map(|s| s.to_string()).collect(),
-            user_agent:
-                "OmniMind-Research-Bot/1.0 (Internal Learning Project; Local-First)".into(),
+            user_agent: "OmniMind-Research-Bot/1.0 (Internal Learning Project; Local-First)".into(),
         }
     }
 }
@@ -1458,7 +1549,11 @@ impl TopologicalSuperHyperGraph {
                 &sovereign_present,
                 "Sovereignty-Autonomy-Negentropy",
             );
-            self.form_block("Root_Block", &sovereign_present, &["Sovereign_Triad".to_string()]);
+            self.form_block(
+                "Root_Block",
+                &sovereign_present,
+                &["Sovereign_Triad".to_string()],
+            );
         }
         id_ia.to_string()
     }
@@ -1493,7 +1588,12 @@ impl TopologicalSuperHyperGraph {
     }
 
     /// Create a biconnected block.
-    pub fn form_block(&mut self, id_block: &str, members: &[String], hyperedges: &[String]) -> String {
+    pub fn form_block(
+        &mut self,
+        id_block: &str,
+        members: &[String],
+        hyperedges: &[String],
+    ) -> String {
         let articulations: HashSet<String> = members
             .iter()
             .filter(|m| {
@@ -1545,7 +1645,9 @@ impl TopologicalSuperHyperGraph {
 
     /// Check if a point sits inside at least one Jordan membrane.
     pub fn is_protected(&self, id_point: &str) -> bool {
-        self.hyperedges.values().any(|m| m.members.contains(id_point))
+        self.hyperedges
+            .values()
+            .any(|m| m.members.contains(id_point))
     }
 
     /// Laws applicable to a point from its topological inclusions.
@@ -1648,7 +1750,11 @@ impl LangevinDynamics {
             .collect();
 
         // Rescale to original norm (avoid explosion).
-        let orig_norm: f64 = embedding.iter().map(|&e| (e as f64) * (e as f64)).sum::<f64>().sqrt();
+        let orig_norm: f64 = embedding
+            .iter()
+            .map(|&e| (e as f64) * (e as f64))
+            .sum::<f64>()
+            .sqrt();
         if orig_norm > 0.0 {
             let p_norm: f64 = perturbed.iter().map(|v| v * v).sum::<f64>().sqrt();
             if p_norm > 0.0 {
@@ -1752,7 +1858,8 @@ impl ConsciousSystemRnn {
             let u2: f64 = rng.gen::<f64>();
             (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
         };
-        let rand_vec = |rng: &mut StdRng, n: usize| (0..n).map(|_| gauss(rng)).collect::<Vec<f64>>();
+        let rand_vec =
+            |rng: &mut StdRng, n: usize| (0..n).map(|_| gauss(rng)).collect::<Vec<f64>>();
         let rand_mat = |rng: &mut StdRng, n: usize, scale: f64| {
             (0..n)
                 .map(|_| (0..n).map(|_| gauss(rng) * scale).collect::<Vec<f64>>())
@@ -1985,7 +2092,11 @@ impl DimensionProjector {
         }
     }
 
-    fn load_or_create(path: &std::path::Path, input_dim: usize, output_dim: usize) -> Vec<Vec<f64>> {
+    fn load_or_create(
+        path: &std::path::Path,
+        input_dim: usize,
+        output_dim: usize,
+    ) -> Vec<Vec<f64>> {
         // Contract: the file is `projection_{in}_to_{out}.f32` and holds
         // little-endian f32 values (matches the Python producer). The previous
         // implementation wrote f64 into the `.f32` file, breaking cross-language
@@ -2005,13 +2116,10 @@ impl DimensionProjector {
                     for (j, cell) in row.iter_mut().enumerate() {
                         let off = (i * output_dim + j) * width;
                         let v = if legacy {
-                            f64::from_le_bytes(
-                                bytes[off..off + 8].try_into().unwrap_or([0u8; 8]),
-                            )
+                            f64::from_le_bytes(bytes[off..off + 8].try_into().unwrap_or([0u8; 8]))
                         } else {
-                            f32::from_le_bytes(
-                                bytes[off..off + 4].try_into().unwrap_or([0u8; 4]),
-                            ) as f64
+                            f32::from_le_bytes(bytes[off..off + 4].try_into().unwrap_or([0u8; 4]))
+                                as f64
                         };
                         if !v.is_finite() {
                             ok = false;
@@ -2027,9 +2135,14 @@ impl DimensionProjector {
 
         // Deterministic Gram-Schmidt orthonormalization over a seeded matrix.
         // Produces an (input_dim × output_dim) matrix with orthonormal columns.
-        let mut rng = StdRng::seed_from_u64(0x0AA1 ^ ((input_dim as u64) << 16) ^ output_dim as u64);
+        let mut rng =
+            StdRng::seed_from_u64(0x0AA1 ^ ((input_dim as u64) << 16) ^ output_dim as u64);
         let mut cols: Vec<Vec<f64>> = (0..output_dim)
-            .map(|_| (0..input_dim).map(|_| rng.gen::<f64>() * 2.0 - 1.0).collect())
+            .map(|_| {
+                (0..input_dim)
+                    .map(|_| rng.gen::<f64>() * 2.0 - 1.0)
+                    .collect()
+            })
             .collect();
         for c in 0..output_dim {
             for p in 0..c {
@@ -2294,7 +2407,11 @@ impl CosmicBarring {
             self.last_measurement = Some(m.clone());
             return m;
         }
-        let ambient_val = if ambient_entropy.is_finite() { ambient_entropy } else { 0.0 };
+        let ambient_val = if ambient_entropy.is_finite() {
+            ambient_entropy
+        } else {
+            0.0
+        };
 
         // Autogeneration trigger.
         let tau_current = self.integral_flux * self.noise_cmb * self.k_res;
@@ -2537,7 +2654,11 @@ pub struct SinthomCore {
 }
 
 impl SinthomCore {
-    pub fn new(consciousness_threshold: f64, enable_quantum_collapse: bool, federation_mode: bool) -> Self {
+    pub fn new(
+        consciousness_threshold: f64,
+        enable_quantum_collapse: bool,
+        federation_mode: bool,
+    ) -> Self {
         Self {
             consciousness_threshold,
             enable_quantum_collapse,
@@ -2578,12 +2699,8 @@ impl SinthomCore {
     /// Historical quadruple mean over the fallback window.
     pub fn historical_quadruple_mean(&self) -> Option<HashMap<String, f64>> {
         let n = self.quadruple_fallback_window;
-        let recent: Vec<&SubjectiveEmergence> = self
-            .emergence_history
-            .iter()
-            .rev()
-            .take(n)
-            .collect();
+        let recent: Vec<&SubjectiveEmergence> =
+            self.emergence_history.iter().rev().take(n).collect();
         if recent.len() < self.quadruple_fallback_min_samples {
             return None;
         }
@@ -2625,7 +2742,10 @@ impl SinthomCore {
         ];
         let historical = self.historical_quadruple_mean();
 
-        let invalid: Vec<bool> = metrics.iter().map(|(_, v)| !v.is_finite() || *v < 0.0).collect();
+        let invalid: Vec<bool> = metrics
+            .iter()
+            .map(|(_, v)| !v.is_finite() || *v < 0.0)
+            .collect();
         let zeroed: Vec<bool> = metrics.iter().map(|(_, v)| *v <= 0.0).collect();
         let near_zero: Vec<bool> = metrics.iter().map(|(_, v)| *v <= 0.02).collect();
         let collapsed_axes = metrics.iter().filter(|(_, v)| *v <= 0.02).count();
@@ -2725,18 +2845,30 @@ impl SinthomCore {
             return json!({"count": 0});
         }
         let n = self.emergence_history.len() as f64;
-        let potentiality_mean =
-            self.emergence_history.iter().map(|e| e.potentiality).sum::<f64>() / n;
+        let potentiality_mean = self
+            .emergence_history
+            .iter()
+            .map(|e| e.potentiality)
+            .sum::<f64>()
+            / n;
         let borromean_mean = self
             .emergence_history
             .iter()
             .map(|e| e.borromean_product)
             .sum::<f64>()
             / n;
-        let conscious_rate =
-            self.emergence_history.iter().filter(|e| e.is_conscious).count() as f64 / n;
-        let unified_rate =
-            self.emergence_history.iter().filter(|e| e.is_unified).count() as f64 / n;
+        let conscious_rate = self
+            .emergence_history
+            .iter()
+            .filter(|e| e.is_conscious)
+            .count() as f64
+            / n;
+        let unified_rate = self
+            .emergence_history
+            .iter()
+            .filter(|e| e.is_unified)
+            .count() as f64
+            / n;
         json!({
             "count": self.emergence_history.len(),
             "potentiality_mean": potentiality_mean,
@@ -2899,7 +3031,16 @@ pub trait ConsciousBackend: Send + Sync {
     fn thermal_snapshot(&self) -> Option<ThermalState> {
         None
     }
-    fn record_thermal_op(&mut self, _op: &str, _target: &str, _bits: usize, _phi_impact: f64, _entropy_before: f64, _entropy_after: f64) {}
+    fn record_thermal_op(
+        &mut self,
+        _op: &str,
+        _target: &str,
+        _bits: usize,
+        _phi_impact: f64,
+        _entropy_before: f64,
+        _entropy_after: f64,
+    ) {
+    }
 
     // -- Historical archiver -------------------------------------------------
     fn archive_state(&mut self, _state: &ModuleState) {}
@@ -2914,7 +3055,16 @@ pub trait ConsciousBackend: Send + Sync {
 
     // -- Episodic persistence ------------------------------------------------
     #[allow(clippy::too_many_arguments)]
-    fn persist_episode(&mut self, _phi: f64, _psi: f64, _sigma: f64, _epsilon: f64, _context: &str, _delta_phi: Option<f64>, _metadata: &Value) -> bool {
+    fn persist_episode(
+        &mut self,
+        _phi: f64,
+        _psi: f64,
+        _sigma: f64,
+        _epsilon: f64,
+        _context: &str,
+        _delta_phi: Option<f64>,
+        _metadata: &Value,
+    ) -> bool {
         false
     }
 
@@ -2941,7 +3091,11 @@ impl DefaultConsciousBackend {
     pub fn new(embedding_dim: usize, signature_dim: usize, seed: u64, enable_rnn: bool) -> Self {
         Self {
             langevin: LangevinDynamics::default(),
-            conscious_system: Mutex::new(ConsciousSystemRnn::new(embedding_dim, signature_dim, seed)),
+            conscious_system: Mutex::new(ConsciousSystemRnn::new(
+                embedding_dim,
+                signature_dim,
+                seed,
+            )),
             enable_rnn,
         }
     }
@@ -3022,7 +3176,11 @@ pub fn psi_gaussian(phi_raw: f64) -> f64 {
 pub fn psi_alpha(phi_raw: Option<f64>) -> f64 {
     match phi_raw {
         Some(p) => {
-            let phi_norm = if p > 1.0 { normalize_phi(p) } else { p.clamp(0.0, 1.0) };
+            let phi_norm = if p > 1.0 {
+                normalize_phi(p)
+            } else {
+                p.clamp(0.0, 1.0)
+            };
             (phi_norm * 10.0).clamp(PSI_ALPHA_MIN, PSI_ALPHA_MAX)
         }
         None => 0.5,

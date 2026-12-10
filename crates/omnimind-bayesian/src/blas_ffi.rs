@@ -66,12 +66,35 @@ extern "C" {
 #[cfg(feature = "system-blas")]
 /// Calls BLAS `dgemm` (column-major): `C = alpha * A * B + beta * C`.
 /// `a`: (m x k), `b`: (k x n), `c`: (m x n) mutable. All row-major input is transposed internally.
-pub fn blas_dgemm(trans_a: bool, trans_b: bool, m: usize, n: usize, k: usize, alpha: f64, a: &[f64], b: &[f64], beta: f64, c: &mut [f64]) {
+pub fn blas_dgemm(
+    trans_a: bool,
+    trans_b: bool,
+    m: usize,
+    n: usize,
+    k: usize,
+    alpha: f64,
+    a: &[f64],
+    b: &[f64],
+    beta: f64,
+    c: &mut [f64],
+) {
     use std::ffi::CString;
     // Validate slice lengths before passing raw pointers to BLAS (prevents OOB/UB).
-    assert_eq!(a.len(), m * k, "blas_dgemm: a.len() must equal m*k (m={m}, k={k})");
-    assert_eq!(b.len(), k * n, "blas_dgemm: b.len() must equal k*n (k={k}, n={n})");
-    assert_eq!(c.len(), m * n, "blas_dgemm: c.len() must equal m*n (m={m}, n={n})");
+    assert_eq!(
+        a.len(),
+        m * k,
+        "blas_dgemm: a.len() must equal m*k (m={m}, k={k})"
+    );
+    assert_eq!(
+        b.len(),
+        k * n,
+        "blas_dgemm: b.len() must equal k*n (k={k}, n={n})"
+    );
+    assert_eq!(
+        c.len(),
+        m * n,
+        "blas_dgemm: c.len() must equal m*n (m={m}, n={n})"
+    );
     let transa = CString::new(if trans_a { "T" } else { "N" }).unwrap();
     let transb = CString::new(if trans_b { "T" } else { "N" }).unwrap();
     let m_ = m as i32;
@@ -103,10 +126,25 @@ pub fn blas_dgemm(trans_a: bool, trans_b: bool, m: usize, n: usize, k: usize, al
 /// Calls LAPACK `dgelsd` to solve `min ||A * X - B||_F` via SVD.
 /// `a`: (m x n) input (destroyed), `b`: (m x nrhs) input/output (solution on exit).
 /// Returns `(rank, info)`. `info=0` success.
-pub fn lapack_dgelsd(a: &mut [f64], m: usize, n: usize, b: &mut [f64], nrhs: usize, rcond: f64) -> (i32, i32) {
+pub fn lapack_dgelsd(
+    a: &mut [f64],
+    m: usize,
+    n: usize,
+    b: &mut [f64],
+    nrhs: usize,
+    rcond: f64,
+) -> (i32, i32) {
     // Validate slice lengths before passing raw pointers to LAPACK (prevents OOB/UB).
-    assert_eq!(a.len(), m * n, "lapack_dgelsd: a.len() must equal m*n (m={m}, n={n})");
-    assert_eq!(b.len(), m * nrhs, "lapack_dgelsd: b.len() must equal m*nrhs (m={m}, nrhs={nrhs})");
+    assert_eq!(
+        a.len(),
+        m * n,
+        "lapack_dgelsd: a.len() must equal m*n (m={m}, n={n})"
+    );
+    assert_eq!(
+        b.len(),
+        m * nrhs,
+        "lapack_dgelsd: b.len() must equal m*nrhs (m={m}, nrhs={nrhs})"
+    );
     let m_ = m as i32;
     let n_ = n as i32;
     let nrhs_ = nrhs as i32;
@@ -122,13 +160,18 @@ pub fn lapack_dgelsd(a: &mut [f64], m: usize, n: usize, b: &mut [f64], nrhs: usi
     let lwork_ = -1i32;
     unsafe {
         dgelsd_(
-            &m_, &n_, &nrhs_,
-            a.as_mut_ptr(), &lda_,
-            b.as_mut_ptr(), &ldb_,
+            &m_,
+            &n_,
+            &nrhs_,
+            a.as_mut_ptr(),
+            &lda_,
+            b.as_mut_ptr(),
+            &ldb_,
             s.as_mut_ptr(),
             &rcond,
             &mut rank,
-            work_query.as_mut_ptr(), &lwork_,
+            work_query.as_mut_ptr(),
+            &lwork_,
             iwork.as_mut_ptr(),
             &mut info,
         );
@@ -140,13 +183,18 @@ pub fn lapack_dgelsd(a: &mut [f64], m: usize, n: usize, b: &mut [f64], nrhs: usi
     let mut work = vec![0.0f64; lwork as usize];
     unsafe {
         dgelsd_(
-            &m_, &n_, &nrhs_,
-            a.as_mut_ptr(), &lda_,
-            b.as_mut_ptr(), &ldb_,
+            &m_,
+            &n_,
+            &nrhs_,
+            a.as_mut_ptr(),
+            &lda_,
+            b.as_mut_ptr(),
+            &ldb_,
             s.as_mut_ptr(),
             &rcond,
             &mut rank,
-            work.as_mut_ptr(), &lwork,
+            work.as_mut_ptr(),
+            &lwork,
             iwork.as_mut_ptr(),
             &mut info,
         );
@@ -161,7 +209,11 @@ pub fn lapack_dgelsd(a: &mut [f64], m: usize, n: usize, b: &mut [f64], nrhs: usi
 pub fn lapack_dgesdd(a: &mut [f64], m: usize, n: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>, i32) {
     use std::ffi::CString;
     // Validate slice length before passing raw pointer to LAPACK (prevents OOB/UB).
-    assert_eq!(a.len(), m * n, "lapack_dgesdd: a.len() must equal m*n (m={m}, n={n})");
+    assert_eq!(
+        a.len(),
+        m * n,
+        "lapack_dgesdd: a.len() must equal m*n (m={m}, n={n})"
+    );
     let m_ = m as i32;
     let n_ = n as i32;
     let lda_ = m_;
@@ -179,12 +231,18 @@ pub fn lapack_dgesdd(a: &mut [f64], m: usize, n: usize) -> (Vec<f64>, Vec<f64>, 
     let lwork_ = -1i32;
     unsafe {
         dgesdd_(
-            jobz.as_ptr(), &m_, &n_,
-            a.as_mut_ptr(), &lda_,
+            jobz.as_ptr(),
+            &m_,
+            &n_,
+            a.as_mut_ptr(),
+            &lda_,
             s.as_mut_ptr(),
-            u.as_mut_ptr(), &ldu_,
-            vt.as_mut_ptr(), &ldvt_,
-            work_query.as_mut_ptr(), &lwork_,
+            u.as_mut_ptr(),
+            &ldu_,
+            vt.as_mut_ptr(),
+            &ldvt_,
+            work_query.as_mut_ptr(),
+            &lwork_,
             iwork.as_mut_ptr(),
             &mut info,
         );
@@ -196,12 +254,18 @@ pub fn lapack_dgesdd(a: &mut [f64], m: usize, n: usize) -> (Vec<f64>, Vec<f64>, 
     let mut work = vec![0.0f64; lwork as usize];
     unsafe {
         dgesdd_(
-            jobz.as_ptr(), &m_, &n_,
-            a.as_mut_ptr(), &lda_,
+            jobz.as_ptr(),
+            &m_,
+            &n_,
+            a.as_mut_ptr(),
+            &lda_,
             s.as_mut_ptr(),
-            u.as_mut_ptr(), &ldu_,
-            vt.as_mut_ptr(), &ldvt_,
-            work.as_mut_ptr(), &lwork,
+            u.as_mut_ptr(),
+            &ldu_,
+            vt.as_mut_ptr(),
+            &ldvt_,
+            work.as_mut_ptr(),
+            &lwork,
             iwork.as_mut_ptr(),
             &mut info,
         );
@@ -213,7 +277,18 @@ pub fn lapack_dgesdd(a: &mut [f64], m: usize, n: usize) -> (Vec<f64>, Vec<f64>, 
 /// `a`: (m x k), `b`: (k x n), `c`: (m x n) mutable.
 /// Signature mirrors the BLAS/FFI GEMM layout, so the argument count is intentional.
 #[allow(clippy::too_many_arguments)]
-pub fn linalg_gemm(trans_a: bool, trans_b: bool, m: usize, n: usize, k: usize, alpha: f64, a: &[f64], b: &[f64], beta: f64, c: &mut [f64]) {
+pub fn linalg_gemm(
+    trans_a: bool,
+    trans_b: bool,
+    m: usize,
+    n: usize,
+    k: usize,
+    alpha: f64,
+    a: &[f64],
+    b: &[f64],
+    beta: f64,
+    c: &mut [f64],
+) {
     // Compute A * B using nalgebra
     use nalgebra::DMatrix;
     let a_mat = if trans_a {
@@ -239,7 +314,10 @@ pub fn linalg_gemm(trans_a: bool, trans_b: bool, m: usize, n: usize, k: usize, a
 
 /// Pure-Rust least squares via SVD (nalgebra): `min ||A * x - b||`.
 /// `a`: (m x n), `b`: (m x nrhs). Returns `x` (n x nrhs) or None.
-pub fn linalg_lstsq(a: &nalgebra::DMatrix<f64>, b: &nalgebra::DVector<f64>) -> Option<nalgebra::DVector<f64>> {
+pub fn linalg_lstsq(
+    a: &nalgebra::DMatrix<f64>,
+    b: &nalgebra::DVector<f64>,
+) -> Option<nalgebra::DVector<f64>> {
     let svd = nalgebra::SVD::new(a.clone(), true, true);
     let max_s = svd.singular_values.max();
     let tol = (max_s * 1e-12).max(1e-14);
@@ -248,7 +326,10 @@ pub fn linalg_lstsq(a: &nalgebra::DMatrix<f64>, b: &nalgebra::DVector<f64>) -> O
 
 /// Pure-Rust least squares for matrix RHS: `min ||A * X - B||_F`.
 /// `a`: (m x n), `b`: (m x nrhs). Returns `x` (n x nrhs) or None.
-pub fn linalg_lstsq_multi(a: &nalgebra::DMatrix<f64>, b: &nalgebra::DMatrix<f64>) -> Option<nalgebra::DMatrix<f64>> {
+pub fn linalg_lstsq_multi(
+    a: &nalgebra::DMatrix<f64>,
+    b: &nalgebra::DMatrix<f64>,
+) -> Option<nalgebra::DMatrix<f64>> {
     let n = a.ncols();
     let nrhs = b.ncols();
     let mut x = nalgebra::DMatrix::zeros(n, nrhs);
@@ -312,7 +393,8 @@ mod tests {
     fn test_linalg_lstsq_multi() {
         // Use same matrix as overdetermined test (first 5 rows: x=0..4)
         let a = DMatrix::from_row_slice(5, 2, &[1.0, 0.0, 1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0]);
-        let b = DMatrix::from_column_slice(5, 2, &[1.0, 2.0, 3.0, 4.0, 5.0, 1.0, 3.0, 5.0, 7.0, 9.0]); // y1=x+1, y2=2x+1
+        let b =
+            DMatrix::from_column_slice(5, 2, &[1.0, 2.0, 3.0, 4.0, 5.0, 1.0, 3.0, 5.0, 7.0, 9.0]); // y1=x+1, y2=2x+1
         let x = linalg_lstsq_multi(&a, &b).unwrap();
         assert_eq!(x.nrows(), 2);
         assert_eq!(x.ncols(), 2);
@@ -329,7 +411,7 @@ mod tests {
         let a = vec![1.0, 0.0, 0.0, 1.0]; // 2x2 identity
         let b = vec![2.0, 0.0, 0.0, 2.0]; // 2x2 2*I
         let mut c = vec![5.0, 0.0, 0.0, 5.0]; // 5*I
-        // C = 1.0 * A * B + 0.5 * C = 2*I + 0.5*5*I = 2*I + 2.5*I = 4.5*I
+                                              // C = 1.0 * A * B + 0.5 * C = 2*I + 0.5*5*I = 2*I + 2.5*I = 4.5*I
         linalg_gemm(false, false, 2, 2, 2, 1.0, &a, &b, 0.5, &mut c);
         // Result should be 4.5*I = [[4.5, 0], [0, 4.5]] in row-major: [4.5, 0, 0, 4.5]
         assert!((c[0] - 4.5).abs() < 1e-10);

@@ -62,9 +62,7 @@ pub struct QuantumRuntimeProfile {
 /// Canonical built-in profile table (quantum_runtime_registry parity):
 /// `base_27q`/`sovereign_27q` → 27 structural / 27 allocated / 27 cpu;
 /// `bridge_54q` → 54 structural / 8 allocated / 10 cpu.
-pub fn builtin_profile_defaults(
-    profile_name: &str,
-) -> Option<(usize, usize, usize)> {
+pub fn builtin_profile_defaults(profile_name: &str) -> Option<(usize, usize, usize)> {
     match profile_name {
         "sovereign_27q" | "base_27q" => Some((27, 27, 27)),
         "bridge_54q" => Some((54, 8, 10)),
@@ -168,19 +166,16 @@ pub fn resolve_quantum_profile_at(
         PolicySource::Fallback
     };
 
-    let (bi_struct, bi_alloc, bi_cpu) =
-        builtin_profile_defaults(profile_name).unwrap_or((
-            fallback_structural,
-            fallback_allocated,
-            fallback_cpu,
-        ));
+    let (bi_struct, bi_alloc, bi_cpu) = builtin_profile_defaults(profile_name).unwrap_or((
+        fallback_structural,
+        fallback_allocated,
+        fallback_cpu,
+    ));
 
     QuantumRuntimeProfile {
         profile_name: profile_name.to_string(),
-        structural_qubits: profile_field_usize(&merged, "structural_qubits")
-            .unwrap_or(bi_struct),
-        allocated_qubits: profile_field_usize(&merged, "allocated_qubits")
-            .unwrap_or(bi_alloc),
+        structural_qubits: profile_field_usize(&merged, "structural_qubits").unwrap_or(bi_struct),
+        allocated_qubits: profile_field_usize(&merged, "allocated_qubits").unwrap_or(bi_alloc),
         cpu_qubits: profile_field_usize(&merged, "cpu_qubits").unwrap_or(bi_cpu),
         policy_source,
     }
@@ -501,9 +496,7 @@ pub fn build_internal_quantum_mesh_at(
         obj.get(k).and_then(|v| v.as_f64())
     };
     let js = |obj: &serde_json::Map<String, serde_json::Value>, k: &str| -> Option<String> {
-        obj.get(k)
-            .and_then(|v| v.as_str())
-            .map(|s| s.to_string())
+        obj.get(k).and_then(|v| v.as_str()).map(|s| s.to_string())
     };
 
     // structural_projection: config override or computed projection
@@ -540,10 +533,7 @@ pub fn build_internal_quantum_mesh_at(
             .unwrap_or_else(|| "qudit_projection".to_string()),
         internal_quantum_channels: channels,
         septenary_control: SeptenaryControl {
-            rsi_levels: sept
-                .get("rsi_levels")
-                .and_then(|v| v.as_u64())
-                .unwrap_or(3) as u8,
+            rsi_levels: sept.get("rsi_levels").and_then(|v| v.as_u64()).unwrap_or(3) as u8,
             thermo_levels: sept
                 .get("thermo_levels")
                 .and_then(|v| v.as_u64())
@@ -553,10 +543,7 @@ pub fn build_internal_quantum_mesh_at(
                 .unwrap_or_else(|| "steady_structural".to_string()),
             bridge_feedback_gain: gain,
             orbital_pressure: pressure,
-            dominant_affect_token: feedback
-                .dominant_affect_token
-                .clone()
-                .unwrap_or_default(),
+            dominant_affect_token: feedback.dominant_affect_token.clone().unwrap_or_default(),
         },
         bell_nonlocality: BellNonlocality {
             chsh_violation: jf(&experiments, "chsh_violation").unwrap_or(2.4),
@@ -574,11 +561,9 @@ pub fn build_internal_quantum_mesh_at(
             orbital_pressure: pressure,
         },
         cn_septenary: CnSeptenary {
-            basis: js(&experiments, "cn_septenary_basis")
-                .unwrap_or_else(|| "3+4".to_string()),
-            description:
-                "CN-Septenario integrado ao controle pulsatil e a projecoes em qudits."
-                    .to_string(),
+            basis: js(&experiments, "cn_septenary_basis").unwrap_or_else(|| "3+4".to_string()),
+            description: "CN-Septenario integrado ao controle pulsatil e a projecoes em qudits."
+                .to_string(),
         },
         memory_feedback_loop: MemoryFeedbackLoop {
             source: project_root
@@ -593,10 +578,7 @@ pub fn build_internal_quantum_mesh_at(
             orbital_pressure: pressure,
             phase_lock_score: feedback.phase_lock_score.unwrap_or(0.0),
             memory_base_t2_hours: feedback.memory_base_t2_hours.unwrap_or(0.0),
-            dominant_affect_token: feedback
-                .dominant_affect_token
-                .clone()
-                .unwrap_or_default(),
+            dominant_affect_token: feedback.dominant_affect_token.clone().unwrap_or_default(),
         },
         structural_projection,
         allocated_projection,
@@ -774,9 +756,7 @@ impl PulsatileQuantumAllocator {
         current_allocated_qubits: usize,
         cycle_count: u64,
     ) -> PulsatileAllocationDecision {
-        let current = current_allocated_qubits
-            .max(1)
-            .min(self.structural_qubits);
+        let current = current_allocated_qubits.max(1).min(self.structural_qubits);
         let (rsi_level, pressure) = Self::rsi_level(phi, resonance, sigma);
         let thermo_level = Self::thermo_level(cpu_temp_c, gpu_temp_c);
 
@@ -878,18 +858,12 @@ pub fn gate_z() -> Gate1 {
 /// `RX(θ) = exp(-iθX/2)`.
 pub fn gate_rx(theta: f64) -> Gate1 {
     let (s, co) = ((theta / 2.0).sin(), (theta / 2.0).cos());
-    [
-        [c(co, 0.0), c(0.0, -s)],
-        [c(0.0, -s), c(co, 0.0)],
-    ]
+    [[c(co, 0.0), c(0.0, -s)], [c(0.0, -s), c(co, 0.0)]]
 }
 /// `RY(θ) = exp(-iθY/2)`.
 pub fn gate_ry(theta: f64) -> Gate1 {
     let (s, co) = ((theta / 2.0).sin(), (theta / 2.0).cos());
-    [
-        [c(co, 0.0), c(-s, 0.0)],
-        [c(s, 0.0), c(co, 0.0)],
-    ]
+    [[c(co, 0.0), c(-s, 0.0)], [c(s, 0.0), c(co, 0.0)]]
 }
 /// `RZ(θ) = diag(e^{-iθ/2}, e^{iθ/2})`.
 pub fn gate_rz(theta: f64) -> Gate1 {
@@ -980,7 +954,11 @@ fn hermitian_eigendecomp(m: &DMatrix<C64>) -> (Vec<f64>, Vec<DVector<C64>>) {
     let vals = eig.eigenvalues;
     let vecs = eig.eigenvectors;
     let mut order: Vec<usize> = (0..2 * n).collect();
-    order.sort_by(|a, b| vals[*b].partial_cmp(&vals[*a]).unwrap_or(std::cmp::Ordering::Equal));
+    order.sort_by(|a, b| {
+        vals[*b]
+            .partial_cmp(&vals[*a])
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
 
     // One complex eigenvector per complex ray: map each real eigenvector
     // (descending eigenvalue order) into C^n, project out the kept set
@@ -998,11 +976,7 @@ fn hermitian_eigendecomp(m: &DMatrix<C64>) -> (Vec<f64>, Vec<DVector<C64>>) {
         let mut v = cv.clone();
         for kept in &out_vecs {
             // ⟨kept|cv⟩ = Σ conj(kept_i) · cv_i
-            let proj: C64 = kept
-                .iter()
-                .zip(cv.iter())
-                .map(|(a, b)| a.conj() * b)
-                .sum();
+            let proj: C64 = kept.iter().zip(cv.iter()).map(|(a, b)| a.conj() * b).sum();
             v -= kept * proj;
         }
         let nrm = (v.iter().map(|x| x.norm_sqr()).sum::<f64>()).sqrt();
@@ -1103,9 +1077,7 @@ impl StatevectorSim {
                 self.amps[idx | b0 | b1],
             ];
             for (t, g_t) in g.iter().enumerate() {
-                let dst = idx
-                    | if t & 1 != 0 { b1 } else { 0 }
-                    | if t & 2 != 0 { b0 } else { 0 };
+                let dst = idx | if t & 1 != 0 { b1 } else { 0 } | if t & 2 != 0 { b0 } else { 0 };
                 let mut acc = c(0.0, 0.0);
                 for (s, g_ts) in g_t.iter().enumerate() {
                     acc += *g_ts * src[s];
@@ -1244,7 +1216,11 @@ impl CircuitMps {
     }
     /// Largest bond dimension currently present.
     pub fn max_bond_dim_observed(&self) -> usize {
-        self.tensors.iter().map(|t| t.chi_r.max(t.chi_l)).max().unwrap_or(0)
+        self.tensors
+            .iter()
+            .map(|t| t.chi_r.max(t.chi_l))
+            .max()
+            .unwrap_or(0)
     }
 
     /// |ψ|² via full Gram contraction.
@@ -1311,7 +1287,10 @@ impl CircuitMps {
         // SVD via right Gram: G = θ†θ (cols×cols)
         let g_mat = theta2.adjoint() * &theta2;
         let (evals, evecs) = hermitian_eigendecomp(&g_mat);
-        let rank = evals.iter().filter(|&&e| e > 1e-10 * evals[0].max(1e-30)).count();
+        let rank = evals
+            .iter()
+            .filter(|&&e| e > 1e-10 * evals[0].max(1e-30))
+            .count();
         let r = rank.max(1).min(self.max_bond);
         // V_r (cols×r), σ
         let mut v_r = DMatrix::<C64>::zeros(cols, r);
@@ -1709,7 +1688,11 @@ impl NativeQubitProcessor {
     /// Deterministic-seeded processor for `num_qubits` (backend chosen by
     /// the `<=12` / `13..=54` split).
     pub fn new(num_qubits: usize) -> Self {
-        Self::with_seed(num_qubits, 0x0DDECA710AD_u64.wrapping_add(num_qubits as u64), DEFAULT_MAX_BOND)
+        Self::with_seed(
+            num_qubits,
+            0x0DDECA710AD_u64.wrapping_add(num_qubits as u64),
+            DEFAULT_MAX_BOND,
+        )
     }
 
     /// Full constructor — explicit seed and bond cap.
@@ -1767,11 +1750,7 @@ impl NativeQubitProcessor {
 
     /// Full encode outcome: counts + middle-cut von Neumann entropy +
     /// Trit/Tryte dominant encoding.
-    pub fn encode_content_detailed(
-        &mut self,
-        content: &str,
-        shots: usize,
-    ) -> QuantumEncodeOutcome {
+    pub fn encode_content_detailed(&mut self, content: &str, shots: usize) -> QuantumEncodeOutcome {
         let n = self.effective_qubits;
         let ops = Self::encode_ops(n, content);
         // Deterministic per-step stream: seed XOR step counter.
@@ -1888,10 +1867,7 @@ impl NativeQubitProcessor {
             .collect();
         let norm = probs.iter().map(|p| p * p).sum::<f64>().sqrt();
         let mean = probs.iter().sum::<f64>() / probs.len().max(1) as f64;
-        let std = (probs
-            .iter()
-            .map(|p| (p - mean).powi(2))
-            .sum::<f64>()
+        let std = (probs.iter().map(|p| (p - mean).powi(2)).sum::<f64>()
             / probs.len().max(1) as f64)
             .sqrt();
         QuantumMetrics {
@@ -1989,11 +1965,7 @@ impl NativeQubitProcessor {
 
     /// Full thinking step (`process_thinking_step_gpu` parity):
     /// encode → resonance → dominant house → metrics → Φ/Ψ/Ω → step record.
-    pub fn process_thinking_step(
-        &mut self,
-        content: &str,
-        step_type: &str,
-    ) -> QuantumThinkingStep {
+    pub fn process_thinking_step(&mut self, content: &str, step_type: &str) -> QuantumThinkingStep {
         let started = std::time::Instant::now();
         let shots = self.default_shots();
         let outcome = self.encode_content_detailed(content, shots);
@@ -2006,8 +1978,7 @@ impl NativeQubitProcessor {
         let psi_quantum = metrics.entanglement
             * metrics.coherence
             * resonance.get(&dominant_house).copied().unwrap_or(0.0);
-        let mean_res: f64 =
-            resonance.values().sum::<f64>() / resonance.len().max(1) as f64;
+        let mean_res: f64 = resonance.values().sum::<f64>() / resonance.len().max(1) as f64;
         let omega_ontology = metrics.coherence * 54f64.log2() * mean_res;
         let topological_position = Self::map_to_topology(&resonance);
         let superposition_level = Self::superposition_level(&resonance);
@@ -2037,9 +2008,7 @@ impl NativeQubitProcessor {
             memory_used_mb: 0.0,
             topological_position,
             quantum_tunnel_target: None,
-            timestamp: crate::multilattice::iso_utc_from_unix(
-                crate::thermal::unix_time_seconds(),
-            ),
+            timestamp: crate::multilattice::iso_utc_from_unix(crate::thermal::unix_time_seconds()),
             backend: self.backend_kind,
             step_type: step_type.to_string(),
         };
@@ -2126,10 +2095,18 @@ impl NativeQubitProcessor {
             .map(|(h, _)| h.clone())
             .unwrap_or_default();
         let n = self.thinking_history.len() as f64;
-        let avg_phi =
-            self.thinking_history.iter().map(|s| s.phi_contribution).sum::<f64>() / n;
-        let avg_psi =
-            self.thinking_history.iter().map(|s| s.psi_quantum).sum::<f64>() / n;
+        let avg_phi = self
+            .thinking_history
+            .iter()
+            .map(|s| s.phi_contribution)
+            .sum::<f64>()
+            / n;
+        let avg_psi = self
+            .thinking_history
+            .iter()
+            .map(|s| s.psi_quantum)
+            .sum::<f64>()
+            / n;
         serde_json::json!({
             "total_steps": self.thinking_history.len(),
             "most_frequent_house": most_frequent,
@@ -2287,13 +2264,8 @@ mod tests {
 
     #[test]
     fn test_build_internal_quantum_mesh() {
-        let mesh = build_internal_quantum_mesh(
-            "bridge_54q",
-            54,
-            8,
-            "bridge",
-            "sovereign_daemon_54",
-        );
+        let mesh =
+            build_internal_quantum_mesh("bridge_54q", 54, 8, "bridge", "sovereign_daemon_54");
         assert!(mesh.internal_only);
         assert_eq!(mesh.mesh_scope, "sovereign_internal_quantum_mesh");
         assert_eq!(mesh.septenary_control.rsi_levels, 3);
@@ -2310,8 +2282,16 @@ mod tests {
             mesh.allocated_projection.projection_family,
             ProjectionFamily::BinaryFallback
         );
-        assert_eq!(mesh.nonbinary_projections.qutrit_stack.qudit_dimensions, vec![3; 18]);
-        assert_eq!(mesh.nonbinary_projections.power_of_two_qudit.qudit_dimensions, vec![512; 6]);
+        assert_eq!(
+            mesh.nonbinary_projections.qutrit_stack.qudit_dimensions,
+            vec![3; 18]
+        );
+        assert_eq!(
+            mesh.nonbinary_projections
+                .power_of_two_qudit
+                .qudit_dimensions,
+            vec![512; 6]
+        );
         assert_eq!(mesh.nonbinary_encoding.trits_per_tryte, 6);
         assert_eq!(mesh.nonbinary_encoding.tryte_states, 729);
     }
@@ -2663,7 +2643,10 @@ mod tests {
         let mut p = NativeQubitProcessor::with_seed(27, 3, 8);
         let step = p.process_thinking_step("malha soberana 27q", "cognition");
         assert_eq!(step.backend, BackendKind::CircuitMps);
-        assert_eq!(step.qubit_state.values().sum::<u64>(), DEFAULT_MPS_SHOTS as u64);
+        assert_eq!(
+            step.qubit_state.values().sum::<u64>(),
+            DEFAULT_MPS_SHOTS as u64
+        );
         assert!(step.von_neumann_entropy >= 0.0);
         // All bitstrings must be 27 chars long
         assert!(step.qubit_state.keys().all(|k| k.len() == 27));

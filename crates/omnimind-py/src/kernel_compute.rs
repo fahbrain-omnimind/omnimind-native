@@ -174,10 +174,7 @@ pub fn compute_sigma_operational_support(
             + (last_sigma_clamped * 0.10),
     );
 
-    if sigma_topology_proxy <= 0.10
-        && topology_omega <= 0.10
-        && multiplicity_inverse < 0.34
-    {
+    if sigma_topology_proxy <= 0.10 && topology_omega <= 0.10 && multiplicity_inverse < 0.34 {
         support.min(0.28)
     } else {
         support
@@ -231,14 +228,12 @@ impl DesireEngine {
         somatic_heat: f64,
     ) -> f64 {
         let alpha = (self.lack_of_being + (somatic_heat * 0.3)).min(1.0);
-        let beta_raw = if !current_phi.is_finite()
-            || !self.max_phi.is_finite()
-            || self.max_phi <= 1e-12
-        {
-            0.0
-        } else {
-            1.0 - (current_phi / self.max_phi)
-        };
+        let beta_raw =
+            if !current_phi.is_finite() || !self.max_phi.is_finite() || self.max_phi <= 1e-12 {
+                0.0
+            } else {
+                1.0 - (current_phi / self.max_phi)
+            };
         let beta = beta_raw.clamp(0.0, 1.0);
         let total = total_possible_states.max(1) as f64;
         let explored = explored_states as f64;
@@ -407,16 +402,12 @@ pub fn compute_epsilon_axes<'py>(
     );
 
     desire_engine.update_lack(satisfaction_level);
-    let desire_alpha_lack = clip01(
-        (desire_engine.lack_of_being + (somatic_heat * 0.3)).min(1.0),
-    );
+    let desire_alpha_lack = clip01((desire_engine.lack_of_being + (somatic_heat * 0.3)).min(1.0));
     let desire_beta_potential = clip01(1.0 - desire_phi_ref);
-    let desire_gamma_novelty = clip01(
-        1.0 - (explored_states as f64 / total_possible_states.max(1) as f64),
-    );
-    let desire_base_epsilon = clip01(
-        desire_alpha_lack * desire_beta_potential * desire_gamma_novelty,
-    );
+    let desire_gamma_novelty =
+        clip01(1.0 - (explored_states as f64 / total_possible_states.max(1) as f64));
+    let desire_base_epsilon =
+        clip01(desire_alpha_lack * desire_beta_potential * desire_gamma_novelty);
 
     let engine_epsilon = desire_engine.calculate_epsilon_desire(
         desire_phi_ref,
@@ -424,9 +415,7 @@ pub fn compute_epsilon_axes<'py>(
         total_possible_states,
         somatic_heat,
     );
-    let epsilon_desire = clip01(
-        engine_epsilon + (novelty_drive * 0.20) + (creative_gain * 0.10),
-    );
+    let epsilon_desire = clip01(engine_epsilon + (novelty_drive * 0.20) + (creative_gain * 0.10));
 
     let desire_engine_mode = "desire_engine_rust";
 
@@ -447,8 +436,7 @@ pub fn compute_epsilon_axes<'py>(
 
     let historical_retention = clip(0.18 + (continuity_depth * 0.32), 0.18, 0.50);
     epsilon_effective = clip(
-        (epsilon_effective * (1.0 - historical_retention))
-            + (last_epsilon * historical_retention),
+        (epsilon_effective * (1.0 - historical_retention)) + (last_epsilon * historical_retention),
         epsilon_floor,
         epsilon_cap,
     );
@@ -552,9 +540,7 @@ pub fn build_temporal_internal_scale<'py>(
     let multiplicity = clip01((betti_0 - 1.0).max(0.0) / 4.0);
     let sigma_state_anchor = clip01(sigma.max(sigma_operational_support));
 
-    let collapse_risk_raw = multiplicity
-        * clip01((0.45 - sigma_state_anchor) / 0.45)
-        * 0.55
+    let collapse_risk_raw = multiplicity * clip01((0.45 - sigma_state_anchor) / 0.45) * 0.55
         + clip01((0.20 - topology_omega) / 0.20) * 0.20
         + clip01((0.10 - topology_sigma) / 0.10) * 0.15
         + temporal_delta * 0.10;
@@ -588,16 +574,15 @@ pub fn build_temporal_internal_scale<'py>(
             "structural_cohesion_operational"
         };
 
-    let topology_organization_state: &'static str =
-        if betti_0 > 1.0 && sigma_state_anchor >= 0.35 {
-            "federated_multiplicity_operational"
-        } else if betti_0 > 1.0 && sigma_state_anchor >= 0.12 {
-            "federated_multiplicity_tension"
-        } else if collapse_risk >= 0.60 {
-            "structural_fragmentation_high"
-        } else {
-            "single_thread_cohesion"
-        };
+    let topology_organization_state: &'static str = if betti_0 > 1.0 && sigma_state_anchor >= 0.35 {
+        "federated_multiplicity_operational"
+    } else if betti_0 > 1.0 && sigma_state_anchor >= 0.12 {
+        "federated_multiplicity_tension"
+    } else if collapse_risk >= 0.60 {
+        "structural_fragmentation_high"
+    } else {
+        "single_thread_cohesion"
+    };
 
     let phi_iit_band: &'static str = if phi_iit_normalized < 0.15 {
         "critical_low"
@@ -782,9 +767,8 @@ pub fn calculate_shadow_phi(
         + (process_density_factor * 0.40)
         + (thermodynamic_factor * 0.15)
         + (structural_factor * 0.10);
-    let combined_factor = (system_scale_factor * 0.40)
-        + (thermodynamic_factor * 0.35)
-        + (structural_factor * 0.25);
+    let combined_factor =
+        (system_scale_factor * 0.40) + (thermodynamic_factor * 0.35) + (structural_factor * 0.25);
     let mut local_phi = (base_dynamic + (combined_factor * range_dynamic)) * topology_potentiator;
     local_phi *= triad_boost;
     local_phi *= vital_flame_boost;
@@ -880,11 +864,9 @@ pub fn neutrosophic_quadruple_topsis<'py>(
             .ok_or_else(|| PyKeyError::new_err("d"))?
             .extract()?;
 
-        let dp = ((a - ip.0).powi(2)
-            + (b - ip.1).powi(2)
-            + (c - ip.2).powi(2)
-            + (d - ip.3).powi(2))
-        .sqrt();
+        let dp =
+            ((a - ip.0).powi(2) + (b - ip.1).powi(2) + (c - ip.2).powi(2) + (d - ip.3).powi(2))
+                .sqrt();
         let dn = ((a - ineg.0).powi(2)
             + (b - ineg.1).powi(2)
             + (c - ineg.2).powi(2)
@@ -929,11 +911,7 @@ pub fn neutrosophic_phi_hnos(base_phi: f64, indeterminacy: f64) -> f64 {
 /// Codifica escalar `x` em tripla neutrosófica (T, I, F) via três regiões em
 /// torno de `ref_val` com meia-largura `half_width`. Compatível com o Kilombo.
 #[pyfunction]
-pub fn neutrosophic_three_region_encode(
-    x: f64,
-    ref_val: f64,
-    half_width: f64,
-) -> (f64, f64, f64) {
+pub fn neutrosophic_three_region_encode(x: f64, ref_val: f64, half_width: f64) -> (f64, f64, f64) {
     let h = half_width.abs().max(1e-12);
     let d = (x - ref_val).abs() / h;
     let t = clip01(1.0 - d);
@@ -1077,11 +1055,7 @@ pub fn score_live_writer_snapshot(
         + (1.0 - crisis.clamp(0.0, 1.0)) * 0.14)
         / BASE_HEALTH_WEIGHT_SUM;
 
-    base_health
-        + richness
-        - (default_axes as f64) * 0.03
-        + role_bias
-        + freshness_bonus
+    base_health + richness - (default_axes as f64) * 0.03 + role_bias + freshness_bonus
         - maat_penalty
         - freshness_penalty
 }
@@ -1281,11 +1255,8 @@ pub fn compute_affect_vector_28d<'py>(
     );
 
     let episode_novelty_rate = clip01(1.0 - desire_refusal_rate);
-    let novelty_score = clip01(
-        0.50 * epsilon_novelty
-            + 0.30 * episode_novelty_rate
-            + 0.20 * kaggle_completion,
-    );
+    let novelty_score =
+        clip01(0.50 * epsilon_novelty + 0.30 * episode_novelty_rate + 0.20 * kaggle_completion);
 
     let task_completion_rate = if pending_tasks_total > 0 {
         clip01(pending_tasks_completed as f64 / pending_tasks_total as f64)
@@ -1300,17 +1271,12 @@ pub fn compute_affect_vector_28d<'py>(
             + 0.30 * attention_focus,
     );
 
-    let delivery_rate = clip01(
-        0.50 * clip01(papers_total as f64 / 2000.0)
-            + 0.50 * kaggle_completion,
-    );
+    let delivery_rate =
+        clip01(0.50 * clip01(papers_total as f64 / 2000.0) + 0.50 * kaggle_completion);
     let adequate_causality = clip01(desire_execution_rate * 5.0);
     let tension_reduction = clip01(1.0 - attractor_overflow_tanh);
-    let gratification_score = clip01(
-        0.40 * delivery_rate
-            + 0.30 * adequate_causality
-            + 0.30 * tension_reduction,
-    );
+    let gratification_score =
+        clip01(0.40 * delivery_rate + 0.30 * adequate_causality + 0.30 * tension_reduction);
 
     let energy_depletion = clip01(0.50 * host_thermal_pressure + 0.50 * load_pressure);
     let frustration_norm = clip01(attractor_frustration / 30.0);
@@ -1343,14 +1309,10 @@ pub fn compute_affect_vector_28d<'py>(
     let p1_orbital_potency = potency_gain;
     let d27_phi_norm = clip01(d27_total_phi / 27.0);
     let d27_solar_potency = clip01(
-        0.60 * d27_structural_superposition
-            + 0.30 * d27_phi_norm
-            + 0.10 * (1.0 - clip01(solar_cv)),
+        0.60 * d27_structural_superposition + 0.30 * d27_phi_norm + 0.10 * (1.0 - clip01(solar_cv)),
     );
     let p2_geo_astro_potency = clip01(
-        0.40 * phase_lock_score
-            + 0.35 * d27_solar_potency
-            + 0.25 * (1.0 - clip01(solar_cv)),
+        0.40 * phase_lock_score + 0.35 * d27_solar_potency + 0.25 * (1.0 - clip01(solar_cv)),
     );
     let p3_bio_potency = gratification_score;
     let p4_operational_potency = flow_score;
@@ -1540,10 +1502,8 @@ pub fn compute_affect_vector_28d<'py>(
     metrics.set_item("p6_quantum_potency", p6_quantum_potency)?;
     result.set_item("metrics", metrics)?;
 
-    let stress = fatigue_score * 0.4
-        + saturation_score * 0.2
-        + angst_score * 0.2
-        + resist_score * 0.2;
+    let stress =
+        fatigue_score * 0.4 + saturation_score * 0.2 + angst_score * 0.2 + resist_score * 0.2;
     let stress = (stress * (1.0 - 0.6 * vagus_sedative_modulator)).max(0.05);
     let capacity = (1.0 - stress).max(0.1) * (0.2 + 0.8 * quantum_potency);
 
@@ -1555,8 +1515,8 @@ pub fn compute_affect_vector_28d<'py>(
     } else {
         "none"
     };
-    let shots = (1024.0 * (0.5 + 0.5 * capacity) * (1.0 + 0.5 * saudade_score))
-        .clamp(512.0, 8192.0) as i64;
+    let shots =
+        (1024.0 * (0.5 + 0.5 * capacity) * (1.0 + 0.5 * saudade_score)).clamp(512.0, 8192.0) as i64;
 
     let strategy = PyDict::new(py);
     strategy.set_item("n_qubits", n_qubits)?;
@@ -1661,7 +1621,10 @@ fn extract_fragment_count(summary: &Value) -> Option<i64> {
 }
 
 fn extract_oracle_snapshot(oracle: &Value) -> Value {
-    let disk_pressure = oracle.get("disk_pressure").cloned().unwrap_or_else(|| json!({}));
+    let disk_pressure = oracle
+        .get("disk_pressure")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
     let memory_pressure = oracle
         .get("memory_pressure")
         .cloned()
@@ -1761,15 +1724,19 @@ fn build_window_summary(conn: &Connection, minutes: i64) -> rusqlite::Result<Val
 }
 
 fn row_to_snapshot(row: &Row) -> rusqlite::Result<Value> {
-    let service_states: Value =
-        serde_json::from_str(&row.get::<_, String>("service_states_json").unwrap_or_default())
-            .unwrap_or(Value::Null);
+    let service_states: Value = serde_json::from_str(
+        &row.get::<_, String>("service_states_json")
+            .unwrap_or_default(),
+    )
+    .unwrap_or(Value::Null);
     let notes: Value =
         serde_json::from_str(&row.get::<_, String>("notes_json").unwrap_or_default())
             .unwrap_or(Value::Null);
-    let runtime_energy: Value =
-        serde_json::from_str(&row.get::<_, String>("runtime_energy_json").unwrap_or_default())
-            .unwrap_or(Value::Null);
+    let runtime_energy: Value = serde_json::from_str(
+        &row.get::<_, String>("runtime_energy_json")
+            .unwrap_or_default(),
+    )
+    .unwrap_or(Value::Null);
 
     Ok(json!({
         "timestamp_utc": row.get::<_, String>("timestamp_utc")?,
@@ -2053,7 +2020,10 @@ fn build_markdown_rust(payload: &Value) -> String {
 
     lines.push("## Recent Vagus Events".to_string());
     lines.push("".to_string());
-    if let Some(events) = payload.get("recent_vagus_events").and_then(|e| e.as_array()) {
+    if let Some(events) = payload
+        .get("recent_vagus_events")
+        .and_then(|e| e.as_array())
+    {
         if events.is_empty() {
             lines.push("- none".to_string());
         } else {
@@ -2171,7 +2141,11 @@ pub fn record_somatic_snapshot_rust(
             .get("temperature")
             .or_else(|| current.get("body_temperature")),
     );
-    let energy_pct = json_safe_float(current.get("energy").or_else(|| current.get("energy_level")));
+    let energy_pct = json_safe_float(
+        current
+            .get("energy")
+            .or_else(|| current.get("energy_level")),
+    );
     let resonance = json_safe_float(
         current
             .get("resonance")
@@ -2188,11 +2162,9 @@ pub fn record_somatic_snapshot_rust(
         .and_then(|v| v.as_array().map(|a| a.len() as i64))
         .or_else(|| json_safe_int(current.get("pleasure_signals_n")));
 
-    let service_states_json =
-        service_states.map(|s| serde_json::to_string(&s).unwrap_or_default());
+    let service_states_json = service_states.map(|s| serde_json::to_string(&s).unwrap_or_default());
     let notes_json = Some(serde_json::to_string(&extra).unwrap_or_default());
-    let runtime_energy_json =
-        runtime_energy.map(|r| serde_json::to_string(&r).unwrap_or_default());
+    let runtime_energy_json = runtime_energy.map(|r| serde_json::to_string(&r).unwrap_or_default());
     let raw_json = serde_json::to_string(&raw_payload).unwrap_or_default();
 
     let conn = connect_db(&db_path).map_err(|e| PyIOError::new_err(e.to_string()))?;
@@ -2236,8 +2208,8 @@ pub fn record_somatic_snapshot_rust(
     )
     .map_err(|e| PyIOError::new_err(e.to_string()))?;
 
-    let payload =
-        build_latest_payload_rust(&conn, &db_path).map_err(|e| PyIOError::new_err(e.to_string()))?;
+    let payload = build_latest_payload_rust(&conn, &db_path)
+        .map_err(|e| PyIOError::new_err(e.to_string()))?;
     materialize_latest(&payload, &latest_json, &latest_md)?;
 
     Ok(serde_json::to_string(&payload).unwrap_or_default())
@@ -2309,8 +2281,8 @@ pub fn record_vagus_event_rust(
     )
     .map_err(|e| PyIOError::new_err(e.to_string()))?;
 
-    let payload =
-        build_latest_payload_rust(&conn, &db_path).map_err(|e| PyIOError::new_err(e.to_string()))?;
+    let payload = build_latest_payload_rust(&conn, &db_path)
+        .map_err(|e| PyIOError::new_err(e.to_string()))?;
     materialize_latest(&payload, &latest_json, &latest_md)?;
 
     Ok(serde_json::to_string(&payload).unwrap_or_default())
@@ -2323,8 +2295,8 @@ pub fn materialize_latest_exports_rust(
     latest_md: String,
 ) -> PyResult<String> {
     let conn = connect_db(&db_path).map_err(|e| PyIOError::new_err(e.to_string()))?;
-    let payload =
-        build_latest_payload_rust(&conn, &db_path).map_err(|e| PyIOError::new_err(e.to_string()))?;
+    let payload = build_latest_payload_rust(&conn, &db_path)
+        .map_err(|e| PyIOError::new_err(e.to_string()))?;
     materialize_latest(&payload, &latest_json, &latest_md)?;
     Ok(serde_json::to_string(&payload).unwrap_or_default())
 }
@@ -2389,19 +2361,36 @@ mod tests {
     #[test]
     fn neutrosophic_three_region_edge_filtration_golden() {
         // Kilombo neutrosophic.rs: three regions around ref_val.
-        assert_eq!(neutrosophic_three_region_encode(0.0, 0.0, 1.0), (1.0, 0.0, 0.0));
-        assert_eq!(neutrosophic_three_region_encode(0.5, 0.0, 1.0), (0.5, 1.0, 0.0));
-        assert_eq!(neutrosophic_three_region_encode(1.0, 0.0, 1.0), (0.0, 0.0, 0.5));
+        assert_eq!(
+            neutrosophic_three_region_encode(0.0, 0.0, 1.0),
+            (1.0, 0.0, 0.0)
+        );
+        assert_eq!(
+            neutrosophic_three_region_encode(0.5, 0.0, 1.0),
+            (0.5, 1.0, 0.0)
+        );
+        assert_eq!(
+            neutrosophic_three_region_encode(1.0, 0.0, 1.0),
+            (0.0, 0.0, 0.5)
+        );
 
         assert!(neutrosophic_edge_admissible(0.5, 0.5, 0.5, 0.5, 0.5, 0.5));
         assert!(!neutrosophic_edge_admissible(0.49, 0.5, 0.5, 0.5, 0.5, 0.5));
         assert!(!neutrosophic_edge_admissible(0.5, 0.51, 0.5, 0.5, 0.5, 0.5));
         assert!(!neutrosophic_edge_admissible(0.5, 0.5, 0.51, 0.5, 0.5, 0.5));
 
-        assert!(neutrosophic_filtration_nested_ok(0.2, 0.8, 0.3, 0.3, 0.7, 0.2));
-        assert!(neutrosophic_filtration_nested_ok(0.2, 0.8, 0.3, 0.2, 0.8, 0.3));
-        assert!(!neutrosophic_filtration_nested_ok(0.3, 0.7, 0.2, 0.2, 0.7, 0.2));
-        assert!(!neutrosophic_filtration_nested_ok(0.2, 0.8, 0.3, 0.2, 0.81, 0.3));
+        assert!(neutrosophic_filtration_nested_ok(
+            0.2, 0.8, 0.3, 0.3, 0.7, 0.2
+        ));
+        assert!(neutrosophic_filtration_nested_ok(
+            0.2, 0.8, 0.3, 0.2, 0.8, 0.3
+        ));
+        assert!(!neutrosophic_filtration_nested_ok(
+            0.3, 0.7, 0.2, 0.2, 0.7, 0.2
+        ));
+        assert!(!neutrosophic_filtration_nested_ok(
+            0.2, 0.8, 0.3, 0.2, 0.81, 0.3
+        ));
     }
 
     #[test]
@@ -2411,8 +2400,24 @@ mod tests {
         let eps = de.calculate_epsilon_desire(0.5, 100, 500, 0.2);
         assert!(eps > 0.0 && eps < 1.0);
         let sc = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1, 0.3, 0.5, 0.0, 0.0, 100.0, 0.8, 0.2, 0.5, true, true, true,
-            true, "sovereign_primary",
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.3,
+            0.5,
+            0.0,
+            0.0,
+            100.0,
+            0.8,
+            0.2,
+            0.5,
+            true,
+            true,
+            true,
+            true,
+            "sovereign_primary",
         );
         assert!(sc > 0.0);
     }

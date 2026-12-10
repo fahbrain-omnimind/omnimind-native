@@ -52,7 +52,11 @@ fn main() -> std::io::Result<()> {
             }
             "--ticks" => {
                 i += 1;
-                ticks = Some(args.get(i).and_then(|v| v.parse().ok()).unwrap_or_else(|| usage()));
+                ticks = Some(
+                    args.get(i)
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or_else(|| usage()),
+                );
                 i += 1;
             }
             "--mode" => {

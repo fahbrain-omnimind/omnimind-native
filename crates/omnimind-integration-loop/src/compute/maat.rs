@@ -19,7 +19,6 @@
 //! Mantém Ma'at na escala operacional sem zerar quando `psi` e `epsilon` sobem
 //! juntos no mesmo ciclo. Centro operacional do par psi/epsilon contra phi anchor.
 
-
 #[inline(always)]
 fn clip01(x: f64) -> f64 {
     x.clamp(0.0, 1.0)

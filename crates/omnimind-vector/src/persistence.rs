@@ -954,9 +954,7 @@ fn parse_host_port(host_port: &str) -> Result<(String, u16), VectorStoreError> {
 
 fn validate_sql_ident(ident: &str, field: &str) -> Result<(), VectorStoreError> {
     let valid = !ident.is_empty()
-        && ident
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && ident.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         && ident
             .chars()
             .next()

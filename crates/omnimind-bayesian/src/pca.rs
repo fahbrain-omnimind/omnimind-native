@@ -182,7 +182,11 @@ mod tests {
 
         // First two components should explain ~100% variance
         let evr: f64 = pca.explained_variance_ratio().iter().sum();
-        assert!((evr - 1.0).abs() < 1e-6, "explained variance ratio sum={}", evr);
+        assert!(
+            (evr - 1.0).abs() < 1e-6,
+            "explained variance ratio sum={}",
+            evr
+        );
 
         // Transform
         let transformed = pca.transform(&rows).unwrap();
@@ -201,12 +205,14 @@ mod tests {
         // Independent features -> each component explains ~1/n_features
         // Note: with finite samples, features have some correlation, so use wider tolerance
         let rows: Vec<Vec<f64>> = (0..200)
-            .map(|i| vec![
-                (i as f64 * 0.1).sin(),
-                (i as f64 * 0.17).cos(),
-                (i as f64 * 0.23).sin(),
-                (i as f64 * 0.29).cos(),
-            ])
+            .map(|i| {
+                vec![
+                    (i as f64 * 0.1).sin(),
+                    (i as f64 * 0.17).cos(),
+                    (i as f64 * 0.23).sin(),
+                    (i as f64 * 0.29).cos(),
+                ]
+            })
             .collect();
 
         let pca = PcaProjector::fit(&rows, 4).unwrap();

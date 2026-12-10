@@ -3,14 +3,17 @@
 
 use omnimind_kernel_core::thermal::SomaticSensor;
 use omnimind_kernel_core::TranscendentKernel;
-use omnimind_shadow::{evaluate_shadow_verdict as rs_eval_shadow, ShadowTelemetry, SystemSensorsSnapshot};
+use omnimind_shadow::{
+    evaluate_shadow_verdict as rs_eval_shadow, ShadowTelemetry, SystemSensorsSnapshot,
+};
 use omnimind_ternary::Trit;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
 fn parse_trit(v: i8) -> PyResult<Trit> {
-    Trit::from_i8(v).ok_or_else(|| PyValueError::new_err(format!("Invalid trit (expected -1, 0, +1): {v}")))
+    Trit::from_i8(v)
+        .ok_or_else(|| PyValueError::new_err(format!("Invalid trit (expected -1, 0, +1): {v}")))
 }
 
 /// Pure-Rust `TranscendentKernel` exposed to Python.
@@ -133,7 +136,9 @@ fn scan_dir_mtime_desc(
     for entry_res in read_dir {
         let Ok(entry) = entry_res else { continue };
         let fname = entry.file_name();
-        let Some(name_str) = fname.to_str() else { continue };
+        let Some(name_str) = fname.to_str() else {
+            continue;
+        };
         if !prefix.is_empty() && !name_str.starts_with(prefix) {
             continue;
         }
@@ -184,8 +189,13 @@ impl PyNativeSharedWorkspace {
 
     fn write_float_at(&self, offset: usize, value: f32) -> PyResult<()> {
         use std::os::unix::fs::FileExt;
-        if offset.checked_add(4).is_none_or(|end| end > self.size_bytes) {
-            return Err(pyo3::exceptions::PyIndexError::new_err("Offset out of bounds"));
+        if offset
+            .checked_add(4)
+            .is_none_or(|end| end > self.size_bytes)
+        {
+            return Err(pyo3::exceptions::PyIndexError::new_err(
+                "Offset out of bounds",
+            ));
         }
         self.file
             .write_all_at(&value.to_ne_bytes(), offset as u64)
@@ -194,13 +204,20 @@ impl PyNativeSharedWorkspace {
 
     fn read_float_at(&self, offset: usize) -> PyResult<f32> {
         use std::os::unix::fs::FileExt;
-        if offset.checked_add(4).is_none_or(|end| end > self.size_bytes) {
-            return Err(pyo3::exceptions::PyIndexError::new_err("Offset out of bounds"));
+        if offset
+            .checked_add(4)
+            .is_none_or(|end| end > self.size_bytes)
+        {
+            return Err(pyo3::exceptions::PyIndexError::new_err(
+                "Offset out of bounds",
+            ));
         }
         let mut bytes = [0u8; 4];
         self.file
             .read_exact_at(&mut bytes, offset as u64)
-            .map_err(|e| pyo3::exceptions::PyIOError::new_err(format!("read_float_at error: {e}")))?;
+            .map_err(|e| {
+                pyo3::exceptions::PyIOError::new_err(format!("read_float_at error: {e}"))
+            })?;
         Ok(f32::from_ne_bytes(bytes))
     }
 

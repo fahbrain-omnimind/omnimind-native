@@ -292,7 +292,10 @@ impl SharedWorkspace {
 
         // Topological immunology — reject writes from severed blocks.
         if self.is_module_severed(module_name) {
-            tracing::warn!(module = module_name, "IMMUNOLOGY: rejecting write (compromised block)");
+            tracing::warn!(
+                module = module_name,
+                "IMMUNOLOGY: rejecting write (compromised block)"
+            );
             return;
         }
 
@@ -329,9 +332,13 @@ impl SharedWorkspace {
         }
 
         // Store live state.
-        self.embeddings.lock().insert(module_name.to_string(), embedding.clone());
+        self.embeddings
+            .lock()
+            .insert(module_name.to_string(), embedding.clone());
         let meta_in = metadata.clone().unwrap_or_default();
-        self.metadata.lock().insert(module_name.to_string(), meta_in.clone());
+        self.metadata
+            .lock()
+            .insert(module_name.to_string(), meta_in.clone());
 
         // Writer provenance (Layer 2).
         let now = now_epoch();
@@ -577,13 +584,14 @@ impl SharedWorkspace {
                 let now_ns = payload.get("kernel_now_ns").and_then(|v| v.as_f64());
                 let upd_ns = payload.get("last_update_ns").and_then(|v| v.as_f64());
                 let freshness = match (now_ns, upd_ns) {
-                    (Some(n), Some(u)) if n >= u && u > 0.0 => {
-                        1.0 / (1.0 + ((n - u) / 1e9) / 60.0)
-                    }
+                    (Some(n), Some(u)) if n >= u && u > 0.0 => 1.0 / (1.0 + ((n - u) / 1e9) / 60.0),
                     _ => 0.0,
                 };
                 let feats: Vec<(String, f64)> = vec![
-                    ("pressure_level_norm".into(), (pressure / 3.0).clamp(0.0, 1.0)),
+                    (
+                        "pressure_level_norm".into(),
+                        (pressure / 3.0).clamp(0.0, 1.0),
+                    ),
                     (
                         "intent_count_log10_norm".into(),
                         (intent.max(1.0).log10() / 6.0).clamp(0.0, 1.0),
@@ -636,7 +644,12 @@ impl SharedWorkspace {
 
     /// `ingest_kernel_proc_organs` — read live `/proc/omnimind/*` organs and
     /// write `kernel_organ_<name>` modules with real kernel features.
-    pub fn ingest_kernel_proc_organs(&self, proc_root: Option<&Path>, write: bool, ttl_s: Option<f64>) -> Value {
+    pub fn ingest_kernel_proc_organs(
+        &self,
+        proc_root: Option<&Path>,
+        write: bool,
+        ttl_s: Option<f64>,
+    ) -> Value {
         let root = proc_root
             .map(|p| p.to_path_buf())
             .unwrap_or_else(|| self.config.proc_organs_root.clone());
@@ -664,7 +677,8 @@ impl SharedWorkspace {
                         } else {
                             match serde_json::from_str::<Value>(&raw) {
                                 Ok(payload) => {
-                                    let (features, scalars) = self.proc_organ_features(organ, &payload);
+                                    let (features, scalars) =
+                                        self.proc_organ_features(organ, &payload);
                                     if features.is_empty() {
                                         "no_numeric_features".to_string()
                                     } else {
@@ -685,7 +699,10 @@ impl SharedWorkspace {
                                             meta.insert("organ".into(), json!(organ));
                                             meta.insert(
                                                 "schema".into(),
-                                                payload.get("schema").cloned().unwrap_or(Value::Null),
+                                                payload
+                                                    .get("schema")
+                                                    .cloned()
+                                                    .unwrap_or(Value::Null),
                                             );
                                             meta.insert(
                                                 "scalars".into(),
@@ -713,8 +730,7 @@ impl SharedWorkspace {
             } else {
                 "absent".to_string()
             };
-            if entry.get("status").and_then(|v| v.as_str()) == Some("absent")
-                || status != "parsed"
+            if entry.get("status").and_then(|v| v.as_str()) == Some("absent") || status != "parsed"
             {
                 entry.insert("status".into(), json!(status));
             }
@@ -763,7 +779,9 @@ impl SharedWorkspace {
                 if !p.is_file() {
                     continue;
                 }
-                let age = fs::metadata(p).and_then(|m| m.modified()).ok()
+                let age = fs::metadata(p)
+                    .and_then(|m| m.modified())
+                    .ok()
                     .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                     .map(|d| now_wall - d.as_secs_f64())
                     .unwrap_or(f64::INFINITY);
@@ -827,7 +845,10 @@ impl SharedWorkspace {
                     .or_else(|| cs_meta.get(k).and_then(|v| v.as_bool()))
                     .unwrap_or(false)
             };
-            scalars.insert("cme_active".into(), if get("cme_active") { 1.0 } else { 0.0 });
+            scalars.insert(
+                "cme_active".into(),
+                if get("cme_active") { 1.0 } else { 0.0 },
+            );
             scalars.insert(
                 "ogum_storm_gate".into(),
                 if get("ogum_state") { 1.0 } else { 0.0 },
@@ -835,12 +856,18 @@ impl SharedWorkspace {
         }
 
         // M-Lattice.
-        let mlat = read_fresh(&[root.join("m_lattice_cosmic_modulation_latest.json")], max_age_s);
+        let mlat = read_fresh(
+            &[root.join("m_lattice_cosmic_modulation_latest.json")],
+            max_age_s,
+        );
         if let Some(m) = mlat.as_ref().and_then(|v| v.as_object()) {
             if m.get("events_count").is_some() {
                 scalars.insert(
                     "m_lattice_events_norm".into(),
-                    (m.get("events_count").and_then(|v| v.as_f64()).unwrap_or(0.0) / 100.0)
+                    (m.get("events_count")
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(0.0)
+                        / 100.0)
                         .min(1.0),
                 );
                 scalars.insert(
@@ -859,13 +886,22 @@ impl SharedWorkspace {
         }
 
         // SDR mesh (×4 max_age).
-        let sdr = read_fresh(&[root.join("brazilian_sdr_mesh_latest.json")], max_age_s * 4.0);
+        let sdr = read_fresh(
+            &[root.join("brazilian_sdr_mesh_latest.json")],
+            max_age_s * 4.0,
+        );
         if let Some(m) = sdr.as_ref().and_then(|v| v.as_object()) {
-            let total = m.get("total_cataloged").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let total = m
+                .get("total_cataloged")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0);
             if total > 0.0 {
                 scalars.insert(
                     "sdr_online_ratio".into(),
-                    m.get("online_now_count").and_then(|v| v.as_f64()).unwrap_or(0.0) / total,
+                    m.get("online_now_count")
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(0.0)
+                        / total,
                 );
                 sources_status.insert("sdr_mesh".into(), "fresh".into());
             } else {
@@ -881,9 +917,13 @@ impl SharedWorkspace {
             .experiments_dir
             .parent()
             .map(|p| p.join("solar_dodecatiad/dynamic_feeds/tle/celestrak_active.tle"))
-            .unwrap_or_else(|| PathBuf::from("data/solar_dodecatiad/dynamic_feeds/tle/celestrak_active.tle"));
+            .unwrap_or_else(|| {
+                PathBuf::from("data/solar_dodecatiad/dynamic_feeds/tle/celestrak_active.tle")
+            });
         if tle_p.is_file() {
-            let age = fs::metadata(&tle_p).and_then(|m| m.modified()).ok()
+            let age = fs::metadata(&tle_p)
+                .and_then(|m| m.modified())
+                .ok()
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|d| now_wall - d.as_secs_f64())
                 .unwrap_or(f64::INFINITY);
@@ -900,9 +940,16 @@ impl SharedWorkspace {
         let mut written = false;
         if write && !scalars.is_empty() {
             let order = [
-                "kp_norm", "bz_gsm_norm", "solar_wind_norm", "f107_norm", "cme_active",
-                "ogum_storm_gate", "m_lattice_events_norm", "m_lattice_delta_wear",
-                "sdr_online_ratio", "orbital_tle_fresh",
+                "kp_norm",
+                "bz_gsm_norm",
+                "solar_wind_norm",
+                "f107_norm",
+                "cme_active",
+                "ogum_storm_gate",
+                "m_lattice_events_norm",
+                "m_lattice_delta_wear",
+                "sdr_online_ratio",
+                "orbital_tle_fresh",
             ];
             let mut vec = vec![0.0f32; self.config.embedding_dim];
             for (idx, name) in order.iter().enumerate() {
@@ -914,8 +961,14 @@ impl SharedWorkspace {
                 }
             }
             let mut meta = HashMap::new();
-            meta.insert("sources".into(), serde_json::to_value(&sources_status).unwrap_or(json!({})));
-            meta.insert("scalars".into(), serde_json::to_value(&scalars).unwrap_or(json!({})));
+            meta.insert(
+                "sources".into(),
+                serde_json::to_value(&sources_status).unwrap_or(json!({})),
+            );
+            meta.insert(
+                "scalars".into(),
+                serde_json::to_value(&scalars).unwrap_or(json!({})),
+            );
             self.write_module_state(
                 "cosmic_environment",
                 &vec,
@@ -958,7 +1011,11 @@ impl SharedWorkspace {
         let mut modules_written = Vec::new();
         let mut organs_status = Map::new();
 
-        let write_vec = |name: &str, feats: &[f64], meta: HashMap<String, Value>, producer: &str, modules_written: &mut Vec<String>| {
+        let write_vec = |name: &str,
+                         feats: &[f64],
+                         meta: HashMap<String, Value>,
+                         producer: &str,
+                         modules_written: &mut Vec<String>| {
             if !write || feats.is_empty() {
                 return;
             }
@@ -979,14 +1036,32 @@ impl SharedWorkspace {
                     let p = &fb.payload;
                     let g = |k: &str| p.get(k).and_then(|v| v.as_f64()).unwrap_or(0.0);
                     let feats = vec![
-                        g("mu_x"), g("mu_y"), g("resistance"),
-                        (g("sigma") / 2.0).min(1.0), g("pi_eff"), (g("d_hyp") / 5.0).min(1.0),
+                        g("mu_x"),
+                        g("mu_y"),
+                        g("resistance"),
+                        (g("sigma") / 2.0).min(1.0),
+                        g("pi_eff"),
+                        (g("d_hyp") / 5.0).min(1.0),
                     ];
                     let mut meta = HashMap::new();
-                    for k in ["mu_x", "mu_y", "resistance", "sigma", "pi_eff", "d_hyp", "timestamp_utc"] {
+                    for k in [
+                        "mu_x",
+                        "mu_y",
+                        "resistance",
+                        "sigma",
+                        "pi_eff",
+                        "d_hyp",
+                        "timestamp_utc",
+                    ] {
                         meta.insert(k.into(), p.get(k).cloned().unwrap_or(Value::Null));
                     }
-                    write_vec("markov_blanket", &feats, meta, "poincare_markov_blanket", &mut modules_written);
+                    write_vec(
+                        "markov_blanket",
+                        &feats,
+                        meta,
+                        "poincare_markov_blanket",
+                        &mut modules_written,
+                    );
                     organs_status.insert("markov_blanket".into(), json!("ok"));
                 }
                 None => {
@@ -999,9 +1074,19 @@ impl SharedWorkspace {
         {
             match self.read_json_optional(&self.config.glial_baseline_json) {
                 Some(gdata) => {
-                    let pids = gdata.get("pids_scanned").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                    let acts = gdata.get("actions_taken").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                    let act_list = gdata.get("actions").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                    let pids = gdata
+                        .get("pids_scanned")
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(0.0);
+                    let acts = gdata
+                        .get("actions_taken")
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(0.0);
+                    let act_list = gdata
+                        .get("actions")
+                        .and_then(|v| v.as_array())
+                        .cloned()
+                        .unwrap_or_default();
                     let max_layer = act_list
                         .iter()
                         .filter_map(|a| a.get("layer").and_then(|v| v.as_i64()))
@@ -1013,12 +1098,24 @@ impl SharedWorkspace {
                         (max_layer as f64 / 4.0).min(1.0),
                     ];
                     let mut meta = HashMap::new();
-                    meta.insert("cycle".into(), gdata.get("cycle").cloned().unwrap_or(Value::Null));
+                    meta.insert(
+                        "cycle".into(),
+                        gdata.get("cycle").cloned().unwrap_or(Value::Null),
+                    );
                     meta.insert("pids_scanned".into(), json!(pids as i64));
                     meta.insert("actions_taken".into(), json!(acts as i64));
                     meta.insert("max_layer".into(), json!(max_layer));
-                    meta.insert("timestamp_utc".into(), gdata.get("timestamp_utc").cloned().unwrap_or(Value::Null));
-                    write_vec("glial_verdict", &feats, meta, "sovereign_glial_daemon", &mut modules_written);
+                    meta.insert(
+                        "timestamp_utc".into(),
+                        gdata.get("timestamp_utc").cloned().unwrap_or(Value::Null),
+                    );
+                    write_vec(
+                        "glial_verdict",
+                        &feats,
+                        meta,
+                        "sovereign_glial_daemon",
+                        &mut modules_written,
+                    );
                     organs_status.insert("glial_verdict".into(), json!("ok"));
                 }
                 None => {
@@ -1066,15 +1163,29 @@ impl SharedWorkspace {
                     prog.clamp(0.0, 1.0),
                 ];
                 let mut meta = HashMap::new();
-                meta.insert("counts_by_status".into(), serde_json::to_value(&counts).unwrap_or(json!({})));
+                meta.insert(
+                    "counts_by_status".into(),
+                    serde_json::to_value(&counts).unwrap_or(json!({})),
+                );
                 for (k_src, k_dst) in [
-                    ("mission_id", "last_mission_id"), ("title", "last_title"),
-                    ("priority", "last_priority"), ("status", "last_status"),
+                    ("mission_id", "last_mission_id"),
+                    ("title", "last_title"),
+                    ("priority", "last_priority"),
+                    ("status", "last_status"),
                     ("updated_at_utc", "last_updated_utc"),
                 ] {
-                    meta.insert(k_dst.into(), last_payload.get(k_src).cloned().unwrap_or(Value::Null));
+                    meta.insert(
+                        k_dst.into(),
+                        last_payload.get(k_src).cloned().unwrap_or(Value::Null),
+                    );
                 }
-                write_vec("teleology", &feats, meta, "erika_teleology_engine", &mut modules_written);
+                write_vec(
+                    "teleology",
+                    &feats,
+                    meta,
+                    "erika_teleology_engine",
+                    &mut modules_written,
+                );
                 organs_status.insert("teleology".into(), json!("ok"));
             } else {
                 organs_status.insert("teleology".into(), json!("absent"));
@@ -1093,14 +1204,26 @@ impl SharedWorkspace {
                         .and_then(|v| v.as_f64())
                         .unwrap_or(p0 + p1 + p2 + p3);
                     let feats = vec![
-                        (n_act / 25.0).min(1.0), (p0 / 5.0).min(1.0),
-                        (p1 / 10.0).min(1.0), (p2 / 15.0).min(1.0), (p3 / 15.0).min(1.0),
+                        (n_act / 25.0).min(1.0),
+                        (p0 / 5.0).min(1.0),
+                        (p1 / 10.0).min(1.0),
+                        (p2 / 15.0).min(1.0),
+                        (p3 / 15.0).min(1.0),
                     ];
                     let mut meta = HashMap::new();
                     meta.insert("n_actions".into(), json!(n_act as i64));
                     meta.insert("actions_by_priority".into(), by_p);
-                    meta.insert("timestamp".into(), sm.get("timestamp").cloned().unwrap_or(Value::Null));
-                    write_vec("self_modulation", &feats, meta, "self_modification_agent", &mut modules_written);
+                    meta.insert(
+                        "timestamp".into(),
+                        sm.get("timestamp").cloned().unwrap_or(Value::Null),
+                    );
+                    write_vec(
+                        "self_modulation",
+                        &feats,
+                        meta,
+                        "self_modification_agent",
+                        &mut modules_written,
+                    );
                     organs_status.insert("self_modulation".into(), json!("ok"));
                 }
                 None => {
@@ -1114,7 +1237,10 @@ impl SharedWorkspace {
         {
             match self.read_json_optional(&self.config.affect_modulator_json) {
                 Some(am) => {
-                    let gm = am.get("global_multiplier").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                    let gm = am
+                        .get("global_multiplier")
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(0.0);
                     let sev = am.get("severity").and_then(|v| v.as_f64()).unwrap_or(0.0);
                     let active = am.get("active").and_then(|v| v.as_bool()).unwrap_or(false);
                     let stale = am.get("stale").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -1125,8 +1251,10 @@ impl SharedWorkspace {
                         .map(|arr| arr.iter().filter_map(|x| x.as_f64()).take(28).collect())
                         .unwrap_or_default();
                     let mut feats = vec![
-                        gm.clamp(0.0, 2.0) / 2.0, sev.clamp(0.0, 1.0),
-                        if active { 1.0 } else { 0.0 }, if stale { 0.0 } else { 1.0 },
+                        gm.clamp(0.0, 2.0) / 2.0,
+                        sev.clamp(0.0, 1.0),
+                        if active { 1.0 } else { 0.0 },
+                        if stale { 0.0 } else { 1.0 },
                     ];
                     feats.extend(r28.iter().copied());
                     let mut meta = HashMap::new();
@@ -1134,9 +1262,18 @@ impl SharedWorkspace {
                     meta.insert("severity".into(), json!(sev));
                     meta.insert("active".into(), json!(active));
                     meta.insert("stale".into(), json!(stale));
-                    meta.insert("affect_timestamp".into(), am.get("affect_timestamp").cloned().unwrap_or(Value::Null));
+                    meta.insert(
+                        "affect_timestamp".into(),
+                        am.get("affect_timestamp").cloned().unwrap_or(Value::Null),
+                    );
                     meta.insert("rust_28d_len".into(), json!(r28.len()));
-                    write_vec("affect_modulation", &feats, meta, "affect_modulator", &mut modules_written);
+                    write_vec(
+                        "affect_modulation",
+                        &feats,
+                        meta,
+                        "affect_modulator",
+                        &mut modules_written,
+                    );
                     organs_status.insert("affect_modulation".into(), json!("ok"));
                 }
                 None => {
@@ -1209,9 +1346,9 @@ impl SharedWorkspace {
             written.push((*name).to_string());
         }
         digest.latent_modules = written;
-        let val = serde_json::to_value(&digest).unwrap_or_else(|_| {
-            json!({"schema": "synthesized_system_digest_v1", "error": "serialize_failed"})
-        });
+        let val = serde_json::to_value(&digest).unwrap_or_else(
+            |_| json!({"schema": "synthesized_system_digest_v1", "error": "serialize_failed"}),
+        );
         *self.last_sinks_synth_report.lock() = Some(val.clone());
         val
     }
@@ -1220,7 +1357,9 @@ impl SharedWorkspace {
         if !path.is_file() {
             return None;
         }
-        fs::read_to_string(path).ok().and_then(|s| serde_json::from_str(&s).ok())
+        fs::read_to_string(path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
     }
 
     // ------------------------------------------------------------------
@@ -1237,38 +1376,60 @@ impl SharedWorkspace {
         nachtraglichkeit: bool,
     ) -> String {
         self.symbolic_register.lock().send_symbolic_message(
-            sender, receiver, symbolic_content, priority, nachtraglichkeit,
+            sender,
+            receiver,
+            symbolic_content,
+            priority,
+            nachtraglichkeit,
         )
     }
 
     /// `receive_symbolic_messages`.
     pub fn receive_symbolic_messages(&self, receiver: &str) -> Vec<SymbolicMessage> {
-        self.symbolic_register.lock().receive_symbolic_messages(receiver)
+        self.symbolic_register
+            .lock()
+            .receive_symbolic_messages(receiver)
     }
 
     /// `translate_real_to_imaginary`.
-    pub fn translate_real_to_imaginary(&self, real_content: &HashMap<String, Value>) -> HashMap<String, Value> {
-        self.symbolic_register.lock().translate_real_to_imaginary(real_content)
+    pub fn translate_real_to_imaginary(
+        &self,
+        real_content: &HashMap<String, Value>,
+    ) -> HashMap<String, Value> {
+        self.symbolic_register
+            .lock()
+            .translate_real_to_imaginary(real_content)
     }
 
     /// `translate_imaginary_to_symbolic`.
-    pub fn translate_imaginary_to_symbolic(&self, imaginary_content: &HashMap<String, Value>) -> HashMap<String, Value> {
-        self.symbolic_register.lock().translate_imaginary_to_symbolic(imaginary_content)
+    pub fn translate_imaginary_to_symbolic(
+        &self,
+        imaginary_content: &HashMap<String, Value>,
+    ) -> HashMap<String, Value> {
+        self.symbolic_register
+            .lock()
+            .translate_imaginary_to_symbolic(imaginary_content)
     }
 
     /// `get_symbolic_state`.
     pub fn get_symbolic_state(&self, module_name: &str) -> HashMap<String, Value> {
-        self.symbolic_register.lock().get_symbolic_state(module_name)
+        self.symbolic_register
+            .lock()
+            .get_symbolic_state(module_name)
     }
 
     /// `update_symbolic_state`.
     pub fn update_symbolic_state(&self, module_name: &str, new_content: &HashMap<String, Value>) {
-        self.symbolic_register.lock().update_symbolic_state(module_name, new_content)
+        self.symbolic_register
+            .lock()
+            .update_symbolic_state(module_name, new_content)
     }
 
     /// `get_symbolic_communication_stats`.
     pub fn get_symbolic_communication_stats(&self) -> HashMap<String, Value> {
-        self.symbolic_register.lock().get_symbolic_communication_stats()
+        self.symbolic_register
+            .lock()
+            .get_symbolic_communication_stats()
     }
 
     // ------------------------------------------------------------------
@@ -1432,11 +1593,19 @@ impl SharedWorkspace {
         // Mean-channel series (per timestep).
         let x_series: Vec<f64> = source_history
             .iter()
-            .map(|s| cp::embedding_scalar(&self.normalize_embedding_dimension(&s.embedding, source_module)))
+            .map(|s| {
+                cp::embedding_scalar(
+                    &self.normalize_embedding_dimension(&s.embedding, source_module),
+                )
+            })
             .collect();
         let y_series: Vec<f64> = target_history
             .iter()
-            .map(|s| cp::embedding_scalar(&self.normalize_embedding_dimension(&s.embedding, target_module)))
+            .map(|s| {
+                cp::embedding_scalar(
+                    &self.normalize_embedding_dimension(&s.embedding, target_module),
+                )
+            })
             .collect();
         let _ = n;
 
@@ -1482,7 +1651,11 @@ impl SharedWorkspace {
     /// Python `compute_granger_causality(X, Y)` — multichannel VAR(p) with
     /// F-test over extracted channels (mean, norm, first-dim); score =
     /// max over channels of `sig * (0.7*tanh(F/4) + 0.3*corr)`.
-    pub fn granger_multichannel(&self, source_history: &[ModuleState], target_history: &[ModuleState]) -> f64 {
+    pub fn granger_multichannel(
+        &self,
+        source_history: &[ModuleState],
+        target_history: &[ModuleState],
+    ) -> f64 {
         if source_history.len() < 10 || target_history.len() < 10 {
             return 0.0;
         }
@@ -1499,7 +1672,12 @@ impl SharedWorkspace {
                     first.push(0.0);
                 } else {
                     mean.push(cp::embedding_scalar(e));
-                    norm.push(e.iter().map(|&v| (v as f64) * (v as f64)).sum::<f64>().sqrt());
+                    norm.push(
+                        e.iter()
+                            .map(|&v| (v as f64) * (v as f64))
+                            .sum::<f64>()
+                            .sqrt(),
+                    );
                     first.push(e[0] as f64);
                 }
             }
@@ -1607,8 +1785,7 @@ impl SharedWorkspace {
         };
         let h = |idxs: &HashMap<Vec<usize>, u32>| -> f64 {
             let total: u32 = idxs.values().sum();
-            idxs
-                .values()
+            idxs.values()
                 .map(|&c| {
                     let p = c as f64 / total as f64;
                     -p * p.log2()
@@ -1629,7 +1806,11 @@ impl SharedWorkspace {
         let h_y_both = h(&j_all) - h(&j_px);
         let te_hist = (h_y_past - h_y_both).max(0.0);
         let n_bins_y = yc.iter().collect::<HashSet<_>>().len();
-        let max_te = if n_bins_y > 1 { (n_bins_y as f64).log2() } else { 1.0 };
+        let max_te = if n_bins_y > 1 {
+            (n_bins_y as f64).log2()
+        } else {
+            1.0
+        };
         let te_hist_norm = (te_hist / max_te).clamp(0.0, 1.0);
         (0.5 * te_gauss_norm + 0.5 * te_hist_norm).clamp(0.0, 1.0)
     }
@@ -1641,7 +1822,10 @@ impl SharedWorkspace {
         for name in self.get_all_modules() {
             let hist = self.get_module_history(&name, history_window);
             if hist.len() >= 3 {
-                let vals: Vec<f64> = hist.iter().map(|s| cp::embedding_scalar(&s.embedding)).collect();
+                let vals: Vec<f64> = hist
+                    .iter()
+                    .map(|s| cp::embedding_scalar(&s.embedding))
+                    .collect();
                 series_list.push(vals);
             }
         }
@@ -1737,18 +1921,20 @@ impl SharedWorkspace {
         let mut series: HashMap<String, Vec<f64>> = HashMap::new();
         for name in &modules {
             let hist = self.get_module_history(name, history_window);
-            let vals: Vec<f64> = hist.iter().map(|s| cp::embedding_scalar(&s.embedding)).collect();
+            let vals: Vec<f64> = hist
+                .iter()
+                .map(|s| cp::embedding_scalar(&s.embedding))
+                .collect();
             series.insert(name.clone(), vals);
         }
         let results = self.vectorized.compute_all_pairs(&series, true);
         let mut out: HashMap<String, HashMap<String, CrossPredictionMetrics>> = HashMap::new();
         for m in results {
             let preds = self.cross_predictions.lock();
-            let already = preds
-                .iter()
-                .rev()
-                .take(50)
-                .any(|p| p.source_module == m.source_module && p.target_module == m.target_module);
+            let already =
+                preds.iter().rev().take(50).any(|p| {
+                    p.source_module == m.source_module && p.target_module == m.target_module
+                });
             drop(preds);
             if !already || force_recompute {
                 self.push_cross_prediction(m.clone());
@@ -1860,10 +2046,19 @@ impl SharedWorkspace {
 
         // Warmup tolerance for causal fields.
         let cycle = self.cycle_count.load(Ordering::Relaxed);
-        let min_valid = if cycle < 5 { 1 } else { (modules.len() / 3).max(1) };
+        let min_valid = if cycle < 5 {
+            1
+        } else {
+            (modules.len() / 3).max(1)
+        };
         let mut valid: Vec<&CrossPredictionMetrics> = recent
             .iter()
-            .filter(|p| p.granger_causality != 0.0 || p.transfer_entropy != 0.0 || p.mutual_information != 0.0 || p.r_squared != 0.0)
+            .filter(|p| {
+                p.granger_causality != 0.0
+                    || p.transfer_entropy != 0.0
+                    || p.mutual_information != 0.0
+                    || p.r_squared != 0.0
+            })
             .collect();
         if valid.len() < min_valid {
             valid = recent.iter().collect();
@@ -1890,11 +2085,17 @@ impl SharedWorkspace {
                 } else if t > 0.0 {
                     t
                 } else {
-                    p.mutual_information.max(p.r_squared).max(p.correlation.abs() * 0.5)
+                    p.mutual_information
+                        .max(p.r_squared)
+                        .max(p.correlation.abs() * 0.5)
                 }
             })
             .collect();
-        let causal_valid: Vec<f64> = causal_values.iter().copied().filter(|&c| c >= 0.001).collect();
+        let causal_valid: Vec<f64> = causal_values
+            .iter()
+            .copied()
+            .filter(|&c| c >= 0.001)
+            .collect();
         if causal_valid.is_empty() {
             return PhiValue::from_nats(0.001, "compute_phi_from_integrations_minimum");
         }
@@ -2046,9 +2247,17 @@ impl SharedWorkspace {
         let metric_id = "phi.workspace_causal_nats";
         if n_edges == 0 || n_modules == 0 {
             if let Some(pv) = self.read_external_phi_value() {
-                return pv.to_measurement(metric_id, &self.producer_id, self.cycle_count.load(Ordering::Relaxed));
+                return pv.to_measurement(
+                    metric_id,
+                    &self.producer_id,
+                    self.cycle_count.load(Ordering::Relaxed),
+                );
             }
-            let reason = if n_modules > 0 { "no_causal_edges" } else { "no_modules_no_causal_edges" };
+            let reason = if n_modules > 0 {
+                "no_causal_edges"
+            } else {
+                "no_modules_no_causal_edges"
+            };
             return PhiMeasurement::absent(
                 metric_id,
                 MetricUnit::Nats,
@@ -2065,7 +2274,11 @@ impl SharedWorkspace {
                 metric_id,
                 MetricUnit::Nats,
                 &self.producer_id,
-                if pv.nats > 0.0 { "all_causal_channels_below_min_threshold" } else { "phi_computed_zero" },
+                if pv.nats > 0.0 {
+                    "all_causal_channels_below_min_threshold"
+                } else {
+                    "phi_computed_zero"
+                },
                 Some(generation),
                 Some(self.cycle_count.load(Ordering::Relaxed)),
                 json!({
@@ -2076,7 +2289,11 @@ impl SharedWorkspace {
                 }),
             );
         }
-        pv.to_measurement(metric_id, &self.producer_id, self.cycle_count.load(Ordering::Relaxed))
+        pv.to_measurement(
+            metric_id,
+            &self.producer_id,
+            self.cycle_count.load(Ordering::Relaxed),
+        )
     }
 
     // -- phi cache file/sqlite persistence (Python schema: recorded_at/nats/
@@ -2159,7 +2376,12 @@ impl SharedWorkspace {
             )
             .0
         };
-        let accept = |nats: f64, source: &str, producer: &str, generation: &str, metric_id: Option<&str>| -> PhiValue {
+        let accept = |nats: f64,
+                      source: &str,
+                      producer: &str,
+                      generation: &str,
+                      metric_id: Option<&str>|
+         -> PhiValue {
             let mut pv = PhiValue::from_nats(nats, source);
             pv.metric_id = Some(metric_id.unwrap_or("phi.workspace_causal_nats").to_string());
             pv.producer = Some(producer.to_string());
@@ -2237,15 +2459,22 @@ impl SharedWorkspace {
             .map(|p| p.join("dodecatiad_live.json"))
             .unwrap_or_else(|| PathBuf::from("data/consciousness/dodecatiad_live.json"));
         if let Some(data) = self.read_json_optional(&dode_path) {
-            let houses = data
-                .get("houses")
-                .cloned()
-                .or_else(|| data.get("current_state").and_then(|c| c.get("houses").cloned()));
-            if let Some(Value::Object(env)) = houses.as_ref().and_then(|h| h.get("phi_measurement").cloned()) {
+            let houses = data.get("houses").cloned().or_else(|| {
+                data.get("current_state")
+                    .and_then(|c| c.get("houses").cloned())
+            });
+            if let Some(Value::Object(env)) = houses
+                .as_ref()
+                .and_then(|h| h.get("phi_measurement").cloned())
+            {
                 let producer = env.get("producer").and_then(|v| v.as_str());
                 let generation = env.get("source_generation").and_then(|v| v.as_str());
                 if check(producer, generation) {
-                    let unit_hint = env.get("unit").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+                    let unit_hint = env
+                        .get("unit")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_lowercase();
                     if let Some(raw) = env.get("value").and_then(|v| v.as_f64()) {
                         if ["nats", "raw_nats", "iit_nats"].contains(&unit_hint.as_str()) {
                             return Some(accept(
@@ -2256,8 +2485,13 @@ impl SharedWorkspace {
                                 env.get("metric_id").and_then(|v| v.as_str()),
                             ));
                         }
-                        if ["normalized", "norm", "unit", "[0,1]", "0-1", "ratio_0_1"].contains(&unit_hint.as_str()) {
-                            let mut pv = PhiValue::from_normalized(raw, "dodecatiad_live_measurement_normalized");
+                        if ["normalized", "norm", "unit", "[0,1]", "0-1", "ratio_0_1"]
+                            .contains(&unit_hint.as_str())
+                        {
+                            let mut pv = PhiValue::from_normalized(
+                                raw,
+                                "dodecatiad_live_measurement_normalized",
+                            );
                             pv.metric_id = Some(
                                 env.get("metric_id")
                                     .and_then(|v| v.as_str())
@@ -2292,8 +2526,11 @@ impl SharedWorkspace {
                             .or_else(|| data.get("phi_source_unit").and_then(|v| v.as_str()))
                             .unwrap_or("")
                             .to_lowercase();
-                        if ["normalized", "norm", "unit", "[0,1]", "0-1", "ratio_0_1"].contains(&unit_hint.as_str()) {
-                            let mut pv = PhiValue::from_normalized(raw_phi, "dodecatiad_live_normalized");
+                        if ["normalized", "norm", "unit", "[0,1]", "0-1", "ratio_0_1"]
+                            .contains(&unit_hint.as_str())
+                        {
+                            let mut pv =
+                                PhiValue::from_normalized(raw_phi, "dodecatiad_live_normalized");
                             pv.producer = producer.map(|s| s.to_string());
                             pv.source_generation = generation.map(|s| s.to_string());
                             *self.external_phi_last_seen_generation.lock() =
@@ -2354,7 +2591,10 @@ impl SharedWorkspace {
                 .source_generation
                 .clone()
                 .unwrap_or_else(|| self.source_generation.lock().clone());
-            let producer = pv.producer.clone().unwrap_or_else(|| self.producer_id.clone());
+            let producer = pv
+                .producer
+                .clone()
+                .unwrap_or_else(|| self.producer_id.clone());
             let cache_data = json!({
                 "nats": pv.nats,
                 "normalized": pv.normalized,
@@ -2401,7 +2641,10 @@ impl SharedWorkspace {
                  (recorded_at, nats, normalized, source, payload_json)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
                 rusqlite::params![
-                    cache_data.get("timestamp").and_then(|v| v.as_f64()).unwrap_or_else(now_epoch),
+                    cache_data
+                        .get("timestamp")
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or_else(now_epoch),
                     cache_data.get("nats").and_then(|v| v.as_f64()),
                     cache_data.get("normalized").and_then(|v| v.as_f64()),
                     cache_data.get("source").and_then(|v| v.as_str()),
@@ -2429,10 +2672,7 @@ impl SharedWorkspace {
         // Recent quantum signals (last 5 minutes) via parquet-first reader.
         let (signals, _) = self.quantum_reader.read(10);
         let now = now_epoch();
-        let recent = signals
-            .iter()
-            .filter(|s| now - s.timestamp < 300.0)
-            .count();
+        let recent = signals.iter().filter(|s| now - s.timestamp < 300.0).count();
         if recent > 0 {
             contribution += 0.15;
         }
@@ -2523,12 +2763,21 @@ impl SharedWorkspace {
         let surprise = novelty_surprise(step_content, previous_steps);
         // Relevance: word-overlap cosine proxy vs goal.
         let relevance = if !goal.is_empty() && !step_content.is_empty() {
-            let step_words: HashSet<String> = step_content.to_lowercase().split_whitespace().map(|s| s.to_string()).collect();
-            let goal_words: HashSet<String> = goal.to_lowercase().split_whitespace().map(|s| s.to_string()).collect();
+            let step_words: HashSet<String> = step_content
+                .to_lowercase()
+                .split_whitespace()
+                .map(|s| s.to_string())
+                .collect();
+            let goal_words: HashSet<String> = goal
+                .to_lowercase()
+                .split_whitespace()
+                .map(|s| s.to_string())
+                .collect();
             if goal_words.is_empty() {
                 0.5
             } else {
-                (step_words.intersection(&goal_words).count() as f64 / goal_words.len() as f64).clamp(0.0, 1.0)
+                (step_words.intersection(&goal_words).count() as f64 / goal_words.len() as f64)
+                    .clamp(0.0, 1.0)
             }
         } else {
             0.5
@@ -2597,8 +2846,8 @@ impl SharedWorkspace {
         let singularity = sinthome_info
             .and_then(|s| s.get("singularity_score").and_then(|v| v.as_f64()))
             .unwrap_or(0.0);
-        let stabilization = sinthome_info
-            .and_then(|s| s.get("stabilization_effect").and_then(|v| v.as_f64()));
+        let stabilization =
+            sinthome_info.and_then(|s| s.get("stabilization_effect").and_then(|v| v.as_f64()));
 
         // Removability: proxy via singularity score when no trainer.
         let removability = if !detected {
@@ -2612,9 +2861,7 @@ impl SharedWorkspace {
             .unwrap_or(0.5);
         // Flexibility: sigmoid over std of non-zero phi history.
         let flexibility = {
-            let hist: Vec<f64> = phi_history
-                .map(|h| h.to_vec())
-                .unwrap_or_default();
+            let hist: Vec<f64> = phi_history.map(|h| h.to_vec()).unwrap_or_default();
             if hist.is_empty() {
                 0.5
             } else {
@@ -2631,7 +2878,8 @@ impl SharedWorkspace {
 
         let sigma_structure = 0.4 * removability + 0.3 * stability + 0.3 * flexibility;
         let alpha = sigma_alpha(phi_norm);
-        let sigma_value = (alpha * sigma_from_phi + (1.0 - alpha) * sigma_structure).clamp(0.0, 1.0);
+        let sigma_value =
+            (alpha * sigma_from_phi + (1.0 - alpha) * sigma_structure).clamp(0.0, 1.0);
 
         json!({
             "sigma_value": sigma_value,
@@ -2677,8 +2925,14 @@ impl SharedWorkspace {
         );
         ConsciousnessTriad {
             phi: phi_v.normalized,
-            psi: psi_result.get("psi_norm").and_then(|v| v.as_f64()).unwrap_or(0.0),
-            sigma: sigma_result.get("sigma_value").and_then(|v| v.as_f64()).unwrap_or(0.0),
+            psi: psi_result
+                .get("psi_norm")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0),
+            sigma: sigma_result
+                .get("sigma_value")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0),
             step_id: step_id.to_string(),
             timestamp: now_epoch(),
             metadata: json!({
@@ -2709,9 +2963,23 @@ impl SharedWorkspace {
             Some(cycle_id),
             None,
         );
-        let sigma = sigma_r.get("sigma_value").and_then(|v| v.as_f64()).unwrap_or(0.5);
-        let psi_r = self.calculate_psi_from_creativity("", &[], "", &[], &format!("cycle_{cycle_id}"), Some(phi_v.nats));
-        let psi = psi_r.get("psi_norm").and_then(|v| v.as_f64()).unwrap_or(0.0).clamp(0.0, 1.0);
+        let sigma = sigma_r
+            .get("sigma_value")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.5);
+        let psi_r = self.calculate_psi_from_creativity(
+            "",
+            &[],
+            "",
+            &[],
+            &format!("cycle_{cycle_id}"),
+            Some(phi_v.nats),
+        );
+        let psi = psi_r
+            .get("psi_norm")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0)
+            .clamp(0.0, 1.0);
         // ε — local resilience: edge health + systemic trace presence.
         let epsilon = {
             let core = self.sinthom_core.lock();
@@ -2760,7 +3028,11 @@ impl SharedWorkspace {
                 Some(quadruple.phi_channel_source.clone().unwrap_or_default()),
                 Some(cycle_id),
             );
-            if m.is_usable() { Some(m.value) } else { None }
+            if m.is_usable() {
+                Some(m.value)
+            } else {
+                None
+            }
         };
 
         // Federation health + consciousness flags.
@@ -2855,7 +3127,8 @@ impl SharedWorkspace {
     pub fn advance_cycle(&self) {
         let c = self.cycle_count.fetch_add(1, Ordering::Relaxed) + 1;
         *self.gravitational_mass.lock() = c as f64 * PLANCK_MASS_KG;
-        *self.planck_energy.lock() = *self.gravitational_mass.lock() * GRAVITY_SPEED_AT * GRAVITY_SPEED_AT;
+        *self.planck_energy.lock() =
+            *self.gravitational_mass.lock() * GRAVITY_SPEED_AT * GRAVITY_SPEED_AT;
         self.publish_hot_memory_mirror(false);
     }
 
@@ -2870,7 +3143,8 @@ impl SharedWorkspace {
         }
         self.cycle_count.store(floor, Ordering::Relaxed);
         *self.gravitational_mass.lock() = floor as f64 * PLANCK_MASS_KG;
-        *self.planck_energy.lock() = *self.gravitational_mass.lock() * GRAVITY_SPEED_AT * GRAVITY_SPEED_AT;
+        *self.planck_energy.lock() =
+            *self.gravitational_mass.lock() * GRAVITY_SPEED_AT * GRAVITY_SPEED_AT;
         self.publish_hot_memory_mirror(false);
     }
 
@@ -3000,14 +3274,24 @@ impl SharedWorkspace {
                 let c_mods: Vec<&String> = names
                     .iter()
                     .filter(|m| {
-                        ["qualia", "narrative", "meaning", "sensory_input", "imagination"]
-                            .iter()
-                            .any(|x| m.contains(x))
+                        [
+                            "qualia",
+                            "narrative",
+                            "meaning",
+                            "sensory_input",
+                            "imagination",
+                        ]
+                        .iter()
+                        .any(|x| m.contains(x))
                     })
                     .collect();
                 let p_mods: Vec<&String> = names
                     .iter()
-                    .filter(|m| ["expectation", "memory", "symbolic"].iter().any(|x| m.contains(x)))
+                    .filter(|m| {
+                        ["expectation", "memory", "symbolic"]
+                            .iter()
+                            .any(|x| m.contains(x))
+                    })
                     .collect();
                 let u_mods: Vec<&String> = names
                     .iter()
@@ -3055,7 +3339,11 @@ impl SharedWorkspace {
     /// synergy coefficient, realization factor.
     pub fn compute_realization_metrics(&self) -> HashMap<String, f64> {
         let n_modules = self.embeddings.lock().len();
-        let possible_pairs = if n_modules > 1 { n_modules * (n_modules - 1) } else { 0 };
+        let possible_pairs = if n_modules > 1 {
+            n_modules * (n_modules - 1)
+        } else {
+            0
+        };
         let preds = self.cross_predictions.lock();
         let cross_scores: Vec<f64> = preds.iter().map(|p| p.r_squared).collect();
         let meaning_density = if possible_pairs > 0 && !cross_scores.is_empty() {
@@ -3208,7 +3496,10 @@ impl SharedWorkspace {
         // (producer + epoch prefix match).
         if snap.producer == self.producer_id {
             if let Some(gen) = &snap.source_generation {
-                if gen.starts_with(&format!("{}:", self.source_epoch.split(':').next().unwrap_or(""))) {
+                if gen.starts_with(&format!(
+                    "{}:",
+                    self.source_epoch.split(':').next().unwrap_or("")
+                )) {
                     return false;
                 }
             }
@@ -3221,7 +3512,10 @@ impl SharedWorkspace {
     /// `_apply_hot_memory_snapshot` — merge modules, metadata, writer stamps,
     /// history tail, and cross-predictions (fresh merge).
     pub fn apply_hot_snapshot(&self, snap: &HotSnapshot) {
-        self.cycle_count.store(snap.cycle.max(self.cycle_count.load(Ordering::Relaxed)), Ordering::Relaxed);
+        self.cycle_count.store(
+            snap.cycle.max(self.cycle_count.load(Ordering::Relaxed)),
+            Ordering::Relaxed,
+        );
         {
             let mut emb = self.embeddings.lock();
             for (k, v) in &snap.modules {

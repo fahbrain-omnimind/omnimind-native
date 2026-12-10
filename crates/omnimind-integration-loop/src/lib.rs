@@ -29,30 +29,28 @@ pub mod loop_engine;
 pub mod os_feedback;
 
 pub use executors::{
-    read_real_sensory_signals, standard_specs, DendriticQualiaLayer,
-    EmbeddingNarrativeAnalyzer, HostSignals, ImaginationModule, ModuleExecutor,
-    ModuleInterfaceSpec, ModuleOutput, NarrativeAnalysis, NeutrosophicSovereignty,
-    PhiOntologicalAnalysis, SovereigntyDecision,
+    read_real_sensory_signals, standard_specs, DendriticQualiaLayer, EmbeddingNarrativeAnalyzer,
+    HostSignals, ImaginationModule, ModuleExecutor, ModuleInterfaceSpec, ModuleOutput,
+    NarrativeAnalysis, NeutrosophicSovereignty, PhiOntologicalAnalysis, SovereigntyDecision,
 };
 pub use federation::{
-    compute_kernel_basal_standby_directive, select_canonical_writer,
-    FederatedSnapshotStore, FederationConfig, KernelBasalStandbyDirective,
-    MaterialScaleTracker, RNNCycleContext, StandbyInputs, WriterSnapshot,
+    compute_kernel_basal_standby_directive, select_canonical_writer, FederatedSnapshotStore,
+    FederationConfig, KernelBasalStandbyDirective, MaterialScaleTracker, RNNCycleContext,
+    StandbyInputs, WriterSnapshot,
 };
 pub use loop_engine::{
-    ConsciousnessTriad, DefaultLoopWorkspace, FullSharedWorkspaceLoopAdapter,
-    IntegrationLoop, IntegrationLoopConfig, KernelStateSnapshot, LoopCycleResult,
-    LoopWorkspace, NativeQuantumOptimizer, NativeSovereignBridge,
-    NativeSymbiosisBackend, QuantumOptimizer, SovereignBridge, SymbiosisBackend,
+    ConsciousnessTriad, DefaultLoopWorkspace, FullSharedWorkspaceLoopAdapter, IntegrationLoop,
+    IntegrationLoopConfig, KernelStateSnapshot, LoopCycleResult, LoopWorkspace,
+    NativeQuantumOptimizer, NativeSovereignBridge, NativeSymbiosisBackend, QuantumOptimizer,
+    SovereignBridge, SymbiosisBackend,
 };
 pub use os_feedback::{
-    read_provenance_signals, read_sedative_file, trits_to_trytes,
-    HostSomaticPlumbing, HostSomaticSnapshot, JouleReport, JouleUnifier,
-    OsFeedbackReport, OsLayerFeedbackHub, OsTelemetryProvenance, ProvenanceSignals,
-    RhizomeImmuneObserver, RhizomeReport, SedativeState, SomaticCellFeedback,
-    SomaticCellReport, SomaticPlumbingPaths, VagusModulation, VagusNerveModulator,
-    BOLTZMANN_KB, NONBINARY_MEMBRANE_MODULE, OS_SOMATIC_MODULE, RHIZOME_CHANNELS,
-    SEDATIVE_TTL_S, SOMATIC_FEATURE_DIM, SOMATIC_SECTORS,
+    read_provenance_signals, read_sedative_file, trits_to_trytes, HostSomaticPlumbing,
+    HostSomaticSnapshot, JouleReport, JouleUnifier, OsFeedbackReport, OsLayerFeedbackHub,
+    OsTelemetryProvenance, ProvenanceSignals, RhizomeImmuneObserver, RhizomeReport, SedativeState,
+    SomaticCellFeedback, SomaticCellReport, SomaticPlumbingPaths, VagusModulation,
+    VagusNerveModulator, BOLTZMANN_KB, NONBINARY_MEMBRANE_MODULE, OS_SOMATIC_MODULE,
+    RHIZOME_CHANNELS, SEDATIVE_TTL_S, SOMATIC_FEATURE_DIM, SOMATIC_SECTORS,
 };
 
 #[cfg(test)]

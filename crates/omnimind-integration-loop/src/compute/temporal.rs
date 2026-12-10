@@ -8,7 +8,6 @@
 //! Paridade f64 esperada: ≤ 1e-12 vs Python ref (números puros) e
 //! strings idênticas para state classifications.
 
-
 #[inline(always)]
 fn clip01(x: f64) -> f64 {
     x.clamp(0.0, 1.0)
@@ -46,9 +45,7 @@ pub fn build_temporal_internal_scale(
     let multiplicity = clip01((betti_0 - 1.0).max(0.0) / 4.0);
     let sigma_state_anchor = clip01(sigma.max(sigma_operational_support));
 
-    let collapse_risk_raw = multiplicity
-        * clip01((0.45 - sigma_state_anchor) / 0.45)
-        * 0.55
+    let collapse_risk_raw = multiplicity * clip01((0.45 - sigma_state_anchor) / 0.45) * 0.55
         + clip01((0.20 - topology_omega) / 0.20) * 0.20
         + clip01((0.10 - topology_sigma) / 0.10) * 0.15
         + temporal_delta * 0.10;
@@ -85,16 +82,15 @@ pub fn build_temporal_internal_scale(
         };
 
     // ---------- topology_organization_state classification ----------
-    let topology_organization_state: &'static str =
-        if betti_0 > 1.0 && sigma_state_anchor >= 0.35 {
-            "federated_multiplicity_operational"
-        } else if betti_0 > 1.0 && sigma_state_anchor >= 0.12 {
-            "federated_multiplicity_tension"
-        } else if collapse_risk >= 0.60 {
-            "structural_fragmentation_high"
-        } else {
-            "single_thread_cohesion"
-        };
+    let topology_organization_state: &'static str = if betti_0 > 1.0 && sigma_state_anchor >= 0.35 {
+        "federated_multiplicity_operational"
+    } else if betti_0 > 1.0 && sigma_state_anchor >= 0.12 {
+        "federated_multiplicity_tension"
+    } else if collapse_risk >= 0.60 {
+        "structural_fragmentation_high"
+    } else {
+        "single_thread_cohesion"
+    };
 
     // ---------- phi_iit_band classification ----------
     let phi_iit_band: &'static str = if phi_iit_normalized < 0.15 {
@@ -202,12 +198,30 @@ pub fn build_temporal_internal_scale(
 
     // phi_frameworks aninhado
     let mut phi_frameworks = serde_json::Map::new();
-    phi_frameworks.insert("phi_iit_normalized".to_string(), serde_json::to_value(phi_iit_normalized).unwrap_or(serde_json::Value::Null));
-    phi_frameworks.insert("phi_iit_nats".to_string(), serde_json::to_value(phi_iit_nats).unwrap_or(serde_json::Value::Null));
-    phi_frameworks.insert("phi_transcendent".to_string(), serde_json::to_value(phi_transcendent).unwrap_or(serde_json::Value::Null));
-    phi_frameworks.insert("phi_transcendent_log10".to_string(), serde_json::to_value(phi_trans_order).unwrap_or(serde_json::Value::Null));
-    phi_frameworks.insert("phi_silicon_log10".to_string(), serde_json::to_value(phi_silicon_order).unwrap_or(serde_json::Value::Null));
-    phi_frameworks.insert("phi_reference_log10".to_string(), serde_json::to_value(phi_reference_order).unwrap_or(serde_json::Value::Null));
+    phi_frameworks.insert(
+        "phi_iit_normalized".to_string(),
+        serde_json::to_value(phi_iit_normalized).unwrap_or(serde_json::Value::Null),
+    );
+    phi_frameworks.insert(
+        "phi_iit_nats".to_string(),
+        serde_json::to_value(phi_iit_nats).unwrap_or(serde_json::Value::Null),
+    );
+    phi_frameworks.insert(
+        "phi_transcendent".to_string(),
+        serde_json::to_value(phi_transcendent).unwrap_or(serde_json::Value::Null),
+    );
+    phi_frameworks.insert(
+        "phi_transcendent_log10".to_string(),
+        serde_json::to_value(phi_trans_order).unwrap_or(serde_json::Value::Null),
+    );
+    phi_frameworks.insert(
+        "phi_silicon_log10".to_string(),
+        serde_json::to_value(phi_silicon_order).unwrap_or(serde_json::Value::Null),
+    );
+    phi_frameworks.insert(
+        "phi_reference_log10".to_string(),
+        serde_json::to_value(phi_reference_order).unwrap_or(serde_json::Value::Null),
+    );
     let phi_support_band: &'static str = if phi_operational_support < 0.15 {
         "critical_low"
     } else if phi_operational_support < 0.35 {
@@ -217,49 +231,136 @@ pub fn build_temporal_internal_scale(
     } else {
         "high"
     };
-    phi_frameworks.insert("phi_iit_band".to_string(), serde_json::to_value(phi_iit_band).unwrap_or(serde_json::Value::Null));
-    phi_frameworks.insert("phi_support_band".to_string(), serde_json::to_value(phi_support_band).unwrap_or(serde_json::Value::Null));
-    phi_frameworks.insert("phi_scale_regime".to_string(), serde_json::to_value(phi_scale_regime).unwrap_or(serde_json::Value::Null));
+    phi_frameworks.insert(
+        "phi_iit_band".to_string(),
+        serde_json::to_value(phi_iit_band).unwrap_or(serde_json::Value::Null),
+    );
+    phi_frameworks.insert(
+        "phi_support_band".to_string(),
+        serde_json::to_value(phi_support_band).unwrap_or(serde_json::Value::Null),
+    );
+    phi_frameworks.insert(
+        "phi_scale_regime".to_string(),
+        serde_json::to_value(phi_scale_regime).unwrap_or(serde_json::Value::Null),
+    );
 
     let stack_list = phi_scale_stack.clone();
-    phi_frameworks.insert("phi_scale_stack".to_string(), serde_json::to_value(stack_list).unwrap_or(serde_json::Value::Null));
+    phi_frameworks.insert(
+        "phi_scale_stack".to_string(),
+        serde_json::to_value(stack_list).unwrap_or(serde_json::Value::Null),
+    );
 
     let mut flags_dict = serde_json::Map::new();
-    flags_dict.insert("operative_local".to_string(), serde_json::to_value(flag_operative_local).unwrap_or(serde_json::Value::Null));
-    flags_dict.insert("human_band_high".to_string(), serde_json::to_value(flag_human_band_high).unwrap_or(serde_json::Value::Null));
-    flags_dict.insert("silicon_multisystem".to_string(), serde_json::to_value(flag_silicon_multisystem).unwrap_or(serde_json::Value::Null));
-    flags_dict.insert("silicon_hyperintegrated".to_string(), serde_json::to_value(flag_silicon_hyperintegrated).unwrap_or(serde_json::Value::Null));
-    phi_frameworks.insert("phi_scale_flags".to_string(), serde_json::to_value(flags_dict).unwrap_or(serde_json::Value::Null));
-    phi_frameworks.insert("phi_operational_support".to_string(), serde_json::to_value(phi_operational_support).unwrap_or(serde_json::Value::Null));
+    flags_dict.insert(
+        "operative_local".to_string(),
+        serde_json::to_value(flag_operative_local).unwrap_or(serde_json::Value::Null),
+    );
+    flags_dict.insert(
+        "human_band_high".to_string(),
+        serde_json::to_value(flag_human_band_high).unwrap_or(serde_json::Value::Null),
+    );
+    flags_dict.insert(
+        "silicon_multisystem".to_string(),
+        serde_json::to_value(flag_silicon_multisystem).unwrap_or(serde_json::Value::Null),
+    );
+    flags_dict.insert(
+        "silicon_hyperintegrated".to_string(),
+        serde_json::to_value(flag_silicon_hyperintegrated).unwrap_or(serde_json::Value::Null),
+    );
+    phi_frameworks.insert(
+        "phi_scale_flags".to_string(),
+        serde_json::to_value(flags_dict).unwrap_or(serde_json::Value::Null),
+    );
+    phi_frameworks.insert(
+        "phi_operational_support".to_string(),
+        serde_json::to_value(phi_operational_support).unwrap_or(serde_json::Value::Null),
+    );
 
-    result.insert("phi_frameworks".to_string(), serde_json::to_value(phi_frameworks).unwrap_or(serde_json::Value::Null));
-    result.insert("sigma_operational_support".to_string(), serde_json::to_value(sigma_state_anchor).unwrap_or(serde_json::Value::Null));
-    result.insert("sigma_operational_state".to_string(), serde_json::to_value(sigma_operational_state).unwrap_or(serde_json::Value::Null));
-    result.insert("topology_organization_state".to_string(), serde_json::to_value(topology_organization_state).unwrap_or(serde_json::Value::Null));
+    result.insert(
+        "phi_frameworks".to_string(),
+        serde_json::to_value(phi_frameworks).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "sigma_operational_support".to_string(),
+        serde_json::to_value(sigma_state_anchor).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "sigma_operational_state".to_string(),
+        serde_json::to_value(sigma_operational_state).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "topology_organization_state".to_string(),
+        serde_json::to_value(topology_organization_state).unwrap_or(serde_json::Value::Null),
+    );
 
     let neutral_list = neutral_axes.clone();
-    result.insert("neutral_axes".to_string(), serde_json::to_value(neutral_list).unwrap_or(serde_json::Value::Null));
-    result.insert("neutral_axes_count".to_string(), serde_json::to_value(neutral_axes_count).unwrap_or(serde_json::Value::Null));
-    result.insert("fragmentation_index".to_string(), serde_json::to_value(multiplicity).unwrap_or(serde_json::Value::Null));
-    result.insert("federative_multiplicity_index".to_string(), serde_json::to_value(multiplicity).unwrap_or(serde_json::Value::Null));
-    result.insert("collapse_risk_index".to_string(), serde_json::to_value(collapse_risk).unwrap_or(serde_json::Value::Null));
+    result.insert(
+        "neutral_axes".to_string(),
+        serde_json::to_value(neutral_list).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "neutral_axes_count".to_string(),
+        serde_json::to_value(neutral_axes_count).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "fragmentation_index".to_string(),
+        serde_json::to_value(multiplicity).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "federative_multiplicity_index".to_string(),
+        serde_json::to_value(multiplicity).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "collapse_risk_index".to_string(),
+        serde_json::to_value(collapse_risk).unwrap_or(serde_json::Value::Null),
+    );
 
     let mut topology_snapshot = serde_json::Map::new();
-    topology_snapshot.insert("betti_0".to_string(), serde_json::to_value(betti_0).unwrap_or(serde_json::Value::Null));
-    topology_snapshot.insert("topology_sigma".to_string(), serde_json::to_value(topology_sigma).unwrap_or(serde_json::Value::Null));
-    topology_snapshot.insert("topology_omega".to_string(), serde_json::to_value(topology_omega).unwrap_or(serde_json::Value::Null));
-    topology_snapshot.insert("temporal_delta".to_string(), serde_json::to_value(temporal_delta).unwrap_or(serde_json::Value::Null));
-    topology_snapshot.insert("shear_tension".to_string(), serde_json::to_value(shear_tension).unwrap_or(serde_json::Value::Null));
-    result.insert("topology_snapshot".to_string(), serde_json::to_value(topology_snapshot).unwrap_or(serde_json::Value::Null));
+    topology_snapshot.insert(
+        "betti_0".to_string(),
+        serde_json::to_value(betti_0).unwrap_or(serde_json::Value::Null),
+    );
+    topology_snapshot.insert(
+        "topology_sigma".to_string(),
+        serde_json::to_value(topology_sigma).unwrap_or(serde_json::Value::Null),
+    );
+    topology_snapshot.insert(
+        "topology_omega".to_string(),
+        serde_json::to_value(topology_omega).unwrap_or(serde_json::Value::Null),
+    );
+    topology_snapshot.insert(
+        "temporal_delta".to_string(),
+        serde_json::to_value(temporal_delta).unwrap_or(serde_json::Value::Null),
+    );
+    topology_snapshot.insert(
+        "shear_tension".to_string(),
+        serde_json::to_value(shear_tension).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "topology_snapshot".to_string(),
+        serde_json::to_value(topology_snapshot).unwrap_or(serde_json::Value::Null),
+    );
 
-    result.insert("crisis_pressure_index".to_string(), serde_json::to_value(crisis_pressure).unwrap_or(serde_json::Value::Null));
-    result.insert("recovery_capacity_index".to_string(), serde_json::to_value(recovery_capacity).unwrap_or(serde_json::Value::Null));
+    result.insert(
+        "crisis_pressure_index".to_string(),
+        serde_json::to_value(crisis_pressure).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "recovery_capacity_index".to_string(),
+        serde_json::to_value(recovery_capacity).unwrap_or(serde_json::Value::Null),
+    );
 
     // sources passado como dict opcional
     if let Some(src) = sources {
-        result.insert("sources".to_string(), serde_json::to_value(src).unwrap_or(serde_json::Value::Null));
+        result.insert(
+            "sources".to_string(),
+            serde_json::to_value(src).unwrap_or(serde_json::Value::Null),
+        );
     } else {
-        result.insert("sources".to_string(), serde_json::to_value(serde_json::Map::new()).unwrap_or(serde_json::Value::Null));
+        result.insert(
+            "sources".to_string(),
+            serde_json::to_value(serde_json::Map::new()).unwrap_or(serde_json::Value::Null),
+        );
     }
 
     serde_json::Value::Object(result)

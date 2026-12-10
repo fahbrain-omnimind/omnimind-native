@@ -10,8 +10,7 @@
 
 use ndarray::{Array1, Array2};
 use omnimind_integration_loop::kuramoto::{
-    HopfBifurcationMonitor, PsychoanalyticLif, PsychoanalyticLifBatch,
-    SovereignKuramotoSolver,
+    HopfBifurcationMonitor, PsychoanalyticLif, PsychoanalyticLifBatch, SovereignKuramotoSolver,
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -293,7 +292,10 @@ impl PyHopfBifurcationMonitor {
     }
 
     fn classify_regime(&self, spectral_radius: f64) -> String {
-        self.inner.classify_regime(spectral_radius).as_str().to_string()
+        self.inner
+            .classify_regime(spectral_radius)
+            .as_str()
+            .to_string()
     }
 
     fn bifurcation_just_occurred(&self) -> bool {

@@ -212,9 +212,9 @@ impl QdrantHttpClient {
             .apply_headers(self.agent.post(&url))
             .send_json(body)
             .map_err(|e| VectorStoreError::Http(format!("Qdrant POST {url} failed: {e}")))?;
-        let parsed: Value = resp
-            .into_json()
-            .map_err(|e| VectorStoreError::Http(format!("Qdrant search JSON decode failed: {e}")))?;
+        let parsed: Value = resp.into_json().map_err(|e| {
+            VectorStoreError::Http(format!("Qdrant search JSON decode failed: {e}"))
+        })?;
 
         let mut hits = Vec::new();
         if let Some(arr) = parsed.get("result").and_then(|v| v.as_array()) {
@@ -269,12 +269,15 @@ impl QdrantHttpClient {
             .apply_headers(self.agent.post(&url))
             .send_json(body)
             .map_err(|e| VectorStoreError::Http(format!("Qdrant POST {url} failed: {e}")))?;
-        let parsed: Value = resp
-            .into_json()
-            .map_err(|e| VectorStoreError::Http(format!("Qdrant scroll JSON decode failed: {e}")))?;
+        let parsed: Value = resp.into_json().map_err(|e| {
+            VectorStoreError::Http(format!("Qdrant scroll JSON decode failed: {e}"))
+        })?;
 
         let result = parsed.get("result").cloned().unwrap_or_else(|| json!({}));
-        let next_offset = result.get("next_page_offset").filter(|v| !v.is_null()).cloned();
+        let next_offset = result
+            .get("next_page_offset")
+            .filter(|v| !v.is_null())
+            .cloned();
 
         let mut records = Vec::new();
         if let Some(points) = result.get("points").and_then(|v| v.as_array()) {
@@ -544,7 +547,10 @@ impl DualVectorStore {
     ///
     /// In `ParquetPreferredDualQdrant` (and fallback mode), Qdrant connectivity errors never fail
     /// the write; instead they are captured in `DualWriteReport::qdrant_error`.
-    pub fn upsert(&mut self, records: &[VectorRecord]) -> Result<DualWriteReport, VectorStoreError> {
+    pub fn upsert(
+        &mut self,
+        records: &[VectorRecord],
+    ) -> Result<DualWriteReport, VectorStoreError> {
         let now = Utc::now().to_rfc3339();
 
         // (1) Local WAL: JSONL intent is durable before any other mutation.
@@ -605,8 +611,7 @@ impl DualVectorStore {
         let mut merged_len = self.parquet_store.len();
         let mut fresh_ids: HashSet<&str> = HashSet::new();
         for rec in records {
-            if self.parquet_store.get(&rec.id).is_none() && fresh_ids.insert(rec.id.as_str())
-            {
+            if self.parquet_store.get(&rec.id).is_none() && fresh_ids.insert(rec.id.as_str()) {
                 merged_len += 1;
             }
         }
@@ -640,9 +645,7 @@ impl DualVectorStore {
 
         let mut telemetry_warning = None;
         let (qdrant_mirrored, qdrant_error) = match &self.qdrant {
-            Some(client)
-                if self.config.mode != DualMode::ParquetOnly && !mirrorable.is_empty() =>
-            {
+            Some(client) if self.config.mode != DualMode::ParquetOnly && !mirrorable.is_empty() => {
                 let batch: Vec<VectorRecord> = mirrorable.iter().map(|r| (*r).clone()).collect();
                 match client.upsert_points(&batch) {
                     Ok(n) => {
@@ -716,8 +719,7 @@ impl DualVectorStore {
         let client = match (&self.qdrant, self.config.mode) {
             (Some(client), mode) if mode != DualMode::ParquetOnly => client,
             _ => {
-                report.qdrant_error =
-                    Some("qdrant mirroring disabled or unconfigured".to_string());
+                report.qdrant_error = Some("qdrant mirroring disabled or unconfigured".to_string());
                 return Ok(report);
             }
         };
@@ -757,81 +759,77 @@ impl DualVectorStore {
 
     /// Executes cosine similarity search according to `DualMode`, degrading gracefully to Parquet
     /// whenever Qdrant is offline or unconfigured.
-    pub fn search(
-        &self,
-        query: &[f32],
-        k: usize,
-        domain_filter: Option<&str>,
-    ) -> DualSearchResult {
+    pub fn search(&self, query: &[f32], k: usize, domain_filter: Option<&str>) -> DualSearchResult {
         let start = Instant::now();
-        let (hits, provenance, parquet_hit_count, qdrant_hit_count, qdrant_error) = match self.config.mode {
-            DualMode::ParquetOnly => {
-                let pq_hits = self.parquet_store.search_cosine(query, k, domain_filter);
-                let n = pq_hits.len();
-                (pq_hits, SearchProvenance::Parquet, n, 0, None)
-            }
-            DualMode::ParquetPreferredDualQdrant => {
-                let pq_hits = self.parquet_store.search_cosine(query, k, domain_filter);
-                let pq_count = pq_hits.len();
-                if let Some(ref client) = self.qdrant {
-                    match client.search_points(query, k, domain_filter) {
-                        Ok(q_hits) if !q_hits.is_empty() => {
-                            let q_count = q_hits.len();
-                            let merged = merge_hits(pq_hits, q_hits, k);
-                            let prov = if pq_count == 0 {
-                                SearchProvenance::Qdrant
-                            } else {
-                                SearchProvenance::Merged
-                            };
-                            (merged, prov, pq_count, q_count, None)
-                        }
-                        Ok(_) => (pq_hits, SearchProvenance::Parquet, pq_count, 0, None),
-                        Err(err) => (
-                            pq_hits,
-                            SearchProvenance::Parquet,
-                            pq_count,
-                            0,
-                            Some(err.to_string()),
-                        ),
-                    }
-                } else {
-                    (pq_hits, SearchProvenance::Parquet, pq_count, 0, None)
+        let (hits, provenance, parquet_hit_count, qdrant_hit_count, qdrant_error) =
+            match self.config.mode {
+                DualMode::ParquetOnly => {
+                    let pq_hits = self.parquet_store.search_cosine(query, k, domain_filter);
+                    let n = pq_hits.len();
+                    (pq_hits, SearchProvenance::Parquet, n, 0, None)
                 }
-            }
-            DualMode::QdrantPreferredParquetFallback => {
-                let mut q_err = None;
-                if let Some(ref client) = self.qdrant {
-                    match client.search_points(query, k, domain_filter) {
-                        Ok(q_hits) if !q_hits.is_empty() => {
-                            let q_count = q_hits.len();
-                            let latency_us = start.elapsed().as_micros() as u64;
-                            let telemetry_warning = self.log_telemetry(
-                                query.len(),
-                                k,
-                                q_count,
-                                SearchProvenance::Qdrant,
-                                latency_us,
-                                domain_filter,
-                            );
-                            return DualSearchResult {
-                                hits: q_hits,
-                                provenance: SearchProvenance::Qdrant,
-                                parquet_hit_count: 0,
-                                qdrant_hit_count: q_count,
-                                qdrant_error: None,
-                                telemetry_warning,
-                                latency_us,
-                            };
+                DualMode::ParquetPreferredDualQdrant => {
+                    let pq_hits = self.parquet_store.search_cosine(query, k, domain_filter);
+                    let pq_count = pq_hits.len();
+                    if let Some(ref client) = self.qdrant {
+                        match client.search_points(query, k, domain_filter) {
+                            Ok(q_hits) if !q_hits.is_empty() => {
+                                let q_count = q_hits.len();
+                                let merged = merge_hits(pq_hits, q_hits, k);
+                                let prov = if pq_count == 0 {
+                                    SearchProvenance::Qdrant
+                                } else {
+                                    SearchProvenance::Merged
+                                };
+                                (merged, prov, pq_count, q_count, None)
+                            }
+                            Ok(_) => (pq_hits, SearchProvenance::Parquet, pq_count, 0, None),
+                            Err(err) => (
+                                pq_hits,
+                                SearchProvenance::Parquet,
+                                pq_count,
+                                0,
+                                Some(err.to_string()),
+                            ),
                         }
-                        Ok(_) => {}
-                        Err(err) => q_err = Some(err.to_string()),
+                    } else {
+                        (pq_hits, SearchProvenance::Parquet, pq_count, 0, None)
                     }
                 }
-                let pq_hits = self.parquet_store.search_cosine(query, k, domain_filter);
-                let pq_count = pq_hits.len();
-                (pq_hits, SearchProvenance::Parquet, pq_count, 0, q_err)
-            }
-        };
+                DualMode::QdrantPreferredParquetFallback => {
+                    let mut q_err = None;
+                    if let Some(ref client) = self.qdrant {
+                        match client.search_points(query, k, domain_filter) {
+                            Ok(q_hits) if !q_hits.is_empty() => {
+                                let q_count = q_hits.len();
+                                let latency_us = start.elapsed().as_micros() as u64;
+                                let telemetry_warning = self.log_telemetry(
+                                    query.len(),
+                                    k,
+                                    q_count,
+                                    SearchProvenance::Qdrant,
+                                    latency_us,
+                                    domain_filter,
+                                );
+                                return DualSearchResult {
+                                    hits: q_hits,
+                                    provenance: SearchProvenance::Qdrant,
+                                    parquet_hit_count: 0,
+                                    qdrant_hit_count: q_count,
+                                    qdrant_error: None,
+                                    telemetry_warning,
+                                    latency_us,
+                                };
+                            }
+                            Ok(_) => {}
+                            Err(err) => q_err = Some(err.to_string()),
+                        }
+                    }
+                    let pq_hits = self.parquet_store.search_cosine(query, k, domain_filter);
+                    let pq_count = pq_hits.len();
+                    (pq_hits, SearchProvenance::Parquet, pq_count, 0, q_err)
+                }
+            };
 
         let latency_us = start.elapsed().as_micros() as u64;
         let telemetry_warning = self.log_telemetry(
@@ -915,7 +913,11 @@ impl DualVectorStore {
     }
 }
 
-fn merge_hits(parquet_hits: Vec<SearchHit>, qdrant_hits: Vec<SearchHit>, k: usize) -> Vec<SearchHit> {
+fn merge_hits(
+    parquet_hits: Vec<SearchHit>,
+    qdrant_hits: Vec<SearchHit>,
+    k: usize,
+) -> Vec<SearchHit> {
     let mut by_id: HashMap<String, SearchHit> = HashMap::new();
     for hit in parquet_hits.into_iter().chain(qdrant_hits) {
         by_id

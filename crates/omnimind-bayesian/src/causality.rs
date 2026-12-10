@@ -23,7 +23,7 @@ pub struct GrangerVarPResult {
 }
 
 /// Computes VAR(p) Granger causality from `x` -> `y` using OLS via SVD.
-/// 
+///
 /// Models:
 /// - Restricted: y_t = c + sum_{k=1..p} a_k y_{t-k}
 /// - Unrestricted: y_t = c + sum_{k=1..p} a_k y_{t-k} + sum_{k=1..p} b_k x_{t-k}
@@ -43,8 +43,8 @@ pub fn compute_granger_var_p(x: &[f64], y: &[f64], max_lag: usize) -> Option<Gra
     let y_curr = DVector::from_iterator(n_eff, (max_lag..n).map(|i| y[i]));
 
     // Design matrices: [1, y_lags..., x_lags...]
-    let mut a_res = DMatrix::zeros(n_eff, 1 + p);       // restricted: [1, y_{t-1}..y_{t-p}]
-    let mut a_unr = DMatrix::zeros(n_eff, 1 + 2 * p);   // unrestricted: [1, y_lags, x_lags]
+    let mut a_res = DMatrix::zeros(n_eff, 1 + p); // restricted: [1, y_{t-1}..y_{t-p}]
+    let mut a_unr = DMatrix::zeros(n_eff, 1 + 2 * p); // unrestricted: [1, y_lags, x_lags]
 
     for (row_idx, t) in (max_lag..n).enumerate() {
         a_res[(row_idx, 0)] = 1.0;
@@ -60,7 +60,9 @@ pub fn compute_granger_var_p(x: &[f64], y: &[f64], max_lag: usize) -> Option<Gra
     let beta_res = linalg_lstsq(&a_res, &y_curr)?;
     let beta_unr = linalg_lstsq(&a_unr, &y_curr)?;
 
-    let rss_res = (y_curr.clone() - a_res * beta_res).norm_squared().max(1e-15);
+    let rss_res = (y_curr.clone() - a_res * beta_res)
+        .norm_squared()
+        .max(1e-15);
     let rss_unr = (y_curr - a_unr * beta_unr).norm_squared().max(1e-15);
 
     let log_ratio = (rss_res / rss_unr).ln().max(0.0);
@@ -102,7 +104,11 @@ pub struct TransferEntropyGaussianResult {
 /// Computes Gaussian Transfer Entropy X -> Y with lag `k`.
 /// TE = H(Y_t | Y_past) - H(Y_t | Y_past, X_past)
 /// For Gaussian: TE = 0.5 * ln(var(Y|Y_past) / var(Y|Y_past,X_past))
-pub fn compute_transfer_entropy_gaussian(x: &[f64], y: &[f64], k: usize) -> Option<TransferEntropyGaussianResult> {
+pub fn compute_transfer_entropy_gaussian(
+    x: &[f64],
+    y: &[f64],
+    k: usize,
+) -> Option<TransferEntropyGaussianResult> {
     let n = x.len().min(y.len());
     if n < 8 {
         return None;
@@ -230,10 +236,13 @@ pub fn entropy_1d(data: &[usize]) -> f64 {
     for &v in data {
         *counts.entry(v).or_insert(0) += 1;
     }
-    counts.values().map(|&c| {
-        let p = c as f64 / n;
-        -p * p.log2()
-    }).sum()
+    counts
+        .values()
+        .map(|&c| {
+            let p = c as f64 / n;
+            -p * p.log2()
+        })
+        .sum()
 }
 
 fn conditional_entropy_2d(a: &[usize], b: &[usize]) -> f64 {
@@ -248,11 +257,14 @@ fn conditional_entropy_2d(a: &[usize], b: &[usize]) -> f64 {
         *a_counts.entry(ai).or_insert(0) += 1;
     }
     // H(B|A) = -Σ p(a,b) log2(p(a,b)/p(a))
-    -joint_counts.iter().map(|(&(ai, _bi), &c)| {
-        let p_joint = c as f64 / n;
-        let p_a = *a_counts.get(&ai).unwrap() as f64 / n;
-        p_joint * (p_joint / p_a).log2()
-    }).sum::<f64>()
+    -joint_counts
+        .iter()
+        .map(|(&(ai, _bi), &c)| {
+            let p_joint = c as f64 / n;
+            let p_a = *a_counts.get(&ai).unwrap() as f64 / n;
+            p_joint * (p_joint / p_a).log2()
+        })
+        .sum::<f64>()
 }
 
 fn conditional_entropy_3d(a: &[usize], b: &[usize], c: &[usize]) -> f64 {
@@ -267,11 +279,14 @@ fn conditional_entropy_3d(a: &[usize], b: &[usize], c: &[usize]) -> f64 {
         *ab_counts.entry((ai, bi)).or_insert(0) += 1;
     }
     // H(C|A,B) = -Σ p(a,b,c) log2(p(a,b,c)/p(a,b))
-    -joint_counts.iter().map(|(&(ai, bi, _ci), &cnt)| {
-        let p_joint = cnt as f64 / n;
-        let p_ab = *ab_counts.get(&(ai, bi)).unwrap() as f64 / n;
-        p_joint * (p_joint / p_ab).log2()
-    }).sum::<f64>()
+    -joint_counts
+        .iter()
+        .map(|(&(ai, bi, _ci), &cnt)| {
+            let p_joint = cnt as f64 / n;
+            let p_ab = *ab_counts.get(&(ai, bi)).unwrap() as f64 / n;
+            p_joint * (p_joint / p_ab).log2()
+        })
+        .sum::<f64>()
 }
 
 /// Result of cross-prediction pair analysis.
@@ -348,7 +363,11 @@ mod tests {
         let mut y = Vec::with_capacity(n);
         for t in 0..n {
             let xt = (t as f64 * 0.3).sin();
-            let yt = if t == 0 { 0.0 } else { 2.0 * ((t - 1) as f64 * 0.3).sin() + 0.01 * (t as f64 * 0.7).cos() };
+            let yt = if t == 0 {
+                0.0
+            } else {
+                2.0 * ((t - 1) as f64 * 0.3).sin() + 0.01 * (t as f64 * 0.7).cos()
+            };
             x.push(xt);
             y.push(yt);
         }
@@ -367,7 +386,11 @@ mod tests {
         let x: Vec<f64> = (0..n).map(|t| (t as f64 * 0.3).sin()).collect();
         let y: Vec<f64> = (0..n).map(|t| (t as f64 * 0.5 + 1.0).cos()).collect();
         let res = compute_granger_var_p(&x, &y, 3).unwrap();
-        assert!(res.p_value > 0.1, "p_value should be large for independent series, got {}", res.p_value);
+        assert!(
+            res.p_value > 0.1,
+            "p_value should be large for independent series, got {}",
+            res.p_value
+        );
     }
 
     #[test]
@@ -378,13 +401,21 @@ mod tests {
         let mut y = Vec::with_capacity(n);
         for t in 0..n {
             let xt = (t as f64 * 0.4).sin();
-            let yt = if t == 0 { 0.0 } else { 1.5 * ((t - 1) as f64 * 0.4).sin() + 0.02 * (t as f64 * 0.9).cos() };
+            let yt = if t == 0 {
+                0.0
+            } else {
+                1.5 * ((t - 1) as f64 * 0.4).sin() + 0.02 * (t as f64 * 0.9).cos()
+            };
             x.push(xt);
             y.push(yt);
         }
         let res = compute_transfer_entropy_gaussian(&x, &y, 1).unwrap();
         assert!(res.te_nats > 0.1, "te_nats={}", res.te_nats);
-        assert!(res.te_normalized > 0.1, "te_normalized={}", res.te_normalized);
+        assert!(
+            res.te_normalized > 0.1,
+            "te_normalized={}",
+            res.te_normalized
+        );
         assert!(res.var_unrestricted < res.var_restricted);
     }
 
@@ -394,7 +425,11 @@ mod tests {
         let x: Vec<f64> = (0..n).map(|t| (t as f64 * 0.3).sin()).collect();
         let y: Vec<f64> = (0..n).map(|t| (t as f64 * 0.7 + 2.0).cos()).collect();
         let res = compute_transfer_entropy_gaussian(&x, &y, 1).unwrap();
-        assert!(res.te_nats < 0.05, "te_nats should be near zero for independent, got {}", res.te_nats);
+        assert!(
+            res.te_nats < 0.05,
+            "te_nats should be near zero for independent, got {}",
+            res.te_nats
+        );
     }
 
     #[test]
@@ -404,13 +439,21 @@ mod tests {
         let mut y = Vec::with_capacity(n);
         for t in 0..n {
             let xt = (t as f64 * 0.2).sin();
-            let yt = if t == 0 { 0.0 } else { 2.0 * ((t - 1) as f64 * 0.2).sin() + 0.05 * (t as f64 * 0.6).cos() };
+            let yt = if t == 0 {
+                0.0
+            } else {
+                2.0 * ((t - 1) as f64 * 0.2).sin() + 0.05 * (t as f64 * 0.6).cos()
+            };
             x.push(xt);
             y.push(yt);
         }
         let res = compute_transfer_entropy_discrete(&x, &y, 1, 6).unwrap();
         assert!(res.te_bits > 0.1, "te_bits={}", res.te_bits);
-        assert!(res.te_normalized > 0.05, "te_normalized={}", res.te_normalized);
+        assert!(
+            res.te_normalized > 0.05,
+            "te_normalized={}",
+            res.te_normalized
+        );
     }
 
     #[test]
@@ -420,14 +463,22 @@ mod tests {
         let mut y = Vec::with_capacity(n);
         for t in 0..n {
             let xt = (t as f64 * 0.25).sin();
-            let yt = if t == 0 { 0.0 } else { 1.8 * ((t - 1) as f64 * 0.25).sin() + 0.03 * (t as f64 * 0.8).cos() };
+            let yt = if t == 0 {
+                0.0
+            } else {
+                1.8 * ((t - 1) as f64 * 0.25).sin() + 0.03 * (t as f64 * 0.8).cos()
+            };
             x.push(xt);
             y.push(yt);
         }
         let res = compute_cross_prediction_pair(&x, &y, 4).unwrap();
         assert!(res.r_squared > 0.5, "r_squared={}", res.r_squared);
         assert!(res.pearson_r.abs() > 0.5, "pearson_r={}", res.pearson_r);
-        assert!(res.mi_normalized > 0.3, "mi_normalized={}", res.mi_normalized);
+        assert!(
+            res.mi_normalized > 0.3,
+            "mi_normalized={}",
+            res.mi_normalized
+        );
         assert!(res.granger.is_some());
         assert!(res.granger.unwrap().p_value < 1e-4);
         assert!(res.transfer_entropy.is_some());
@@ -441,7 +492,11 @@ mod tests {
         let y: Vec<f64> = (0..n).map(|t| (t as f64 * 0.7 + 1.5).cos()).collect();
         let res = compute_cross_prediction_pair(&x, &y, 3).unwrap();
         assert!(res.r_squared < 0.1, "r_squared={}", res.r_squared);
-        assert!(res.mi_normalized < 0.1, "mi_normalized={}", res.mi_normalized);
+        assert!(
+            res.mi_normalized < 0.1,
+            "mi_normalized={}",
+            res.mi_normalized
+        );
         assert!(res.granger.unwrap().p_value > 0.1);
     }
 }

@@ -81,7 +81,10 @@ fn test_end_to_end_operational_hf_parquet_flow_and_benchmark() {
         PathBuf::from("/content/hf_data/omnimind-neuro-bio-parquets")
     };
     let total_loaded = pq_store.len();
-    assert!(total_loaded > 0, "expected real or CI fixture parquet records");
+    assert!(
+        total_loaded > 0,
+        "expected real or CI fixture parquet records"
+    );
     let parquet_load_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     // Build TernaryIndex and benchmark f32 cosine vs ternary quantized search
@@ -203,11 +206,20 @@ fn test_end_to_end_operational_hf_parquet_flow_and_benchmark() {
     // 4. Bayesian causality (VAR(p) Granger, Gaussian TE, PCA) on real vectors
     // -----------------------------------------------------------------------
     let t_bayes = Instant::now();
-    let series_x: Vec<f64> = records[0].vector.iter().take(128).map(|&v| v as f64).collect();
-    let series_y: Vec<f64> = records[1].vector.iter().take(128).map(|&v| v as f64).collect();
+    let series_x: Vec<f64> = records[0]
+        .vector
+        .iter()
+        .take(128)
+        .map(|&v| v as f64)
+        .collect();
+    let series_y: Vec<f64> = records[1]
+        .vector
+        .iter()
+        .take(128)
+        .map(|&v| v as f64)
+        .collect();
     let granger = compute_granger_var_p(&series_x, &series_y, 3).expect("granger var(p)");
-    let te_gauss =
-        compute_transfer_entropy_gaussian(&series_x, &series_y, 2).expect("te gaussian");
+    let te_gauss = compute_transfer_entropy_gaussian(&series_x, &series_y, 2).expect("te gaussian");
     let pca_rows: Vec<Vec<f64>> = records
         .iter()
         .take(24)

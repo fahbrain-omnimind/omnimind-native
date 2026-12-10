@@ -102,7 +102,12 @@ pub fn ternary_dot(a: &[Trit], b: &[Trit]) -> i32 {
 
 /// Top-K cosine search over a flat row-major `corpus` of `n` vectors of dimension `dim`.
 /// Returns `(index, score)` sorted descending by cosine similarity.
-pub fn topk_cosine_f32(query: &[f32], corpus_flat: &[f32], dim: usize, k: usize) -> Vec<(usize, f32)> {
+pub fn topk_cosine_f32(
+    query: &[f32],
+    corpus_flat: &[f32],
+    dim: usize,
+    k: usize,
+) -> Vec<(usize, f32)> {
     if dim == 0 || query.len() != dim || k == 0 || !corpus_flat.len().is_multiple_of(dim) {
         return Vec::new();
     }
@@ -263,7 +268,9 @@ mod tests {
             return;
         }
         let mut store = ParquetVectorStore::new();
-        let loaded = store.load_parquet(path, None).expect("load neuro-bio parquet");
+        let loaded = store
+            .load_parquet(path, None)
+            .expect("load neuro-bio parquet");
         assert!(loaded >= 50, "expected >= 50 rows, got {loaded}");
         assert_eq!(store.len(), loaded);
 
@@ -349,7 +356,9 @@ mod tests {
         assert!(pq_path.exists());
 
         let mut reloaded = ParquetVectorStore::new();
-        let loaded = reloaded.load_parquet(&pq_path, None).expect("reload parquet");
+        let loaded = reloaded
+            .load_parquet(&pq_path, None)
+            .expect("reload parquet");
         assert_eq!(loaded, 2);
         assert_eq!(reloaded.records(), records.as_slice());
 
@@ -414,7 +423,12 @@ mod tests {
         assert_eq!(sqlite.count_manifests("bio_test").expect("count"), 2);
 
         sqlite
-            .put_metric("iit_phi_global", "consciousness", 0.742, &json!({"cycle": 42}))
+            .put_metric(
+                "iit_phi_global",
+                "consciousness",
+                0.742,
+                &json!({"cycle": 42}),
+            )
             .expect("put metric");
         let metric = sqlite
             .get_metric("iit_phi_global")
@@ -443,20 +457,19 @@ mod tests {
         // PostgresBridgeConfig parsing, redaction & DDL/SQL generation.
         // Credentials come from the environment (or a non-secret runtime fallback)
         // so no password is baked into the repository.
-        let pg_password =
-            std::env::var("OMNIMIND_TEST_POSTGRES_PASSWORD")
-                .unwrap_or_else(|_| format!("local-test-{}", std::process::id()));
+        let pg_password = std::env::var("OMNIMIND_TEST_POSTGRES_PASSWORD")
+            .unwrap_or_else(|_| format!("local-test-{}", std::process::id()));
         let dsn = format!(
             "postgresql://omnimind:{pg_password}@db.internal:5433/omnimind_prod?sslmode=require"
         );
         let pg = PostgresBridgeConfig::parse_dsn(&dsn)
-        .expect("parse dsn")
-        .with_schema("sovereign")
-        .expect("schema")
-        .with_table_prefix("omni")
-        .expect("prefix")
-        .with_vector_dim(384)
-        .expect("dim");
+            .expect("parse dsn")
+            .with_schema("sovereign")
+            .expect("schema")
+            .with_table_prefix("omni")
+            .expect("prefix")
+            .with_vector_dim(384)
+            .expect("dim");
         assert_eq!(pg.host, "db.internal");
         assert_eq!(pg.port, 5433);
         assert_eq!(pg.database, "omnimind_prod");
@@ -468,7 +481,9 @@ mod tests {
         assert!(ddl.contains("CREATE EXTENSION IF NOT EXISTS vector;"));
         assert!(ddl.contains("sovereign.omni_vectors"));
         assert!(ddl.contains("embedding vector(384)"));
-        assert!(pg.upsert_vector_sql().contains("ON CONFLICT (collection, id)"));
+        assert!(pg
+            .upsert_vector_sql()
+            .contains("ON CONFLICT (collection, id)"));
         assert!(pg.search_cosine_sql().contains("embedding <=> $1::vector"));
     }
 
@@ -510,7 +525,9 @@ mod tests {
         ];
 
         // Upsert must succeed locally even though Qdrant is offline.
-        let report = dual.upsert(&records).expect("dual upsert with offline qdrant");
+        let report = dual
+            .upsert(&records)
+            .expect("dual upsert with offline qdrant");
         assert_eq!(report.records_written, 2);
         assert!(report.parquet_written);
         assert!(report.parquet_path.exists());

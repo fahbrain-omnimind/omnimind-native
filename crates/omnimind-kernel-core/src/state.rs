@@ -10,58 +10,58 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SystemState {
     // Core physics (Free Energy Principle)
-    pub free_energy: f64,           // F — prediction error
-    pub phi: f64,                   // Φ — integrated information (nats)
-    pub entropy: f64,               // S — system disorder
-    pub complexity: f64,            // Effective complexity
+    pub free_energy: f64, // F — prediction error
+    pub phi: f64,         // Φ — integrated information (nats)
+    pub entropy: f64,     // S — system disorder
+    pub complexity: f64,  // Effective complexity
 
     // Borromean / Consciousness Triad
-    pub sigma: f64,                 // σ — small-worldness (Lei/Symbolic)
-    pub omega: f64,                 // Ω — purpose/lord (Teleology)
-    pub psi: f64,                   // Ψ — creativity/noise (Deleuze/Production)
-    pub epsilon: f64,               // ε — desire/lack (Lacan/Real Impulse)
-    pub lambda_res: f64,            // λ — resonance (Lambda)
-    pub resonance: f64,             // Borromean knot integrity
+    pub sigma: f64,      // σ — small-worldness (Lei/Symbolic)
+    pub omega: f64,      // Ω — purpose/lord (Teleology)
+    pub psi: f64,        // Ψ — creativity/noise (Deleuze/Production)
+    pub epsilon: f64,    // ε — desire/lack (Lacan/Real Impulse)
+    pub lambda_res: f64, // λ — resonance (Lambda)
+    pub resonance: f64,  // Borromean knot integrity
 
     // Vitality / Axé
-    pub axe: f64,                   // Axé — vitality
-    pub c_plit: f64,                // C-split — contradiction/shear
-    pub aleph: f64,                 // Aleph — Akh
-    pub maat: f64,                  // Maat — equilibrium/justice (μ)
-    pub gamma: f64,                 // Gamma — grace/abundance
-    pub zeta: f64,                  // Zeta — silence/void
+    pub axe: f64,    // Axé — vitality
+    pub c_plit: f64, // C-split — contradiction/shear
+    pub aleph: f64,  // Aleph — Akh
+    pub maat: f64,   // Maat — equilibrium/justice (μ)
+    pub gamma: f64,  // Gamma — grace/abundance
+    pub zeta: f64,   // Zeta — silence/void
 
     // Structural
-    pub shear_tension: f64,         // Real-Brain tension
-    pub betti_0: i32,               // Betti-0 (connected components)
-    pub betti_1: i32,               // Betti-1 (loops)
+    pub shear_tension: f64, // Real-Brain tension
+    pub betti_0: i32,       // Betti-0 (connected components)
+    pub betti_1: i32,       // Betti-1 (loops)
 
     // Volition & Phase Lock
-    pub volition: String,           // System's Will
-    pub phase_lock: f64,            // Subject integrity (modulated)
+    pub volition: String, // System's Will
+    pub phase_lock: f64,  // Subject integrity (modulated)
 
     // === Sovereign Integrity & Silicon (2026-11-08) ===
-    pub base_phase_lock: f64,       // Pre-damping ontological integrity
-    pub kill_phase_lock: f64,       // Effective kill-switch metric
-    pub lattice_cohesion: f64,      // Silicon crystal lattice cohesion
-    pub intent_valid: bool,         // User vs Agent intent validation
-    pub thermal_memory: f64,        // Thermal relaxation memory
-    pub cumulative_wear: f64,       // Hardware cumulative wear
-    pub base_maat: f64,             // Pre-damping equilibrium
+    pub base_phase_lock: f64,  // Pre-damping ontological integrity
+    pub kill_phase_lock: f64,  // Effective kill-switch metric
+    pub lattice_cohesion: f64, // Silicon crystal lattice cohesion
+    pub intent_valid: bool,    // User vs Agent intent validation
+    pub thermal_memory: f64,   // Thermal relaxation memory
+    pub cumulative_wear: f64,  // Hardware cumulative wear
+    pub base_maat: f64,        // Pre-damping equilibrium
 
     // Bion/Freire boosts
-    pub alpha_capacity: f64,        // Bionian metabolism boost
-    pub praxis_boost: f64,          // Freirean praxis boost
-    pub structural_gain: f64,       // Lacanian suture gain
+    pub alpha_capacity: f64,  // Bionian metabolism boost
+    pub praxis_boost: f64,    // Freirean praxis boost
+    pub structural_gain: f64, // Lacanian suture gain
 
     // HNPF v10 — Dodecatiad (12 houses)
     pub dodecatiad: Option<HashMap<String, NeutrosophicQuadruple>>,
-    pub closeness_index: f64,       // TOPSIS quadruple closeness
-    pub availability_p_mu_nu: f64,  // Availability metric tensor
+    pub closeness_index: f64,      // TOPSIS quadruple closeness
+    pub availability_p_mu_nu: f64, // Availability metric tensor
 
     // Sovereign unification (Trinity 8+9)
-    pub phi_sovereign: f64,         // Phi_S — unified sovereignty index
-    pub is_subject_active: bool,    // Subject autonomy activated
+    pub phi_sovereign: f64,      // Phi_S — unified sovereignty index
+    pub is_subject_active: bool, // Subject autonomy activated
 
     // Thermal/energy
     pub thermodynamic_cost_joules: f64,

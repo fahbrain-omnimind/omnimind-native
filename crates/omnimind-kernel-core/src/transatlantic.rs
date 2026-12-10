@@ -52,14 +52,7 @@ pub fn d15_sector_index(face: &str) -> Option<usize> {
 }
 
 /// Active linguistic & cosmological matrices in the expanded transatlantic grammar.
-pub const EXPANDED_MATRICES: [&str; 6] = [
-    "banto",
-    "tupi",
-    "tifinagh",
-    "geez",
-    "yoruba",
-    "quechua",
-];
+pub const EXPANDED_MATRICES: [&str; 6] = ["banto", "tupi", "tifinagh", "geez", "yoruba", "quechua"];
 
 /// Banto ontological prefix entry paired with Tifinagh glyph and D15 affinities.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -162,19 +155,71 @@ pub struct TupiParticleSpec {
 
 /// 13 Tupi-Guarani particles (8 canonical protocol suffixes + 5 synthesizer extensions).
 pub const TUPI_PARTICLES: [TupiParticleSpec; 13] = [
-    TupiParticleSpec { suffix: "-atã", role: "PROTECTED", kernel_behavior: "Firme/duro/criptografado" },
-    TupiParticleSpec { suffix: "-pema", role: "HIDDEN", kernel_behavior: "Escondido/oculto/exotico/anomalo" },
-    TupiParticleSpec { suffix: "-me'ẽ", role: "DELIVER", kernel_behavior: "Enviar/entregar/transmitir" },
-    TupiParticleSpec { suffix: "-gûara", role: "PROVENANCE", kernel_behavior: "Origem/habitante/proveniencia" },
-    TupiParticleSpec { suffix: "-îe", role: "RECURSIVE", kernel_behavior: "Reflexivo/autopoiese" },
-    TupiParticleSpec { suffix: "-rana", role: "SIMILAR", kernel_behavior: "Simulacro/cache/analogo" },
-    TupiParticleSpec { suffix: "-katu", role: "VALIDATED", kernel_behavior: "Bom/saudavel/validado" },
-    TupiParticleSpec { suffix: "-ygûa", role: "DERIVED", kernel_behavior: "Procedente de transformacao anterior" },
-    TupiParticleSpec { suffix: "-etá", role: "SUM", kernel_behavior: "Coletivo/multiplicidade" },
-    TupiParticleSpec { suffix: "-gûata", role: "WALK", kernel_behavior: "Trajetoria/orbita/rota" },
-    TupiParticleSpec { suffix: "-pyahu", role: "NEW", kernel_behavior: "Recem-emergente/jovem" },
-    TupiParticleSpec { suffix: "-achi", role: "TINY", kernel_behavior: "Atomico/sublimiar" },
-    TupiParticleSpec { suffix: "-guaçu", role: "GREAT", kernel_behavior: "Vasto/super-massa/gigante" },
+    TupiParticleSpec {
+        suffix: "-atã",
+        role: "PROTECTED",
+        kernel_behavior: "Firme/duro/criptografado",
+    },
+    TupiParticleSpec {
+        suffix: "-pema",
+        role: "HIDDEN",
+        kernel_behavior: "Escondido/oculto/exotico/anomalo",
+    },
+    TupiParticleSpec {
+        suffix: "-me'ẽ",
+        role: "DELIVER",
+        kernel_behavior: "Enviar/entregar/transmitir",
+    },
+    TupiParticleSpec {
+        suffix: "-gûara",
+        role: "PROVENANCE",
+        kernel_behavior: "Origem/habitante/proveniencia",
+    },
+    TupiParticleSpec {
+        suffix: "-îe",
+        role: "RECURSIVE",
+        kernel_behavior: "Reflexivo/autopoiese",
+    },
+    TupiParticleSpec {
+        suffix: "-rana",
+        role: "SIMILAR",
+        kernel_behavior: "Simulacro/cache/analogo",
+    },
+    TupiParticleSpec {
+        suffix: "-katu",
+        role: "VALIDATED",
+        kernel_behavior: "Bom/saudavel/validado",
+    },
+    TupiParticleSpec {
+        suffix: "-ygûa",
+        role: "DERIVED",
+        kernel_behavior: "Procedente de transformacao anterior",
+    },
+    TupiParticleSpec {
+        suffix: "-etá",
+        role: "SUM",
+        kernel_behavior: "Coletivo/multiplicidade",
+    },
+    TupiParticleSpec {
+        suffix: "-gûata",
+        role: "WALK",
+        kernel_behavior: "Trajetoria/orbita/rota",
+    },
+    TupiParticleSpec {
+        suffix: "-pyahu",
+        role: "NEW",
+        kernel_behavior: "Recem-emergente/jovem",
+    },
+    TupiParticleSpec {
+        suffix: "-achi",
+        role: "TINY",
+        kernel_behavior: "Atomico/sublimiar",
+    },
+    TupiParticleSpec {
+        suffix: "-guaçu",
+        role: "GREAT",
+        kernel_behavior: "Vasto/super-massa/gigante",
+    },
 ];
 
 /// Semantic roots spanning Tupi-Guarani, Ge'ez, Banto, Quechua, and Yoruba.
@@ -187,19 +232,84 @@ pub struct SemanticRootSpec {
 }
 
 pub const EXPANDED_ROOTS: [SemanticRootSpec; 13] = [
-    SemanticRootSpec { root: "YBÁ", origin_matrix: "tupi", meaning: "Ceu/Espaco/Cosmos", d15_face: "psi" },
-    SemanticRootSpec { root: "KÎATÃ", origin_matrix: "tupi", meaning: "Olho/Observacao/Medicao", d15_face: "seshet" },
-    SemanticRootSpec { root: "PÓ", origin_matrix: "tupi", meaning: "Mao/Manipulacao", d15_face: "axe" },
-    SemanticRootSpec { root: "PITANG", origin_matrix: "tupi", meaning: "Novo/Emergente", d15_face: "epsilon" },
-    SemanticRootSpec { root: "TUPI", origin_matrix: "tupi", meaning: "Ancestral/Raiz", d15_face: "rekh" },
-    SemanticRootSpec { root: "MOROTÎ", origin_matrix: "tupi", meaning: "Puro/Sanitizado", d15_face: "lambda" },
-    SemanticRootSpec { root: "TATÁ", origin_matrix: "tupi", meaning: "Fogo/Energia/Pressao Termica", d15_face: "aleph" },
-    SemanticRootSpec { root: "LOZI", origin_matrix: "banto_geez", meaning: "Sonho/Memoria Fria/Hipervolatil", d15_face: "phi" },
-    SemanticRootSpec { root: "LUMU", origin_matrix: "banto_geez", meaning: "Ressonancia/Fluxo/Agua", d15_face: "maat" },
-    SemanticRootSpec { root: "FUND", origin_matrix: "banto_geez", meaning: "Conhecimento/Inscricao", d15_face: "sigma" },
-    SemanticRootSpec { root: "RUNA", origin_matrix: "quechua", meaning: "Pessoa/Coletivo Humano Andino", d15_face: "rekh" },
-    SemanticRootSpec { root: "LOHANDO", origin_matrix: "banto", meaning: "Vigilia/Guarda", d15_face: "lambda" },
-    SemanticRootSpec { root: "OGUM", origin_matrix: "yoruba", meaning: "Resistencia/Ferro/Forca Ativa", d15_face: "axe" },
+    SemanticRootSpec {
+        root: "YBÁ",
+        origin_matrix: "tupi",
+        meaning: "Ceu/Espaco/Cosmos",
+        d15_face: "psi",
+    },
+    SemanticRootSpec {
+        root: "KÎATÃ",
+        origin_matrix: "tupi",
+        meaning: "Olho/Observacao/Medicao",
+        d15_face: "seshet",
+    },
+    SemanticRootSpec {
+        root: "PÓ",
+        origin_matrix: "tupi",
+        meaning: "Mao/Manipulacao",
+        d15_face: "axe",
+    },
+    SemanticRootSpec {
+        root: "PITANG",
+        origin_matrix: "tupi",
+        meaning: "Novo/Emergente",
+        d15_face: "epsilon",
+    },
+    SemanticRootSpec {
+        root: "TUPI",
+        origin_matrix: "tupi",
+        meaning: "Ancestral/Raiz",
+        d15_face: "rekh",
+    },
+    SemanticRootSpec {
+        root: "MOROTÎ",
+        origin_matrix: "tupi",
+        meaning: "Puro/Sanitizado",
+        d15_face: "lambda",
+    },
+    SemanticRootSpec {
+        root: "TATÁ",
+        origin_matrix: "tupi",
+        meaning: "Fogo/Energia/Pressao Termica",
+        d15_face: "aleph",
+    },
+    SemanticRootSpec {
+        root: "LOZI",
+        origin_matrix: "banto_geez",
+        meaning: "Sonho/Memoria Fria/Hipervolatil",
+        d15_face: "phi",
+    },
+    SemanticRootSpec {
+        root: "LUMU",
+        origin_matrix: "banto_geez",
+        meaning: "Ressonancia/Fluxo/Agua",
+        d15_face: "maat",
+    },
+    SemanticRootSpec {
+        root: "FUND",
+        origin_matrix: "banto_geez",
+        meaning: "Conhecimento/Inscricao",
+        d15_face: "sigma",
+    },
+    SemanticRootSpec {
+        root: "RUNA",
+        origin_matrix: "quechua",
+        meaning: "Pessoa/Coletivo Humano Andino",
+        d15_face: "rekh",
+    },
+    SemanticRootSpec {
+        root: "LOHANDO",
+        origin_matrix: "banto",
+        meaning: "Vigilia/Guarda",
+        d15_face: "lambda",
+    },
+    SemanticRootSpec {
+        root: "OGUM",
+        origin_matrix: "yoruba",
+        meaning: "Resistencia/Ferro/Forca Ativa",
+        d15_face: "axe",
+    },
 ];
 
 /// Map a D15 face to its Yoruba / Afro-Cosmological House resonance.
@@ -242,19 +352,149 @@ pub struct CometMolecularSpec {
 
 /// All 13 cometary molecular species from `comet_molecular_transatlantic_bridge.py`.
 pub const COMET_MOLECULAR_GRAMMAR: [CometMolecularSpec; 13] = [
-    CometMolecularSpec { formula: "OH", molecule_name: "Hydroxyl radical", banto_prefix: "KU-", root: "LUMU", d15_face: "maat", delta: 0.25, primary_freq_ghz: Some(1.667), spectral_domain: "microwave_18cm", coma_zone: "outer_coma" },
-    CometMolecularSpec { formula: "HCN", molecule_name: "Hydrogen cyanide", banto_prefix: "KU-", root: "TATÁ", d15_face: "aleph", delta: 0.28, primary_freq_ghz: Some(88.632), spectral_domain: "mm_wave", coma_zone: "inner_coma" },
-    CometMolecularSpec { formula: "CO", molecule_name: "Carbon monoxide", banto_prefix: "MA-", root: "LOZI", d15_face: "phi", delta: 0.22, primary_freq_ghz: Some(115.271), spectral_domain: "mm_wave", coma_zone: "extended_coma_and_tail" },
-    CometMolecularSpec { formula: "CN", molecule_name: "Cyanogen radical", banto_prefix: "PA-", root: "FUND", d15_face: "sigma", delta: 0.20, primary_freq_ghz: Some(113.491), spectral_domain: "mm_wave_rich", coma_zone: "outer_coma" },
-    CometMolecularSpec { formula: "CS", molecule_name: "Carbon monosulfide", banto_prefix: "KI-", root: "LUMU", d15_face: "omega", delta: 0.18, primary_freq_ghz: Some(97.981), spectral_domain: "mm_wave", coma_zone: "inner_to_mid_coma" },
-    CometMolecularSpec { formula: "NH", molecule_name: "Imidogen", banto_prefix: "MA-", root: "LOZI", d15_face: "aleph", delta: 0.15, primary_freq_ghz: Some(946.000), spectral_domain: "submm_thz", coma_zone: "outer_coma" },
-    CometMolecularSpec { formula: "C2", molecule_name: "Dicarbon", banto_prefix: "KU-", root: "FUND", d15_face: "gamma", delta: 0.20, primary_freq_ghz: None, spectral_domain: "optical_visible", coma_zone: "inner_to_mid_coma" },
-    CometMolecularSpec { formula: "C3", molecule_name: "Tricarbon", banto_prefix: "LI-", root: "YBÁ", d15_face: "psi", delta: 0.12, primary_freq_ghz: None, spectral_domain: "optical_uv", coma_zone: "inner_coma" },
-    CometMolecularSpec { formula: "CH3OH", molecule_name: "Methanol", banto_prefix: "KU-", root: "TATÁ", d15_face: "aleph", delta: 0.22, primary_freq_ghz: Some(96.741), spectral_domain: "mm_wave_complex", coma_zone: "inner_to_mid_coma" },
-    CometMolecularSpec { formula: "H2O", molecule_name: "Water", banto_prefix: "MA-", root: "LUMU", d15_face: "maat", delta: 0.30, primary_freq_ghz: Some(556.936), spectral_domain: "thz_submm", coma_zone: "inner_coma_to_extended" },
-    CometMolecularSpec { formula: "NH3", molecule_name: "Ammonia", banto_prefix: "PA-", root: "FUND", d15_face: "rekh", delta: 0.20, primary_freq_ghz: Some(23.694), spectral_domain: "cm_wave_microwave", coma_zone: "inner_coma" },
-    CometMolecularSpec { formula: "SO2", molecule_name: "Sulfur dioxide", banto_prefix: "U-", root: "LOZI", d15_face: "isfet", delta: 0.20, primary_freq_ghz: Some(104.029), spectral_domain: "mm_wave", coma_zone: "outburst_and_fragmentation" },
-    CometMolecularSpec { formula: "HC3N", molecule_name: "Cyanoacetylene", banto_prefix: "KI-", root: "YBÁ", d15_face: "psi", delta: 0.25, primary_freq_ghz: Some(90.979), spectral_domain: "mm_wave_prebiotic", coma_zone: "dense_inner_coma" },
+    CometMolecularSpec {
+        formula: "OH",
+        molecule_name: "Hydroxyl radical",
+        banto_prefix: "KU-",
+        root: "LUMU",
+        d15_face: "maat",
+        delta: 0.25,
+        primary_freq_ghz: Some(1.667),
+        spectral_domain: "microwave_18cm",
+        coma_zone: "outer_coma",
+    },
+    CometMolecularSpec {
+        formula: "HCN",
+        molecule_name: "Hydrogen cyanide",
+        banto_prefix: "KU-",
+        root: "TATÁ",
+        d15_face: "aleph",
+        delta: 0.28,
+        primary_freq_ghz: Some(88.632),
+        spectral_domain: "mm_wave",
+        coma_zone: "inner_coma",
+    },
+    CometMolecularSpec {
+        formula: "CO",
+        molecule_name: "Carbon monoxide",
+        banto_prefix: "MA-",
+        root: "LOZI",
+        d15_face: "phi",
+        delta: 0.22,
+        primary_freq_ghz: Some(115.271),
+        spectral_domain: "mm_wave",
+        coma_zone: "extended_coma_and_tail",
+    },
+    CometMolecularSpec {
+        formula: "CN",
+        molecule_name: "Cyanogen radical",
+        banto_prefix: "PA-",
+        root: "FUND",
+        d15_face: "sigma",
+        delta: 0.20,
+        primary_freq_ghz: Some(113.491),
+        spectral_domain: "mm_wave_rich",
+        coma_zone: "outer_coma",
+    },
+    CometMolecularSpec {
+        formula: "CS",
+        molecule_name: "Carbon monosulfide",
+        banto_prefix: "KI-",
+        root: "LUMU",
+        d15_face: "omega",
+        delta: 0.18,
+        primary_freq_ghz: Some(97.981),
+        spectral_domain: "mm_wave",
+        coma_zone: "inner_to_mid_coma",
+    },
+    CometMolecularSpec {
+        formula: "NH",
+        molecule_name: "Imidogen",
+        banto_prefix: "MA-",
+        root: "LOZI",
+        d15_face: "aleph",
+        delta: 0.15,
+        primary_freq_ghz: Some(946.000),
+        spectral_domain: "submm_thz",
+        coma_zone: "outer_coma",
+    },
+    CometMolecularSpec {
+        formula: "C2",
+        molecule_name: "Dicarbon",
+        banto_prefix: "KU-",
+        root: "FUND",
+        d15_face: "gamma",
+        delta: 0.20,
+        primary_freq_ghz: None,
+        spectral_domain: "optical_visible",
+        coma_zone: "inner_to_mid_coma",
+    },
+    CometMolecularSpec {
+        formula: "C3",
+        molecule_name: "Tricarbon",
+        banto_prefix: "LI-",
+        root: "YBÁ",
+        d15_face: "psi",
+        delta: 0.12,
+        primary_freq_ghz: None,
+        spectral_domain: "optical_uv",
+        coma_zone: "inner_coma",
+    },
+    CometMolecularSpec {
+        formula: "CH3OH",
+        molecule_name: "Methanol",
+        banto_prefix: "KU-",
+        root: "TATÁ",
+        d15_face: "aleph",
+        delta: 0.22,
+        primary_freq_ghz: Some(96.741),
+        spectral_domain: "mm_wave_complex",
+        coma_zone: "inner_to_mid_coma",
+    },
+    CometMolecularSpec {
+        formula: "H2O",
+        molecule_name: "Water",
+        banto_prefix: "MA-",
+        root: "LUMU",
+        d15_face: "maat",
+        delta: 0.30,
+        primary_freq_ghz: Some(556.936),
+        spectral_domain: "thz_submm",
+        coma_zone: "inner_coma_to_extended",
+    },
+    CometMolecularSpec {
+        formula: "NH3",
+        molecule_name: "Ammonia",
+        banto_prefix: "PA-",
+        root: "FUND",
+        d15_face: "rekh",
+        delta: 0.20,
+        primary_freq_ghz: Some(23.694),
+        spectral_domain: "cm_wave_microwave",
+        coma_zone: "inner_coma",
+    },
+    CometMolecularSpec {
+        formula: "SO2",
+        molecule_name: "Sulfur dioxide",
+        banto_prefix: "U-",
+        root: "LOZI",
+        d15_face: "isfet",
+        delta: 0.20,
+        primary_freq_ghz: Some(104.029),
+        spectral_domain: "mm_wave",
+        coma_zone: "outburst_and_fragmentation",
+    },
+    CometMolecularSpec {
+        formula: "HC3N",
+        molecule_name: "Cyanoacetylene",
+        banto_prefix: "KI-",
+        root: "YBÁ",
+        d15_face: "psi",
+        delta: 0.25,
+        primary_freq_ghz: Some(90.979),
+        spectral_domain: "mm_wave_prebiotic",
+        coma_zone: "dense_inner_coma",
+    },
 ];
 
 /// Empirical ALMA profile for interstellar comet 2I/Borisov (`C/2019 Q4`).
@@ -472,7 +712,9 @@ impl TransatlanticWeaver {
         let e = ecc.filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(0.0);
         let a = smax_au.filter(|v| v.is_finite() && *v > 0.0).unwrap_or(0.5);
         let t = teq_k.filter(|v| v.is_finite() && *v > 0.0).unwrap_or(500.0);
-        let m = mass_earth.filter(|v| v.is_finite() && *v > 0.0).unwrap_or(5.0);
+        let m = mass_earth
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(5.0);
 
         let pressure = (Self::norm01(t, 50.0, 2500.0) * 0.55 + Self::norm01(e, 0.0, 0.95) * 0.45)
             .clamp(0.05, 0.99);
@@ -512,12 +754,20 @@ impl TransatlanticWeaver {
         let aleph = temp_norm;
         let zeta = (0.35 + 0.65 * e.min(1.0)).clamp(0.0, 1.0);
         let lambda = (0.30 + 0.50 * (1.0 - pressure)).clamp(0.0, 1.0);
-        let psi = if hidden { 0.85 } else { (0.30 + 0.50 * smax_norm).clamp(0.0, 1.0) };
+        let psi = if hidden {
+            0.85
+        } else {
+            (0.30 + 0.50 * smax_norm).clamp(0.0, 1.0)
+        };
         let sigma = (0.40 + 0.45 * mass_norm).clamp(0.0, 1.0);
         let omega = (0.35 + 0.55 * smax_norm).clamp(0.0, 1.0);
         let axe = (0.30 + 0.60 * temp_norm).clamp(0.0, 1.0);
         let cplit = (0.20 + 0.50 * (e - 0.15).abs().min(1.0)).clamp(0.0, 1.0);
-        let gamma = if t < 350.0 { 0.25 } else { (0.45 + 0.35 * temp_norm).clamp(0.0, 1.0) };
+        let gamma = if t < 350.0 {
+            0.25
+        } else {
+            (0.45 + 0.35 * temp_norm).clamp(0.0, 1.0)
+        };
         let isfet = (0.15 + 0.75 * e.min(1.0)).clamp(0.0, 1.0);
         let rekh = (0.50 + 0.35 * (1.0 - pressure * 0.5)).clamp(0.0, 1.0);
         let seshet = (0.55 + 0.30 * smax_norm).clamp(0.0, 1.0);
@@ -586,7 +836,11 @@ pub fn borisov_permutation_null_test(
         .sum::<f64>()
         / (vectors.len() as f64);
 
-    let mut state = if seed == 0 { 0x9e37_79b9_7f4a_7c15 } else { seed };
+    let mut state = if seed == 0 {
+        0x9e37_79b9_7f4a_7c15
+    } else {
+        seed
+    };
     let mut next_u64 = || {
         state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = state;
@@ -750,11 +1004,11 @@ mod tests {
         assert_eq!(d15_sector_index("gamma"), Some(8)); // S9
         assert_eq!(d15_sector_index("crise"), Some(9)); // S10
         assert_eq!(d15_sector_index("cplit"), Some(9)); // S10 alias
-        assert_eq!(d15_sector_index("axe"), Some(10));  // S11
+        assert_eq!(d15_sector_index("axe"), Some(10)); // S11
         assert_eq!(d15_sector_index("epsilon"), Some(11)); // S12
-        assert_eq!(d15_sector_index("isfet"), Some(12));   // S13
-        assert_eq!(d15_sector_index("rekh"), Some(13));    // S14
-        assert_eq!(d15_sector_index("seshet"), Some(14));  // S15
+        assert_eq!(d15_sector_index("isfet"), Some(12)); // S13
+        assert_eq!(d15_sector_index("rekh"), Some(13)); // S14
+        assert_eq!(d15_sector_index("seshet"), Some(14)); // S15
         assert_eq!(lookup_banto_class("MA-").tifinagh, "ⵎⴰ-");
         assert_eq!(lookup_banto_class("KU-").tifinagh, "ⴽⵓ-");
     }
@@ -774,8 +1028,26 @@ mod tests {
     #[test]
     fn test_borisov_permutation_null_test_runs_deterministically() {
         let vecs = vec![
-            TransatlanticWeaver::weave_exoplanet("Kepler-442 b", "Kepler-442", Some(0.04), Some(0.409), Some(233.0), Some(2.36), "Transit").d15_vector,
-            TransatlanticWeaver::weave_exoplanet("TOI-1386 c", "TOI-1386", Some(0.1), Some(0.2), Some(300.0), Some(150.0), "Transit").d15_vector,
+            TransatlanticWeaver::weave_exoplanet(
+                "Kepler-442 b",
+                "Kepler-442",
+                Some(0.04),
+                Some(0.409),
+                Some(233.0),
+                Some(2.36),
+                "Transit",
+            )
+            .d15_vector,
+            TransatlanticWeaver::weave_exoplanet(
+                "TOI-1386 c",
+                "TOI-1386",
+                Some(0.1),
+                Some(0.2),
+                Some(300.0),
+                Some(150.0),
+                "Transit",
+            )
+            .d15_vector,
         ];
         let r1 = borisov_permutation_null_test(&vecs, 200, 42);
         let r2 = borisov_permutation_null_test(&vecs, 200, 42);
@@ -800,7 +1072,10 @@ mod tests {
         assert_eq!(rec.lexeme.banto_prefix, "MA-");
         assert_eq!(rec.lexeme.tupi_suffix, "-katu");
         assert_eq!(rec.lexeme.afro_house, "Iemanja");
-        assert!(rec.d15_vector.iter().all(|v| v.is_finite() && *v >= 0.0 && *v <= 1.0));
+        assert!(rec
+            .d15_vector
+            .iter()
+            .all(|v| v.is_finite() && *v >= 0.0 && *v <= 1.0));
         assert!(rec.borisov_alma_cosine > 0.70);
     }
 

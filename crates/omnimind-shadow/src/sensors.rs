@@ -59,8 +59,7 @@ pub struct SystemSensorsSnapshot {
 impl SystemSensorsSnapshot {
     /// Collects a real snapshot from `/proc` + `/sys` (zero stubs).
     pub fn collect() -> Self {
-        let (mem_total, mem_avail, mem_pct, swap_total, swap_used, swap_gb) =
-            Self::read_meminfo();
+        let (mem_total, mem_avail, mem_pct, swap_total, swap_used, swap_gb) = Self::read_meminfo();
         let swap_used_ratio = if swap_total > 0 {
             (swap_used as f64) / (swap_total as f64)
         } else {
@@ -170,7 +169,11 @@ impl SystemSensorsSnapshot {
         let mut max_temp = 0.0f64;
         if let Ok(entries) = fs::read_dir("/sys/class/thermal") {
             for entry in entries.flatten() {
-                if !entry.file_name().to_string_lossy().starts_with("thermal_zone") {
+                if !entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("thermal_zone")
+                {
                     continue;
                 }
                 if let Ok(raw) = fs::read_to_string(entry.path().join("temp")) {

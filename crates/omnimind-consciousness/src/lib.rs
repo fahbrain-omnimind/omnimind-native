@@ -422,8 +422,12 @@ pub fn compute_polyphonic_federation_coherence(
             let mut mx = f64::NEG_INFINITY;
             for w in &sov {
                 let v = f(w).clamp(0.0, 1.0);
-                if v < mn { mn = v; }
-                if v > mx { mx = v; }
+                if v < mn {
+                    mn = v;
+                }
+                if v > mx {
+                    mx = v;
+                }
             }
             mx - mn
         };
@@ -493,7 +497,11 @@ pub fn calibrate_temperature_scaling(
     t_min: f64,
     t_max: f64,
 ) -> Option<(f64, Vec<f64>)> {
-    if logits_or_probs.is_empty() || logits_or_probs.len() != outcomes.len() || t_min <= 0.0 || t_max <= t_min {
+    if logits_or_probs.is_empty()
+        || logits_or_probs.len() != outcomes.len()
+        || t_min <= 0.0
+        || t_max <= t_min
+    {
         return None;
     }
     let ys: Vec<f64> = outcomes
@@ -687,10 +695,7 @@ pub fn validate_calibration_gate(
     let (temperature, eval_probs): (f64, Vec<f64>) = if apply_temperature_scaling {
         calibrate_temperature_scaling(confidences, outcomes, are_logits, 0.1, 10.0)?
     } else if are_logits {
-        (
-            1.0,
-            confidences.iter().map(|&z| sigmoid_f64(z)).collect(),
-        )
+        (1.0, confidences.iter().map(|&z| sigmoid_f64(z)).collect())
     } else {
         (1.0, confidences.to_vec())
     };
@@ -877,7 +882,11 @@ impl PotencyBoot {
     }
 
     /// Boosts D15 sectors 1..=5 (`w_new = min(w * (1 + alpha), clip_max)`).
-    pub fn boost_d15(&self, sector_weights: &HashMap<u32, f64>, alpha: Option<f64>) -> HashMap<u32, f64> {
+    pub fn boost_d15(
+        &self,
+        sector_weights: &HashMap<u32, f64>,
+        alpha: Option<f64>,
+    ) -> HashMap<u32, f64> {
         let mut out = sector_weights.clone();
         if !self.enabled || !self.is_warmed_up() {
             return out;
@@ -894,7 +903,11 @@ impl PotencyBoot {
     }
 
     /// Boosts D15 sectors 1..=5 in log10 space (`w_new = w * 10^alpha`).
-    pub fn boost_d15_log(&self, sector_weights: &HashMap<u32, f64>, alpha: Option<f64>) -> HashMap<u32, f64> {
+    pub fn boost_d15_log(
+        &self,
+        sector_weights: &HashMap<u32, f64>,
+        alpha: Option<f64>,
+    ) -> HashMap<u32, f64> {
         let mut out = sector_weights.clone();
         if !self.enabled || !self.is_warmed_up() {
             return out;
@@ -1074,7 +1087,8 @@ mod tests {
     fn test_temperature_scaling_and_cv_pct() {
         let logits = [-2.0, -1.0, 1.0, 2.0];
         let outcomes = [0.0, 0.0, 1.0, 1.0];
-        let (temp, probs) = calibrate_temperature_scaling(&logits, &outcomes, true, 0.1, 10.0).unwrap();
+        let (temp, probs) =
+            calibrate_temperature_scaling(&logits, &outcomes, true, 0.1, 10.0).unwrap();
         assert!(temp > 0.0 && temp < 1.0);
         assert!(probs[0] < 0.1 && probs[3] > 0.9);
         assert!(cv_pct(&[10.0, 20.0]) > 30.0);
@@ -1088,7 +1102,10 @@ mod tests {
         ws.write_module("qualia", &[0.2, 0.3, 0.4, 0.5, 0.6], 105.0, 50.0);
         ws.write_module("narrative", &[0.1], 108.0, 50.0);
         assert_eq!(ws.history.len(), 2);
-        assert_eq!(ws.modules["shadow_ternary_septenary"].embedding, vec![1.0, -1.0, 0.0, 0.0]);
+        assert_eq!(
+            ws.modules["shadow_ternary_septenary"].embedding,
+            vec![1.0, -1.0, 0.0, 0.0]
+        );
         assert!(ws.modules["shadow_ternary_septenary"].is_shadow);
         assert_eq!(ws.prune_expired(115.0), 1);
         assert!(!ws.modules.contains_key("shadow_ternary_septenary"));
@@ -1109,9 +1126,27 @@ mod tests {
         assert_eq!(env_ok.status.to_trit(), Trit::Pos);
 
         let writers = [
-            WriterBandSample { is_ecosystem: false, is_stale: false, sigma: 0.8, phi: 0.7, omega: 0.6 },
-            WriterBandSample { is_ecosystem: false, is_stale: false, sigma: 0.75, phi: 0.65, omega: 0.55 },
-            WriterBandSample { is_ecosystem: true, is_stale: false, sigma: 0.6, phi: 0.5, omega: 0.5 },
+            WriterBandSample {
+                is_ecosystem: false,
+                is_stale: false,
+                sigma: 0.8,
+                phi: 0.7,
+                omega: 0.6,
+            },
+            WriterBandSample {
+                is_ecosystem: false,
+                is_stale: false,
+                sigma: 0.75,
+                phi: 0.65,
+                omega: 0.55,
+            },
+            WriterBandSample {
+                is_ecosystem: true,
+                is_stale: false,
+                sigma: 0.6,
+                phi: 0.5,
+                omega: 0.5,
+            },
         ];
         let res = compute_polyphonic_federation_coherence(&writers);
         assert!(res.coherence_full >= 0.55);
@@ -1128,8 +1163,15 @@ mod tests {
         assert!(rep.passed);
         assert_eq!(rep.n_samples, 4);
 
-        assert!((convert_phi_unit_value(15.0, "nats", "ratio_0_1", Some(15.0)).unwrap() - 1.0).abs() < 1e-12);
-        assert!((convert_phi_unit_value(0.0, "celsius_body_mean", "kelvin", None).unwrap() - 273.15).abs() < 1e-12);
+        assert!(
+            (convert_phi_unit_value(15.0, "nats", "ratio_0_1", Some(15.0)).unwrap() - 1.0).abs()
+                < 1e-12
+        );
+        assert!(
+            (convert_phi_unit_value(0.0, "celsius_body_mean", "kelvin", None).unwrap() - 273.15)
+                .abs()
+                < 1e-12
+        );
         assert_eq!(
             validate_external_phi_source(Some("daemon_a"), Some("gen1"), "daemon_a", None),
             (false, "rejected_self_producer")

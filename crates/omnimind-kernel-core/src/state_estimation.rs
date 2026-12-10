@@ -133,9 +133,8 @@ fn read_pswp_totals() -> Option<(u64, u64)> {
 
 /// Last swap sample for delta-rate computation (`pages/s`).
 fn swap_sample() -> &'static std::sync::Mutex<Option<(u64, u64, std::time::Instant)>> {
-    static LAST: std::sync::OnceLock<
-        std::sync::Mutex<Option<(u64, u64, std::time::Instant)>>,
-    > = std::sync::OnceLock::new();
+    static LAST: std::sync::OnceLock<std::sync::Mutex<Option<(u64, u64, std::time::Instant)>>> =
+        std::sync::OnceLock::new();
     LAST.get_or_init(|| std::sync::Mutex::new(None))
 }
 
@@ -252,9 +251,7 @@ impl StateEstimator {
         //    T = 1 − load/cores (utilization support); F = PSI CPU stall
         //    (independent contention evidence); I = 1 when load is unreadable.
         let cpu_value = match (inputs.load1, inputs.cpu_count) {
-            (Some(load), Some(cores)) if cores > 0 => {
-                Some(clip01(1.0 - load / cores as f64))
-            }
+            (Some(load), Some(cores)) if cores > 0 => Some(clip01(1.0 - load / cores as f64)),
             _ => None,
         };
         let cpu_f = psi_pressure(inputs.psi_cpu_some_avg10).unwrap_or(0.0);
@@ -324,7 +321,11 @@ impl StateEstimator {
         };
         let io = Self::channel(
             io_value,
-            [io_value.unwrap_or(0.0), if io_value.is_some() { 0.0 } else { 1.0 }, churn.unwrap_or(0.0)],
+            [
+                io_value.unwrap_or(0.0),
+                if io_value.is_some() { 0.0 } else { 1.0 },
+                churn.unwrap_or(0.0),
+            ],
             "/proc/pressure/io+/proc/vmstat",
         );
         if let Some(p) = io_stall {
@@ -352,15 +353,21 @@ impl StateEstimator {
             Some(t) => {
                 let span = (inputs.tjmax_c - inputs.thermal_floor_c).max(1.0);
                 let margin = clip01((inputs.tjmax_c - t) / span);
-                let proximity = clip01((t - self.thresholds.throttle_c)
-                    / (inputs.tjmax_c - self.thresholds.throttle_c).max(1.0));
+                let proximity = clip01(
+                    (t - self.thresholds.throttle_c)
+                        / (inputs.tjmax_c - self.thresholds.throttle_c).max(1.0),
+                );
                 (Some(margin), proximity)
             }
             None => (None, 0.0),
         };
         let thermal = Self::channel(
             th_value,
-            [th_value.unwrap_or(0.0), if th_value.is_some() { 0.0 } else { 1.0 }, th_f],
+            [
+                th_value.unwrap_or(0.0),
+                if th_value.is_some() { 0.0 } else { 1.0 },
+                th_f,
+            ],
             "/sys/class/hwmon/temp*_input",
         );
         if let Some(margin) = th_value {
@@ -401,7 +408,11 @@ impl StateEstimator {
         };
         let procs = Self::channel(
             proc_value,
-            [proc_value.unwrap_or(0.0), if proc_value.is_some() { 0.0 } else { 1.0 }, 0.0],
+            [
+                proc_value.unwrap_or(0.0),
+                if proc_value.is_some() { 0.0 } else { 1.0 },
+                0.0,
+            ],
             "/proc/loadavg(run queue)",
         );
         if procs.value.is_none() {
@@ -422,7 +433,11 @@ impl StateEstimator {
         };
         let quantum = Self::channel(
             q_value,
-            [q_value.unwrap_or(0.0), if q_value.is_some() { 0.0 } else { 1.0 }, 0.0],
+            [
+                q_value.unwrap_or(0.0),
+                if q_value.is_some() { 0.0 } else { 1.0 },
+                0.0,
+            ],
             "runtime:quantum_allocator",
         );
         if quantum.value.is_none() {
@@ -653,9 +668,10 @@ impl GlialLayerTracker {
             .filter_map(|c| c.value)
             .fold(1.0f64, f64::min);
         let pressure = clip01(1.0 - headroom_min);
-        let flagged = estimate.anomalies.iter().any(|a| {
-            matches!(a.kind.as_str(), "saturated" | "stalled" | "throttle_risk")
-        });
+        let flagged = estimate
+            .anomalies
+            .iter()
+            .any(|a| matches!(a.kind.as_str(), "saturated" | "stalled" | "throttle_risk"));
         if pressure >= 0.70 || flagged {
             self.streak = self.streak.saturating_add(1);
         } else {
@@ -677,10 +693,7 @@ impl GlialLayerTracker {
                 "pressure flagged but not persistent".to_string(),
             )
         } else {
-            (
-                GlialLayer::Allow,
-                "pressure below threshold".to_string(),
-            )
+            (GlialLayer::Allow, "pressure below threshold".to_string())
         };
         let decision = GlialLayerDecision {
             layer,

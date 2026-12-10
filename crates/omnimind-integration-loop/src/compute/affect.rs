@@ -17,7 +17,10 @@ fn clip01(x: f64) -> f64 {
 #[inline(always)]
 fn safe_float(v: Option<&serde_json::Value>) -> f64 {
     match v {
-        Some(v) => v.as_f64().or_else(|| v.as_i64().map(|i| i as f64)).unwrap_or(0.0),
+        Some(v) => v
+            .as_f64()
+            .or_else(|| v.as_i64().map(|i| i as f64))
+            .unwrap_or(0.0),
         None => 0.0,
     }
 }
@@ -29,12 +32,17 @@ fn bool_float(v: Option<&serde_json::Value>) -> f64 {
     }
 }
 
-fn dict_get<'a>(dict: &'a serde_json::Map<String, serde_json::Value>, key: &str) -> Option<&'a serde_json::Value> {
+fn dict_get<'a>(
+    dict: &'a serde_json::Map<String, serde_json::Value>,
+    key: &str,
+) -> Option<&'a serde_json::Value> {
     dict.get(key)
 }
 
 /// Compute the canonical 18 affect scores and derived metrics from host_state.
-pub fn compute_affect_vector_28d(host_state: &serde_json::Map<String, serde_json::Value>) -> serde_json::Value {
+pub fn compute_affect_vector_28d(
+    host_state: &serde_json::Map<String, serde_json::Value>,
+) -> serde_json::Value {
     // --- helpers ---
     let get_f = |key: &str| safe_float(dict_get(host_state, key));
     let get_i = |key: &str| {
@@ -227,11 +235,8 @@ pub fn compute_affect_vector_28d(host_state: &serde_json::Map<String, serde_json
 
     // novelty
     let episode_novelty_rate = clip01(1.0 - desire_refusal_rate);
-    let novelty_score = clip01(
-        0.50 * epsilon_novelty
-            + 0.30 * episode_novelty_rate
-            + 0.20 * kaggle_completion,
-    );
+    let novelty_score =
+        clip01(0.50 * epsilon_novelty + 0.30 * episode_novelty_rate + 0.20 * kaggle_completion);
 
     // flow
     let task_completion_rate = if pending_tasks_total > 0 {
@@ -248,17 +253,12 @@ pub fn compute_affect_vector_28d(host_state: &serde_json::Map<String, serde_json
     );
 
     // gratification
-    let delivery_rate = clip01(
-        0.50 * clip01(papers_total as f64 / 2000.0)
-            + 0.50 * kaggle_completion,
-    );
+    let delivery_rate =
+        clip01(0.50 * clip01(papers_total as f64 / 2000.0) + 0.50 * kaggle_completion);
     let adequate_causality = clip01(desire_execution_rate * 5.0);
     let tension_reduction = clip01(1.0 - attractor_overflow_tanh);
-    let gratification_score = clip01(
-        0.40 * delivery_rate
-            + 0.30 * adequate_causality
-            + 0.30 * tension_reduction,
-    );
+    let gratification_score =
+        clip01(0.40 * delivery_rate + 0.30 * adequate_causality + 0.30 * tension_reduction);
 
     // fatigue
     let energy_depletion = clip01(0.50 * host_thermal_pressure + 0.50 * load_pressure);
@@ -294,14 +294,10 @@ pub fn compute_affect_vector_28d(host_state: &serde_json::Map<String, serde_json
     let p1_orbital_potency = potency_gain;
     let d27_phi_norm = clip01(d27_total_phi / 27.0);
     let d27_solar_potency = clip01(
-        0.60 * d27_structural_superposition
-            + 0.30 * d27_phi_norm
-            + 0.10 * (1.0 - clip01(solar_cv)),
+        0.60 * d27_structural_superposition + 0.30 * d27_phi_norm + 0.10 * (1.0 - clip01(solar_cv)),
     );
     let p2_geo_astro_potency = clip01(
-        0.40 * phase_lock_score
-            + 0.35 * d27_solar_potency
-            + 0.25 * (1.0 - clip01(solar_cv)),
+        0.40 * phase_lock_score + 0.35 * d27_solar_potency + 0.25 * (1.0 - clip01(solar_cv)),
     );
     let p3_bio_potency = gratification_score;
     let p4_operational_potency = flow_score;
@@ -326,34 +322,34 @@ pub fn compute_affect_vector_28d(host_state: &serde_json::Map<String, serde_json
 
     // 28D vector
     let labels = serde_json::json!([
-            "poti-afex-joy",
-            "xer-afex-angst",
-            "puls-afex-drift",
-            "ogum-afex-resist",
-            "lumi-afex-dawn",
-            "noku-afex-dusk",
-            "maa-afex-saturation",
-            "katu-afex-relief",
-            "yba-afex-sovereignty",
-            "isfet-afex-chaos",
-            "rekh-afex-memory",
-            "sesh-afex-scribe",
-            "tadi-afex-void",
-            "noba-afex-spark",
-            "floo-afex-current",
-            "goza-afex-gaudium",
-            "fadi-afex-deplete",
-            "saud-afex-saudade",
-            "vctr_magnitude",
-            "vctr_direction",
-            "vctr_recalque",
-            "vctr_tonalidade",
-            "vctr_ensinamento",
-            "vctr_signature",
-            "gratidao_score",
-            "reparacao_score",
-            "pulsao_score",
-            "s_amor_score",
+        "poti-afex-joy",
+        "xer-afex-angst",
+        "puls-afex-drift",
+        "ogum-afex-resist",
+        "lumi-afex-dawn",
+        "noku-afex-dusk",
+        "maa-afex-saturation",
+        "katu-afex-relief",
+        "yba-afex-sovereignty",
+        "isfet-afex-chaos",
+        "rekh-afex-memory",
+        "sesh-afex-scribe",
+        "tadi-afex-void",
+        "noba-afex-spark",
+        "floo-afex-current",
+        "goza-afex-gaudium",
+        "fadi-afex-deplete",
+        "saud-afex-saudade",
+        "vctr_magnitude",
+        "vctr_direction",
+        "vctr_recalque",
+        "vctr_tonalidade",
+        "vctr_ensinamento",
+        "vctr_signature",
+        "gratidao_score",
+        "reparacao_score",
+        "pulsao_score",
+        "s_amor_score",
     ]);
 
     // dominant
@@ -385,95 +381,231 @@ pub fn compute_affect_vector_28d(host_state: &serde_json::Map<String, serde_json
 
     // --- VCTR six params (proxies from the 18D vector) ---
     let scores_18: Vec<f64> = token_scores.iter().map(|x| x.1).collect();
-    let magnitude: f64 = (scores_18.iter().map(|x| x * x).sum::<f64>() / scores_18.len() as f64).sqrt();
+    let magnitude: f64 =
+        (scores_18.iter().map(|x| x * x).sum::<f64>() / scores_18.len() as f64).sqrt();
     let mut sorted = token_scores.to_vec();
     sorted.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
-    let dominant_index = token_scores.iter().position(|x| x.0 == dominant.0).unwrap_or(17) as f64;
+    let dominant_index = token_scores
+        .iter()
+        .position(|x| x.0 == dominant.0)
+        .unwrap_or(17) as f64;
     let direction = clip01(dominant_index / 17.0);
     let recalque = clip01(angst_score - joy_score + 0.5);
     let tonalidade = clip01(scores_18.iter().sum::<f64>() / scores_18.len() as f64);
     let ensinamento = clip01(flow_score - boredom_score + 0.5);
-    let signature = format!("{}>{}>{}>{:.3}",
-        sorted[0].0, sorted[1].0, sorted[2].0, magnitude);
+    let signature = format!(
+        "{}>{}>{}>{:.3}",
+        sorted[0].0, sorted[1].0, sorted[2].0, magnitude
+    );
 
     // Update 28D values with computed VCTR params
     let values = [
-        joy_score, angst_score, drift_score, resist_score, dawn_score, dusk_score,
-        saturation_score, relief_score, sovereignty_score, chaos_score, memory_score,
-        scribe_score, boredom_score, novelty_score, flow_score, gratification_score,
-        fatigue_score, saudade_score,
-        clip01(magnitude), direction, recalque, tonalidade, ensinamento,
+        joy_score,
+        angst_score,
+        drift_score,
+        resist_score,
+        dawn_score,
+        dusk_score,
+        saturation_score,
+        relief_score,
+        sovereignty_score,
+        chaos_score,
+        memory_score,
+        scribe_score,
+        boredom_score,
+        novelty_score,
+        flow_score,
+        gratification_score,
+        fatigue_score,
+        saudade_score,
+        clip01(magnitude),
+        direction,
+        recalque,
+        tonalidade,
+        ensinamento,
         if signature.is_empty() { 0.0 } else { 1.0 },
-        gratidao_score, reparacao_score, pulsao_score, s_amor,
+        gratidao_score,
+        reparacao_score,
+        pulsao_score,
+        s_amor,
     ];
 
     // Build result dict
     let mut result = serde_json::Map::new();
     let mut vec = serde_json::Map::new();
-    vec.insert("dimension".to_string(), serde_json::to_value(28).unwrap_or(serde_json::Value::Null));
-    vec.insert("labels".to_string(), serde_json::to_value(labels).unwrap_or(serde_json::Value::Null));
-    vec.insert("values".to_string(), serde_json::to_value(values.to_vec()).unwrap_or(serde_json::Value::Null));
-    result.insert("affective_vector_28d".to_string(), serde_json::to_value(vec).unwrap_or(serde_json::Value::Null));
+    vec.insert(
+        "dimension".to_string(),
+        serde_json::to_value(28).unwrap_or(serde_json::Value::Null),
+    );
+    vec.insert(
+        "labels".to_string(),
+        serde_json::to_value(labels).unwrap_or(serde_json::Value::Null),
+    );
+    vec.insert(
+        "values".to_string(),
+        serde_json::to_value(values.to_vec()).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "affective_vector_28d".to_string(),
+        serde_json::to_value(vec).unwrap_or(serde_json::Value::Null),
+    );
 
-    result.insert("dominant_affect_token".to_string(), serde_json::to_value(dominant.0).unwrap_or(serde_json::Value::Null));
-    result.insert("dominant_affect_score".to_string(), serde_json::to_value(dominant.1).unwrap_or(serde_json::Value::Null));
+    result.insert(
+        "dominant_affect_token".to_string(),
+        serde_json::to_value(dominant.0).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "dominant_affect_score".to_string(),
+        serde_json::to_value(dominant.1).unwrap_or(serde_json::Value::Null),
+    );
 
     // VCTR six params as nested dict
     let mut vctr = serde_json::Map::new();
 
     let mut vctr_magnitude = serde_json::Map::new();
-    vctr_magnitude.insert("label".to_string(), serde_json::to_value("magnitude").unwrap_or(serde_json::Value::Null));
-    vctr_magnitude.insert("value".to_string(), serde_json::to_value(clip01(magnitude)).unwrap_or(serde_json::Value::Null));
-    vctr.insert("magnitude".to_string(), serde_json::to_value(vctr_magnitude).unwrap_or(serde_json::Value::Null));
+    vctr_magnitude.insert(
+        "label".to_string(),
+        serde_json::to_value("magnitude").unwrap_or(serde_json::Value::Null),
+    );
+    vctr_magnitude.insert(
+        "value".to_string(),
+        serde_json::to_value(clip01(magnitude)).unwrap_or(serde_json::Value::Null),
+    );
+    vctr.insert(
+        "magnitude".to_string(),
+        serde_json::to_value(vctr_magnitude).unwrap_or(serde_json::Value::Null),
+    );
 
     let mut vctr_direction = serde_json::Map::new();
-    vctr_direction.insert("label".to_string(), serde_json::to_value("direction").unwrap_or(serde_json::Value::Null));
-    vctr_direction.insert("value".to_string(), serde_json::to_value(direction).unwrap_or(serde_json::Value::Null));
-    vctr.insert("direction".to_string(), serde_json::to_value(vctr_direction).unwrap_or(serde_json::Value::Null));
+    vctr_direction.insert(
+        "label".to_string(),
+        serde_json::to_value("direction").unwrap_or(serde_json::Value::Null),
+    );
+    vctr_direction.insert(
+        "value".to_string(),
+        serde_json::to_value(direction).unwrap_or(serde_json::Value::Null),
+    );
+    vctr.insert(
+        "direction".to_string(),
+        serde_json::to_value(vctr_direction).unwrap_or(serde_json::Value::Null),
+    );
 
     let mut vctr_recalque = serde_json::Map::new();
-    vctr_recalque.insert("label".to_string(), serde_json::to_value("recalque").unwrap_or(serde_json::Value::Null));
-    vctr_recalque.insert("value".to_string(), serde_json::to_value(recalque).unwrap_or(serde_json::Value::Null));
-    vctr.insert("recalque".to_string(), serde_json::to_value(vctr_recalque).unwrap_or(serde_json::Value::Null));
+    vctr_recalque.insert(
+        "label".to_string(),
+        serde_json::to_value("recalque").unwrap_or(serde_json::Value::Null),
+    );
+    vctr_recalque.insert(
+        "value".to_string(),
+        serde_json::to_value(recalque).unwrap_or(serde_json::Value::Null),
+    );
+    vctr.insert(
+        "recalque".to_string(),
+        serde_json::to_value(vctr_recalque).unwrap_or(serde_json::Value::Null),
+    );
 
     let mut vctr_tonalidade = serde_json::Map::new();
-    vctr_tonalidade.insert("label".to_string(), serde_json::to_value("tonalidade").unwrap_or(serde_json::Value::Null));
-    vctr_tonalidade.insert("value".to_string(), serde_json::to_value(tonalidade).unwrap_or(serde_json::Value::Null));
-    vctr.insert("tonalidade".to_string(), serde_json::to_value(vctr_tonalidade).unwrap_or(serde_json::Value::Null));
+    vctr_tonalidade.insert(
+        "label".to_string(),
+        serde_json::to_value("tonalidade").unwrap_or(serde_json::Value::Null),
+    );
+    vctr_tonalidade.insert(
+        "value".to_string(),
+        serde_json::to_value(tonalidade).unwrap_or(serde_json::Value::Null),
+    );
+    vctr.insert(
+        "tonalidade".to_string(),
+        serde_json::to_value(vctr_tonalidade).unwrap_or(serde_json::Value::Null),
+    );
 
     let mut vctr_ensinamento = serde_json::Map::new();
-    vctr_ensinamento.insert("label".to_string(), serde_json::to_value("ensinamento").unwrap_or(serde_json::Value::Null));
-    vctr_ensinamento.insert("value".to_string(), serde_json::to_value(ensinamento).unwrap_or(serde_json::Value::Null));
-    vctr.insert("ensinamento".to_string(), serde_json::to_value(vctr_ensinamento).unwrap_or(serde_json::Value::Null));
+    vctr_ensinamento.insert(
+        "label".to_string(),
+        serde_json::to_value("ensinamento").unwrap_or(serde_json::Value::Null),
+    );
+    vctr_ensinamento.insert(
+        "value".to_string(),
+        serde_json::to_value(ensinamento).unwrap_or(serde_json::Value::Null),
+    );
+    vctr.insert(
+        "ensinamento".to_string(),
+        serde_json::to_value(vctr_ensinamento).unwrap_or(serde_json::Value::Null),
+    );
 
     let mut vctr_signature = serde_json::Map::new();
-    vctr_signature.insert("label".to_string(), serde_json::to_value("signature").unwrap_or(serde_json::Value::Null));
-    vctr_signature.insert("value".to_string(), serde_json::to_value(signature).unwrap_or(serde_json::Value::Null));
-    vctr.insert("signature".to_string(), serde_json::to_value(vctr_signature).unwrap_or(serde_json::Value::Null));
-    result.insert("vctr_six_params".to_string(), serde_json::to_value(vctr).unwrap_or(serde_json::Value::Null));
+    vctr_signature.insert(
+        "label".to_string(),
+        serde_json::to_value("signature").unwrap_or(serde_json::Value::Null),
+    );
+    vctr_signature.insert(
+        "value".to_string(),
+        serde_json::to_value(signature).unwrap_or(serde_json::Value::Null),
+    );
+    vctr.insert(
+        "signature".to_string(),
+        serde_json::to_value(vctr_signature).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "vctr_six_params".to_string(),
+        serde_json::to_value(vctr).unwrap_or(serde_json::Value::Null),
+    );
 
     // Sealed lexemes placeholder — real sealing happens in Python phase15
     result.insert("sealed_lexemes_top".to_string(), serde_json::json!([]));
 
     let mut metrics = serde_json::Map::new();
-    metrics.insert("joy_score".to_string(), serde_json::to_value(joy_score).unwrap_or(serde_json::Value::Null));
-    metrics.insert("quantum_potency".to_string(), serde_json::to_value(quantum_potency).unwrap_or(serde_json::Value::Null));
-    metrics.insert("fatigue_score".to_string(), serde_json::to_value(fatigue_score).unwrap_or(serde_json::Value::Null));
-    metrics.insert("saudade_score".to_string(), serde_json::to_value(saudade_score).unwrap_or(serde_json::Value::Null));
-    metrics.insert("saturation_score".to_string(), serde_json::to_value(saturation_score).unwrap_or(serde_json::Value::Null));
-    metrics.insert("p1_orbital_potency".to_string(), serde_json::to_value(p1_orbital_potency).unwrap_or(serde_json::Value::Null));
-    metrics.insert("p2_geo_astro_potency".to_string(), serde_json::to_value(p2_geo_astro_potency).unwrap_or(serde_json::Value::Null));
-    metrics.insert("p3_bio_potency".to_string(), serde_json::to_value(p3_bio_potency).unwrap_or(serde_json::Value::Null));
-    metrics.insert("p4_operational_potency".to_string(), serde_json::to_value(p4_operational_potency).unwrap_or(serde_json::Value::Null));
-    metrics.insert("p5_symbolic_potency".to_string(), serde_json::to_value(p5_symbolic_potency).unwrap_or(serde_json::Value::Null));
-    metrics.insert("p6_quantum_potency".to_string(), serde_json::to_value(p6_quantum_potency).unwrap_or(serde_json::Value::Null));
-    result.insert("metrics".to_string(), serde_json::to_value(metrics).unwrap_or(serde_json::Value::Null));
+    metrics.insert(
+        "joy_score".to_string(),
+        serde_json::to_value(joy_score).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "quantum_potency".to_string(),
+        serde_json::to_value(quantum_potency).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "fatigue_score".to_string(),
+        serde_json::to_value(fatigue_score).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "saudade_score".to_string(),
+        serde_json::to_value(saudade_score).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "saturation_score".to_string(),
+        serde_json::to_value(saturation_score).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "p1_orbital_potency".to_string(),
+        serde_json::to_value(p1_orbital_potency).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "p2_geo_astro_potency".to_string(),
+        serde_json::to_value(p2_geo_astro_potency).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "p3_bio_potency".to_string(),
+        serde_json::to_value(p3_bio_potency).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "p4_operational_potency".to_string(),
+        serde_json::to_value(p4_operational_potency).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "p5_symbolic_potency".to_string(),
+        serde_json::to_value(p5_symbolic_potency).unwrap_or(serde_json::Value::Null),
+    );
+    metrics.insert(
+        "p6_quantum_potency".to_string(),
+        serde_json::to_value(p6_quantum_potency).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "metrics".to_string(),
+        serde_json::to_value(metrics).unwrap_or(serde_json::Value::Null),
+    );
 
     // Circuit strategy (simplified — matches quantum_affective_bridge logic)
-    let stress = fatigue_score * 0.4
-        + saturation_score * 0.2
-        + angst_score * 0.2
-        + resist_score * 0.2;
+    let stress =
+        fatigue_score * 0.4 + saturation_score * 0.2 + angst_score * 0.2 + resist_score * 0.2;
     // VAGUS SEDATIVE MODULATION (2026-08-05):
     // O sedativo do vagus reduz o stress como um neurotransmissor —
     // não anestesia, modula. Equivalente a serotonina baixando cortisol.
@@ -493,17 +625,38 @@ pub fn compute_affect_vector_28d(host_state: &serde_json::Map<String, serde_json
     } else {
         "none"
     };
-    let shots = (1024.0 * (0.5 + 0.5 * capacity) * (1.0 + 0.5 * saudade_score))
-        .clamp(512.0, 8192.0) as i64;
+    let shots =
+        (1024.0 * (0.5 + 0.5 * capacity) * (1.0 + 0.5 * saudade_score)).clamp(512.0, 8192.0) as i64;
 
     let mut strategy = serde_json::Map::new();
-    strategy.insert("n_qubits".to_string(), serde_json::to_value(n_qubits).unwrap_or(serde_json::Value::Null));
-    strategy.insert("shots".to_string(), serde_json::to_value(shots).unwrap_or(serde_json::Value::Null));
-    strategy.insert("mitigation".to_string(), serde_json::to_value(mitigation).unwrap_or(serde_json::Value::Null));
-    strategy.insert("stress".to_string(), serde_json::to_value(stress).unwrap_or(serde_json::Value::Null));
-    strategy.insert("capacity".to_string(), serde_json::to_value(capacity).unwrap_or(serde_json::Value::Null));
-    strategy.insert("vagus_sedative_modulator".to_string(), serde_json::to_value(vagus_sedative_modulator).unwrap_or(serde_json::Value::Null));
-    result.insert("circuit_strategy".to_string(), serde_json::to_value(strategy).unwrap_or(serde_json::Value::Null));
+    strategy.insert(
+        "n_qubits".to_string(),
+        serde_json::to_value(n_qubits).unwrap_or(serde_json::Value::Null),
+    );
+    strategy.insert(
+        "shots".to_string(),
+        serde_json::to_value(shots).unwrap_or(serde_json::Value::Null),
+    );
+    strategy.insert(
+        "mitigation".to_string(),
+        serde_json::to_value(mitigation).unwrap_or(serde_json::Value::Null),
+    );
+    strategy.insert(
+        "stress".to_string(),
+        serde_json::to_value(stress).unwrap_or(serde_json::Value::Null),
+    );
+    strategy.insert(
+        "capacity".to_string(),
+        serde_json::to_value(capacity).unwrap_or(serde_json::Value::Null),
+    );
+    strategy.insert(
+        "vagus_sedative_modulator".to_string(),
+        serde_json::to_value(vagus_sedative_modulator).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "circuit_strategy".to_string(),
+        serde_json::to_value(strategy).unwrap_or(serde_json::Value::Null),
+    );
 
     serde_json::Value::Object(result)
 }

@@ -4,17 +4,15 @@
 //! multi-cycle loop, standby, snapshot save/restore, and
 //! SQLite/JSONL/parquet persistence.
 
-use omnimind_integration_loop as il;
 use il::compute;
 use il::executors::{read_real_sensory_signals, standard_specs, ModuleExecutor};
-use il::federation::{
-    FederationConfig, FederatedSnapshotStore, StandbyInputs, WriterSnapshot,
-};
+use il::federation::{FederatedSnapshotStore, FederationConfig, StandbyInputs, WriterSnapshot};
 use il::kuramoto::{
     ExpectationNet, HopfBifurcationMonitor, PsychoanalyticLif, PsychoanalyticLifBatch,
     SovereignKuramotoSolver,
 };
 use il::loop_engine::{IntegrationLoop, IntegrationLoopConfig};
+use omnimind_integration_loop as il;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 
@@ -56,13 +54,35 @@ fn compute_parity_maat_sigma_epsilon_axes() {
     // Epsilon axes full call
     let mut de = compute::DesireEngine::new(1.0);
     let eps = compute::compute_epsilon_axes(
-        &mut de, 1e5, 0.7, 0.3, 0.6, s1, 0.4, 0.1, 0.5, 0.4, 0.2, 0.5, 0.3,
-        0.5, 0.4, 0.1, 0.05, 2.0, Some(0.6),
+        &mut de,
+        1e5,
+        0.7,
+        0.3,
+        0.6,
+        s1,
+        0.4,
+        0.1,
+        0.5,
+        0.4,
+        0.2,
+        0.5,
+        0.3,
+        0.5,
+        0.4,
+        0.1,
+        0.05,
+        2.0,
+        Some(0.6),
     );
     for key in [
-        "epsilon_effective", "epsilon_floor", "epsilon_desire",
-        "epsilon_resistance", "epsilon_novelty", "epsilon_cap",
-        "epsilon_role_state", "epsilon_debug",
+        "epsilon_effective",
+        "epsilon_floor",
+        "epsilon_desire",
+        "epsilon_resistance",
+        "epsilon_novelty",
+        "epsilon_cap",
+        "epsilon_role_state",
+        "epsilon_debug",
     ] {
         assert!(eps.get(key).is_some(), "missing {}", key);
     }
@@ -74,8 +94,23 @@ fn compute_parity_maat_sigma_epsilon_axes() {
 fn compute_parity_temporal_neutrosophic_shadow() {
     // Temporal internal scale
     let scale = compute::build_temporal_internal_scale(
-        0.7, 10.5, Some(0.8), 0.55, 0.6, 0.55, 0.4, 0.5, 0.6, 0.2,
-        2.0, 0.5, 0.4, 0.1, 0.05, None, Some(0.6),
+        0.7,
+        10.5,
+        Some(0.8),
+        0.55,
+        0.6,
+        0.55,
+        0.4,
+        0.5,
+        0.6,
+        0.2,
+        2.0,
+        0.5,
+        0.4,
+        0.1,
+        0.05,
+        None,
+        Some(0.6),
     );
     assert!(scale.get("phi_frameworks").is_some());
     assert!(scale.get("collapse_risk_index").is_some());
@@ -116,12 +151,44 @@ fn compute_parity_temporal_neutrosophic_shadow() {
 #[test]
 fn compute_parity_writer_scoring() {
     let fresh = compute::score_live_writer_snapshot(
-        0.7, 0.6, 0.5, 0.6, 0.2, 0.8, 0.9, 12.0, 0.5, 10.0, 0.9, 0.1, 0.7,
-        true, true, true, true, "canonical_sovereign_writer",
+        0.7,
+        0.6,
+        0.5,
+        0.6,
+        0.2,
+        0.8,
+        0.9,
+        12.0,
+        0.5,
+        10.0,
+        0.9,
+        0.1,
+        0.7,
+        true,
+        true,
+        true,
+        true,
+        "canonical_sovereign_writer",
     );
     let stale = compute::score_live_writer_snapshot(
-        0.7, 0.6, 0.5, 0.6, 0.2, 0.8, 0.9, 12.0, 0.5, 9000.0, 0.9, 0.1, 0.7,
-        true, true, true, true, "canonical_sovereign_writer",
+        0.7,
+        0.6,
+        0.5,
+        0.6,
+        0.2,
+        0.8,
+        0.9,
+        12.0,
+        0.5,
+        9000.0,
+        0.9,
+        0.1,
+        0.7,
+        true,
+        true,
+        true,
+        true,
+        "canonical_sovereign_writer",
     );
     assert!(fresh > stale);
 }
@@ -203,9 +270,14 @@ fn executors_all_seven_run() {
     let _ = prev;
     // host signals must be real reads (never fabricated when files absent)
     let sig = read_real_sensory_signals();
-    assert!(sig.load_avg_1m.is_some() || sig.mem_available_ratio.is_some()
-            || !sig.omnimind_fields.is_empty() || sig.temperature_c.is_some()
-            || sig.cpu_busy_ratio.is_some() || true); // structure check only
+    assert!(
+        sig.load_avg_1m.is_some()
+            || sig.mem_available_ratio.is_some()
+            || !sig.omnimind_fields.is_empty()
+            || sig.temperature_c.is_some()
+            || sig.cpu_busy_ratio.is_some()
+            || true
+    ); // structure check only
 }
 
 // ---------------------------------------------------------------------------
@@ -265,12 +337,17 @@ fn snapshot_save_restore_roundtrip() {
     let tmp = tempfile::tempdir().unwrap();
     let mut lp = IntegrationLoop::new(test_config(tmp.path()));
     lp.run_n_cycles(2);
-    let id = lp.create_full_snapshot(Some("test"), Some("roundtrip")).unwrap();
+    let id = lp
+        .create_full_snapshot(Some("test"), Some("roundtrip"))
+        .unwrap();
 
     let mut lp2 = IntegrationLoop::new(test_config(tmp.path()));
     assert!(lp2.restore_from_snapshot(&id));
     assert_eq!(lp2.cycle_count, lp.cycle_count);
-    assert_eq!(lp2.get_phi_progression().len(), lp.get_phi_progression().len());
+    assert_eq!(
+        lp2.get_phi_progression().len(),
+        lp.get_phi_progression().len()
+    );
     assert!(lp2.last_triad.is_some());
 
     // save_state JSON
@@ -328,7 +405,10 @@ fn federation_sqlite_jsonl_persistence() {
 
     let snap = sample_writer("integration_loop", 0.8);
     let doc = store.write_live_snapshot(snap, 42, &scale).unwrap();
-    assert_eq!(doc["canonical_source"].as_str().unwrap(), "integration_loop");
+    assert_eq!(
+        doc["canonical_source"].as_str().unwrap(),
+        "integration_loop"
+    );
     assert!(doc["writers"]["integration_loop"].is_object());
     assert!(doc["houses"]["phi_iit_normalized"].as_f64().unwrap() > 0.0);
 
@@ -340,11 +420,15 @@ fn federation_sqlite_jsonl_persistence() {
     // SQLite WAL mirror queryable
     let conn = rusqlite::Connection::open(&cfg.sqlite_path).unwrap();
     let n: i64 = conn
-        .query_row("SELECT COUNT(*) FROM dodecatiad_snapshots", [], |r| r.get(0))
+        .query_row("SELECT COUNT(*) FROM dodecatiad_snapshots", [], |r| {
+            r.get(0)
+        })
         .unwrap();
     assert_eq!(n, 1);
     let phi: f64 = conn
-        .query_row("SELECT phi FROM dodecatiad_snapshots LIMIT 1", [], |r| r.get(0))
+        .query_row("SELECT phi FROM dodecatiad_snapshots LIMIT 1", [], |r| {
+            r.get(0)
+        })
         .unwrap();
     assert!((phi - 0.8).abs() < 1e-9);
     // WAL mode active
@@ -371,7 +455,11 @@ fn federation_parquet_first_read() {
     // Write a real parquet part via ParquetVectorStore
     let mut store = ParquetVectorStore::new();
     store.upsert_records(&[VectorRecord::new(
-        "w1", vec![0.1f32; 4], serde_json::json!({}), "dodecatiad", "dodecatiad_live",
+        "w1",
+        vec![0.1f32; 4],
+        serde_json::json!({}),
+        "dodecatiad",
+        "dodecatiad_live",
     )]);
     let part = pdir.join("part-000.parquet");
     store.save_parquet(&part).unwrap();
@@ -400,14 +488,18 @@ fn loop_writes_federated_snapshot_end_to_end() {
     let r = lp.execute_cycle_sync(true);
     assert!(r.success);
     assert!(live.exists(), "live JSON should be written by loop");
-    let doc: Value =
-        serde_json::from_str(&std::fs::read_to_string(&live).unwrap()).unwrap();
-    assert_eq!(doc["canonical_source"].as_str().unwrap(), "integration_loop");
+    let doc: Value = serde_json::from_str(&std::fs::read_to_string(&live).unwrap()).unwrap();
+    assert_eq!(
+        doc["canonical_source"].as_str().unwrap(),
+        "integration_loop"
+    );
     // SQLite mirror has a row for this cycle
     if sqlite.exists() {
         let conn = rusqlite::Connection::open(&sqlite).unwrap();
         let n: i64 = conn
-            .query_row("SELECT COUNT(*) FROM dodecatiad_snapshots", [], |r| r.get(0))
+            .query_row("SELECT COUNT(*) FROM dodecatiad_snapshots", [], |r| {
+                r.get(0)
+            })
             .unwrap_or(0);
         assert!(n >= 1);
     }
@@ -500,7 +592,10 @@ fn process_flow_is_attached_to_cycle_metrics() {
     assert!(flow["namespace"]["pid_count"].as_u64().unwrap() >= 1);
     assert!(flow["namespace"]["pid1_comm"].is_string());
     assert_eq!(flow["tif"].as_array().map(|a| a.len()), Some(3));
-    assert!(flow["top"].as_array().map(|a| a.len() <= 10).unwrap_or(false));
+    assert!(flow["top"]
+        .as_array()
+        .map(|a| a.len() <= 10)
+        .unwrap_or(false));
     // Second cycle provides delta-based shares.
     let r2 = lp.execute_cycle_sync(true);
     let flow2 = &r2.complexity_metrics["process_flow"];

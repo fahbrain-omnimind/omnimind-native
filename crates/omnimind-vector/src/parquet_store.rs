@@ -220,9 +220,13 @@ impl ParquetVectorStore {
                 DetectedSchema::NeuroBio => {
                     extract_neuro_bio_batch(&batch, &default_collection, remaining, loaded)?
                 }
-                DetectedSchema::AcervoCnpq => {
-                    extract_acervo_batch(&batch, &default_collection, &source_name, remaining, loaded)?
-                }
+                DetectedSchema::AcervoCnpq => extract_acervo_batch(
+                    &batch,
+                    &default_collection,
+                    &source_name,
+                    remaining,
+                    loaded,
+                )?,
             };
             loaded += batch_records.len();
             self.skipped_invalid += batch_skipped;
@@ -922,7 +926,11 @@ fn build_record_batch(records: &[VectorRecord]) -> Result<RecordBatch, VectorSto
         let item_field = Arc::new(Field::new("element", DataType::Float32, false));
         let values = Arc::new(Float32Array::from(flat));
         let arr = FixedSizeListArray::try_new(item_field.clone(), dim as i32, values, None)?;
-        let field = Field::new("vector", DataType::FixedSizeList(item_field, dim as i32), false);
+        let field = Field::new(
+            "vector",
+            DataType::FixedSizeList(item_field, dim as i32),
+            false,
+        );
         (field, Arc::new(arr))
     } else {
         let mut list_builder = ListBuilder::new(Float32Builder::new());
@@ -1005,7 +1013,12 @@ mod tests {
         vb.append(true);
 
         let ids = StringArray::from(vec![
-            "ok", "null-elem", "nan-elem", "inf-elem", "null-row", "empty-vec",
+            "ok",
+            "null-elem",
+            "nan-elem",
+            "inf-elem",
+            "null-row",
+            "empty-vec",
         ]);
         let payloads = StringArray::from(vec![
             Some("{}"),

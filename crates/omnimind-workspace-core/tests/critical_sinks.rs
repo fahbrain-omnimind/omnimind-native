@@ -56,7 +56,11 @@ fn setup_clinical(path: &Path) {
     )
     .unwrap();
     for i in 0..40 {
-        let state = if i % 4 == 0 { "PRODUÇÃO" } else { "RESSONÂNCIA_SOMÁTICA" };
+        let state = if i % 4 == 0 {
+            "PRODUÇÃO"
+        } else {
+            "RESSONÂNCIA_SOMÁTICA"
+        };
         conn.execute(
             "INSERT INTO clinical_neural_associations
              (recorded_at_utc, clinical_state, lacanian_structure, jouissance,
@@ -329,7 +333,11 @@ fn setup_erika(bus: &Path, space: &Path, dream: &Path, degradation: &Path) {
         )
         .unwrap();
     for i in 0..8 {
-        let tag = if i % 2 == 0 { "hf_bridge_fallback" } else { "default" };
+        let tag = if i % 2 == 0 {
+            "hf_bridge_fallback"
+        } else {
+            "default"
+        };
         sconn
             .execute(
                 "INSERT INTO space_calls
@@ -362,7 +370,10 @@ fn setup_erika(bus: &Path, space: &Path, dream: &Path, degradation: &Path) {
                  (episode_id, created_at_utc, session_id, source, role)
                  VALUES (?2, '2026-11-20T20:00:00+00:00', 'ker_test',
                          'local_testimony', ?1)",
-                params![if i % 2 == 0 { "erika" } else { "system" }, format!("ep-{i}")],
+                params![
+                    if i % 2 == 0 { "erika" } else { "system" },
+                    format!("ep-{i}")
+                ],
             )
             .unwrap();
     }
@@ -452,10 +463,7 @@ fn critical_sinks_full_digest() {
     // lexeme — 12 feats; prompt_leak_ratio = 0.5 → no LEXEME_PROMPT_LEAK rec.
     let lm = &digest.synthetic_summary["lexeme_anchoring"];
     assert!(lm["prompt_leak_ratio"].as_f64().unwrap() > 0.4);
-    assert_eq!(
-        lm["top_lexeme"],
-        serde_json::json!("LEXEME_UNKNOWN")
-    );
+    assert_eq!(lm["top_lexeme"], serde_json::json!("LEXEME_UNKNOWN"));
 
     // somatic — 16 feats; last snapshot is rust_shadow (phi_estimate=0).
     let sm = &digest.synthetic_summary["somatic_mesh"];
@@ -571,7 +579,10 @@ fn workspace_sinks_feedback_writes_modules() {
     let ws = SharedWorkspace::new(cfg);
 
     let rep = ws.synthesize_critical_sinks_feedback(true, 0.0);
-    assert_eq!(rep["schema"], serde_json::json!("synthesized_system_digest_v1"));
+    assert_eq!(
+        rep["schema"],
+        serde_json::json!("synthesized_system_digest_v1")
+    );
     let latent: Vec<String> = rep["latent_modules"]
         .as_array()
         .unwrap()

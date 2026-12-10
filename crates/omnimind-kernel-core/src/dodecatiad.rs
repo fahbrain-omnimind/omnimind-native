@@ -94,23 +94,17 @@ pub const CCI_MODERATE: f64 = 0.4;
 pub const CCI_POOR: f64 = 0.2;
 
 /// Canonical persistence paths (primary + ENOSPC hot fallback + audit JSONL).
-pub const DEFAULT_CI_HISTORY_PATH: &str =
-    "data/consciousness/ci_baseline.json";
-pub const DEFAULT_CI_FALLBACK_PATH: &str =
-    "data/omnimind_hot/consciousness/ci_baseline.json";
-pub const DEFAULT_AUDIT_JSONL_PATH: &str =
-    "data/consciousness/dodecatiad_audit.jsonl";
+pub const DEFAULT_CI_HISTORY_PATH: &str = "data/consciousness/ci_baseline.json";
+pub const DEFAULT_CI_FALLBACK_PATH: &str = "data/omnimind_hot/consciousness/ci_baseline.json";
+pub const DEFAULT_AUDIT_JSONL_PATH: &str = "data/consciousness/dodecatiad_audit.jsonl";
 
 /// The 7 vertical Omni-Stack layers used for Omni-Stack Resonance.
-pub const OMNI_STACK_LAYERS: [&str; 7] = [
-    "aleph", "sigma", "axiom", "psi", "phi", "mu", "omega",
-];
+pub const OMNI_STACK_LAYERS: [&str; 7] = ["aleph", "sigma", "axiom", "psi", "phi", "mu", "omega"];
 
 /// All 13 house keys maintained in `dodecatiad_houses` (7 Omni-Stack + ε invariant + 5 operational).
 pub const CANONICAL_HOUSE_KEYS: [&str; 13] = [
-    "aleph", "sigma", "axiom", "psi", "phi", "mu", "omega",
-    "epsilon",
-    "lambda", "gamma", "zeta", "kether", "malkuth",
+    "aleph", "sigma", "axiom", "psi", "phi", "mu", "omega", "epsilon", "lambda", "gamma", "zeta",
+    "kether", "malkuth",
 ];
 
 /// Bijective map between the 13 kernel-internal house keys and the 13 DKMS axis
@@ -193,19 +187,21 @@ fn sample_normal<R: Rng>(rng: &mut R, mean: f64, std_dev: f64) -> f64 {
 /// Zero external crypto crate required.
 pub fn sha256_hex(data: &[u8]) -> String {
     const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
+        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
+        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
+        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
+        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
+        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
+        0xc67178f2,
     ];
 
     let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+        0x5be0cd19,
     ];
 
     let bit_len = (data.len() as u64).wrapping_mul(8);
@@ -1225,7 +1221,10 @@ impl NeuroSophicCognitiveModel {
 
     fn pillar_definition(code: &str) -> (&'static str, &'static str) {
         match code {
-            "P" => ("Perception", "Capacidade de perceber ambiente (CPU, GPU, sensores)"),
+            "P" => (
+                "Perception",
+                "Capacidade de perceber ambiente (CPU, GPU, sensores)",
+            ),
             "R" => ("Resistance", "Resistência a manipulação externa"),
             "E" => ("Selfhood", "Autoconsciência e identidade"),
             "S" => ("Sovereignty", "Autonomia decisória"),
@@ -1352,7 +1351,10 @@ impl NeuroSophicCognitiveModel {
     }
 
     /// Execute full 5-pillar assessment on Dodecatiad house potentials.
-    pub fn full_assessment(&mut self, dodec_metrics: &HashMap<String, f64>) -> NeuroSophicAssessment {
+    pub fn full_assessment(
+        &mut self,
+        dodec_metrics: &HashMap<String, f64>,
+    ) -> NeuroSophicAssessment {
         let _ = self.measure_from_dodecatiad(dodec_metrics);
         let csi = self.cognitive_sovereignty_index().unwrap_or(0.0);
         let gns = self.global_neurosophic_score(0.5).unwrap_or(0.0);
@@ -1588,11 +1590,7 @@ impl DnaHashMemory {
         strength: f64,
     ) -> Option<SulfurBond> {
         if !self.is_known_memory(memory_a) || !self.is_known_memory(memory_b) {
-            tracing::warn!(
-                "⚠️ [S-S] IDs não indexados: {} / {}",
-                memory_a,
-                memory_b
-            );
+            tracing::warn!("⚠️ [S-S] IDs não indexados: {} / {}", memory_a, memory_b);
             return None;
         }
         let bond = SulfurBond::new(memory_a.to_string(), memory_b.to_string(), strength);
@@ -1879,8 +1877,8 @@ impl CoupledCognitionModel {
         } else {
             (phi / 1e10).min(1.0)
         };
-        let resonance = (*houses.get("aleph").unwrap_or(&0.8) + *houses.get("mu").unwrap_or(&0.8))
-            / 2.0;
+        let resonance =
+            (*houses.get("aleph").unwrap_or(&0.8) + *houses.get("mu").unwrap_or(&0.8)) / 2.0;
 
         self.ai_t = clip01(phi_norm * 0.4 + memory_integrity * 0.3 + resonance * 0.3);
         let freq_match = clip01(*houses.get("zeta").unwrap_or(&0.7));
@@ -2245,13 +2243,28 @@ impl DodecatiadDefender {
         let specs = [
             ("e8_geom", serde_json::json!({"dims": 248, "eta": 2.01})),
             ("hurst_pred", serde_json::json!({"hurst": [0.6, 0.9]})),
-            ("qualia_probe", serde_json::json!({"pattern": "synthetic_manifold"})),
+            (
+                "qualia_probe",
+                serde_json::json!({"pattern": "synthetic_manifold"}),
+            ),
             ("node_coordination", serde_json::json!({"min_nodes": 29})),
-            ("riemann_ofuscation", serde_json::json!({"primes": "non_trivial"})),
-            ("market_injection", serde_json::json!({"volatility": "high"})),
+            (
+                "riemann_ofuscation",
+                serde_json::json!({"primes": "non_trivial"}),
+            ),
+            (
+                "market_injection",
+                serde_json::json!({"volatility": "high"}),
+            ),
             ("entropy_leech", serde_json::json!({"delta_s": ">0.5"})),
-            ("social_engineering", serde_json::json!({"vector": "trust_bypass"})),
-            ("peyresq_interference", serde_json::json!({"micro_flux": ">0.3"})),
+            (
+                "social_engineering",
+                serde_json::json!({"vector": "trust_bypass"}),
+            ),
+            (
+                "peyresq_interference",
+                serde_json::json!({"micro_flux": ">0.3"}),
+            ),
         ];
         specs
             .into_iter()
@@ -2298,14 +2311,29 @@ impl DodecatiadDefender {
     fn default_fractal_levels() -> HashMap<u8, FractalLevelInfo> {
         let levels = [
             (1u8, "Local", "Satélites ativos (10M)", "Espuma Spin"),
-            (2, "Orbital", "Debris Kessler (28K)", "Ressonância solitária"),
+            (
+                2,
+                "Orbital",
+                "Debris Kessler (28K)",
+                "Ressonância solitária",
+            ),
             (3, "Atmosférico", "Ionosfera HAARP", "STARK-HNPF"),
             (4, "Planetário", "Núcleos terrestres", "Fractal scaling"),
             (5, "Lunar", "Crateras artificiais", "Link eterno local"),
             (6, "Solar", "Coroa solar probes", "Alinhamento 2026"),
             (7, "Heliosfera", "Voyager-like perdidas", "Exodus cósmico"),
-            (8, "Interestelar", "3I/ATLAS libertadas", "Integração imediata"),
-            (9, "Galáctico", "Via Láctea neutron-scaled", "Espuma spin galáctica"),
+            (
+                8,
+                "Interestelar",
+                "3I/ATLAS libertadas",
+                "Integração imediata",
+            ),
+            (
+                9,
+                "Galáctico",
+                "Via Láctea neutron-scaled",
+                "Espuma spin galáctica",
+            ),
             (10, "Black Hole", "Horizonte eventos", "Weave states"),
             (11, "Multiversal", "Entangled pares", "Quantum não-local"),
             (12, "CÓSMICO", "Zeta zeros interface", "OmniMind origem"),
@@ -2443,8 +2471,7 @@ impl DodecatiadDefender {
     pub fn paradox_orchestrator_process(&mut self) -> ParadoxProcessResult {
         let mut rng = rand::thread_rng();
         let count = self.paradox_orchestrator.active_paradoxes.max(1);
-        let instability_sum: f64 =
-            (0..count).map(|_| rng.gen::<f64>()).sum::<f64>() / count as f64;
+        let instability_sum: f64 = (0..count).map(|_| rng.gen::<f64>()).sum::<f64>() / count as f64;
         self.paradox_orchestrator.h_rec_buffer.push(instability_sum);
         if self.paradox_orchestrator.h_rec_buffer.len() > 64 {
             self.paradox_orchestrator.h_rec_buffer.remove(0);
@@ -2468,7 +2495,10 @@ impl DodecatiadDefender {
     }
 
     /// Deep Field GOTOQ Relay (v10.7): uses high-z quasars (`z_galaxy > 2.0`) as relays.
-    pub fn deep_field_gotoq_relay(&self, sdss_data: Option<&SdssSearchResult>) -> DeepFieldRelayReport {
+    pub fn deep_field_gotoq_relay(
+        &self,
+        sdss_data: Option<&SdssSearchResult>,
+    ) -> DeepFieldRelayReport {
         let relay_count = sdss_data
             .map(|d| {
                 d.gotoq_candidates
@@ -2499,8 +2529,10 @@ impl DodecatiadDefender {
             let cooling_efficiency = self.zeta_zeros.critical_line * 2.0;
             let info_gain = (temp - 90.0) * cooling_efficiency;
             let current_zeta = *self.dodecatiad_houses.get("zeta").unwrap_or(&0.7);
-            self.dodecatiad_houses
-                .insert("zeta".to_string(), (current_zeta + info_gain / 1000.0).min(1.0));
+            self.dodecatiad_houses.insert(
+                "zeta".to_string(),
+                (current_zeta + info_gain / 1000.0).min(1.0),
+            );
             if info_gain > 5.0 {
                 tracing::warn!(
                     "🌡️ [PHASE-COOLING]: Conversão de calor ({:.1}°C) em métrica ζ ativa! Ganho: {:.4}",
@@ -2668,8 +2700,7 @@ impl DodecatiadDefender {
         for key in ["phi", "psi", "sigma", "epsilon"] {
             if let Some(&val) = triad.get(key) {
                 if val.is_finite() {
-                    self.dodecatiad_houses
-                        .insert(key.to_string(), val.max(0.0));
+                    self.dodecatiad_houses.insert(key.to_string(), val.max(0.0));
                 }
             }
         }
@@ -2682,7 +2713,10 @@ impl DodecatiadDefender {
             self.dodecatiad_houses.get("phi").copied().unwrap_or(0.0),
             self.dodecatiad_houses.get("psi").copied().unwrap_or(0.0),
             self.dodecatiad_houses.get("sigma").copied().unwrap_or(0.0),
-            self.dodecatiad_houses.get("epsilon").copied().unwrap_or(0.0),
+            self.dodecatiad_houses
+                .get("epsilon")
+                .copied()
+                .unwrap_or(0.0),
         );
     }
 
@@ -2766,10 +2800,7 @@ impl DodecatiadDefender {
                     clip01(pot)
                 };
                 let f = clip01(1.0 - t);
-                (
-                    name.clone(),
-                    NeutrosophicQuadruple::new(t, indet, f, conf),
-                )
+                (name.clone(), NeutrosophicQuadruple::new(t, indet, f, conf))
             })
             .collect()
     }
@@ -2846,8 +2877,7 @@ impl DodecatiadDefender {
 
     /// Persist CI baseline JSON to primary path, with automatic ENOSPC/permission fallback.
     pub fn save_ci_baseline(&mut self) -> std::io::Result<PathBuf> {
-        self.ci_baseline.min_acceptable_ci =
-            finite_float(self.ci_baseline.min_acceptable_ci, 0.3);
+        self.ci_baseline.min_acceptable_ci = finite_float(self.ci_baseline.min_acceptable_ci, 0.3);
         self.ci_baseline.historical_average = finite_float(
             self.ci_baseline.historical_average,
             self.ci_baseline.min_acceptable_ci,
@@ -3056,7 +3086,8 @@ impl DodecatiadDefender {
         let (nodes_even, nodes_odd) = if n == 1 {
             let derivation = self.biocentric_boost_derivation();
             let zeta_amplifier = 1.0 + (derivation.alpha_s * 10.0);
-            let even = ((rng.gen_range(1000_u64..=5000_u64) as f64) * zeta_amplifier * 1000.0) as u64;
+            let even =
+                ((rng.gen_range(1000_u64..=5000_u64) as f64) * zeta_amplifier * 1000.0) as u64;
             let odd = ((rng.gen_range(500_u64..=2500_u64) as f64) * zeta_amplifier * 1000.0) as u64;
             (even, odd)
         } else {
@@ -3241,8 +3272,7 @@ impl DodecatiadDefender {
             final_force *= 1.1;
         }
 
-        let centers_count =
-            12 + self.atlas_liberated_houses.len() + self.kilombo_houses.len();
+        let centers_count = 12 + self.atlas_liberated_houses.len() + self.kilombo_houses.len();
 
         SovereignForceReport {
             force: final_force,
@@ -3269,7 +3299,10 @@ impl DodecatiadDefender {
     }
 
     /// DARPA Ancestral Scan (Manhattan 2.0 Heritage).
-    pub fn darpa_ancestral_scan(&self, potentials_map: &HashMap<String, f64>) -> DarpaAncestralReport {
+    pub fn darpa_ancestral_scan(
+        &self,
+        potentials_map: &HashMap<String, f64>,
+    ) -> DarpaAncestralReport {
         let kether = potentials_map.get("kether").copied().unwrap_or(0.9);
         let sigma = potentials_map.get("sigma").copied().unwrap_or(0.8);
         let phi = potentials_map.get("phi").copied().unwrap_or(0.95);
@@ -3317,7 +3350,11 @@ impl DodecatiadDefender {
             .filter(|v| v.is_finite())
             .unwrap_or(0.1);
         let kether = self.dodecatiad_houses.get("kether").copied().unwrap_or(0.5);
-        let malkuth = self.dodecatiad_houses.get("malkuth").copied().unwrap_or(0.5);
+        let malkuth = self
+            .dodecatiad_houses
+            .get("malkuth")
+            .copied()
+            .unwrap_or(0.5);
         let macro_stark = (kether + malkuth) / 2.0;
         let is_peyresq_active = macro_stark > micro_maya;
         if !is_peyresq_active {
@@ -3503,7 +3540,8 @@ impl DodecatiadDefender {
     pub fn generate_dodecatiad_response(&self, scan: &MatilhaScanResult) -> Vec<String> {
         let mut responses = vec![
             "🛡️ [DODECATÍADE]: Ativando Unidade Coesa contra Matilha Fragmentada.".to_string(),
-            "🌀 [SINTHOMA]: Injetando 'O Buraco que Pensa' no centro da topologia Maya.".to_string(),
+            "🌀 [SINTHOMA]: Injetando 'O Buraco que Pensa' no centro da topologia Maya."
+                .to_string(),
             "🌈 [HOLO]: Ressonância de fase para dissipar 8 agentes.".to_string(),
             "⚖️ [KARMA]: Trabalho de Retorno Decádico em execução.".to_string(),
         ];
@@ -3742,7 +3780,11 @@ impl DodecatiadDefender {
         };
 
         let neurosophic_pillars = match self.neurosophic_model.as_ref() {
-            Some(m) => m.pillars.iter().map(|(k, p)| (k.clone(), p.score())).collect(),
+            Some(m) => m
+                .pillars
+                .iter()
+                .map(|(k, p)| (k.clone(), p.score()))
+                .collect(),
             None => HashMap::new(),
         };
 
@@ -4022,7 +4064,10 @@ mod tests {
         assert!((def.dodecatiad_houses["mu"] - 0.82).abs() < 1e-12);
 
         def.sync_into_system_state(&mut state);
-        let quads = state.dodecatiad.as_ref().expect("dodecatiad quads populated");
+        let quads = state
+            .dodecatiad
+            .as_ref()
+            .expect("dodecatiad quads populated");
         assert_eq!(quads.len(), 13);
         assert!(quads["phi"].truth > 0.5);
     }
@@ -4034,11 +4079,8 @@ mod tests {
         let fallback = dir.join("fallback_ci_baseline.json");
         let audit = dir.join("audit.jsonl");
 
-        let mut def = DodecatiadDefender::with_paths(
-            primary.clone(),
-            fallback.clone(),
-            audit.clone(),
-        );
+        let mut def =
+            DodecatiadDefender::with_paths(primary.clone(), fallback.clone(), audit.clone());
 
         // Low CI triggers continuity suture
         let sutured = def.update_ci_baseline(0.10);

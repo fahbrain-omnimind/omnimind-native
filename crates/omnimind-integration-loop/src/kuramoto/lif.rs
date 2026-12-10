@@ -137,7 +137,14 @@ pub struct PsychoanalyticLifBatch {
 
 impl PsychoanalyticLifBatch {
     /// Create a batch of N neurons with identical base parameters.
-    pub fn new(n: usize, v_rest: f64, v_reset: f64, v_threshold: f64, refractory: i32, leak: f64) -> Self {
+    pub fn new(
+        n: usize,
+        v_rest: f64,
+        v_reset: f64,
+        v_threshold: f64,
+        refractory: i32,
+        leak: f64,
+    ) -> Self {
         Self {
             neurons: (0..n)
                 .map(|_| PsychoanalyticLif::new(v_rest, v_reset, v_threshold, refractory, leak))

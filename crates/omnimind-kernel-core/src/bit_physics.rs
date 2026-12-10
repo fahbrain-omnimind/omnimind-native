@@ -170,15 +170,9 @@ impl LandauerTracker {
             bit_flow_rate: bit_flow,
             bit_flow_max,
             gamma_energy_surplus: gamma_energy_surplus(power_w, self.tdp_w),
-            epsilon_somatic_heat: epsilon_somatic_heat(
-                temp_c,
-                self.tjmax_c,
-                THERMAL_FLOOR_C,
-            ),
+            epsilon_somatic_heat: epsilon_somatic_heat(temp_c, self.tjmax_c, THERMAL_FLOOR_C),
             phi_capacity_factor: phi_capacity_factor(power_w, self.tdp_w),
-            governor: read_sysfs_string(
-                "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor",
-            ),
+            governor: read_sysfs_string("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
             scaling_driver: read_sysfs_string(
                 "/sys/devices/system/cpu/cpu0/cpufreq/scaling_driver",
             ),

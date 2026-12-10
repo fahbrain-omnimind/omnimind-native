@@ -172,8 +172,7 @@ pub fn volition_policy_for(level: Sector5Level) -> VolitionPolicy {
             llm_top_p_max: 0.95,
             llm_max_tokens_max: 4096,
             multi_lattice_var_warning: false,
-            narrative: "Soma em homeostase. Orquestrador libera volição plena."
-                .to_string(),
+            narrative: "Soma em homeostase. Orquestrador libera volição plena.".to_string(),
         },
         Sector5Level::Yellow => VolitionPolicy {
             llm_temperature_max: 0.65,
@@ -288,11 +287,7 @@ pub fn read_thermal_zones() -> BTreeMap<String, ThermalZoneReading> {
     if let Ok(entries) = std::fs::read_dir(base) {
         let mut dirs: Vec<_> = entries
             .flatten()
-            .filter(|e| {
-                e.file_name()
-                    .to_string_lossy()
-                    .starts_with("thermal_zone")
-            })
+            .filter(|e| e.file_name().to_string_lossy().starts_with("thermal_zone"))
             .collect();
         dirs.sort_by_key(|e| e.file_name());
         for z in dirs {
@@ -310,7 +305,11 @@ pub fn read_thermal_zones() -> BTreeMap<String, ThermalZoneReading> {
                 ThermalZoneReading {
                     path: z.path().to_string_lossy().to_string(),
                     milli_celsius: milli,
-                    celsius: if milli >= 0 { Some(milli as f64 / 1000.0) } else { None },
+                    celsius: if milli >= 0 {
+                        Some(milli as f64 / 1000.0)
+                    } else {
+                        None
+                    },
                 },
             );
         }
@@ -334,11 +333,7 @@ pub fn read_nvme_temps() -> BTreeMap<String, NvmeTempReading> {
         for nv in dirs {
             if let Ok(hwmons) = std::fs::read_dir(nv.path()) {
                 for hw in hwmons.flatten() {
-                    if !hw
-                        .file_name()
-                        .to_string_lossy()
-                        .starts_with("hwmon")
-                    {
+                    if !hw.file_name().to_string_lossy().starts_with("hwmon") {
                         continue;
                     }
                     let milli = read_sysfs_int(hw.path().join("temp1_input"));
@@ -435,11 +430,7 @@ pub fn read_rapl_energy_uj() -> BTreeMap<String, u64> {
     if let Ok(entries) = std::fs::read_dir(base) {
         let mut domains: Vec<_> = entries
             .flatten()
-            .filter(|e| {
-                e.file_name()
-                    .to_string_lossy()
-                    .starts_with("intel-rapl")
-            })
+            .filter(|e| e.file_name().to_string_lossy().starts_with("intel-rapl"))
             .collect();
         domains.sort_by_key(|e| e.file_name());
         for d in domains {
@@ -572,16 +563,10 @@ pub fn read_memory_full() -> MemoryFull {
     if let Ok(text) = std::fs::read_to_string("/proc/meminfo") {
         for line in text.lines() {
             if line.starts_with("MemTotal") {
-                out.ram_total_kb = line
-                    .split_whitespace()
-                    .nth(1)
-                    .and_then(|v| v.parse().ok());
+                out.ram_total_kb = line.split_whitespace().nth(1).and_then(|v| v.parse().ok());
             }
             if line.starts_with("MemAvailable") {
-                out.ram_avail_kb = line
-                    .split_whitespace()
-                    .nth(1)
-                    .and_then(|v| v.parse().ok());
+                out.ram_avail_kb = line.split_whitespace().nth(1).and_then(|v| v.parse().ok());
             }
         }
     }
@@ -848,16 +833,22 @@ pub fn build_multilattice_with_gpu(
     let mut rows: Vec<MatrixRow> = Vec::new();
 
     // CPU (x86_pkg_temp)
-    let pkg_t = thermal_zones
-        .get("x86_pkg_temp")
-        .and_then(|z| z.celsius);
-    rows.push(MatrixRow::new("cpu_package", pkg_t, "cpu", 100.0, 1e12, 0.7, 4.0));
+    let pkg_t = thermal_zones.get("x86_pkg_temp").and_then(|z| z.celsius);
+    rows.push(MatrixRow::new(
+        "cpu_package",
+        pkg_t,
+        "cpu",
+        100.0,
+        1e12,
+        0.7,
+        4.0,
+    ));
 
     // PCH
-    let pch_t = thermal_zones
-        .get("pch_cometlake")
-        .and_then(|z| z.celsius);
-    rows.push(MatrixRow::new("pch", pch_t, "chipset", 105.0, 1e12, 0.7, 2.0));
+    let pch_t = thermal_zones.get("pch_cometlake").and_then(|z| z.celsius);
+    rows.push(MatrixRow::new(
+        "pch", pch_t, "chipset", 105.0, 1e12, 0.7, 2.0,
+    ));
 
     // NVMe drives
     for (nv_name, nv_data) in nvme {
@@ -888,13 +879,7 @@ pub fn build_multilattice_with_gpu(
     // Wi-Fi
     if let Some(z) = thermal_zones.get("iwlwifi_1") {
         rows.push(MatrixRow::new(
-            "wifi",
-            z.celsius,
-            "wireless",
-            95.0,
-            1e12,
-            0.7,
-            1.0,
+            "wifi", z.celsius, "wireless", 95.0, 1e12, 0.7, 1.0,
         ));
     }
 
@@ -954,7 +939,10 @@ pub fn build_multilattice_with_gpu(
         }
         var_t = var;
         std_t = var.sqrt();
-        t_min = available_temps.iter().cloned().fold(f64::INFINITY, f64::min);
+        t_min = available_temps
+            .iter()
+            .cloned()
+            .fold(f64::INFINITY, f64::min);
         t_max = available_temps
             .iter()
             .cloned()
@@ -1315,10 +1303,7 @@ impl MultiLatticeOrchestrator {
         let cache = self.runtime_config_dir.join(HYSTERESIS_CACHE_NAME);
         if let Ok(text) = std::fs::read_to_string(cache) {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
-                self.hysteresis_h_t = v
-                    .get("H_t")
-                    .and_then(|x| x.as_f64())
-                    .unwrap_or(0.0);
+                self.hysteresis_h_t = v.get("H_t").and_then(|x| x.as_f64()).unwrap_or(0.0);
             }
         }
     }
@@ -1346,10 +1331,8 @@ impl MultiLatticeOrchestrator {
         if let Some((ts, prev_pin, prev_pout)) = self.last_swap_io {
             let dt = now - ts;
             if dt > 0.0 {
-                delta.pswpin_rate =
-                    ((pin as f64 - prev_pin as f64) / dt).max(0.0);
-                delta.pswpout_rate =
-                    ((pout as f64 - prev_pout as f64) / dt).max(0.0);
+                delta.pswpin_rate = ((pin as f64 - prev_pin as f64) / dt).max(0.0);
+                delta.pswpout_rate = ((pout as f64 - prev_pout as f64) / dt).max(0.0);
             }
         }
         self.last_swap_io = Some((now, pin, pout));
@@ -1374,10 +1357,7 @@ impl MultiLatticeOrchestrator {
 
     /// [`collect_once`] with an explicit Dodecatiad cycle (e.g. the kernel's
     /// own `cycle_count`). `None` keeps the internal counter.
-    pub fn collect_once_with_cycle(
-        &mut self,
-        external_cycle: Option<u64>,
-    ) -> MultiLatticeRecord {
+    pub fn collect_once_with_cycle(&mut self, external_cycle: Option<u64>) -> MultiLatticeRecord {
         let started = std::time::Instant::now();
         let now_unix = unix_time_seconds();
         let now_iso = iso_utc_from_unix(now_unix);
@@ -1421,8 +1401,7 @@ impl MultiLatticeOrchestrator {
             .get("x86_pkg_temp")
             .and_then(|z| z.celsius)
             .unwrap_or(70.0);
-        let h_t = self.hysteresis_h_t * (1.0 - LAMBDA_ANNEAL)
-            + LAMBDA_ANNEAL * current_pkg_t;
+        let h_t = self.hysteresis_h_t * (1.0 - LAMBDA_ANNEAL) + LAMBDA_ANNEAL * current_pkg_t;
         self.hysteresis_h_t = h_t;
         let cache = self.runtime_config_dir.join(HYSTERESIS_CACHE_NAME);
         let _ = atomic_write_json(
@@ -1435,12 +1414,8 @@ impl MultiLatticeOrchestrator {
 
         // ── L2 ─────────────────────────────────────────────────────────────
         let bio_override = self.read_biological_variance_override();
-        let multilattice = build_multilattice_with_gpu(
-            &thermal_zones,
-            &nvme,
-            &gpu_temps,
-            bio_override,
-        );
+        let multilattice =
+            build_multilattice_with_gpu(&thermal_zones, &nvme, &gpu_temps, bio_override);
 
         // ── Sector 5 ───────────────────────────────────────────────────────
         let cpu_pkg_t = multilattice
@@ -1573,9 +1548,9 @@ impl MultiLatticeOrchestrator {
         if let Ok(text) = std::fs::read_to_string(path) {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
                 if let Some(curves) = v.get("Silicon_Lattice").and_then(|c| c.as_array()) {
-                    let crit = curves.iter().find(|c| {
-                        c.get("phi").and_then(|p| p.as_f64()).unwrap_or(1.0) < 0.3
-                    });
+                    let crit = curves
+                        .iter()
+                        .find(|c| c.get("phi").and_then(|p| p.as_f64()).unwrap_or(1.0) < 0.3);
                     if let Some(point) = crit {
                         if let Some(input) = point.get("input").and_then(|i| i.as_f64()) {
                             thresh.cpu_pkg_celsius_red = input;
@@ -1599,8 +1574,8 @@ mod tests {
     use std::fs;
 
     fn tmpdir(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir()
-            .join(format!("omnimind_ml_test_{}_{}", tag, std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("omnimind_ml_test_{}_{}", tag, std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -1807,8 +1782,8 @@ mod tests {
         let gpu = BTreeMap::new();
         let base = build_multilattice_with_gpu(&zones, &nvme, &gpu, None);
         let injected = build_multilattice_with_gpu(&zones, &nvme, &gpu, Some(1.0));
-        let dv = injected.stats.t_variance_celsius2.unwrap()
-            - base.stats.t_variance_celsius2.unwrap();
+        let dv =
+            injected.stats.t_variance_celsius2.unwrap() - base.stats.t_variance_celsius2.unwrap();
         assert!((dv - 1000.0).abs() < 1.0);
     }
 
@@ -1840,12 +1815,24 @@ mod tests {
         assert_eq!(lvl, Sector5Level::Green);
         assert!(reasons.is_empty());
         // yellow via variance
-        let (lvl, _) =
-            classify_sector5(&ml_with_variance(2600.0), &psi, &swap, Some(50.0), &[], None);
+        let (lvl, _) = classify_sector5(
+            &ml_with_variance(2600.0),
+            &psi,
+            &swap,
+            Some(50.0),
+            &[],
+            None,
+        );
         assert_eq!(lvl, Sector5Level::Yellow);
         // red via variance
-        let (lvl, _) =
-            classify_sector5(&ml_with_variance(4100.0), &psi, &swap, Some(50.0), &[], None);
+        let (lvl, _) = classify_sector5(
+            &ml_with_variance(4100.0),
+            &psi,
+            &swap,
+            Some(50.0),
+            &[],
+            None,
+        );
         assert_eq!(lvl, Sector5Level::Red);
         // red via CPU temp
         let (lvl, _) =
@@ -1963,7 +1950,10 @@ mod tests {
             rec.is_qemu_simulated,
             rec.telemetry_environment.is_qemu_simulated()
         );
-        assert_eq!(rec.provenance_label, rec.telemetry_environment.provenance_label());
+        assert_eq!(
+            rec.provenance_label,
+            rec.telemetry_environment.provenance_label()
+        );
         assert!(matches!(
             rec.sector5.level,
             Sector5Level::Green | Sector5Level::Yellow | Sector5Level::Red
@@ -1980,10 +1970,8 @@ mod tests {
         let parsed: MultiLatticeRecord = serde_json::from_str(&text).unwrap();
         assert_eq!(parsed.protocol, PROTOCOL);
         // Volition JSON shape
-        let vol: serde_json::Value = serde_json::from_str(
-            &fs::read_to_string(orch.volition_json_path()).unwrap(),
-        )
-        .unwrap();
+        let vol: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(orch.volition_json_path()).unwrap()).unwrap();
         assert!(vol.get("policy").is_some());
         assert!(vol.get("inputs").is_some());
         let _ = fs::remove_dir_all(&dir);
@@ -1998,8 +1986,7 @@ mod tests {
             assert_eq!(rec.dodecatiad_cycle, Some(100 + i));
         }
         assert_eq!(orch.cycle(), 102);
-        let cycles: Vec<Option<u64>> =
-            orch.history().map(|r| r.dodecatiad_cycle).collect();
+        let cycles: Vec<Option<u64>> = orch.history().map(|r| r.dodecatiad_cycle).collect();
         assert_eq!(cycles, vec![Some(100), Some(101), Some(102)]);
         // Hysteresis is positive after sensing (Stiegler λ=0.005 toward ~70°C)
         assert!(orch.hysteresis_h_t() > 0.0);

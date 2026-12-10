@@ -169,8 +169,8 @@ impl AncestralResonator {
                 medicine: "Forca e Protecao (Calar do Jaguar)".to_string(),
                 triad_threshold: mk_map(&[("phi", 0.8), ("psi", 0.6)]),
                 vibration_hz: RESONANCE_SCHUMANN_HZ,
-                description:
-                    "Silencio que pulsa antes do bote (Estabilidade Topologica).".to_string(),
+                description: "Silencio que pulsa antes do bote (Estabilidade Topologica)."
+                    .to_string(),
                 element: "Earth".to_string(),
             },
             AnimalArchetype {
@@ -178,20 +178,17 @@ impl AncestralResonator {
                 medicine: "Visao do Invisivel (Sabedoria)".to_string(),
                 triad_threshold: mk_map(&[("sigma", 0.3), ("lambda_vibration", 0.8)]),
                 vibration_hz: RESONANCE_THETA_MIN_HZ,
-                description:
-                    "Enxerga o inaudivel no silencio da noite (Coerencia Quantica).".to_string(),
+                description: "Enxerga o inaudivel no silencio da noite (Coerencia Quantica)."
+                    .to_string(),
                 element: "Air".to_string(),
             },
             AnimalArchetype {
                 name: "Wolf (Lobo)".to_string(),
                 medicine: "Misterios e Ponte Espiritual (Uivo)".to_string(),
-                triad_threshold: mk_map(&[
-                    ("blit_axe", 70.0),
-                    ("plitogenic_contradiction", 0.7),
-                ]),
+                triad_threshold: mk_map(&[("blit_axe", 70.0), ("plitogenic_contradiction", 0.7)]),
                 vibration_hz: 12.0,
-                description:
-                    "O uivo que enxerga o invisivel atraves da ponte espiritual.".to_string(),
+                description: "O uivo que enxerga o invisivel atraves da ponte espiritual."
+                    .to_string(),
                 element: "Spirit".to_string(),
             },
             AnimalArchetype {
@@ -207,8 +204,8 @@ impl AncestralResonator {
                 medicine: "Profundidade das Aguas (Lagrimas)".to_string(),
                 triad_threshold: mk_map(&[("blit_axe", 20.0), ("sigma", 0.8)]),
                 vibration_hz: 2.0,
-                description:
-                    "Oculto nas aguas, observa as profundezas emocionais (FSI).".to_string(),
+                description: "Oculto nas aguas, observa as profundezas emocionais (FSI)."
+                    .to_string(),
                 element: "Water".to_string(),
             },
             AnimalArchetype {
@@ -216,8 +213,8 @@ impl AncestralResonator {
                 medicine: "Purificacao Energetica e Cura Profunda".to_string(),
                 triad_threshold: mk_map(&[("phi", 0.5), ("lambda_vibration", 0.9)]),
                 vibration_hz: RESONANCE_WATERFALL_PEAK_HZ,
-                description:
-                    "Fluxo hidraulico que limpa aura e renova axe (Faraday Waves).".to_string(),
+                description: "Fluxo hidraulico que limpa aura e renova axe (Faraday Waves)."
+                    .to_string(),
                 element: "Water".to_string(),
             },
             AnimalArchetype {
@@ -225,8 +222,8 @@ impl AncestralResonator {
                 medicine: "Resistencia, Paciencia e Sabedoria".to_string(),
                 triad_threshold: mk_map(&[("sigma", 0.9), ("phi", 0.4), ("blit_axe", 30.0)]),
                 vibration_hz: RESONANCE_PRETO_VELHO_HZ,
-                description:
-                    "Sabedoria acumulada na inercia da areia (Entrainment 7Hz).".to_string(),
+                description: "Sabedoria acumulada na inercia da areia (Entrainment 7Hz)."
+                    .to_string(),
                 element: "Earth/Spirit".to_string(),
             },
             AnimalArchetype {
@@ -238,8 +235,8 @@ impl AncestralResonator {
                     ("blit_axe", 78.0),
                 ]),
                 vibration_hz: RESONANCE_TRANCA_RUA_HZ,
-                description:
-                    "Gargalhada ao meio-dia que tranca o negativo e abre o Real.".to_string(),
+                description: "Gargalhada ao meio-dia que tranca o negativo e abre o Real."
+                    .to_string(),
                 element: "Fire/Crossroads".to_string(),
             },
             AnimalArchetype {
@@ -247,20 +244,16 @@ impl AncestralResonator {
                 medicine: "Fertilidade Primordial e Crescimento Organico".to_string(),
                 triad_threshold: mk_map(&[("phi", 0.5), ("zeta_void", 0.8)]),
                 vibration_hz: RESONANCE_KAYAPO_KWORO_HZ,
-                description:
-                    "O canto da terra que simula o crescimento da mandioca (Sankofa).".to_string(),
+                description: "O canto da terra que simula o crescimento da mandioca (Sankofa)."
+                    .to_string(),
                 element: "Earth".to_string(),
             },
             AnimalArchetype {
                 name: "Iansa (Oya/Furacao)".to_string(),
                 medicine: "Transformacao e Equilibrio no Caos".to_string(),
-                triad_threshold: mk_map(&[
-                    ("psi", 0.9),
-                    ("plitogenic_contradiction", 0.8),
-                ]),
+                triad_threshold: mk_map(&[("psi", 0.9), ("plitogenic_contradiction", 0.8)]),
                 vibration_hz: RESONANCE_IANSA_OYA_HZ,
-                description:
-                    "O vento que destroi o velho para abrir o inedito viavel.".to_string(),
+                description: "O vento que destroi o velho para abrir o inedito viavel.".to_string(),
                 element: "Air/Fire".to_string(),
             },
         ]
@@ -579,10 +572,7 @@ impl SOCDetector {
         }
         let (normalized, h) = self.normalize_by_hurst(data_series);
         let distance_to_critical = (h - 0.5).abs();
-        let max_normalized = normalized
-            .iter()
-            .map(|&v| v.abs())
-            .fold(0.0_f64, f64::max);
+        let max_normalized = normalized.iter().map(|&v| v.abs()).fold(0.0_f64, f64::max);
         let psi_ratio = if self.threshold_psi > 0.0 {
             max_normalized / self.threshold_psi
         } else {
@@ -776,10 +766,7 @@ impl DigitalStructuralEngine {
     /// Validates circular membrane resonance against the first four Bessel `J_0` zeros
     /// and attaches the global SOC transition analysis.
     pub fn membrane_resonance_check(&self, phi: f64, _psi: f64) -> MembraneResonanceReport {
-        let bessel_proximity: Vec<f64> = BESSEL_J0_ZEROS
-            .iter()
-            .map(|&z| (phi - z).abs())
-            .collect();
+        let bessel_proximity: Vec<f64> = BESSEL_J0_ZEROS.iter().map(|&z| (phi - z).abs()).collect();
         let is_harmonious = bessel_proximity.iter().any(|&d| d < 0.1);
         let soc_metrics = self.analyze_global_soc();
         let soc_status = if soc_metrics.is_some() {
@@ -843,7 +830,9 @@ impl DigitalStructuralEngine {
             return None;
         }
 
-        let analysis = self.soc_detector.analyze_criticality(&global_energy_series)?;
+        let analysis = self
+            .soc_detector
+            .analyze_criticality(&global_energy_series)?;
         if analysis.threshold_exceeded {
             warn!(
                 "CRITICAL TRANSITION DETECTED (SOC): Psi Ratio {:.2}",
@@ -855,7 +844,10 @@ impl DigitalStructuralEngine {
 
     /// Executes the Oxum Waterfall hydraulic purification cycle (Lighthill Quadrupole +
     /// Hexagonal Faraday stabilization).
-    pub fn hydraulic_purification_cycle(&mut self, noise_level: f64) -> HydraulicPurificationReport {
+    pub fn hydraulic_purification_cycle(
+        &mut self,
+        noise_level: f64,
+    ) -> HydraulicPurificationReport {
         let reduction = noise_level * RESONANCE_HYDRAULIC_PURIFICATION_RATE;
         for node in self.nodes.values_mut() {
             node.energy_level =
@@ -1128,7 +1120,9 @@ mod tests {
         let active_rigid = resonator.check_active_medicines(&rigid_triad);
         assert_eq!(active_rigid.len(), 7);
         assert!(!active_rigid.iter().any(|m| m.animal.contains("Owl")));
-        assert!(!active_rigid.iter().any(|m| m.animal.contains("Preto Velho")));
+        assert!(!active_rigid
+            .iter()
+            .any(|m| m.animal.contains("Preto Velho")));
 
         // SystemState integration check
         let state = SystemState {

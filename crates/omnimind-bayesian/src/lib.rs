@@ -9,20 +9,17 @@
 use core::f64::consts::TAU;
 use statrs::function::beta::beta_reg;
 
+pub mod blas_ffi;
 pub mod causality;
 pub mod pca;
-pub mod blas_ffi;
 
+pub use blas_ffi::{linalg_gemm, linalg_lstsq, linalg_lstsq_multi};
 pub use causality::{
-    compute_granger_var_p, GrangerVarPResult,
-    compute_transfer_entropy_gaussian, TransferEntropyGaussianResult,
-    compute_transfer_entropy_discrete, TransferEntropyDiscreteResult,
-    compute_cross_prediction_pair, CrossPredictionPairResult,
+    compute_cross_prediction_pair, compute_granger_var_p, compute_transfer_entropy_discrete,
+    compute_transfer_entropy_gaussian, CrossPredictionPairResult, GrangerVarPResult,
+    TransferEntropyDiscreteResult, TransferEntropyGaussianResult,
 };
-pub use pca::{PcaProjector};
-pub use blas_ffi::{
-    linalg_gemm, linalg_lstsq, linalg_lstsq_multi,
-};
+pub use pca::PcaProjector;
 
 #[cfg(feature = "system-blas")]
 pub use blas_ffi::{blas_dgemm, lapack_dgelsd, lapack_dgesdd};
@@ -195,7 +192,8 @@ pub fn compute_laplace_evidence(
     lambda_p: f64,
 ) -> Option<LaplaceEvidenceResult> {
     let d = x.len();
-    if d == 0 || b.len() != d || !w_flat.len().is_multiple_of(d) || tau_x <= 0.0 || lambda_p <= 0.0 {
+    if d == 0 || b.len() != d || !w_flat.len().is_multiple_of(d) || tau_x <= 0.0 || lambda_p <= 0.0
+    {
         return None;
     }
     let k = w_flat.len() / d;

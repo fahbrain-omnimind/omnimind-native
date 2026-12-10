@@ -47,8 +47,8 @@ const SHA256_K: [u32; 64] = [
 
 fn sha256_bytes(data: &[u8]) -> [u8; 32] {
     let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+        0x5be0cd19,
     ];
 
     let bit_len = (data.len() as u64).wrapping_mul(8);
@@ -149,7 +149,11 @@ pub struct NeutrosophicTriplet {
 
 impl Default for NeutrosophicTriplet {
     fn default() -> Self {
-        Self { t: 0.5, i: 0.5, f: 0.5 }
+        Self {
+            t: 0.5,
+            i: 0.5,
+            f: 0.5,
+        }
     }
 }
 
@@ -164,7 +168,11 @@ impl NeutrosophicTriplet {
 
     /// Indeterminate default triplet `{T: 0.5, I: 1.0, F: 0.5}` matching `knowledge_link_extension.py`.
     pub fn indeterminate() -> Self {
-        Self { t: 0.5, i: 1.0, f: 0.5 }
+        Self {
+            t: 0.5,
+            i: 1.0,
+            f: 0.5,
+        }
     }
 
     pub fn normalize(self) -> Self {
@@ -279,7 +287,11 @@ pub struct BetaElement {
 }
 
 impl BetaElement {
-    pub fn new(raw_data: impl Into<String>, emotional_charge: f64, source: impl Into<String>) -> Self {
+    pub fn new(
+        raw_data: impl Into<String>,
+        emotional_charge: f64,
+        source: impl Into<String>,
+    ) -> Self {
         Self {
             raw_data: raw_data.into(),
             numeric_data: None,
@@ -390,7 +402,12 @@ impl AlphaElement {
                 symbolic_potential
             ));
         }
-        Ok(Self::new(content, origin_beta, narrative_form, symbolic_potential))
+        Ok(Self::new(
+            content,
+            origin_beta,
+            narrative_form,
+            symbolic_potential,
+        ))
     }
 
     /// Thinkable threshold (`symbolic_potential >= 0.3`).
@@ -521,7 +538,11 @@ impl BionAlphaFunction {
     }
 
     pub fn default_narrative_builder(beta: &BetaElement) -> String {
-        format!("Experiência de {} em {}", beta.source, beta.timestamp.to_rfc3339())
+        format!(
+            "Experiência de {} em {}",
+            beta.source,
+            beta.timestamp.to_rfc3339()
+        )
     }
 
     fn apply_transformation(&self, beta: &BetaElement) -> AlphaElement {
@@ -771,8 +792,7 @@ impl NegativeCapability {
 
     pub fn clear_resolved(&mut self) -> usize {
         let before = self.contradiction_buffer.len();
-        self.contradiction_buffer
-            .retain(|c| c.tension_level >= 0.2);
+        self.contradiction_buffer.retain(|c| c.tension_level >= 0.2);
         before - self.contradiction_buffer.len()
     }
 
@@ -974,13 +994,15 @@ impl ContainerContained {
             BionAlphaFunction::default_narrative_builder(contained)
         );
 
-        let mut alpha = AlphaElement::new(symbolized, contained.clone(), narrative, degraded_potential);
+        let mut alpha =
+            AlphaElement::new(symbolized, contained.clone(), narrative, degraded_potential);
         alpha
             .metadata
             .insert("degraded_reverie".to_string(), serde_json::json!(true));
-        alpha
-            .metadata
-            .insert("original_intensity".to_string(), serde_json::json!(intensity));
+        alpha.metadata.insert(
+            "original_intensity".to_string(),
+            serde_json::json!(intensity),
+        );
         alpha.metadata.insert(
             "container_capacity_at_hold".to_string(),
             serde_json::json!(self.capacity),
@@ -1266,10 +1288,7 @@ mod coord_map_serde {
 
     type CoordMap = HashMap<(u8, u8), Vec<String>>;
 
-    pub fn serialize<S>(
-        map: &CoordMap,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error>
+    pub fn serialize<S>(map: &CoordMap, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
@@ -2113,7 +2132,10 @@ impl BionVertex {
         let (element_type, summary) = match element {
             PsychicElement::Alpha(alpha) => {
                 let preview: String = alpha.content.chars().take(100).collect();
-                data.insert("element_type".to_string(), serde_json::json!("AlphaElement"));
+                data.insert(
+                    "element_type".to_string(),
+                    serde_json::json!("AlphaElement"),
+                );
                 data.insert(
                     "symbolic_potential".to_string(),
                     serde_json::json!(alpha.symbolic_potential),
@@ -2385,9 +2407,7 @@ impl KnowledgeLinkExtension {
             KnowledgeLinkDiagnosis::MinusK
         } else {
             if let Some(ws) = workspace {
-                ws.update_epsilon(
-                    (0.5 - (self.k_tendency - self.minus_k_tendency).abs()).max(0.0),
-                );
+                ws.update_epsilon((0.5 - (self.k_tendency - self.minus_k_tendency).abs()).max(0.0));
             }
             KnowledgeLinkDiagnosis::Oscilante
         }
@@ -2748,7 +2768,10 @@ impl BionIntegrationWrapper {
             match container.contain(beta) {
                 Some(a) => a,
                 None => {
-                    info!(element_id, "Container topological expansion — element deferred");
+                    info!(
+                        element_id,
+                        "Container topological expansion — element deferred"
+                    );
                     return None;
                 }
             }
@@ -2860,12 +2883,8 @@ impl BionIntegrationWrapper {
                     let va = vertex.active_vertexes[0].clone();
                     let vb = vertex.active_vertexes[1].clone();
                     let elem = PsychicElement::Alpha(alpha.clone());
-                    binocular_vision = Some(vertex.binocular_observe(
-                        &elem,
-                        &va,
-                        &vb,
-                        Some(&mut self.workspace),
-                    ));
+                    binocular_vision =
+                        Some(vertex.binocular_observe(&elem, &va, &vb, Some(&mut self.workspace)));
                 }
             }
 
@@ -3270,7 +3289,9 @@ mod tests {
         assert!(nc.hold_contradiction("freedom", "determinism", 0.5));
         assert!(nc.hold_contradiction("self", "other", 0.9));
         assert_eq!(nc.needs_resolution(), Some(1));
-        assert!(nc.resolve_contradiction(1, "dialectical synthesis").is_some());
+        assert!(nc
+            .resolve_contradiction(1, "dialectical synthesis")
+            .is_some());
         assert_eq!(nc.needs_resolution(), None);
 
         let mut kl = KnowledgeLinkExtension::new(nc, 0.7, 0.3);

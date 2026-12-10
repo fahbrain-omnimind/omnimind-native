@@ -79,7 +79,14 @@ fn sqlite_priority_accepted_with_foreign_producer() {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs_f64();
-    insert_row(&conn, 0.42, "ext_producer_run", now, "ext_producer", "gen-1");
+    insert_row(
+        &conn,
+        0.42,
+        "ext_producer_run",
+        now,
+        "ext_producer",
+        "gen-1",
+    );
     drop(conn);
 
     let ws = SharedWorkspace::new(cfg);
@@ -142,7 +149,14 @@ fn stale_row_ignored() {
     let sqlite_path = cfg.phi_cache_sqlite.clone();
     let conn = setup_sqlite(&sqlite_path);
     // >300 s old → ignored by the SQLite priority path.
-    insert_row(&conn, 0.9, "old_run", 1_000_000.0, "ext_producer", "gen-old");
+    insert_row(
+        &conn,
+        0.9,
+        "old_run",
+        1_000_000.0,
+        "ext_producer",
+        "gen-old",
+    );
     drop(conn);
 
     let ws = SharedWorkspace::new(cfg);
@@ -175,7 +189,13 @@ fn phi_measurement_absent_without_modules() {
     let dir = tempfile::tempdir().unwrap();
     let ws = SharedWorkspace::new(test_config(dir.path()));
     let m = ws.calculate_phi_measurement();
-    assert_eq!(m.status, omnimind_workspace_core::types::MeasurementStatus::Absent);
-    assert_eq!(m.status_reason.as_deref(), Some("no_modules_no_causal_edges"));
+    assert_eq!(
+        m.status,
+        omnimind_workspace_core::types::MeasurementStatus::Absent
+    );
+    assert_eq!(
+        m.status_reason.as_deref(),
+        Some("no_modules_no_causal_edges")
+    );
     assert!(!m.is_usable());
 }

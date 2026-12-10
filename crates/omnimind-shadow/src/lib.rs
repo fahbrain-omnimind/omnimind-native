@@ -34,8 +34,7 @@ pub use kernel_ternary::{
 pub use observer::{
     active_lexemes, build_lexeme_transport_contract, inflate_gzip, write_omnihot1_frame,
     GemeloConfig, GemeloContractReport, GemeloContractStatus, GemeloObserverState,
-    GemeloOperatingMode, ObserverTickReport, PrimaryCooperativeSnapshot,
-    CANONICAL_ACTIVE_LEXEMES,
+    GemeloOperatingMode, ObserverTickReport, PrimaryCooperativeSnapshot, CANONICAL_ACTIVE_LEXEMES,
 };
 pub use ontology::{
     atomic_write_json, epoch_now, perform_deglutition, AncestralNutrient, GemeloIdentity,
@@ -43,9 +42,7 @@ pub use ontology::{
 };
 pub use sensors::SystemSensorsSnapshot;
 
-use omnimind_ternary::{
-    decode_hamming_7_4, diagnose_7_channels, encode_hamming_7_4, Trit, Tryte,
-};
+use omnimind_ternary::{decode_hamming_7_4, diagnose_7_channels, encode_hamming_7_4, Trit, Tryte};
 
 /// Read-only telemetry input from `sovereign_daemon` / `/proc/omnimind/*` / `OMNIHOT1`.
 #[derive(Debug, Clone, Copy)]

@@ -324,9 +324,7 @@ impl WriterSnapshot {
 
 /// Canonical writer selection: highest score wins; ecosystem writers cannot be
 /// canonical sovereign unless they are the only candidate.
-pub fn select_canonical_writer(
-    writers: &mut [WriterSnapshot],
-) -> Option<&WriterSnapshot> {
+pub fn select_canonical_writer(writers: &mut [WriterSnapshot]) -> Option<&WriterSnapshot> {
     writers.sort_by(|a, b| {
         b.score
             .partial_cmp(&a.score)
@@ -411,8 +409,7 @@ impl FederatedSnapshotStore {
             )
         })?;
         let conn = Connection::open(&self.config.sqlite_path)?;
-        let _mode: String =
-            conn.query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))?;
+        let _mode: String = conn.query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))?;
         conn.execute("PRAGMA synchronous=NORMAL", [])?;
         conn.execute(SNAPSHOT_DDL, [])?;
         Ok(conn)
@@ -530,7 +527,10 @@ impl FederatedSnapshotStore {
             let pc = self.compute_polyphonic(&candidates);
             let mut pcm = Map::new();
             pcm.insert("coherence_full".into(), json!(pc.coherence_full));
-            pcm.insert("coherence_sovereign_band".into(), json!(pc.coherence_sovereign_band));
+            pcm.insert(
+                "coherence_sovereign_band".into(),
+                json!(pc.coherence_sovereign_band),
+            );
             pcm.insert("writer_count_total".into(), json!(pc.writer_count_total));
             pcm.insert("writer_count_active".into(), json!(pc.writer_count_active));
             pcm.insert("writer_count_stale".into(), json!(pc.writer_count_stale));

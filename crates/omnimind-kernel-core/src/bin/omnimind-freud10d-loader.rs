@@ -46,7 +46,10 @@ fn parse_args() -> CliArgs {
                 i += 1;
             }
             "--n-neurons" if i + 1 < args.len() => {
-                n_neurons = args[i + 1].parse::<usize>().unwrap_or(N_NEURONS_DEFAULT).max(1);
+                n_neurons = args[i + 1]
+                    .parse::<usize>()
+                    .unwrap_or(N_NEURONS_DEFAULT)
+                    .max(1);
                 i += 1;
             }
             "--project-root" if i + 1 < args.len() => {

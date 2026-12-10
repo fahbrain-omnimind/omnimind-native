@@ -27,17 +27,16 @@ pub mod workspace;
 pub use cross_prediction::{
     embedding_scalar, gaussian_phi_star, granger_causality_var_p, granger_lagged_corr,
     mutual_information_discrete, mutual_information_gaussian, pearson_corr, r_squared,
-    transfer_entropy_discrete, transfer_entropy_gaussian, GrangerVarPResult,
-    VectorizedCrossPredictor, VectorizedConfig, VectorizedStats,
+    transfer_entropy_discrete, transfer_entropy_gaussian, GrangerVarPResult, VectorizedConfig,
+    VectorizedCrossPredictor, VectorizedStats,
 };
 pub use hot_memory::{
-    build_hot_snapshot, decode_omnihot1, encode_omnihot1, HotMemory, HotMemoryStats,
-    HotSnapshot, WriterMeta, OMNIHOT1_MAGIC,
+    build_hot_snapshot, decode_omnihot1, encode_omnihot1, HotMemory, HotMemoryStats, HotSnapshot,
+    WriterMeta, OMNIHOT1_MAGIC,
 };
 pub use storage::{
-    CriticalSinkReader, HfMemoryFeeder, HfMemoryRecord, LateralFeedback,
-    LateralOrganSqliteReader, PhiCacheRow, PhiCacheStore, QuantumSignal,
-    QuantumSignalReader, SinkSynthesis,
+    CriticalSinkReader, HfMemoryFeeder, HfMemoryRecord, LateralFeedback, LateralOrganSqliteReader,
+    PhiCacheRow, PhiCacheStore, QuantumSignal, QuantumSignalReader, SinkSynthesis,
 };
 pub use types::*;
 pub use workspace::{

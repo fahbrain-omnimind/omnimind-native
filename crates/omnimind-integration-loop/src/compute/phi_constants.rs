@@ -10,7 +10,6 @@
 //!
 //! Referência Python: `src/consciousness/phi_constants.py` linhas 444-570.
 
-
 // Constantes necessárias para as funções (duplicadas do Python — manter sincronizado)
 const PHI_THRESHOLD: f64 = 0.01;
 const PHI_OPTIMAL: f64 = 0.06;
@@ -265,7 +264,10 @@ mod tests {
         let at_one = calculate_psi_gaussian(1.0);
         let right = calculate_psi_gaussian(1.0 + 1e-6);
         assert!((left - at_one).abs() < 1e-6, "left={left}, at_one={at_one}");
-        assert!((right - at_one).abs() < 1e-6, "right={right}, at_one={at_one}");
+        assert!(
+            (right - at_one).abs() < 1e-6,
+            "right={right}, at_one={at_one}"
+        );
         assert!((calculate_psi_gaussian(f64::NAN) - 0.5).abs() < 1e-15);
     }
 }

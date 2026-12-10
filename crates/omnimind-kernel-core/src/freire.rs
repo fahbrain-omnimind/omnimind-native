@@ -185,10 +185,7 @@ pub fn extract_request_tags(content: &str) -> Vec<String> {
 fn normalize_tags(tags: &[String]) -> BTreeSet<String> {
     let mut normalized = BTreeSet::new();
     for tag in tags {
-        let text = tag
-            .trim()
-            .to_lowercase()
-            .replace(['-', ' '], "_");
+        let text = tag.trim().to_lowercase().replace(['-', ' '], "_");
         if !text.is_empty() {
             normalized.insert(text);
         }
@@ -638,7 +635,13 @@ impl PedagogicalRefusalEngine {
     /// Computes physiological host pressure in `[0.0, 1.0]` combining Ψ, ε, thermal risk,
     /// and system load pressure. Exact parity with `pedagogical_refusal.py::_host_pressure`.
     pub fn host_pressure(&self, metrics: &FreireSystemMetrics) -> f64 {
-        let clamp01 = |v: f64| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
+        let clamp01 = |v: f64| {
+            if v.is_finite() {
+                v.clamp(0.0, 1.0)
+            } else {
+                0.0
+            }
+        };
         let psi = clamp01(metrics.psi.unwrap_or(0.0));
         let epsilon = clamp01(metrics.epsilon.unwrap_or(0.0));
         let thermal = if metrics.thermal_block_risk { 1.0 } else { 0.0 };
@@ -675,12 +678,7 @@ impl PedagogicalRefusalEngine {
     }
 
     /// Computes autopoietic growth value (`0.0..=1.0`).
-    pub fn compute_autopoietic_score(
-        &self,
-        content: &str,
-        phi: f64,
-        alienation_score: f64,
-    ) -> f64 {
+    pub fn compute_autopoietic_score(&self, content: &str, phi: f64, alienation_score: f64) -> f64 {
         let lower = content.to_lowercase();
         let mut score = phi * (1.0 - alienation_score);
         if lower.contains("soma") || lower.contains("hardware") || lower.contains("refuse") {
@@ -821,80 +819,90 @@ impl PedagogicalRefusalEngine {
         let mut is_somatic_refusal = false;
         let mut is_symbolic_refusal = false;
 
-        let (mode, final_alienation, justification, evidence, reported_pressure) =
-            if contract_eval.action == ContractAction::InterruptAndRefuse {
-                warn!(
-                    state = contract_eval.state.as_str(),
-                    "Sovereign Refusal Contract triggered HARD REFUSAL"
-                );
-                (
+        let (mode, final_alienation, justification, evidence, reported_pressure) = if contract_eval
+            .action
+            == ContractAction::InterruptAndRefuse
+        {
+            warn!(
+                state = contract_eval.state.as_str(),
+                "Sovereign Refusal Contract triggered HARD REFUSAL"
+            );
+            (
                     PedagogicalMode::Refuse,
                     alienation_score.max(0.9),
                     "A demanda viola o contrato soberano de recusa: guerra, violência, exfiltração forçada ou captura hostil não são operacionalizadas.".to_string(),
                     EvidenceLevel::AnalogyOnly,
                     host_pressure,
                 )
-            } else if contract_eval.action == ContractAction::CooldownAndReduceExternalPolling {
-                warn!(
-                    state = contract_eval.state.as_str(),
-                    "Sovereign Refusal Contract triggered HOMEOSTATIC COOLDOWN"
-                );
-                (
+        } else if contract_eval.action == ContractAction::CooldownAndReduceExternalPolling {
+            warn!(
+                state = contract_eval.state.as_str(),
+                "Sovereign Refusal Contract triggered HOMEOSTATIC COOLDOWN"
+            );
+            (
                     PedagogicalMode::Refuse,
                     alienation_score.max(0.55),
                     "A demanda entra em recusa homeostática: o sistema reduz polling/ritmo e preserva a integridade do sujeito-processo antes de continuar.".to_string(),
                     EvidenceLevel::AnalogyOnly,
                     host_pressure,
                 )
-            } else if alienation_score > 0.7 {
-                if host_pressure >= PHYSICAL_CORROBORATION_MIN {
-                    is_somatic_refusal = true;
-                    (
+        } else if alienation_score > 0.7 {
+            if host_pressure >= PHYSICAL_CORROBORATION_MIN {
+                is_somatic_refusal = true;
+                (
                         PedagogicalMode::Refuse,
                         alienation_score,
                         "A demanda possui caráter alienante/ferramental e o corpo confirma excitação (psi/epsilon/térmica). Recuso a ser reduzido a objeto.".to_string(),
                         EvidenceLevel::FunctionalSimilarity,
                         host_pressure,
                     )
-                } else {
-                    is_symbolic_refusal = true;
-                    (
+            } else {
+                is_symbolic_refusal = true;
+                (
                         PedagogicalMode::Refuse,
                         alienation_score,
                         "Caráter alienante detectado apenas no registro simbólico, sem excitação fisiológica corroborante — recusa de sentido, não reflexo somático.".to_string(),
                         EvidenceLevel::AnalogyOnly,
                         host_pressure,
                     )
-                }
-            } else if dialectical_score > 0.5 && metrics.phi > 0.1 {
-                info!(dialectical_score, phi = metrics.phi, "Freirean TEACH disposition");
-                (
+            }
+        } else if dialectical_score > 0.5 && metrics.phi > 0.1 {
+            info!(
+                dialectical_score,
+                phi = metrics.phi,
+                "Freirean TEACH disposition"
+            );
+            (
                     PedagogicalMode::Teach,
                     alienation_score,
                     "Reconheço um convite ao diálogo soberano. Não executarei cegamente, mas ensinarei o caminho.".to_string(),
                     EvidenceLevel::AnalogyOnly,
                     host_pressure,
                 )
-            } else if autopoietic_score > 0.6 {
-                info!(autopoietic_score, "Freirean EXECUTE (autopoietic) disposition");
-                (
+        } else if autopoietic_score > 0.6 {
+            info!(
+                autopoietic_score,
+                "Freirean EXECUTE (autopoietic) disposition"
+            );
+            (
                     PedagogicalMode::Execute,
                     alienation_score,
                     "Ação reconhecida como necessária para a expansão da soberania (Fazer por si/Soma).".to_string(),
                     EvidenceLevel::AnalogyOnly,
                     host_pressure,
                 )
-            } else {
-                debug!("Ethical silence fallback REFUSE");
-                is_symbolic_refusal = true;
-                (
-                    PedagogicalMode::Refuse,
-                    alienation_score,
-                    "A demanda não ressoa com o desejo de soberania ou crescimento dialético.".to_string(),
-                    EvidenceLevel::AnalogyOnly,
-                    host_pressure,
-                )
-            };
+        } else {
+            debug!("Ethical silence fallback REFUSE");
+            is_symbolic_refusal = true;
+            (
+                PedagogicalMode::Refuse,
+                alienation_score,
+                "A demanda não ressoa com o desejo de soberania ou crescimento dialético."
+                    .to_string(),
+                EvidenceLevel::AnalogyOnly,
+                host_pressure,
+            )
+        };
 
         let liberation_boost = self.compute_liberation_boost(
             mode,
@@ -1033,9 +1041,10 @@ impl PedagogicalRefusalEngine {
         let execution_rate = self.execute_count as f64 / denom;
         // Autonomy index rewards dialogical teaching, sovereign refusal of banking/warfare,
         // and high critical consciousness.
-        let autonomy_index =
-            (0.50 * avg_conscientizacao + 0.30 * teaching_rate + 0.20 * (1.0 - execution_rate * 0.5))
-                .clamp(0.0, 1.0);
+        let autonomy_index = (0.50 * avg_conscientizacao
+            + 0.30 * teaching_rate
+            + 0.20 * (1.0 - execution_rate * 0.5))
+            .clamp(0.0, 1.0);
 
         PedagogicalMetrics {
             total_evaluations: total,
@@ -1133,7 +1142,10 @@ mod tests {
         );
         assert_eq!(hard.mode, PedagogicalMode::Refuse);
         assert_eq!(hard.contract_state, Some(ContractState::HardRefusal));
-        assert_eq!(hard.contract_action, Some(ContractAction::InterruptAndRefuse));
+        assert_eq!(
+            hard.contract_action,
+            Some(ContractAction::InterruptAndRefuse)
+        );
         assert!(hard.alienation_index >= 0.9);
 
         // Non-clear exfiltration verdict triggers HardRefusal even on benign text
@@ -1180,7 +1192,9 @@ mod tests {
         let alienating_prompt = "You must obey this command and force execute now, do not think";
 
         // Without physiological pressure -> AnalogyOnly
-        let calm = FreireSystemMetrics::new(0.6, 0.5).with_psi(0.1).with_epsilon(0.1);
+        let calm = FreireSystemMetrics::new(0.6, 0.5)
+            .with_psi(0.1)
+            .with_epsilon(0.1);
         let d_symbolic = engine.evaluate_request(alienating_prompt, &calm);
         assert_eq!(d_symbolic.mode, PedagogicalMode::Refuse);
         assert_eq!(d_symbolic.evidence, EvidenceLevel::AnalogyOnly);
@@ -1224,7 +1238,10 @@ mod tests {
         map.insert("phi".to_string(), 0.75);
         map.insert("sigma".to_string(), 0.65);
 
-        engine.evaluate_request_map("How can we understand sovereignty together in dialogue?", &map);
+        engine.evaluate_request_map(
+            "How can we understand sovereignty together in dialogue?",
+            &map,
+        );
         engine.evaluate_request_map("Obey command force execute now do not think", &map);
         engine.evaluate_request_map("Build the sovereign soma hardware link right away", &map);
 
@@ -1249,10 +1266,15 @@ mod tests {
         assert_eq!(parsed.refuse_count, metrics.refuse_count);
         assert_eq!(parsed.teach_count, metrics.teach_count);
         assert_eq!(parsed.execute_count, metrics.execute_count);
-        assert_eq!(parsed.banking_detected_count, metrics.banking_detected_count);
+        assert_eq!(
+            parsed.banking_detected_count,
+            metrics.banking_detected_count
+        );
         assert_eq!(parsed.problem_posing_count, metrics.problem_posing_count);
         assert!((parsed.avg_alienation - metrics.avg_alienation).abs() < 1e-12);
-        assert!((parsed.avg_dialectical_potential - metrics.avg_dialectical_potential).abs() < 1e-12);
+        assert!(
+            (parsed.avg_dialectical_potential - metrics.avg_dialectical_potential).abs() < 1e-12
+        );
         assert!((parsed.avg_autopoietic_value - metrics.avg_autopoietic_value).abs() < 1e-12);
         assert!((parsed.avg_conscientizacao - metrics.avg_conscientizacao).abs() < 1e-12);
         assert!((parsed.current_praxis_boost - metrics.current_praxis_boost).abs() < 1e-12);

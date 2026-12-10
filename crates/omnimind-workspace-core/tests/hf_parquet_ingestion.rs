@@ -44,7 +44,11 @@ fn loads_real_embeddings() {
     assert!(!slice.is_empty());
     for rec in &slice {
         assert!(!rec.id.is_empty());
-        assert!(!rec.embedding.is_empty(), "record {} has empty embedding", rec.id);
+        assert!(
+            !rec.embedding.is_empty(),
+            "record {} has empty embedding",
+            rec.id
+        );
         assert!(
             rec.embedding.iter().all(|v| v.is_finite()),
             "record {} has non-finite values",
@@ -75,8 +79,15 @@ fn loads_real_embeddings() {
     } else {
         let real_keys = big.iter().any(|r| {
             r.metadata.keys().any(|k| {
-                ["doc_id", "nome_arquivo", "source_file", "payload", "text", "collection"]
-                    .contains(&k.as_str())
+                [
+                    "doc_id",
+                    "nome_arquivo",
+                    "source_file",
+                    "payload",
+                    "text",
+                    "collection",
+                ]
+                .contains(&k.as_str())
             })
         });
         assert!(real_keys, "metadata present but keys look fabricated");
@@ -108,7 +119,10 @@ fn feeds_workspace_module_state() {
         let module = format!("hf_memory_{i}");
         let mut meta = std::collections::HashMap::new();
         meta.insert("hf_record_id".into(), serde_json::json!(rec.id));
-        meta.insert("hf_source_dim".into(), serde_json::json!(rec.embedding.len()));
+        meta.insert(
+            "hf_source_dim".into(),
+            serde_json::json!(rec.embedding.len()),
+        );
         ws.write_module_state(
             &module,
             &rec.embedding,
@@ -126,5 +140,8 @@ fn feeds_workspace_module_state() {
 
     let hist = ws.get_module_history("hf_memory_0", 8);
     assert_eq!(hist.len(), 1);
-    assert_eq!(hist[0].metadata["hf_source_dim"].as_i64().unwrap() as usize, slice[0].embedding.len());
+    assert_eq!(
+        hist[0].metadata["hf_source_dim"].as_i64().unwrap() as usize,
+        slice[0].embedding.len()
+    );
 }

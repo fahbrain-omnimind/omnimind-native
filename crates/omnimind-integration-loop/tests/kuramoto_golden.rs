@@ -25,12 +25,7 @@ fn golden_order_parameter_pair_synchronized_is_one() {
 fn golden_order_parameter_pair_uniform_circle_is_zero() {
     let n = 8;
     let phases: Vec<f64> = (0..n).map(|k| TAU * (k as f64) / (n as f64)).collect();
-    let solver = SovereignKuramotoSolver::new(
-        vec![1.0; n],
-        vec![0.0; n * n],
-        phases,
-        0.0,
-    );
+    let solver = SovereignKuramotoSolver::new(vec![1.0; n], vec![0.0; n * n], phases, 0.0);
     assert!(solver.order_parameter_pair() < 1e-12);
 }
 
@@ -38,12 +33,8 @@ fn golden_order_parameter_pair_uniform_circle_is_zero() {
 fn golden_strong_coupling_increases_synchrony() {
     let n = 4;
     let coupling = vec![2.5; n * n];
-    let mut solver = SovereignKuramotoSolver::new(
-        vec![1.0; n],
-        coupling,
-        vec![0.0, 0.8, 1.7, 2.6],
-        0.0,
-    );
+    let mut solver =
+        SovereignKuramotoSolver::new(vec![1.0; n], coupling, vec![0.0, 0.8, 1.7, 2.6], 0.0);
     let r0 = solver.order_parameter_pair();
     let trace = solver.run(100, 0.02, 0);
     let r_end = *trace.last().unwrap();
@@ -65,12 +56,8 @@ fn golden_step_is_deterministic_with_fixed_seed() {
 
 #[test]
 fn golden_triad_order_parameter_handles_empty_and_bounded() {
-    let mut solver = SovereignKuramotoSolver::new(
-        vec![1.0, 1.0, 1.0],
-        vec![0.0; 9],
-        vec![0.0, 0.2, 0.4],
-        0.0,
-    );
+    let mut solver =
+        SovereignKuramotoSolver::new(vec![1.0, 1.0, 1.0], vec![0.0; 9], vec![0.0, 0.2, 0.4], 0.0);
     assert_eq!(solver.order_parameter_triad(), 0.0);
     solver.set_hypergraph(vec![(0, 1, 2)], vec![1.0], 0.5);
     let rt = solver.order_parameter_triad();

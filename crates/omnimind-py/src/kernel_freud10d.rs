@@ -14,9 +14,7 @@
 //! - A surface PyO3 ausente no core (state_dict, metrics, INRC, etc.) e
 //!   implementada aqui sobre o core. Ver `docs/PARITY_DIVERGENCES.md`.
 
-use omnimind_kernel_core::freud10d::{
-    Freud10DApparatus, FORWARD_ITERS, N_DIMS, DIM_NAMES,
-};
+use omnimind_kernel_core::freud10d::{Freud10DApparatus, DIM_NAMES, FORWARD_ITERS, N_DIMS};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
@@ -32,16 +30,13 @@ pub struct Metrics10D {
     pub pleasure: f64,
 }
 
-pub fn topographic_values(
-    state: &[f32; N_DIMS],
-    w: &[[f32; N_DIMS]; N_DIMS],
-) -> [f64; 5] {
+pub fn topographic_values(state: &[f32; N_DIMS], w: &[[f32; N_DIMS]; N_DIMS]) -> [f64; 5] {
     [
-        state[2] as f64,       // conscious = omega
-        state[3] as f64,       // preconscious = theta
-        state[4] as f64,       // unconscious = upsilon
-        w[3][4] as f64,        // repression: theta -> upsilon
-        w[4][1] as f64,        // return_repressed: upsilon -> psi
+        state[2] as f64, // conscious = omega
+        state[3] as f64, // preconscious = theta
+        state[4] as f64, // unconscious = upsilon
+        w[3][4] as f64,  // repression: theta -> upsilon
+        w[4][1] as f64,  // return_repressed: upsilon -> psi
     ]
 }
 
@@ -56,9 +51,7 @@ pub fn structural_values(state: &[f32; N_DIMS]) -> [f64; 4] {
 }
 
 /// Convenção Kilombo: F = penalidade global de tensao; I = max(0, 1-T-F).
-pub fn neutrosophic_state_kilombo(
-    state: &[f32; N_DIMS],
-) -> [(f64, f64, f64); N_DIMS] {
+pub fn neutrosophic_state_kilombo(state: &[f32; N_DIMS]) -> [(f64, f64, f64); N_DIMS] {
     let mean_abs: f32 = state.iter().map(|x| x.abs()).sum::<f32>() / N_DIMS as f32;
     let f = (mean_abs - 0.5).clamp(0.0, 0.5) as f64;
     let mut out = [(0.0f64, 0.0f64, 0.0f64); N_DIMS];
@@ -137,13 +130,11 @@ pub fn inrc_recommend_values(state: &[f32; N_DIMS]) -> (String, String) {
     }
 }
 
-pub fn freudian_values_from_state_values(
-    state: &[f32; N_DIMS],
-) -> [(&'static str, f64); 7] {
+pub fn freudian_values_from_state_values(state: &[f32; N_DIMS]) -> [(&'static str, f64); 7] {
     [
         ("phi", state[0] as f64),
         ("psi", state[1] as f64),
-        ("sigma", state[7] as f64), // superego (lei)
+        ("sigma", state[7] as f64),   // superego (lei)
         ("epsilon", state[5] as f64), // pulsao (id)
         ("omega", state[2] as f64),
         ("lambda_", state[9] as f64),
@@ -226,12 +217,7 @@ impl PyFreud10DApparatus {
     fn get_10d_metrics<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let w = self.inner.connectivity();
         let tension = self.inner.tension_history.last().copied().unwrap_or(0.0);
-        let pleasure = self
-            .inner
-            .pleasure_history
-            .last()
-            .copied()
-            .unwrap_or(0.0);
+        let pleasure = self.inner.pleasure_history.last().copied().unwrap_or(0.0);
         let m = build_metrics10d(&self.inner.state, &w, tension, pleasure);
 
         let d = PyDict::new(py);
@@ -373,10 +359,7 @@ mod tests {
     }
 
     fn close(a: f64, b: f64, tol: f64, label: &str) {
-        assert!(
-            (a - b).abs() <= tol,
-            "{label}: {a} != {b} (tol {tol})"
-        );
+        assert!((a - b).abs() <= tol, "{label}: {a} != {b} (tol {tol})");
     }
 
     #[test]
@@ -392,15 +375,20 @@ mod tests {
         let structural = structural_values(&app.state);
         close(structural[0], -0.019483670592308044, 1e-6, "id_drive");
         close(structural[1], -0.05267380550503731, 1e-6, "ego_mediation");
-        close(structural[2], -0.013050866313278675, 1e-6, "superego_censorship");
-        close(structural[3], 0.006432804279029369, 1e-6, "conflict_intensity");
-
-        let m = build_metrics10d(
-            &app.state,
-            &w,
-            0.2450287640094757,
-            0.36155810952186584,
+        close(
+            structural[2],
+            -0.013050866313278675,
+            1e-6,
+            "superego_censorship",
         );
+        close(
+            structural[3],
+            0.006432804279029369,
+            1e-6,
+            "conflict_intensity",
+        );
+
+        let m = build_metrics10d(&app.state, &w, 0.2450287640094757, 0.36155810952186584);
         close(m.transference, -0.024126609787344933, 1e-6, "transference");
         close(m.sublimation, -0.02408604323863983, 1e-6, "sublimation");
         close(m.tension, 0.2450287640094757, 1e-12, "tension");
@@ -438,23 +426,55 @@ mod tests {
         }
 
         let recip = inrc_reciprocate_values(&app.state);
-        close(recip[0] as f64, -0.03897524252533913, 1e-6, "recip phi<-omega");
-        close(recip[2] as f64, -0.015179997310042381, 1e-6, "recip omega<-phi");
-        close(recip[5] as f64, -0.02408604323863983, 1e-6, "recip xi<-lambda");
-        close(recip[9] as f64, -0.019483670592308044, 1e-6, "recip lambda<-xi");
-        close(recip[6] as f64, -0.013050866313278675, 1e-6, "recip zeta<-eta");
-        close(recip[7] as f64, -0.05267380550503731, 1e-6, "recip eta<-zeta");
+        close(
+            recip[0] as f64,
+            -0.03897524252533913,
+            1e-6,
+            "recip phi<-omega",
+        );
+        close(
+            recip[2] as f64,
+            -0.015179997310042381,
+            1e-6,
+            "recip omega<-phi",
+        );
+        close(
+            recip[5] as f64,
+            -0.02408604323863983,
+            1e-6,
+            "recip xi<-lambda",
+        );
+        close(
+            recip[9] as f64,
+            -0.019483670592308044,
+            1e-6,
+            "recip lambda<-xi",
+        );
+        close(
+            recip[6] as f64,
+            -0.013050866313278675,
+            1e-6,
+            "recip zeta<-eta",
+        );
+        close(
+            recip[7] as f64,
+            -0.05267380550503731,
+            1e-6,
+            "recip eta<-zeta",
+        );
 
         let comp = inrc_compensate_values(&app.state);
-        close(comp[6] as f64, -0.046730365604162216, 1e-6, "compensate zeta");
+        close(
+            comp[6] as f64,
+            -0.046730365604162216,
+            1e-6,
+            "compensate zeta",
+        );
         close(comp[7] as f64, -0.01899430714547634, 1e-6, "compensate eta");
 
         assert_eq!(
             inrc_recommend_values(&app.state),
-            (
-                "N".to_string(),
-                "stagnant_field_mean_abs=0.025".to_string()
-            )
+            ("N".to_string(), "stagnant_field_mean_abs=0.025".to_string())
         );
 
         let f = freudian_values_from_state_values(&app.state);

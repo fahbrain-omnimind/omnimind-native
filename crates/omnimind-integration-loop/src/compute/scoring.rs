@@ -15,7 +15,6 @@
 //!
 //! Referência Python: `src/consciousness/integration_loop.py:6213-6318`
 
-
 /// Pontua a qualidade de um writer snapshot.
 ///
 /// Python ref: `IntegrationLoop._score_live_writer_snapshot` (l.6213-6318)
@@ -36,8 +35,8 @@
 /// Returns:
 ///   Score float (quanto maior, melhor o snapshot)
 /// Scoring port with many independent evidence inputs (mirrors Python).
-    #[allow(clippy::too_many_arguments)]
-    pub fn score_live_writer_snapshot(
+#[allow(clippy::too_many_arguments)]
+pub fn score_live_writer_snapshot(
     sigma: f64,
     psi: f64,
     omega: f64,
@@ -149,11 +148,7 @@
         + (1.0 - crisis.clamp(0.0, 1.0)) * 0.14)
         / BASE_HEALTH_WEIGHT_SUM;
 
-    base_health
-        + richness
-        - (default_axes as f64) * 0.03
-        + role_bias
-        + freshness_bonus
+    base_health + richness - (default_axes as f64) * 0.03 + role_bias + freshness_bonus
         - maat_penalty
         - freshness_penalty
 }
@@ -165,11 +160,23 @@ mod tests {
     #[test]
     fn test_basic_score() {
         let score = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1, 0.3,
-            0.5, 0.0, 0.0,
-            100.0, 0.8, 0.2,
             0.5,
-            true, true, true, true,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.3,
+            0.5,
+            0.0,
+            0.0,
+            100.0,
+            0.8,
+            0.2,
+            0.5,
+            true,
+            true,
+            true,
+            true,
             "sovereign_primary",
         );
         // Should be a positive score
@@ -179,16 +186,44 @@ mod tests {
     #[test]
     fn test_fresh_snapshot_higher() {
         let fresh = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1, 0.3,
-            0.5, 0.0, 0.0,
-            50.0, 0.8, 0.2, 0.5,
-            true, true, true, true, "sovereign_primary",
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.3,
+            0.5,
+            0.0,
+            0.0,
+            50.0,
+            0.8,
+            0.2,
+            0.5,
+            true,
+            true,
+            true,
+            true,
+            "sovereign_primary",
         );
         let stale = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1, 0.3,
-            0.5, 0.0, 0.0,
-            5000.0, 0.8, 0.2, 0.5,
-            true, true, true, true, "sovereign_primary",
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.3,
+            0.5,
+            0.0,
+            0.0,
+            5000.0,
+            0.8,
+            0.2,
+            0.5,
+            true,
+            true,
+            true,
+            true,
+            "sovereign_primary",
         );
         assert!(fresh > stale);
     }
@@ -196,16 +231,44 @@ mod tests {
     #[test]
     fn test_sovereign_primary_bonus() {
         let sovereign = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1, 0.3,
-            0.5, 0.0, 0.0,
-            100.0, 0.8, 0.2, 0.5,
-            true, true, true, true, "sovereign_primary",
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.3,
+            0.5,
+            0.0,
+            0.0,
+            100.0,
+            0.8,
+            0.2,
+            0.5,
+            true,
+            true,
+            true,
+            true,
+            "sovereign_primary",
         );
         let fallback = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1, 0.3,
-            0.5, 0.0, 0.0,
-            100.0, 0.8, 0.2, 0.5,
-            true, true, true, true, "federated_fallback",
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.3,
+            0.5,
+            0.0,
+            0.0,
+            100.0,
+            0.8,
+            0.2,
+            0.5,
+            true,
+            true,
+            true,
+            true,
+            "federated_fallback",
         );
         // sovereign_primary gets +0.08, federated_fallback gets -0.04 → diff 0.12
         assert!((sovereign - fallback - 0.12).abs() < 1e-15);
@@ -214,16 +277,44 @@ mod tests {
     #[test]
     fn test_maat_penalty() {
         let good_maat = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1, 0.5,
-            0.5, 0.0, 0.0,
-            100.0, 0.8, 0.2, 0.5,
-            true, true, true, true, "auxiliary_writer",
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.5,
+            0.5,
+            0.0,
+            0.0,
+            100.0,
+            0.8,
+            0.2,
+            0.5,
+            true,
+            true,
+            true,
+            true,
+            "auxiliary_writer",
         );
         let bad_maat = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1, 0.01,
-            0.5, 0.0, 0.0,
-            100.0, 0.8, 0.2, 0.5,
-            true, true, true, true, "auxiliary_writer",
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.01,
+            0.5,
+            0.0,
+            0.0,
+            100.0,
+            0.8,
+            0.2,
+            0.5,
+            true,
+            true,
+            true,
+            true,
+            "auxiliary_writer",
         );
         // Diferença = (0.5-0.01)*(0.16/0.96) (maat contribution) + 0.14 (penalty)
         let expected_diff = (0.5_f64 - 0.01) * (0.16 / 0.96) + 0.14;
@@ -233,58 +324,109 @@ mod tests {
     #[test]
     fn test_recovery_clamped_and_base_weights_sum_to_one() {
         let clamped = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1,
-            1.0,  // maat
-            0.0, 0.0, 0.0,
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            1.0, // maat
+            0.0,
+            0.0,
+            0.0,
             100.0, // age_s -> +0.14 freshness
             1.5,   // recovery > 1.0 should clamp to 1.0
             0.0,   // crisis = 0.0 -> inv_crisis = 1.0
             1.0,   // phi_operational_support = 1.0
-            true, true, true, true, // richness = 0.44
+            true,
+            true,
+            true,
+            true, // richness = 0.44
             "auxiliary_writer",
         );
         let at_one = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1,
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
             1.0,
-            0.0, 0.0, 0.0,
+            0.0,
+            0.0,
+            0.0,
             100.0,
             1.0,
             0.0,
             1.0,
-            true, true, true, true,
+            true,
+            true,
+            true,
+            true,
             "auxiliary_writer",
         );
         assert!((clamped - at_one).abs() < 1e-15);
 
         let negative_clamped = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1,
-            0.0, 0.0, 0.0, 0.0,
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
             100.0,
             -0.5, // recovery < 0.0 should clamp to 0.0
             1.0,
             0.0,
-            false, false, false, false,
+            false,
+            false,
+            false,
+            false,
             "auxiliary_writer",
         );
         let at_zero = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1,
-            0.0, 0.0, 0.0, 0.0,
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
             100.0,
             0.0,
             1.0,
             0.0,
-            false, false, false, false,
+            false,
+            false,
+            false,
+            false,
             "auxiliary_writer",
         );
         assert!((negative_clamped - at_zero).abs() < 1e-15);
         // If sigma = 1.0 and phi = 1.0 and maat = 1.0 and recovery = 1.0 and crisis = 0.0:
         // base_health == 1.0 exactly (weights sum to 1.0 after / 0.96).
         let max_base = score_live_writer_snapshot(
-            1.0, 0.5, 0.5, 0.6, 0.1,
-            1.0, 0.0, 0.0, 0.0,
+            1.0,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
             2000.0, // age_s in (900, 3600] -> +0.02 freshness, -0.35 freshness_penalty
-            1.0, 0.0, 1.0,
-            false, false, false, false, "auxiliary_writer",
+            1.0,
+            0.0,
+            1.0,
+            false,
+            false,
+            false,
+            false,
+            "auxiliary_writer",
         );
         // base_health = 1.0, default_axes = 4 -> -0.12, freshness = +0.02 - 0.35
         let expected = 1.0 - 4.0 * 0.03 + 0.02 - min_penalty_check(2000.0);
@@ -303,11 +445,24 @@ mod tests {
     fn test_phi_silicon_fallback() {
         // phi_operational_support_input = 0.0 → symmetric MaxEnt domain-normalized fallback
         let score = score_live_writer_snapshot(
-            0.5, 0.5, 0.5, 0.6, 0.1, 0.3,
-            0.0, 1e6, 0.0,  // phi_iit=0, phi_iit_nats=1e6
-            100.0, 0.8, 0.2,
-            0.0,  // phi_operational_support = 0 → fallback
-            false, false, false, false, "auxiliary_writer",
+            0.5,
+            0.5,
+            0.5,
+            0.6,
+            0.1,
+            0.3,
+            0.0,
+            1e6,
+            0.0, // phi_iit=0, phi_iit_nats=1e6
+            100.0,
+            0.8,
+            0.2,
+            0.0, // phi_operational_support = 0 → fallback
+            false,
+            false,
+            false,
+            false,
+            "auxiliary_writer",
         );
         assert!(score > 0.0);
     }

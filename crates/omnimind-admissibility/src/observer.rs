@@ -43,11 +43,9 @@ impl AdmissibilityObserver {
     ) -> Self {
         let mut registry = AdmissibilityRegistry::new(config);
         registry.writer_id = Some(writer_id.to_string());
-        registry.history_path = state_path.as_ref().map(|p| {
-            p.with_file_name(format!(
-                "admissibility_registry_history.{writer_id}.jsonl"
-            ))
-        });
+        registry.history_path = state_path
+            .as_ref()
+            .map(|p| p.with_file_name(format!("admissibility_registry_history.{writer_id}.jsonl")));
         if let Some(path) = &state_path {
             if path.is_file() {
                 // Fail-open: a corrupt snapshot starts a fresh registry.

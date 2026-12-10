@@ -251,9 +251,9 @@ pub fn parse_quantum_zz_correlation(payload: &Value) -> Option<f64> {
             candidates.push(v);
         }
     }
-    let probs = candidates.into_iter().find(|c| {
-        c.is_object() && c.get("00").is_some() && c.get("11").is_some()
-    })?;
+    let probs = candidates
+        .into_iter()
+        .find(|c| c.is_object() && c.get("00").is_some() && c.get("11").is_some())?;
     let get = |k: &str| probs.get(k).and_then(Value::as_f64).unwrap_or(0.0);
     let (p00, p01, p10, p11) = (get("00"), get("01"), get("10"), get("11"));
     let total = p00 + p01 + p10 + p11;
@@ -293,11 +293,14 @@ impl BioNeuroTelemetry {
             Some(v) if v != 0.0 => Some(v),
             _ => opt("kuramoto_r"),
         };
-        let nucleus_phases = data.get("nucleus_phases").and_then(|v| v.as_object()).map(|m| {
-            m.iter()
-                .filter_map(|(k, v)| v.as_f64().map(|f| (k.clone(), f)))
-                .collect()
-        });
+        let nucleus_phases = data
+            .get("nucleus_phases")
+            .and_then(|v| v.as_object())
+            .map(|m| {
+                m.iter()
+                    .filter_map(|(k, v)| v.as_f64().map(|f| (k.clone(), f)))
+                    .collect()
+            });
         Self {
             dendritic_depth: opt("dendritic_depth"),
             morphology_score: opt("morphology_score"),
@@ -378,7 +381,10 @@ pub struct BioNeuroWeightResolver {
 impl Default for BioNeuroWeightResolver {
     fn default() -> Self {
         let mut resolver = Self {
-            nuclei: HCP_RSN_PROFILES.iter().map(|(n, _)| n.to_string()).collect(),
+            nuclei: HCP_RSN_PROFILES
+                .iter()
+                .map(|(n, _)| n.to_string())
+                .collect(),
             rsn_profiles: HCP_RSN_PROFILES
                 .iter()
                 .map(|(n, p)| (n.to_string(), *p))
@@ -439,7 +445,11 @@ impl BioNeuroWeightResolver {
         let default_profile = [1.0 / 7.0; 7];
         let mut raw = vec![vec![0.0f64; n]; n];
         for (i, src) in self.nuclei.clone().iter().enumerate() {
-            let r_src = self.rsn_profiles.get(src).copied().unwrap_or(default_profile);
+            let r_src = self
+                .rsn_profiles
+                .get(src)
+                .copied()
+                .unwrap_or(default_profile);
             let d_src = self.local_depths.get(src).copied().unwrap_or(mean_depth);
             let atten = (-(d_src - 1.0).max(0.0) / mean_depth.max(0.5)).exp();
             let fi = self.freud10d_mapping.get(src).copied();
@@ -447,7 +457,11 @@ impl BioNeuroWeightResolver {
                 if i == j {
                     continue;
                 }
-                let r_dst = self.rsn_profiles.get(dst).copied().unwrap_or(default_profile);
+                let r_dst = self
+                    .rsn_profiles
+                    .get(dst)
+                    .copied()
+                    .unwrap_or(default_profile);
                 let sim = cosine(&r_src, &r_dst);
                 let fj = self.freud10d_mapping.get(dst).copied();
                 let freud_edge = match (fi, fj) {

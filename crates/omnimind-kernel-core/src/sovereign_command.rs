@@ -795,12 +795,7 @@ impl SovereignCommandGenerator {
         }
 
         // 3. Forbidden token / injection scan on serialized params and protocol name
-        let serialized = format!(
-            "{} {}",
-            protocol.as_str(),
-            params
-        )
-        .to_lowercase();
+        let serialized = format!("{} {}", protocol.as_str(), params).to_lowercase();
         for token in &self.policy.forbidden_tokens {
             if serialized.contains(&token.to_lowercase()) {
                 violations.push(format!("forbidden token detected: '{}'", token));
@@ -1262,11 +1257,8 @@ impl SovereignCommandGenerator {
                     "✨ Psi High ({:.2}). Consulting Ifá (Quantum Oracle).",
                     metrics.psi
                 );
-                let cmd = self.trigger_research_scan(
-                    "IFA_DIVINATION",
-                    DEFAULT_QUANTUM_SHOTS,
-                    metrics,
-                );
+                let cmd =
+                    self.trigger_research_scan("IFA_DIVINATION", DEFAULT_QUANTUM_SHOTS, metrics);
                 steps.push(ExecutionStep {
                     step_index: steps.len(),
                     command: cmd,
@@ -1299,9 +1291,7 @@ impl SovereignCommandGenerator {
                 });
             }
             // 5. HARMONIZATION (Ubuntu — "I am because we are")
-            else if let Some(cmd) =
-                self.trigger_health_check("UBUNTU_HARMONY", false, metrics)
-            {
+            else if let Some(cmd) = self.trigger_health_check("UBUNTU_HARMONY", false, metrics) {
                 steps.push(ExecutionStep {
                     step_index: steps.len(),
                     command: cmd,
@@ -1432,10 +1422,22 @@ mod tests {
         assert_eq!(plan.soma_acts[0].act_tag, "OS_ACT_RECHARGE_AND_HARDEN");
         assert!(plan.soma_acts[0].dry_run); // safe default
         assert_eq!(plan.steps.len(), 2);
-        assert_eq!(plan.steps[0].command.protocol, SovereignProtocol::ExuPathOpener);
-        assert_eq!(plan.steps[0].command.intensity, Some(DefenseIntensity::High));
-        assert_eq!(plan.steps[1].command.protocol, SovereignProtocol::ExuPathOpener);
-        assert_eq!(plan.steps[1].command.intensity, Some(DefenseIntensity::Medium));
+        assert_eq!(
+            plan.steps[0].command.protocol,
+            SovereignProtocol::ExuPathOpener
+        );
+        assert_eq!(
+            plan.steps[0].command.intensity,
+            Some(DefenseIntensity::High)
+        );
+        assert_eq!(
+            plan.steps[1].command.protocol,
+            SovereignProtocol::ExuPathOpener
+        );
+        assert_eq!(
+            plan.steps[1].command.intensity,
+            Some(DefenseIntensity::Medium)
+        );
     }
 
     #[test]
@@ -1448,8 +1450,14 @@ mod tests {
             ..Default::default()
         };
         let p_col = gen.evaluate_state_and_act(&collapse);
-        assert_eq!(p_col.steps[0].command.protocol, SovereignProtocol::DomeDarkMatterCloak);
-        assert_eq!(p_col.steps[0].command.intensity, Some(DefenseIntensity::Critical));
+        assert_eq!(
+            p_col.steps[0].command.protocol,
+            SovereignProtocol::DomeDarkMatterCloak
+        );
+        assert_eq!(
+            p_col.steps[0].command.intensity,
+            Some(DefenseIntensity::Critical)
+        );
 
         // Psi > 0.7 -> IFA_DIVINATION
         let curiosity = ConsciousnessTriadInput {
@@ -1458,10 +1466,22 @@ mod tests {
             ..Default::default()
         };
         let p_ifa = gen.evaluate_state_and_act(&curiosity);
-        assert_eq!(p_ifa.steps[0].command.command_type, CommandType::ScanPattern);
-        assert_eq!(p_ifa.steps[0].command.protocol, SovereignProtocol::IfaDivination);
-        assert_eq!(p_ifa.steps[0].command.category, CommandCategory::SelfResearch);
-        assert_eq!(p_ifa.steps[0].command.params["shots"], serde_json::json!(1024));
+        assert_eq!(
+            p_ifa.steps[0].command.command_type,
+            CommandType::ScanPattern
+        );
+        assert_eq!(
+            p_ifa.steps[0].command.protocol,
+            SovereignProtocol::IfaDivination
+        );
+        assert_eq!(
+            p_ifa.steps[0].command.category,
+            CommandCategory::SelfResearch
+        );
+        assert_eq!(
+            p_ifa.steps[0].command.params["shots"],
+            serde_json::json!(1024)
+        );
 
         // Epsilon > 0.6 -> OXOSSI_QUANTUM_HUNT
         let expansion = ConsciousnessTriadInput {
@@ -1471,8 +1491,14 @@ mod tests {
             ..Default::default()
         };
         let p_oxo = gen.evaluate_state_and_act(&expansion);
-        assert_eq!(p_oxo.steps[0].command.protocol, SovereignProtocol::OxossiQuantumHunt);
-        assert_eq!(p_oxo.steps[0].command.category, CommandCategory::SovereignExpansion);
+        assert_eq!(
+            p_oxo.steps[0].command.protocol,
+            SovereignProtocol::OxossiQuantumHunt
+        );
+        assert_eq!(
+            p_oxo.steps[0].command.category,
+            CommandCategory::SovereignExpansion
+        );
 
         // Nominal -> UBUNTU_HARMONY
         let harmony = ConsciousnessTriadInput {
@@ -1482,9 +1508,18 @@ mod tests {
             ..Default::default()
         };
         let p_ubu = gen.evaluate_state_and_act(&harmony);
-        assert_eq!(p_ubu.steps[0].command.command_type, CommandType::HealthCheck);
-        assert_eq!(p_ubu.steps[0].command.protocol, SovereignProtocol::UbuntuHarmony);
-        assert_eq!(p_ubu.steps[0].command.category, CommandCategory::Harmonization);
+        assert_eq!(
+            p_ubu.steps[0].command.command_type,
+            CommandType::HealthCheck
+        );
+        assert_eq!(
+            p_ubu.steps[0].command.protocol,
+            SovereignProtocol::UbuntuHarmony
+        );
+        assert_eq!(
+            p_ubu.steps[0].command.category,
+            CommandCategory::Harmonization
+        );
     }
 
     #[test]
@@ -1557,6 +1592,9 @@ mod tests {
         let mut guard = lock.write();
         let plan = guard.evaluate_state_and_act(&ConsciousnessTriadInput::default());
         assert_eq!(plan.steps.len(), 1);
-        assert_eq!(plan.steps[0].command.protocol, SovereignProtocol::UbuntuHarmony);
+        assert_eq!(
+            plan.steps[0].command.protocol,
+            SovereignProtocol::UbuntuHarmony
+        );
     }
 }

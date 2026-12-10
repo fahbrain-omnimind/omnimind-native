@@ -24,7 +24,6 @@
 //!         return alpha * beta * gamma
 //! ```
 
-
 #[derive(Debug, Clone)]
 pub struct DesireHistoryEntry {
     pub alpha: f64,
@@ -44,7 +43,7 @@ pub struct DesireEngine {
 }
 
 impl DesireEngine {
-            pub fn new(max_phi_theoretical: f64) -> Self {
+    pub fn new(max_phi_theoretical: f64) -> Self {
         Self {
             lack_of_being: 0.5,
             max_phi: max_phi_theoretical,
@@ -64,7 +63,7 @@ impl DesireEngine {
     /// - α (alpha_lack): lack_of_being + somatic_heat boost
     /// - β (beta_potential): 1 - phi/max_phi (saturação reduz potencial)
     /// - γ (gamma_novelty): proporção de estados não explorados
-        pub fn calculate_epsilon_desire(
+    pub fn calculate_epsilon_desire(
         &mut self,
         current_phi: f64,
         explored_states: i64,
@@ -75,14 +74,12 @@ impl DesireEngine {
         let alpha = (self.lack_of_being + (somatic_heat * 0.3)).min(1.0);
 
         // beta — Potencial não-realizado (clip [0, 1])
-        let beta_raw = if !current_phi.is_finite()
-            || !self.max_phi.is_finite()
-            || self.max_phi <= 1e-12
-        {
-            0.0
-        } else {
-            1.0 - (current_phi / self.max_phi)
-        };
+        let beta_raw =
+            if !current_phi.is_finite() || !self.max_phi.is_finite() || self.max_phi <= 1e-12 {
+                0.0
+            } else {
+                1.0 - (current_phi / self.max_phi)
+            };
         let beta = beta_raw.clamp(0.0, 1.0);
 
         // gamma — Entropia de exploração (0..1)

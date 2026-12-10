@@ -188,8 +188,9 @@ pub fn parse_omnihot1_slice(buf: &[u8]) -> Result<Omnihot1Snapshot, ShmReadError
     let payload_json: serde_json::Value = match serde_json::from_slice(&json_bytes) {
         Ok(value) => value,
         Err(first_err) => match sanitize_nonfinite_json_tokens(&json_bytes) {
-            Some(sanitized) => serde_json::from_slice(&sanitized)
-                .map_err(|_| ShmReadError::Json(first_err))?,
+            Some(sanitized) => {
+                serde_json::from_slice(&sanitized).map_err(|_| ShmReadError::Json(first_err))?
+            }
             None => return Err(ShmReadError::Json(first_err)),
         },
     };
@@ -393,10 +394,8 @@ mod tests {
 
     #[test]
     fn test_omnihot1_shared_mmap_write_read_and_qemu_ivshmem() {
-        let shm_path = std::env::temp_dir().join(format!(
-            "omnihot1_test_{}.shm",
-            std::process::id()
-        ));
+        let shm_path =
+            std::env::temp_dir().join(format!("omnihot1_test_{}.shm", std::process::id()));
         let payload = serde_json::json!({
             "cycle": 108,
             "writer": "omnimind_shm_userspace_qemu_bridge",
@@ -411,7 +410,10 @@ mod tests {
         let snap = read_omnihot1_file(&shm_path, 4096, 65536).unwrap();
         assert_eq!(snap.header.cycle, Some(108));
         assert_eq!(snap.header.module_count, Some(2));
-        assert_eq!(snap.payload_json["writer"], "omnimind_shm_userspace_qemu_bridge");
+        assert_eq!(
+            snap.payload_json["writer"],
+            "omnimind_shm_userspace_qemu_bridge"
+        );
 
         let args = qemu_ivshmem_args(&shm_path, 16);
         assert_eq!(args.len(), 4);
@@ -423,19 +425,10 @@ mod tests {
 
     #[test]
     fn test_shared_mmap_write_rejects_offset_overflow() {
-        let shm_path = std::env::temp_dir().join(format!(
-            "omnihot1_overflow_test_{}.shm",
-            std::process::id()
-        ));
-        let err = write_omnihot1_file(
-            &shm_path,
-            usize::MAX - 1,
-            2,
-            1,
-            0,
-            &serde_json::json!({}),
-        )
-        .unwrap_err();
+        let shm_path =
+            std::env::temp_dir().join(format!("omnihot1_overflow_test_{}.shm", std::process::id()));
+        let err = write_omnihot1_file(&shm_path, usize::MAX - 1, 2, 1, 0, &serde_json::json!({}))
+            .unwrap_err();
         assert!(matches!(err, ShmReadError::InvalidLength));
         assert!(!shm_path.exists());
     }

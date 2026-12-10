@@ -66,19 +66,44 @@ pub struct PsychoAffectiveTrytes {
 impl PsychoAffectiveTrytes {
     pub fn pack(basal_18: &[Trit; 18], soler_12: &[Trit; 12], header_6: &[Trit; 6]) -> Self {
         let b0 = Tryte::from_trits([
-            basal_18[0], basal_18[1], basal_18[2], basal_18[3], basal_18[4], basal_18[5],
+            basal_18[0],
+            basal_18[1],
+            basal_18[2],
+            basal_18[3],
+            basal_18[4],
+            basal_18[5],
         ]);
         let b1 = Tryte::from_trits([
-            basal_18[6], basal_18[7], basal_18[8], basal_18[9], basal_18[10], basal_18[11],
+            basal_18[6],
+            basal_18[7],
+            basal_18[8],
+            basal_18[9],
+            basal_18[10],
+            basal_18[11],
         ]);
         let b2 = Tryte::from_trits([
-            basal_18[12], basal_18[13], basal_18[14], basal_18[15], basal_18[16], basal_18[17],
+            basal_18[12],
+            basal_18[13],
+            basal_18[14],
+            basal_18[15],
+            basal_18[16],
+            basal_18[17],
         ]);
         let s0 = Tryte::from_trits([
-            soler_12[0], soler_12[1], soler_12[2], soler_12[3], soler_12[4], soler_12[5],
+            soler_12[0],
+            soler_12[1],
+            soler_12[2],
+            soler_12[3],
+            soler_12[4],
+            soler_12[5],
         ]);
         let s1 = Tryte::from_trits([
-            soler_12[6], soler_12[7], soler_12[8], soler_12[9], soler_12[10], soler_12[11],
+            soler_12[6],
+            soler_12[7],
+            soler_12[8],
+            soler_12[9],
+            soler_12[10],
+            soler_12[11],
         ]);
         let hdr = Tryte::from_trits(*header_6);
         Self {
@@ -133,16 +158,22 @@ mod tests {
         assert_eq!(classify_affect_trit(Some(0.05), 0.15), Trit::Neg);
 
         // Constitutive absence: a=T, b=T, c=F -> T; c=T -> F; c=U -> U
-        assert_eq!(soler_product_neg_third(Trit::Pos, Trit::Pos, Trit::Neg), Trit::Pos);
-        assert_eq!(soler_product_neg_third(Trit::Pos, Trit::Pos, Trit::Pos), Trit::Neg);
-        assert_eq!(soler_product_neg_third(Trit::Pos, Trit::Pos, Trit::Zero), Trit::Zero);
+        assert_eq!(
+            soler_product_neg_third(Trit::Pos, Trit::Pos, Trit::Neg),
+            Trit::Pos
+        );
+        assert_eq!(
+            soler_product_neg_third(Trit::Pos, Trit::Pos, Trit::Pos),
+            Trit::Neg
+        );
+        assert_eq!(
+            soler_product_neg_third(Trit::Pos, Trit::Pos, Trit::Zero),
+            Trit::Zero
+        );
         assert_eq!(soler_passion_verdict(Trit::Pos, Trit::Neg), Trit::Pos);
 
-        let packed = PsychoAffectiveTrytes::pack(
-            &[Trit::Pos; 18],
-            &[Trit::Zero; 12],
-            &[Trit::Neg; 6],
-        );
+        let packed =
+            PsychoAffectiveTrytes::pack(&[Trit::Pos; 18], &[Trit::Zero; 12], &[Trit::Neg; 6]);
         let emb = packed.to_membrane_embedding(64);
         assert_eq!(emb.len(), 64);
     }

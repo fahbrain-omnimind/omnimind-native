@@ -20,7 +20,6 @@
 
 use ndarray::{Array1, Array2};
 
-
 // We avoid pulling in a full eigenvalue solver dependency.
 // Instead, we use the power iteration method to estimate the spectral radius
 // (largest |λ|) of the Jacobian. This is sufficient for regime detection

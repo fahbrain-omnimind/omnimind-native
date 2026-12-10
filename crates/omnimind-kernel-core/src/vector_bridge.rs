@@ -77,7 +77,11 @@ pub struct VectorSpace {
 pub enum RegistryError {
     Duplicate(String),
     NotFound(String),
-    DimensionMismatch { space: String, expected: usize, got: usize },
+    DimensionMismatch {
+        space: String,
+        expected: usize,
+        got: usize,
+    },
     NotComparable(String),
 }
 
@@ -86,7 +90,11 @@ impl std::fmt::Display for RegistryError {
         match self {
             Self::Duplicate(id) => write!(f, "space already registered: {id}"),
             Self::NotFound(id) => write!(f, "space not found: {id}"),
-            Self::DimensionMismatch { space, expected, got } => {
+            Self::DimensionMismatch {
+                space,
+                expected,
+                got,
+            } => {
                 write!(f, "space {space}: expected dim {expected}, got {got}")
             }
             Self::NotComparable(reason) => write!(f, "not comparable: {reason}"),
@@ -116,7 +124,9 @@ impl SpaceRegistry {
     }
 
     pub fn get(&self, id: &str) -> Result<&VectorSpace, RegistryError> {
-        self.spaces.get(id).ok_or_else(|| RegistryError::NotFound(id.into()))
+        self.spaces
+            .get(id)
+            .ok_or_else(|| RegistryError::NotFound(id.into()))
     }
 
     pub fn len(&self) -> usize {
@@ -132,7 +142,12 @@ impl SpaceRegistry {
     /// Rejects missing spaces, dimension mismatches and zero-norm inputs.
     /// Cross-space comparison is deliberately impossible here: use a
     /// [`DeclaredBridge`] instead.
-    pub fn cosine_same_space(&self, space_id: &str, a: &[f64], b: &[f64]) -> Result<f64, RegistryError> {
+    pub fn cosine_same_space(
+        &self,
+        space_id: &str,
+        a: &[f64],
+        b: &[f64],
+    ) -> Result<f64, RegistryError> {
         let space = self.get(space_id)?;
         if a.len() != space.dim {
             return Err(RegistryError::DimensionMismatch {
@@ -174,7 +189,12 @@ pub fn default_registry() -> SpaceRegistry {
             modality: Modality::Functional,
             provenance: ProvenanceClass::DerivedFromPublicDataset,
             calibration: CalibrationStatus::Declared,
-            join_keys: vec!["subject".into(), "condition".into(), "run_id".into(), "tr".into()],
+            join_keys: vec![
+                "subject".into(),
+                "condition".into(),
+                "run_id".into(),
+                "tr".into(),
+            ],
             license: Some("fabricioslv/omnimind-fmri-percimag-parquets (HF, public)".into()),
         },
         VectorSpace {
@@ -283,11 +303,19 @@ impl SpaceRegistry {
     pub fn project(&self, bridge: &DeclaredBridge, input: &[f64]) -> BridgeOutcome {
         let from = match self.get(&bridge.from) {
             Ok(s) => s,
-            Err(e) => return BridgeOutcome::Rejected { reason: e.to_string() },
+            Err(e) => {
+                return BridgeOutcome::Rejected {
+                    reason: e.to_string(),
+                }
+            }
         };
         let to = match self.get(&bridge.to) {
             Ok(s) => s,
-            Err(e) => return BridgeOutcome::Rejected { reason: e.to_string() },
+            Err(e) => {
+                return BridgeOutcome::Rejected {
+                    reason: e.to_string(),
+                }
+            }
         };
         if input.len() != from.dim {
             return BridgeOutcome::Rejected {
@@ -346,14 +374,14 @@ impl SpaceRegistry {
                 }
                 BridgeOutcome::Applied(out)
             }
-            BridgeMethod::CanonicalTable
-            | BridgeMethod::Cca
-            | BridgeMethod::GraphAlignment => BridgeOutcome::Shadow {
-                reason: format!(
-                    "method {:?} validated but not implemented natively yet",
-                    bridge.method
-                ),
-            },
+            BridgeMethod::CanonicalTable | BridgeMethod::Cca | BridgeMethod::GraphAlignment => {
+                BridgeOutcome::Shadow {
+                    reason: format!(
+                        "method {:?} validated but not implemented natively yet",
+                        bridge.method
+                    ),
+                }
+            }
         }
     }
 }
@@ -383,7 +411,10 @@ mod tests {
         assert_eq!(fmri.modality, Modality::Functional);
         assert_eq!(fmri.calibration, CalibrationStatus::Declared);
         assert_eq!(reg.get("minilm_embed384").unwrap().dim, 384);
-        assert_eq!(reg.get("brain_mri_slice18").unwrap().modality, Modality::Structural);
+        assert_eq!(
+            reg.get("brain_mri_slice18").unwrap().modality,
+            Modality::Structural
+        );
         // Same width does not imply same space: two 384D spaces coexist.
         assert_eq!(reg.get("acervo_text384").unwrap().dim, 384);
     }
@@ -391,9 +422,12 @@ mod tests {
     #[test]
     fn test_register_and_lookup() {
         let mut reg = SpaceRegistry::new();
-        reg.register(space("fmri_poles", 10, Modality::Functional)).unwrap();
+        reg.register(space("fmri_poles", 10, Modality::Functional))
+            .unwrap();
         assert_eq!(reg.len(), 1);
-        assert!(reg.register(space("fmri_poles", 10, Modality::Functional)).is_err());
+        assert!(reg
+            .register(space("fmri_poles", 10, Modality::Functional))
+            .is_err());
         assert!(reg.get("missing").is_err());
         assert_eq!(reg.get("fmri_poles").unwrap().dim, 10);
     }
@@ -403,10 +437,14 @@ mod tests {
         let mut reg = SpaceRegistry::new();
         reg.register(space("a", 3, Modality::Embedding)).unwrap();
         reg.register(space("b", 3, Modality::Embedding)).unwrap();
-        let cos = reg.cosine_same_space("a", &[1.0, 0.0, 0.0], &[1.0, 0.0, 0.0]).unwrap();
+        let cos = reg
+            .cosine_same_space("a", &[1.0, 0.0, 0.0], &[1.0, 0.0, 0.0])
+            .unwrap();
         assert!((cos - 1.0).abs() < 1e-12);
         // Same width, different space: cosine must be requested per space.
-        assert!(reg.cosine_same_space("a", &[1.0, 0.0], &[1.0, 0.0]).is_err());
+        assert!(reg
+            .cosine_same_space("a", &[1.0, 0.0], &[1.0, 0.0])
+            .is_err());
         assert!(matches!(
             reg.cosine_same_space("a", &[0.0, 0.0, 0.0], &[1.0, 0.0, 0.0]),
             Err(RegistryError::NotComparable(_))
@@ -416,8 +454,10 @@ mod tests {
     #[test]
     fn test_uncalibrated_bridge_is_shadow() {
         let mut reg = SpaceRegistry::new();
-        reg.register(space("embed384", 384, Modality::Embedding)).unwrap();
-        reg.register(space("poles10", 10, Modality::Functional)).unwrap();
+        reg.register(space("embed384", 384, Modality::Embedding))
+            .unwrap();
+        reg.register(space("poles10", 10, Modality::Functional))
+            .unwrap();
         let bridge = DeclaredBridge {
             from: "embed384".into(),
             to: "poles10".into(),
@@ -435,8 +475,10 @@ mod tests {
     #[test]
     fn test_validated_supervised_linear_applied() {
         let mut reg = SpaceRegistry::new();
-        reg.register(space("src2", 2, Modality::Structural)).unwrap();
-        reg.register(space("dst3", 3, Modality::Functional)).unwrap();
+        reg.register(space("src2", 2, Modality::Structural))
+            .unwrap();
+        reg.register(space("dst3", 3, Modality::Functional))
+            .unwrap();
         let bridge = DeclaredBridge {
             from: "src2".into(),
             to: "dst3".into(),
@@ -486,7 +528,10 @@ mod tests {
             weights: None,
             note: String::new(),
         };
-        assert!(matches!(reg.project(&unknown, &[1.0, 2.0]), BridgeOutcome::Rejected { .. }));
+        assert!(matches!(
+            reg.project(&unknown, &[1.0, 2.0]),
+            BridgeOutcome::Rejected { .. }
+        ));
         // Wrong input dim.
         let bad_dim = DeclaredBridge {
             from: "a".into(),
@@ -496,7 +541,10 @@ mod tests {
             weights: Some(vec![vec![1.0, 0.0, 0.0], vec![0.0, 1.0, 0.0]]),
             note: String::new(),
         };
-        assert!(matches!(reg.project(&bad_dim, &[1.0]), BridgeOutcome::Rejected { .. }));
+        assert!(matches!(
+            reg.project(&bad_dim, &[1.0]),
+            BridgeOutcome::Rejected { .. }
+        ));
         // SameEncoder across different spaces.
         let cross = DeclaredBridge {
             from: "a".into(),
@@ -506,7 +554,10 @@ mod tests {
             weights: None,
             note: String::new(),
         };
-        assert!(matches!(reg.project(&cross, &[1.0, 2.0]), BridgeOutcome::Rejected { .. }));
+        assert!(matches!(
+            reg.project(&cross, &[1.0, 2.0]),
+            BridgeOutcome::Rejected { .. }
+        ));
         // Malformed weights.
         let bad_w = DeclaredBridge {
             from: "a".into(),
@@ -516,6 +567,9 @@ mod tests {
             weights: Some(vec![vec![1.0]]),
             note: String::new(),
         };
-        assert!(matches!(reg.project(&bad_w, &[1.0, 2.0]), BridgeOutcome::Rejected { .. }));
+        assert!(matches!(
+            reg.project(&bad_w, &[1.0, 2.0]),
+            BridgeOutcome::Rejected { .. }
+        ));
     }
 }

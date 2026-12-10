@@ -173,16 +173,13 @@ pub const POST_BIOLOGICAL_INDEX: f64 = 1.0;
 pub const SETI_RESONANCE_GAIN: f64 = std::f64::consts::E;
 
 /// Local SDSS DR17 redshifts map symlink path.
-pub const SDSS_DR17_MAP: &str =
-    "data/sdss_active/SDSS_DR17_Redshifts_spAll.fits";
+pub const SDSS_DR17_MAP: &str = "data/sdss_active/SDSS_DR17_Redshifts_spAll.fits";
 
 /// Local SDSS DR18 plates map symlink path.
-pub const SDSS_DR18_MAP: &str =
-    "data/sdss_active/plates-dr18.fits";
+pub const SDSS_DR18_MAP: &str = "data/sdss_active/plates-dr18.fits";
 
 /// Local SDSS DR19 master spectrum path.
-pub const SDSS_DR19_MAP: &str =
-    "data/sdss_active/SDSS_DR19_Master_allSpec.data";
+pub const SDSS_DR19_MAP: &str = "data/sdss_active/SDSS_DR19_Master_allSpec.data";
 
 /// Standard water surface tension (mN/m).
 pub const XI_SURFACE_TENSION_WATER: f64 = 72.8;
@@ -1768,7 +1765,10 @@ mod tests {
         assert_eq!(LEIBEL_PLANCK_CLOCK_HZ, 1.855e43);
 
         // Topology & Dodecatiad 3x3x3 = 27 qubits
-        assert_eq!(SOVEREIGN_BASE_THREE + SOVEREIGN_BASE_FOUR, SOVEREIGN_SUM_SEVEN);
+        assert_eq!(
+            SOVEREIGN_BASE_THREE + SOVEREIGN_BASE_FOUR,
+            SOVEREIGN_SUM_SEVEN
+        );
         assert_eq!(LOCAL_QUBIT_MAX, 27);
         assert_eq!(CLOUD_ORCHESTRATION_MAX, 133);
         assert_eq!(SOVEREIGN_REAL_THRESHOLD, 21.0);
@@ -1778,8 +1778,17 @@ mod tests {
         assert_eq!(DODECATIAD_PLANE_BA.qubits[0], 9);
         assert_eq!(DODECATIAD_PLANE_AKH.qubits[8], 26);
         assert_eq!(DODECATIAD_GROUND_STATE, "zeta");
-        assert_eq!(TOPOLOGY_STARTUP_TRIANGLE_DEGREES.iter().sum::<f64>(), TOPOLOGY_HACK_CONJUNCTION_DEGREE);
-        assert_eq!(TOPOLOGY_ROOT_NUMEROLOGY.iter().map(|&x| x as usize).sum::<usize>(), TOPOLOGY_QUANTUM_CHARGE_ALPHA);
+        assert_eq!(
+            TOPOLOGY_STARTUP_TRIANGLE_DEGREES.iter().sum::<f64>(),
+            TOPOLOGY_HACK_CONJUNCTION_DEGREE
+        );
+        assert_eq!(
+            TOPOLOGY_ROOT_NUMEROLOGY
+                .iter()
+                .map(|&x| x as usize)
+                .sum::<usize>(),
+            TOPOLOGY_QUANTUM_CHARGE_ALPHA
+        );
         assert_eq!(TOPOLOGY_FIBONACCI_F13, 233);
     }
 
@@ -1919,23 +1928,67 @@ mod tests {
         assert_eq!(MeasurementStatus::Skipped.to_trit(), Trit::Neg);
 
         // MetricUnit roundtrip
-        assert_eq!(MetricUnit::from_str("ratio_0_1").unwrap(), MetricUnit::Ratio01);
+        assert_eq!(
+            MetricUnit::from_str("ratio_0_1").unwrap(),
+            MetricUnit::Ratio01
+        );
         assert_eq!(MetricUnit::Flag0100.as_str(), "flag_0_100");
         assert!(MetricUnit::from_str("invalid_unit").is_err());
 
         // Domain validation
-        assert!(PhiMeasurement::new("phi", Some(-1.0), MetricUnit::Nats, "kernel", MeasurementStatus::Measured).is_err());
-        assert!(PhiMeasurement::new("phi", Some(1.5), MetricUnit::Ratio01, "kernel", MeasurementStatus::Measured).is_err());
-        assert!(PhiMeasurement::new("phi", None, MetricUnit::Nats, "kernel", MeasurementStatus::Measured).is_err());
-        assert!(PhiMeasurement::new("phi", Some(1.0), MetricUnit::Nats, "", MeasurementStatus::Measured).is_err());
+        assert!(PhiMeasurement::new(
+            "phi",
+            Some(-1.0),
+            MetricUnit::Nats,
+            "kernel",
+            MeasurementStatus::Measured
+        )
+        .is_err());
+        assert!(PhiMeasurement::new(
+            "phi",
+            Some(1.5),
+            MetricUnit::Ratio01,
+            "kernel",
+            MeasurementStatus::Measured
+        )
+        .is_err());
+        assert!(PhiMeasurement::new(
+            "phi",
+            None,
+            MetricUnit::Nats,
+            "kernel",
+            MeasurementStatus::Measured
+        )
+        .is_err());
+        assert!(PhiMeasurement::new(
+            "phi",
+            Some(1.0),
+            MetricUnit::Nats,
+            "",
+            MeasurementStatus::Measured
+        )
+        .is_err());
 
         // Absent envelope coerces Measured -> Absent
-        let abs = PhiMeasurement::absent("phi", MetricUnit::Nats, "kernel", "sensor_down", MeasurementStatus::Measured);
+        let abs = PhiMeasurement::absent(
+            "phi",
+            MetricUnit::Nats,
+            "kernel",
+            "sensor_down",
+            MeasurementStatus::Measured,
+        );
         assert_eq!(abs.status, MeasurementStatus::Absent);
         assert!(!abs.is_usable());
 
         // Unit conversions: nats <-> bits, nats <-> ratio_0_1, celsius -> kelvin
-        let m_nats = PhiMeasurement::new("phi", Some(std::f64::consts::LN_2), MetricUnit::Nats, "kernel", MeasurementStatus::Measured).unwrap();
+        let m_nats = PhiMeasurement::new(
+            "phi",
+            Some(std::f64::consts::LN_2),
+            MetricUnit::Nats,
+            "kernel",
+            MeasurementStatus::Measured,
+        )
+        .unwrap();
         assert!(m_nats.is_usable());
         let m_bits = convert_phi_unit(&m_nats, MetricUnit::Bits, None).unwrap();
         assert!((m_bits.value.unwrap() - 1.0).abs() < 1e-15);
@@ -1946,7 +1999,14 @@ mod tests {
         assert!((m_ratio.value.unwrap() - std::f64::consts::LN_2 / 15.0).abs() < 1e-15);
         assert!(convert_phi_unit(&m_nats, MetricUnit::Ratio01, None).is_err());
 
-        let m_temp = PhiMeasurement::new("ina", Some(90.0), MetricUnit::CelsiusCorePeakIna, "soma", MeasurementStatus::Measured).unwrap();
+        let m_temp = PhiMeasurement::new(
+            "ina",
+            Some(90.0),
+            MetricUnit::CelsiusCorePeakIna,
+            "soma",
+            MeasurementStatus::Measured,
+        )
+        .unwrap();
         let m_kelvin = convert_phi_unit(&m_temp, MetricUnit::Kelvin, None).unwrap();
         assert!((m_kelvin.value.unwrap() - 363.15).abs() < 1e-12);
 
@@ -1960,10 +2020,25 @@ mod tests {
         assert!(!prov.validate_value(f64::NAN));
 
         // External source loop-breaking validation
-        assert_eq!(validate_external_phi_source(None, Some("g1"), "c1", None), (false, "missing_producer_identity"));
-        assert_eq!(validate_external_phi_source(Some("c1"), Some("g1"), "c1", None), (false, "rejected_self_producer"));
-        assert_eq!(validate_external_phi_source(Some("p1"), None, "c1", None), (false, "missing_source_generation"));
-        assert_eq!(validate_external_phi_source(Some("p1"), Some("g1"), "c1", Some("g1")), (false, "stale_repeated_generation"));
-        assert_eq!(validate_external_phi_source(Some("p1"), Some("g2"), "c1", Some("g1")), (true, "accepted_external_generation"));
+        assert_eq!(
+            validate_external_phi_source(None, Some("g1"), "c1", None),
+            (false, "missing_producer_identity")
+        );
+        assert_eq!(
+            validate_external_phi_source(Some("c1"), Some("g1"), "c1", None),
+            (false, "rejected_self_producer")
+        );
+        assert_eq!(
+            validate_external_phi_source(Some("p1"), None, "c1", None),
+            (false, "missing_source_generation")
+        );
+        assert_eq!(
+            validate_external_phi_source(Some("p1"), Some("g1"), "c1", Some("g1")),
+            (false, "stale_repeated_generation")
+        );
+        assert_eq!(
+            validate_external_phi_source(Some("p1"), Some("g2"), "c1", Some("g1")),
+            (true, "accepted_external_generation")
+        );
     }
 }

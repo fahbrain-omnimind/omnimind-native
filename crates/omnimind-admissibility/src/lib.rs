@@ -14,22 +14,22 @@
 //! - [`AdmissibilityFederation`]: Borromean `R|S|I` regime coordination with
 //!   proposals, per-regime validations, consultive gate and JSONL impact ledger.
 
-pub mod state;
-pub mod registry;
-pub mod observer;
 pub mod federation;
 pub mod hook;
+pub mod observer;
+pub mod registry;
+pub mod state;
 
-pub use state::AdmissibilityState;
-pub use registry::{
-    compute_nsm, AdmissibilityRegistry, AdmissibilityRegistryConfig, NsmState, TifTriple,
-};
-pub use observer::AdmissibilityObserver;
 pub use federation::{
     AdmissibilityFederation, AdmissibilityProposal, AdmissibilityValidator, IntegrationLoopGate,
     PolicyAction, ProposalResult, ACTION_CATALOG, VALID_PLATES,
 };
 pub use hook::AdmissibilityHook;
+pub use observer::AdmissibilityObserver;
+pub use registry::{
+    compute_nsm, AdmissibilityRegistry, AdmissibilityRegistryConfig, NsmState, TifTriple,
+};
+pub use state::AdmissibilityState;
 
 /// RFC3339 UTC timestamp without external crates (civil-from-days, Hinnant).
 pub fn utc_now_iso8601() -> String {
@@ -54,7 +54,10 @@ pub fn utc_now_iso8601() -> String {
 }
 
 /// Append one JSON record as a line to an append-only ledger (creating parents).
-pub fn append_ledger_line(path: &std::path::Path, record: &serde_json::Value) -> std::io::Result<()> {
+pub fn append_ledger_line(
+    path: &std::path::Path,
+    record: &serde_json::Value,
+) -> std::io::Result<()> {
     use std::io::Write;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -63,7 +66,11 @@ pub fn append_ledger_line(path: &std::path::Path, record: &serde_json::Value) ->
         .create(true)
         .append(true)
         .open(path)?;
-    writeln!(file, "{}", serde_json::to_string(record).unwrap_or_default())?;
+    writeln!(
+        file,
+        "{}",
+        serde_json::to_string(record).unwrap_or_default()
+    )?;
     Ok(())
 }
 

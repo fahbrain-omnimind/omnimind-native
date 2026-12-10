@@ -40,7 +40,8 @@ pub const ACTION_CATALOG: [PolicyAction; 9] = [
         addresses: &["io_psi", "thermal", "storage"],
         min_severity: 0.35,
         cost: 0.10,
-        description: "Reduz cadência de timers de storage/crawlers via omnimind-rhythm-orchestrator",
+        description:
+            "Reduz cadência de timers de storage/crawlers via omnimind-rhythm-orchestrator",
     },
     PolicyAction {
         id: "prefer_tier1_parquet",
@@ -49,7 +50,8 @@ pub const ACTION_CATALOG: [PolicyAction; 9] = [
         addresses: &["io_psi", "memory_swap"],
         min_severity: 0.35,
         cost: 0.12,
-        description: "Desvia leituras frias do Qdrant para Tier-1 Parquet (omnimind-vector, zero page-in)",
+        description:
+            "Desvia leituras frias do Qdrant para Tier-1 Parquet (omnimind-vector, zero page-in)",
     },
     PolicyAction {
         id: "defer_non_urgent_cli_queue",
@@ -67,7 +69,8 @@ pub const ACTION_CATALOG: [PolicyAction; 9] = [
         addresses: &["io_psi", "memory_swap", "thermal", "mesh_instability"],
         min_severity: 0.45,
         cost: 0.16,
-        description: "Adia invocações periódicas do Devin CLI (dispatch_agent.sh) sob gargalo medido",
+        description:
+            "Adia invocações periódicas do Devin CLI (dispatch_agent.sh) sob gargalo medido",
     },
     PolicyAction {
         id: "pressure_relieve",
@@ -103,7 +106,8 @@ pub const ACTION_CATALOG: [PolicyAction; 9] = [
         addresses: &["mesh_instability", "thermal"],
         min_severity: 0.45,
         cost: 0.28,
-        description: "Rebaixa lane instável (Rust/Python ou modelo pesado) via sovereign_command_executor",
+        description:
+            "Rebaixa lane instável (Rust/Python ou modelo pesado) via sovereign_command_executor",
     },
     PolicyAction {
         id: "stop_non_vital_unit",
@@ -146,10 +150,7 @@ impl AdmissibilityProposal {
     pub fn validate(&self) -> Vec<String> {
         let mut errors = Vec::new();
         if !VALID_PLATES.contains(&self.plate.as_str()) {
-            errors.push(format!(
-                "plate inválida {:?} — use R|S|I",
-                self.plate
-            ));
+            errors.push(format!("plate inválida {:?} — use R|S|I", self.plate));
         }
         if self.change_type.is_empty() {
             errors.push("change_type vazio".to_string());
@@ -225,8 +226,7 @@ impl IntegrationLoopGate {
         {
             verdict["decision"] = Value::String("eligible_for_commit".into());
             verdict["reason"] = Value::String(if self.write_authority {
-                "confiança>=0.8 e validações R|S|I ok — elegível (write_authority=True)"
-                    .into()
+                "confiança>=0.8 e validações R|S|I ok — elegível (write_authority=True)".into()
             } else {
                 "confiança>=0.8 e validações ok — aguarda IntegrationLoop".into()
             });
@@ -303,7 +303,6 @@ pub struct AdmissibilityFederation {
     pub gate: IntegrationLoopGate,
     pub ledger_path: Option<PathBuf>,
 }
-
 
 impl AdmissibilityFederation {
     /// Federation with an optional append-only ledger path.
@@ -436,8 +435,8 @@ impl AdmissibilityFederation {
         let any_rejected = validations
             .values()
             .any(|v| v.get("accepted").and_then(Value::as_bool) == Some(false));
-        let accepted = matches!(decision, "eligible_for_commit" | "pending_sovereign_review")
-            && !any_rejected;
+        let accepted =
+            matches!(decision, "eligible_for_commit" | "pending_sovereign_review") && !any_rejected;
         let reason = gate
             .get("reason")
             .and_then(Value::as_str)
@@ -485,11 +484,7 @@ impl AdmissibilityFederation {
 
     /// Phase 2b shadow mode: evaluates an `observe_only` proposal for a real
     /// `A_h → A_{h+1}` commit — measures, never writes.
-    pub fn observe_transition(
-        &self,
-        change_reason: &str,
-        admissibility: &Value,
-    ) -> ProposalResult {
+    pub fn observe_transition(&self, change_reason: &str, admissibility: &Value) -> ProposalResult {
         let proposal = AdmissibilityProposal {
             change_type: "observe_only".to_string(),
             target: "admissibility_registry".to_string(),
@@ -639,16 +634,10 @@ mod tests {
             ),
             ("b".to_string(), BTreeMap::from([("a".to_string(), 1.0)])),
         ]);
-        let validations = BTreeMap::from([(
-            "obs".to_string(),
-            serde_json::json!({"accepted": false}),
-        )]);
-        let out = gate.apply_borromean_tpm_gate(
-            &tpm,
-            &BTreeMap::new(),
-            &proposal(0.9),
-            &validations,
-        );
+        let validations =
+            BTreeMap::from([("obs".to_string(), serde_json::json!({"accepted": false}))]);
+        let out =
+            gate.apply_borromean_tpm_gate(&tpm, &BTreeMap::new(), &proposal(0.9), &validations);
         assert_eq!(out["mode"], "shadow");
         assert_eq!(out["mutated"], false);
         assert_eq!(out["decision"], "denied");

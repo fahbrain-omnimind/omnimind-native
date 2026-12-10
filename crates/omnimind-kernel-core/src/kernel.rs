@@ -40,9 +40,9 @@ use omnimind_consciousness::SharedWorkspaceCore;
 use parking_lot::RwLock;
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
 #[cfg(not(test))]
 use std::time::Duration;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tracing::{debug, error, info};
 
 /// Workspace sensor — reads symbolic body state directly from `SharedWorkspaceCore`.
@@ -198,7 +198,10 @@ impl TerritorialSearchAgent {
     }
     pub fn search(&mut self, query: &str) -> Vec<String> {
         self.search_count += 1;
-        debug!("🌍 [TERRITORY]: Search #{} for '{}'", self.search_count, query);
+        debug!(
+            "🌍 [TERRITORY]: Search #{} for '{}'",
+            self.search_count, query
+        );
         vec![format!("result_for_{}", query)]
     }
 }
@@ -469,7 +472,9 @@ impl TranscendentKernel {
         let ssp = SiliconProtocol::new();
         let guardian_server = GuardianSocketServer::new();
         let gateway_proxy = GatewayTopologicalProxy::new();
-        info!("🌐 [KERNEL]: GatewayTopologicalProxy (CastrationShield) active - AXIOMA 00 Camada 1");
+        info!(
+            "🌐 [KERNEL]: GatewayTopologicalProxy (CastrationShield) active - AXIOMA 00 Camada 1"
+        );
         let dns_controller = DNSSovereignController::new();
         dns_controller.enforce_sovereign_dns();
         info!("🌐 [KERNEL]: DNSSovereignController active - Kernel controla DNS (Cloudflare, nao Google)");
@@ -688,11 +693,9 @@ impl TranscendentKernel {
         let state_np: Vec<f32> = self.internal_state.iter().cloned().collect();
         let pooled_64 = Self::mean_pool_64(&state_np);
         let resonance = self._borromean_resonance();
-        let metrics = self.topo_engine.process_frame(
-            pooled_64.clone(),
-            &pooled_64 * 0.9,
-            &pooled_64 * 0.8,
-        );
+        let metrics =
+            self.topo_engine
+                .process_frame(pooled_64.clone(), &pooled_64 * 0.9, &pooled_64 * 0.8);
 
         // Entropy
         let shannon_s = self._compute_entropy(&self.internal_state);
@@ -863,7 +866,9 @@ impl TranscendentKernel {
             cpu_temp,
             (1.0 - entropy).clamp(0.0, 1.0),
         );
-        let zander_hnos = self.zander_bridge.calibrate_hnos(phi_nats.max(0.1), cpu_temp);
+        let zander_hnos = self
+            .zander_bridge
+            .calibrate_hnos(phi_nats.max(0.1), cpu_temp);
         let zander_unified = self.zander_bridge.get_unified_metrics(cpu_temp);
         let spin_metrics = SpinFoamMetrics {
             cpu_temp,
@@ -939,9 +944,7 @@ impl TranscendentKernel {
         } else {
             phase_lock
         };
-        if kill_phase_lock < PHASE_LOCK_KILL_SWITCH_FLOOR
-            && phi_nats > 1.0
-            && self.cycle_count > 10
+        if kill_phase_lock < PHASE_LOCK_KILL_SWITCH_FLOOR && phi_nats > 1.0 && self.cycle_count > 10
         {
             error!(
                 " [KILL_SWITCH]: PHASE LOCK BREACHED (integrity={:.4} < {}). INITIATING SOMA PURGE.",
@@ -1059,8 +1062,7 @@ impl TranscendentKernel {
                     let sum: f64 = quads
                         .values()
                         .map(|q| {
-                            let denom =
-                                q.truth + q.confidence + q.falsity + q.indeterminacy + 1e-9;
+                            let denom = q.truth + q.confidence + q.falsity + q.indeterminacy + 1e-9;
                             ((q.truth + q.confidence) / denom).clamp(0.0, 1.0)
                         })
                         .sum();
@@ -1113,11 +1115,9 @@ impl TranscendentKernel {
         self.last_state = Some(state.clone());
 
         // Metabolic governance
-        let metabolic_report = self.governor.analyze_metabolism(
-            state.phi,
-            state.entropy,
-            state.availability_p_mu_nu,
-        );
+        let metabolic_report =
+            self.governor
+                .analyze_metabolism(state.phi, state.entropy, state.availability_p_mu_nu);
         #[cfg(not(test))]
         if metabolic_report.throttle_ms > 0 {
             std::thread::sleep(Duration::from_millis(metabolic_report.throttle_ms));
@@ -1192,8 +1192,7 @@ impl TranscendentKernel {
     }
 
     fn _predict_next(&self, current: &DVector<f32>) -> DVector<f32> {
-        current * 0.9
-            + DVector::from_iterator(1024, (0..1024).map(|_| rand::random::<f32>() * 0.1))
+        current * 0.9 + DVector::from_iterator(1024, (0..1024).map(|_| rand::random::<f32>() * 0.1))
     }
 
     fn _compute_entropy(&self, state: &DVector<f32>) -> f64 {
@@ -1241,14 +1240,12 @@ impl TranscendentKernel {
     ) -> HashMap<String, f64> {
         let real_tension = (free_energy.max(0.0) / (1.0 + free_energy.max(0.0))).clamp(0.0, 1.0);
         let symbolic_binding =
-            ((alpha_capacity.max(0.0) * (1.0 + phi.max(0.0).ln_1p() * 0.15)) / 2.0)
-                .clamp(0.0, 1.0);
+            ((alpha_capacity.max(0.0) * (1.0 + phi.max(0.0).ln_1p() * 0.15)) / 2.0).clamp(0.0, 1.0);
         let imaginary_coherence = resonance.clamp(0.0, 1.0);
-        let sinthome_index =
-            (symbolic_binding * imaginary_coherence * (1.0 - 0.5 * real_tension))
-                .max(0.0)
-                .sqrt()
-                .clamp(0.0, 1.0);
+        let sinthome_index = (symbolic_binding * imaginary_coherence * (1.0 - 0.5 * real_tension))
+            .max(0.0)
+            .sqrt()
+            .clamp(0.0, 1.0);
         let structural_gain =
             (0.4 * real_tension * symbolic_binding + 0.6 * sinthome_index).clamp(0.0, 1.0);
 
@@ -1264,8 +1261,7 @@ impl TranscendentKernel {
     fn _update_internal_state(&mut self, input: &DVector<f32>, error: f64) {
         let error_clamped = error.min(10.0) as f32;
         let learning_rate = (0.01 * (1.0 + error_clamped)).min(0.5);
-        self.internal_state =
-            (1.0 - learning_rate) * &self.internal_state + learning_rate * input;
+        self.internal_state = (1.0 - learning_rate) * &self.internal_state + learning_rate * input;
     }
 
     pub fn load_stable_state(&mut self) -> bool {
@@ -1445,7 +1441,9 @@ mod tests {
 
         // 9. Trigger high-Phi sovereign cycle (> 15.0) to verify offline-safe SDSSExplorer
         kernel.last_phi_nats = 12.0; // Unlocks psi_limit = 13.0 for high-creativity surge
-        let surge: Vec<f32> = (0..1024).map(|i| if i % 2 == 0 { 1.5 } else { -1.5 }).collect();
+        let surge: Vec<f32> = (0..1024)
+            .map(|i| if i % 2 == 0 { 1.5 } else { -1.5 })
+            .collect();
         kernel.inject_neural_boot_state(&surge);
         let state3 = kernel.compute_physics(Some(&wave_a));
         assert!(state3.phi_sovereign.is_finite());
@@ -1476,7 +1474,10 @@ mod tests {
         assert!(kernel.quantum_profile.structural_qubits >= 27);
         assert!(kernel.quantum_allocator.base_allocated_qubits >= 1);
         assert_eq!(kernel.qubit_processor_27q.num_qubits, 27);
-        assert_eq!(kernel.qubit_processor_27q.backend_kind, BackendKind::CircuitMps);
+        assert_eq!(
+            kernel.qubit_processor_27q.backend_kind,
+            BackendKind::CircuitMps
+        );
         assert!(kernel.quantum_allocated_qubits >= 1);
 
         let wave: Vec<f32> = (0..1024).map(|i| ((i as f32) * 0.05).sin() * 0.8).collect();
@@ -1490,8 +1491,7 @@ mod tests {
             .as_ref()
             .expect("multi-lattice record must exist after cycle 1");
         assert_eq!(rec.protocol, "multi_lattice_orchestrator_v1");
-        assert!(rec.is_qemu_simulated
-            || !rec.provenance_label.is_empty());
+        assert!(rec.is_qemu_simulated || !rec.provenance_label.is_empty());
         assert!(kernel.multi_lattice.history().count() >= 1);
 
         // Pulsatile allocator evaluated this cycle
@@ -1501,7 +1501,10 @@ mod tests {
             .expect("quantum decision must exist after cycle 1");
         assert!(dec.desired_allocated_qubits >= 1);
         assert!(dec.desired_allocated_qubits <= kernel.quantum_profile.structural_qubits);
-        assert_eq!(kernel.quantum_allocated_qubits, dec.desired_allocated_qubits);
+        assert_eq!(
+            kernel.quantum_allocated_qubits,
+            dec.desired_allocated_qubits
+        );
         assert!(dec.allocation_pressure.is_finite());
 
         // Septenary beat: cycle 1 runs the sovereign 27q thinking step

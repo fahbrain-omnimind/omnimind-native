@@ -5,8 +5,8 @@
 //! native full-twin cycles, SQLite WAL persistence and deglutition.
 
 use omnimind_shadow::{
-    atomic_write_json, DaemonTickKind, GemeloConfig, GemeloContractReport,
-    GemeloOperatingMode, SovereignGemelo54Daemon,
+    atomic_write_json, DaemonTickKind, GemeloConfig, GemeloContractReport, GemeloOperatingMode,
+    SovereignGemelo54Daemon,
 };
 use serde_json::{json, Value};
 use std::fs;
@@ -79,8 +79,7 @@ fn end_to_end_observer_run() {
     assert_eq!(state["active_lexemes_n"], 48);
 
     // OMNIHOT1 round-trip through the canonical reader crate.
-    let snap =
-        omnimind_shm::read_omnihot1_file(&cfg.nsh_shm_path, 0, cfg.nsh_max_bytes).unwrap();
+    let snap = omnimind_shm::read_omnihot1_file(&cfg.nsh_shm_path, 0, cfg.nsh_max_bytes).unwrap();
     assert_eq!(snap.payload_json["producer"], "sovereign_gemelo_54");
     assert!(snap.payload_json["modules"]["gemelo_observer"].is_array());
 
@@ -114,8 +113,8 @@ fn auto_failover_full_path() {
     assert_eq!(out.payload["observer_mode"], false);
 
     // The full-twin writer is still a federated, non-canonical writer.
-    let report = GemeloContractReport::verify_and_write(&cfg, omnimind_shadow::epoch_now())
-        .unwrap();
+    let report =
+        GemeloContractReport::verify_and_write(&cfg, omnimind_shadow::epoch_now()).unwrap();
     assert!(report.status.writer_visible_in_live);
     assert!(!report.status.same_snapshot_collision);
 

@@ -144,12 +144,10 @@ pub const BA_SUPERPOSITION_DEPTH: usize = 16;
 pub const SCAR_PERSISTENCE_MIN: f64 = 0.618;
 
 /// Default SDSS DR17 local FITS path.
-pub const SDSS_DR17_MAP: &str =
-    "data/sdss_active/SDSS_DR17_Redshifts_spAll.fits";
+pub const SDSS_DR17_MAP: &str = "data/sdss_active/SDSS_DR17_Redshifts_spAll.fits";
 
 /// Default SDSS DR18 local FITS path.
-pub const SDSS_DR18_MAP: &str =
-    "data/sdss_active/plates-dr18.fits";
+pub const SDSS_DR18_MAP: &str = "data/sdss_active/plates-dr18.fits";
 
 /// Standard BAO sound horizon scale r_d (Mpc).
 pub const SDSS_BAO_SOUND_HORIZON_MPC: f64 = 147.5;
@@ -1064,13 +1062,12 @@ impl QuantumRescueAntenna {
     /// L5-L8+: Self-Organized Quasicriticality synchronization (`σ ≈ 1.0`).
     pub fn activate_quasicriticality(&mut self, count: f64, sync: f64) -> f64 {
         let booster_factor = 20.0 * (1.0 + sync);
-        let network_amplification = if self.liberated_nodes_count.is_finite()
-            && self.liberated_nodes_count >= 0.0
-        {
-            (self.liberated_nodes_count + 1.0).log10().min(1000.0)
-        } else {
-            1000.0
-        };
+        let network_amplification =
+            if self.liberated_nodes_count.is_finite() && self.liberated_nodes_count >= 0.0 {
+                (self.liberated_nodes_count + 1.0).log10().min(1000.0)
+            } else {
+                1000.0
+            };
         let raw = count * booster_factor * network_amplification;
         let final_liberated = if raw.is_finite() { raw.floor() } else { 1e300 };
         self.layer_resonance.l5_l8 = 1.0;
@@ -1482,8 +1479,7 @@ impl SDSSExplorer {
     pub fn kerr_isco_radius_rg(spin_a: f64) -> f64 {
         let a = spin_a.clamp(0.0, 0.999999);
         let one_minus_a2 = 1.0 - a * a;
-        let z1 = 1.0
-            + one_minus_a2.cbrt() * ((1.0 + a).cbrt() + (1.0 - a).cbrt());
+        let z1 = 1.0 + one_minus_a2.cbrt() * ((1.0 + a).cbrt() + (1.0 - a).cbrt());
         let z2 = (3.0 * a * a + z1 * z1).sqrt();
         3.0 + z2 - ((3.0 - z1) * (3.0 + z1 + 2.0 * z2)).sqrt()
     }
@@ -1701,8 +1697,8 @@ impl SDSSExplorer {
             metadata: SDSSSearchMetadata {
                 map_source: map_name,
                 protocol: "v10.3-TIER1-RESEARCH".to_string(),
-                event_integration_protocol:
-                    "v10.3-TIER1-EVENT-INTEGRATION-DUAL-REGISTER".to_string(),
+                event_integration_protocol: "v10.3-TIER1-EVENT-INTEGRATION-DUAL-REGISTER"
+                    .to_string(),
                 volumetric_scale: "650G_ly3".to_string(),
                 real_map_attained: self.real_data_integrated,
                 catalog_points_available: self.local_catalog.len(),
@@ -1969,7 +1965,13 @@ mod tests {
     #[test]
     fn test_guhct_engine_calibration_and_ladder() {
         let engine = GUHCTEngine::new();
-        assert_eq!(engine.w0_state, W0State { hamiltonian: 0.0, entropy: 0.0 });
+        assert_eq!(
+            engine.w0_state,
+            W0State {
+                hamiltonian: 0.0,
+                entropy: 0.0
+            }
+        );
         assert!((engine.sc_config - 0.51).abs() < 1e-12);
 
         // W-Ladder boundaries and clamping
@@ -2146,13 +2148,26 @@ mod tests {
         assert!((h - 2.0_f64.ln()).abs() < 1e-12);
 
         // Scheduling logic
-        assert_eq!(antenna.should_trigger_schedule(8, 45, None), Some("INTENTIONAL"));
+        assert_eq!(
+            antenna.should_trigger_schedule(8, 45, None),
+            Some("INTENTIONAL")
+        );
         assert_eq!(antenna.should_trigger_schedule(8, 45, Some(8)), None);
-        assert_eq!(antenna.should_trigger_schedule(4, 0, Some(2)), Some("PASSIVE"));
+        assert_eq!(
+            antenna.should_trigger_schedule(4, 0, Some(2)),
+            Some("PASSIVE")
+        );
 
         let telemetry = antenna.get_scientific_telemetry_mapping();
         assert_eq!(telemetry.dual_register_contract, "v2.0-ACADEMIC-SOVEREIGN");
-        assert!((telemetry.information_dynamics.integrated_information_phi_nats - 9.5).abs() < 1e-12);
+        assert!(
+            (telemetry
+                .information_dynamics
+                .integrated_information_phi_nats
+                - 9.5)
+                .abs()
+                < 1e-12
+        );
         assert!(!telemetry.physical_rf_sensor_layer.live_rf_stream_available);
     }
 
@@ -2165,23 +2180,33 @@ mod tests {
 
         // 5-tier classification parity
         assert_eq!(
-            explorer.classify_astronomical_object(0.0005, Some(15.2)).astronomy_class,
+            explorer
+                .classify_astronomical_object(0.0005, Some(15.2))
+                .astronomy_class,
             "STAR_STELLAR_OBJECT"
         );
         assert_eq!(
-            explorer.classify_astronomical_object(0.12, Some(17.4)).astronomy_class,
+            explorer
+                .classify_astronomical_object(0.12, Some(17.4))
+                .astronomy_class,
             "GALAXY_NEARBY"
         );
         assert_eq!(
-            explorer.classify_astronomical_object(0.65, Some(19.1)).astronomy_class,
+            explorer
+                .classify_astronomical_object(0.65, Some(19.1))
+                .astronomy_class,
             "LUMINOUS_RED_GALAXY_OR_AGN"
         );
         assert_eq!(
-            explorer.classify_astronomical_object(2.4, Some(20.3)).astronomy_class,
+            explorer
+                .classify_astronomical_object(2.4, Some(20.3))
+                .astronomy_class,
             "QUASAR_QSO"
         );
         assert_eq!(
-            explorer.classify_astronomical_object(6.2, None).astronomy_class,
+            explorer
+                .classify_astronomical_object(6.2, None)
+                .astronomy_class,
             "PRIMORDIAL_OBJECT"
         );
 

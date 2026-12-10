@@ -17,7 +17,6 @@
 //!
 //! Referência Python: `src/metrics/neutrosophic_metrics.py`
 
-
 #[inline(always)]
 fn clip01(x: f64) -> f64 {
     x.clamp(0.0, 1.0)
@@ -48,13 +47,34 @@ pub fn neutrosophic_construct_quadruple(
     let f_max = clip01(1.0 - t_min);
 
     let mut result = serde_json::Map::new();
-    result.insert("a".to_string(), serde_json::to_value(value).unwrap_or(serde_json::Value::Null));
-    result.insert("b_min".to_string(), serde_json::to_value(t_min).unwrap_or(serde_json::Value::Null));
-    result.insert("b_max".to_string(), serde_json::to_value(t_max).unwrap_or(serde_json::Value::Null));
-    result.insert("c_min".to_string(), serde_json::to_value(i_min).unwrap_or(serde_json::Value::Null));
-    result.insert("c_max".to_string(), serde_json::to_value(i_max).unwrap_or(serde_json::Value::Null));
-    result.insert("d_min".to_string(), serde_json::to_value(f_min).unwrap_or(serde_json::Value::Null));
-    result.insert("d_max".to_string(), serde_json::to_value(f_max).unwrap_or(serde_json::Value::Null));
+    result.insert(
+        "a".to_string(),
+        serde_json::to_value(value).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "b_min".to_string(),
+        serde_json::to_value(t_min).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "b_max".to_string(),
+        serde_json::to_value(t_max).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "c_min".to_string(),
+        serde_json::to_value(i_min).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "c_max".to_string(),
+        serde_json::to_value(i_max).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "d_min".to_string(),
+        serde_json::to_value(f_min).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "d_max".to_string(),
+        serde_json::to_value(f_max).unwrap_or(serde_json::Value::Null),
+    );
     serde_json::Value::Object(result)
 }
 
@@ -83,10 +103,22 @@ pub fn neutrosophic_apply_neo_transformation(
     let new_d = resistance_loss + epsilon_real;
 
     let mut result = serde_json::Map::new();
-    result.insert("a".to_string(), serde_json::to_value(new_a).unwrap_or(serde_json::Value::Null));
-    result.insert("b".to_string(), serde_json::to_value(new_b).unwrap_or(serde_json::Value::Null));
-    result.insert("c".to_string(), serde_json::to_value(new_c.max(0.0)).unwrap_or(serde_json::Value::Null));
-    result.insert("d".to_string(), serde_json::to_value(new_d.max(0.0)).unwrap_or(serde_json::Value::Null));
+    result.insert(
+        "a".to_string(),
+        serde_json::to_value(new_a).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "b".to_string(),
+        serde_json::to_value(new_b).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "c".to_string(),
+        serde_json::to_value(new_c.max(0.0)).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "d".to_string(),
+        serde_json::to_value(new_d.max(0.0)).unwrap_or(serde_json::Value::Null),
+    );
     serde_json::Value::Object(result)
 }
 
@@ -117,11 +149,15 @@ pub fn neutrosophic_quadruple_topsis(
         let d: f64 = get("d");
 
         // dist to ideal_pos
-        let dp = ((a - ip.0).powi(2) + (b - ip.1).powi(2)
-            + (c - ip.2).powi(2) + (d - ip.3).powi(2)).sqrt();
+        let dp =
+            ((a - ip.0).powi(2) + (b - ip.1).powi(2) + (c - ip.2).powi(2) + (d - ip.3).powi(2))
+                .sqrt();
         // dist to ideal_neg
-        let dn = ((a - ineg.0).powi(2) + (b - ineg.1).powi(2)
-            + (c - ineg.2).powi(2) + (d - ineg.3).powi(2)).sqrt();
+        let dn = ((a - ineg.0).powi(2)
+            + (b - ineg.1).powi(2)
+            + (c - ineg.2).powi(2)
+            + (d - ineg.3).powi(2))
+        .sqrt();
 
         let denom = dp + dn;
         closeness.push(if denom > 0.0 { dn / denom } else { 0.5 });

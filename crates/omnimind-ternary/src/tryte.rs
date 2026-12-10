@@ -84,7 +84,9 @@ impl Tryte {
     /// Constructs a `Tryte` from raw 12-bit packed representation, rejecting any `0b11` trit slot.
     #[inline]
     pub const fn from_raw_packed(packed: u16) -> Option<Self> {
-        let candidate = Self { packed: packed & 0x0FFF };
+        let candidate = Self {
+            packed: packed & 0x0FFF,
+        };
         match candidate.try_to_trits() {
             Some(_) => Some(candidate),
             None => None,

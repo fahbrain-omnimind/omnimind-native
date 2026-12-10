@@ -324,7 +324,11 @@ impl ParallelSeptenaryNavigator {
     /// Creates `batch_size` parallel septenary units with distinct deterministic seeds.
     pub fn new(batch_size: usize, base_seed: u64) -> Self {
         let units = (0..batch_size)
-            .map(|i| SeptenaryNavigator::new(base_seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)) | 1))
+            .map(|i| {
+                SeptenaryNavigator::new(
+                    base_seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)) | 1,
+                )
+            })
             .collect();
         Self { units }
     }

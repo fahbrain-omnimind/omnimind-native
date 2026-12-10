@@ -202,8 +202,7 @@ pub fn parse_proc_stat(pid: u32, stat: &str) -> Option<ProcessSample> {
     let rest: Vec<&str> = stat[close + 1..].split_whitespace().collect();
     // rest[0] = field 3 (state); field N is rest[N-3].
     let state = rest.first()?.chars().next()?;
-    let cpu_ticks = rest.get(11)?.parse::<u64>().ok()?
-        + rest.get(12)?.parse::<u64>().ok()?; // utime + stime
+    let cpu_ticks = rest.get(11)?.parse::<u64>().ok()? + rest.get(12)?.parse::<u64>().ok()?; // utime + stime
     let threads = rest.get(17)?.parse::<u64>().ok()?; // num_threads (field 20)
     let rss_pages = rest.get(21)?.parse::<u64>().ok()?; // rss (field 24)
     Some(ProcessSample {
@@ -365,7 +364,12 @@ pub fn fuse_with_bits(
     });
 
     let cpu_concentration = if cpu_delta_total > 0 {
-        Some(contributions.iter().map(|c| c.cpu_share * c.cpu_share).sum())
+        Some(
+            contributions
+                .iter()
+                .map(|c| c.cpu_share * c.cpu_share)
+                .sum(),
+        )
     } else {
         None
     };
@@ -386,10 +390,7 @@ pub fn fuse_with_bits(
         1.0
     };
 
-    let pid1_comm = samples
-        .iter()
-        .find(|s| s.pid == 1)
-        .map(|s| s.comm.clone());
+    let pid1_comm = samples.iter().find(|s| s.pid == 1).map(|s| s.comm.clone());
 
     let bit_flow = total_bits_s.and_then(|total_bits| {
         if !(total_bits.is_finite() && total_bits >= 0.0) || cpu_delta_total == 0 {

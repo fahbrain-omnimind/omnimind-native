@@ -28,8 +28,7 @@ use crate::observer::{
     ObserverTickReport, PrimaryCooperativeSnapshot,
 };
 use crate::ontology::{
-    epoch_now, perform_deglutition, AncestralNutrient, GemeloIdentity,
-    SovereignTriadVinculation,
+    epoch_now, perform_deglutition, AncestralNutrient, GemeloIdentity, SovereignTriadVinculation,
 };
 use crate::sensors::SystemSensorsSnapshot;
 use crate::ShadowVerdict;
@@ -157,14 +156,12 @@ impl GemeloStorage {
 
     /// Applied schema migrations, recorded per database. Add new entries;
     /// never edit an already applied migration.
-    const MIGRATIONS: &[(i32, &str, &str)] = &[(
-        1,
-        "baseline_tables_indexes_user_version",
-        "",
-    )];
+    const MIGRATIONS: &[(i32, &str, &str)] = &[(1, "baseline_tables_indexes_user_version", "")];
 
     fn ensure_migrations(&self) {
-        let Ok(guard) = self.writer() else { return; };
+        let Ok(guard) = self.writer() else {
+            return;
+        };
         let conn = guard.as_ref().expect("writer guard");
         let _ = conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS _migrations (
@@ -192,7 +189,11 @@ impl GemeloStorage {
             }
         }
         let max: i64 = conn
-            .query_row("SELECT COALESCE(MAX(version), 0) FROM _migrations", [], |r| r.get(0))
+            .query_row(
+                "SELECT COALESCE(MAX(version), 0) FROM _migrations",
+                [],
+                |r| r.get(0),
+            )
             .unwrap_or(0);
         let _ = conn.execute(&format!("PRAGMA user_version = {max}"), []);
     }
@@ -290,7 +291,9 @@ impl GemeloStorage {
             report.cycle,
             "sovereign_gemelo_54",
             "federated_fallback_observer",
-            p.get("status").and_then(Value::as_str).unwrap_or("observer_standby"),
+            p.get("status")
+                .and_then(Value::as_str)
+                .unwrap_or("observer_standby"),
             &report.sensors.pressure_level,
             "observer_mode",
             opt_f64(p.get("phi_iit_normalized")),
@@ -299,7 +302,12 @@ impl GemeloStorage {
             opt_f64(p.get("epsilon")),
             p,
         )?;
-        self.persist_shadow_from_verdict(report.cycle, &report.shadow, report.septenary.action.as_str(), &format!("{:?}", report.septenary.cycle_type))?;
+        self.persist_shadow_from_verdict(
+            report.cycle,
+            &report.shadow,
+            report.septenary.action.as_str(),
+            &format!("{:?}", report.septenary.cycle_type),
+        )?;
         Ok(())
     }
 
@@ -584,10 +592,7 @@ impl SovereignGemelo54Daemon {
                 .join("data")
                 .join("federation_gemelo")
                 .join("dodecatiad_live.json");
-            cfg.federation.jsonl_path = cfg
-                .federation
-                .live_json_path
-                .with_extension("jsonl");
+            cfg.federation.jsonl_path = cfg.federation.live_json_path.with_extension("jsonl");
             cfg.federation.sqlite_path = self
                 .config
                 .project_root
@@ -635,10 +640,7 @@ impl SovereignGemelo54Daemon {
             .as_mut()
             .map(|l| l.execute_cycle_sync(true))
             .unwrap_or_else(|| LoopCycleResult::new(cycle));
-        let triad = self
-            .iloop
-            .as_ref()
-            .and_then(|l| l.last_triad.clone());
+        let triad = self.iloop.as_ref().and_then(|l| l.last_triad.clone());
 
         // Same septenary engine + shadow verdict ride the full-twin tick.
         let sigma_signal = (triad
@@ -768,7 +770,8 @@ impl SovereignGemelo54Daemon {
         });
 
         crate::ontology::atomic_write_json(&self.config.gemelo_state_path, &payload)?;
-        self.observer.update_live_writer(&payload, &dodecatiad, cycle, now_ts)?;
+        self.observer
+            .update_live_writer(&payload, &dodecatiad, cycle, now_ts)?;
         let contract = GemeloContractReport::verify_and_write(&self.config, now_ts).ok();
 
         let _ = self.storage.persist_gemelo_snapshot(
@@ -939,7 +942,15 @@ mod tests {
             )
             .unwrap();
         storage
-            .persist_shadow_telemetry(7, "Micro", "WAIT_FOR_INPUT", "[0,0,1,1,1,0]", 0, Trit::Pos, 21)
+            .persist_shadow_telemetry(
+                7,
+                "Micro",
+                "WAIT_FOR_INPUT",
+                "[0,0,1,1,1,0]",
+                0,
+                Trit::Pos,
+                21,
+            )
             .unwrap();
         let row: (i64, String, String) = conn
             .query_row(
@@ -967,10 +978,14 @@ mod tests {
         let storage = GemeloStorage::new(&dir.path().join("migrations.sqlite"));
         let conn = storage.connect().unwrap();
         let name: String = conn
-            .query_row("SELECT name FROM _migrations WHERE version = 1", [], |r| r.get(0))
+            .query_row("SELECT name FROM _migrations WHERE version = 1", [], |r| {
+                r.get(0)
+            })
             .unwrap();
         assert_eq!(name, "baseline_tables_indexes_user_version");
-        let uv: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        let uv: i64 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(uv, 1);
     }
 
@@ -1031,7 +1046,15 @@ mod tests {
         std::fs::copy(src, &db).unwrap();
         let storage = GemeloStorage::new(&db);
         storage
-            .persist_shadow_telemetry(99, "Micro", "SYMBOLIC_ARTICULATION", "[1,0,0,0,1,0]", 0, Trit::Pos, 33)
+            .persist_shadow_telemetry(
+                99,
+                "Micro",
+                "SYMBOLIC_ARTICULATION",
+                "[1,0,0,0,1,0]",
+                0,
+                Trit::Pos,
+                33,
+            )
             .unwrap();
         storage
             .persist_gemelo_snapshot(
@@ -1056,11 +1079,19 @@ mod tests {
             .unwrap();
         assert!(legacy >= 0);
         let ours: i64 = conn
-            .query_row("SELECT COUNT(*) FROM shadow_telemetry WHERE cycle=99", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM shadow_telemetry WHERE cycle=99",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(ours, 1);
         let ours2: i64 = conn
-            .query_row("SELECT COUNT(*) FROM gemelo_snapshots WHERE cycle=99", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM gemelo_snapshots WHERE cycle=99",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(ours2, 1);
     }
@@ -1070,7 +1101,11 @@ mod tests {
         let (_dir, cfg) = tmp_config(GemeloOperatingMode::ObserverOnly);
         write_live(&cfg);
         write_primary(&cfg, 5.0);
-        atomic_write_json(&cfg.kernel_basal_path, &json!({"runtime_summary": {"pressure_level": "low"}})).unwrap();
+        atomic_write_json(
+            &cfg.kernel_basal_path,
+            &json!({"runtime_summary": {"pressure_level": "low"}}),
+        )
+        .unwrap();
         let mut daemon = SovereignGemelo54Daemon::new(cfg.clone());
         let out = daemon.tick_once().unwrap();
         assert_eq!(out.kind, DaemonTickKind::Observer);
@@ -1132,7 +1167,11 @@ mod tests {
         });
         write_live(&cfg);
         write_primary(&cfg, 5.0);
-        atomic_write_json(&cfg.kernel_basal_path, &json!({"runtime_summary": {"pressure_level": "low"}})).unwrap();
+        atomic_write_json(
+            &cfg.kernel_basal_path,
+            &json!({"runtime_summary": {"pressure_level": "low"}}),
+        )
+        .unwrap();
         let mut daemon = SovereignGemelo54Daemon::new(cfg.clone());
 
         // fresh primary → observer tick
@@ -1172,7 +1211,10 @@ mod tests {
         assert!(nutrient_path.exists());
         let body: Value =
             serde_json::from_str(&std::fs::read_to_string(&nutrient_path).unwrap()).unwrap();
-        assert_eq!(body["survival_strategy"], "resilient_homeostasis_gemelo_observer");
+        assert_eq!(
+            body["survival_strategy"],
+            "resilient_homeostasis_gemelo_observer"
+        );
     }
 
     #[test]

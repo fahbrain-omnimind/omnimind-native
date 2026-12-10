@@ -31,8 +31,7 @@ pub const FORWARD_ITERS: usize = 5;
 pub const N_NEURONS_DEFAULT: usize = 128;
 
 pub const DIM_NAMES: [&str; N_DIMS] = [
-    "phi", "psi", "omega", "theta", "upsilon",
-    "xi", "zeta", "eta", "kappa", "lambda_",
+    "phi", "psi", "omega", "theta", "upsilon", "xi", "zeta", "eta", "kappa", "lambda_",
 ];
 
 const DEBUG_KEYS: [&str; 19] = [
@@ -187,8 +186,7 @@ impl Freud10DApparatus {
             let t = self.state[i].abs().min(1.0);
             let inhibition = (-self.state[i]).max(0.0);
             // Temporal decay of activity magnitude: |prev| falling to |state|.
-            let decay =
-                ((self.prev_state[i].abs() - self.state[i].abs()) / 0.10).max(0.0);
+            let decay = ((self.prev_state[i].abs() - self.state[i].abs()) / 0.10).max(0.0);
             let f = (inhibition + decay).min(1.0);
             *slot = crate::multilattice::NeutroTif {
                 t: t as f64,
@@ -283,7 +281,11 @@ pub fn build_perception(payload: &Value, n_neurons: usize) -> (Vec<f32>, Percept
             let take = (n_neurons - out.len()).min(combined.len());
             out.extend_from_slice(&combined[..take]);
         }
-        (out, "v2_epsilon_debug_enriched".to_string(), debug_vec.len())
+        (
+            out,
+            "v2_epsilon_debug_enriched".to_string(),
+            debug_vec.len(),
+        )
     } else {
         let mut out = Vec::with_capacity(n_neurons);
         for _ in 0..21 {
@@ -407,38 +409,48 @@ mod tests {
         // Fixture gerada a partir do algoritmo Kilombo (W^T @ state, 5 iters,
         // f32; mean da percepção em DIM_PHI; tensão soma|f32|; prazer usa a
         // tensão de duas passadas atrás). Não é o neutrosophic.
-        let seq: [&[f32]; 3] = [
-            &[0.5, -0.25, 0.75],
-            &[0.2, 0.4, -0.1],
-            &[-0.6, 0.3, 0.1],
-        ];
+        let seq: [&[f32]; 3] = [&[0.5, -0.25, 0.75], &[0.2, 0.4, -0.1], &[-0.6, 0.3, 0.1]];
         let expected_omega = [0.184_545_76_f32, 0.096_231_39, -0.038_975_243];
         let expected_state: [[f32; 10]; 3] = [
             [
-                0.073_413_44, 0.116_760_02, 0.184_545_76,
-                0.100_882_71, 0.059_327_956, 0.094_228_83,
-                0.248_238_03, 0.063_484_39, 0.116_272_49,
+                0.073_413_44,
+                0.116_760_02,
+                0.184_545_76,
+                0.100_882_71,
+                0.059_327_956,
+                0.094_228_83,
+                0.248_238_03,
+                0.063_484_39,
+                0.116_272_49,
                 0.116_309_31,
             ],
             [
-                0.037_665_624, 0.059_867_34, 0.096_231_39,
-                0.052_206_293, 0.030_376_98, 0.048_343_416,
-                0.129_913_48, 0.032_423_45, 0.059_816_52,
+                0.037_665_624,
+                0.059_867_34,
+                0.096_231_39,
+                0.052_206_293,
+                0.030_376_98,
+                0.048_343_416,
+                0.129_913_48,
+                0.032_423_45,
+                0.059_816_52,
                 0.059_742_354,
             ],
             [
-                -0.015_179_997, -0.024_123_238, -0.038_975_243,
-                -0.021_094_784, -0.012_234_517, -0.019_483_67,
-                -0.052_673_806, -0.013_050_866, -0.024_126_61,
+                -0.015_179_997,
+                -0.024_123_238,
+                -0.038_975_243,
+                -0.021_094_784,
+                -0.012_234_517,
+                -0.019_483_67,
+                -0.052_673_806,
+                -0.013_050_866,
+                -0.024_126_61,
                 -0.024_086_043,
             ],
         ];
         let expected_tension = [1.173_462_9_f32, 0.606_586_9, 0.245_028_76];
-        let expected_pleasure: [Option<f32>; 3] = [
-            None,
-            Some(0.566_876),
-            Some(0.361_558_1),
-        ];
+        let expected_pleasure: [Option<f32>; 3] = [None, Some(0.566_876), Some(0.361_558_1)];
 
         let mut app = Freud10DApparatus::new(N_NEURONS_DEFAULT);
         for (i, perc) in seq.iter().enumerate() {
@@ -452,13 +464,11 @@ mod tests {
                 "tension",
             );
             match expected_pleasure[i] {
-                Some(p) => assert_close(
-                    *app.pleasure_history.last().unwrap(),
-                    p,
-                    2e-5,
-                    "pleasure",
+                Some(p) => assert_close(*app.pleasure_history.last().unwrap(), p, 2e-5, "pleasure"),
+                None => assert!(
+                    app.pleasure_history.is_empty(),
+                    "step 1 pleasure should be empty"
                 ),
-                None => assert!(app.pleasure_history.is_empty(), "step 1 pleasure should be empty"),
             }
         }
     }
@@ -483,7 +493,10 @@ mod tests {
         let mean_abs = state.iter().map(|x| x.abs()).sum::<f32>() / 10.0;
         let f_kilombo = (mean_abs - 0.5).clamp(0.0, 0.5);
         assert_close(f_kilombo, 0.0, 1e-6, "kilombo F0");
-        assert!((native[0].f as f32) > f_kilombo, "expected documented divergence");
+        assert!(
+            (native[0].f as f32) > f_kilombo,
+            "expected documented divergence"
+        );
         // This is a divergence register, not a bug claim: the canonical spec
         // must decide which convention is authoritative.
     }

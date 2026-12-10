@@ -171,10 +171,7 @@ fn ols_svd(x: &DMatrix<f64>, y: &DVector<f64>) -> Option<(DVector<f64>, f64)> {
     }
     let svd = x.clone().svd(true, true);
     let rank_eps = 1e-10;
-    let beta = svd
-        .solve(y, rank_eps)
-        .map_err(|_| ())
-        .ok()?;
+    let beta = svd.solve(y, rank_eps).map_err(|_| ()).ok()?;
     let resid = y - x * &beta;
     let rss = resid.iter().map(|r| r * r).sum::<f64>();
     Some((beta, rss))
@@ -335,11 +332,7 @@ pub fn transfer_entropy_gaussian(source: &[f64], target: &[f64], lag: usize) -> 
 /// Discrete transfer entropy `TE_{X→Y}` via binned states (nats):
 /// `Σ p(y_{t+1}, y_t, x_t) · log[ p(y_{t+1}|y_t,x_t) / p(y_{t+1}|y_t) ]`.
 /// Uses `bins`-level equal-width quantization and a single lag (k=l=1).
-pub fn transfer_entropy_discrete(
-    source: &[f64],
-    target: &[f64],
-    bins: usize,
-) -> Option<f64> {
+pub fn transfer_entropy_discrete(source: &[f64], target: &[f64], bins: usize) -> Option<f64> {
     let n = source.len().min(target.len());
     if n < 4 || bins < 2 {
         return None;
@@ -580,10 +573,7 @@ impl VectorizedCrossPredictor {
     /// retained PCs, then reconstruct each module's projected series as
     /// `scores · loadings_j` — matching the Python per-module reduced history.
     /// Falls back to raw series when SVD is unavailable/history too short.
-    fn pca_project(
-        &self,
-        module_series: &HashMap<String, Vec<f64>>,
-    ) -> HashMap<String, Vec<f64>> {
+    fn pca_project(&self, module_series: &HashMap<String, Vec<f64>>) -> HashMap<String, Vec<f64>> {
         if self.config.pca_components == 0 || module_series.is_empty() {
             return module_series.clone();
         }
@@ -670,7 +660,9 @@ impl VectorizedCrossPredictor {
         // TE: Gaussian primary, discrete fallback.
         let te = transfer_entropy_gaussian(s, t, self.config.granger_lag)
             .map(|v| v.tanh())
-            .or_else(|| transfer_entropy_discrete(s, t, self.config.discrete_bins).map(|v| v.tanh()))
+            .or_else(|| {
+                transfer_entropy_discrete(s, t, self.config.discrete_bins).map(|v| v.tanh())
+            })
             .unwrap_or(0.0);
 
         // Python combined score: 0.4·r² + 0.3·|corr| + 0.3·MI (clamped).

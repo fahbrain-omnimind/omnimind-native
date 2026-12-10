@@ -58,7 +58,6 @@ impl AdmissibilityHook {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -87,12 +86,8 @@ mod tests {
 
     #[test]
     fn test_cycle_without_change() {
-        let mut hook = AdmissibilityHook::new(
-            "test",
-            None,
-            None,
-            AdmissibilityRegistryConfig::default(),
-        );
+        let mut hook =
+            AdmissibilityHook::new("test", None, None, AdmissibilityRegistryConfig::default());
         let weights = BTreeMap::from([("delta".to_string(), 1.0)]);
         assert!(!hook.cycle(&weights));
     }

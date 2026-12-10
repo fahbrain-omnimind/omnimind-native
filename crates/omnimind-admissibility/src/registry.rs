@@ -278,9 +278,7 @@ impl AdmissibilityRegistry {
         let mut reasons: Vec<String> = Vec::new();
 
         for (name, count) in &self.deactivation_counters {
-            if *count >= self.config.deactivation_threshold
-                && next.active_components.remove(name)
-            {
+            if *count >= self.config.deactivation_threshold && next.active_components.remove(name) {
                 reasons.push(format!(
                     "precision_weighter_deactivation:{name}({count}steps)"
                 ));
@@ -414,8 +412,7 @@ impl AdmissibilityRegistry {
                 serde_json::from_value(counters.clone()).unwrap_or_default();
         }
         if let Some(counters) = payload.get("activation_counters") {
-            self.activation_counters =
-                serde_json::from_value(counters.clone()).unwrap_or_default();
+            self.activation_counters = serde_json::from_value(counters.clone()).unwrap_or_default();
         }
         if let Some(triples) = payload.get("neutrosophic_triples") {
             self.neutrosophic_triples = serde_json::from_value(triples.clone()).unwrap_or_default();
@@ -480,9 +477,7 @@ mod tests {
     #[test]
     fn test_rizomatic_gate_and_zscore() {
         let mut reg = AdmissibilityRegistry::new(cfg(100, 200, 1));
-        let calm: BTreeMap<String, f64> = (0..8)
-            .map(|i| (format!("l{i}"), 10.0))
-            .collect();
+        let calm: BTreeMap<String, f64> = (0..8).map(|i| (format!("l{i}"), 10.0)).collect();
         for _ in 0..7 {
             assert!(reg.update_from_rizomatic(&calm, false).is_none());
         }

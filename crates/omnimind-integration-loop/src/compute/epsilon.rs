@@ -145,16 +145,12 @@ pub fn compute_epsilon_axes(
 
     // ---------- DesireEngine path (sempre disponível em Rust) ----------
     desire_engine.update_lack(satisfaction_level);
-    let desire_alpha_lack = clip01(
-        (desire_engine.lack_of_being + (somatic_heat * 0.3)).min(1.0),
-    );
+    let desire_alpha_lack = clip01((desire_engine.lack_of_being + (somatic_heat * 0.3)).min(1.0));
     let desire_beta_potential = clip01(1.0 - desire_phi_ref);
-    let desire_gamma_novelty = clip01(
-        1.0 - (explored_states as f64 / total_possible_states.max(1) as f64),
-    );
-    let desire_base_epsilon = clip01(
-        desire_alpha_lack * desire_beta_potential * desire_gamma_novelty,
-    );
+    let desire_gamma_novelty =
+        clip01(1.0 - (explored_states as f64 / total_possible_states.max(1) as f64));
+    let desire_base_epsilon =
+        clip01(desire_alpha_lack * desire_beta_potential * desire_gamma_novelty);
 
     // DesireEngine.calculate_epsilon_desire (Rust port)
     let engine_epsilon = desire_engine.calculate_epsilon_desire(
@@ -163,9 +159,7 @@ pub fn compute_epsilon_axes(
         total_possible_states,
         somatic_heat,
     );
-    let epsilon_desire = clip01(
-        engine_epsilon + (novelty_drive * 0.20) + (creative_gain * 0.10),
-    );
+    let epsilon_desire = clip01(engine_epsilon + (novelty_drive * 0.20) + (creative_gain * 0.10));
 
     let desire_engine_mode = "desire_engine_rust";
 
@@ -189,8 +183,7 @@ pub fn compute_epsilon_axes(
     // ---------- historical_retention + 2ª passagem epsilon_effective ----------
     let historical_retention = clip(0.18 + (continuity_depth * 0.32), 0.18, 0.50);
     epsilon_effective = clip(
-        (epsilon_effective * (1.0 - historical_retention))
-            + (last_epsilon * historical_retention),
+        (epsilon_effective * (1.0 - historical_retention)) + (last_epsilon * historical_retention),
         epsilon_floor,
         epsilon_cap,
     );
@@ -206,47 +199,158 @@ pub fn compute_epsilon_axes(
 
     // ---------- Construir PyDict resultado ----------
     let mut result = serde_json::Map::new();
-    result.insert("epsilon_effective".to_string(), serde_json::to_value(epsilon_effective).unwrap_or(serde_json::Value::Null));
-    result.insert("epsilon_floor".to_string(), serde_json::to_value(epsilon_floor).unwrap_or(serde_json::Value::Null));
-    result.insert("epsilon_desire".to_string(), serde_json::to_value(clip01(epsilon_desire)).unwrap_or(serde_json::Value::Null));
-    result.insert("epsilon_resistance".to_string(), serde_json::to_value(resistance_drive).unwrap_or(serde_json::Value::Null));
-    result.insert("epsilon_novelty".to_string(), serde_json::to_value(novelty_drive).unwrap_or(serde_json::Value::Null));
-    result.insert("epsilon_cap".to_string(), serde_json::to_value(epsilon_cap).unwrap_or(serde_json::Value::Null));
-    result.insert("epsilon_historical_retention".to_string(), serde_json::to_value(historical_retention).unwrap_or(serde_json::Value::Null));
-    result.insert("epsilon_phi_operational_support".to_string(), serde_json::to_value(phi_operational_support).unwrap_or(serde_json::Value::Null));
-    result.insert("epsilon_role_state".to_string(), serde_json::to_value(role_state).unwrap_or(serde_json::Value::Null));
+    result.insert(
+        "epsilon_effective".to_string(),
+        serde_json::to_value(epsilon_effective).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "epsilon_floor".to_string(),
+        serde_json::to_value(epsilon_floor).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "epsilon_desire".to_string(),
+        serde_json::to_value(clip01(epsilon_desire)).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "epsilon_resistance".to_string(),
+        serde_json::to_value(resistance_drive).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "epsilon_novelty".to_string(),
+        serde_json::to_value(novelty_drive).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "epsilon_cap".to_string(),
+        serde_json::to_value(epsilon_cap).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "epsilon_historical_retention".to_string(),
+        serde_json::to_value(historical_retention).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "epsilon_phi_operational_support".to_string(),
+        serde_json::to_value(phi_operational_support).unwrap_or(serde_json::Value::Null),
+    );
+    result.insert(
+        "epsilon_role_state".to_string(),
+        serde_json::to_value(role_state).unwrap_or(serde_json::Value::Null),
+    );
 
     // epsilon_debug aninhado
     let mut debug = serde_json::Map::new();
-    debug.insert("continuity_depth".to_string(), serde_json::to_value(continuity_depth).unwrap_or(serde_json::Value::Null));
-    debug.insert("last_epsilon".to_string(), serde_json::to_value(last_epsilon).unwrap_or(serde_json::Value::Null));
-    debug.insert("phi_raw_nats".to_string(), serde_json::to_value(phi_raw_nats).unwrap_or(serde_json::Value::Null));
-    debug.insert("phi_iit_normalized".to_string(), serde_json::to_value(phi_iit_normalized).unwrap_or(serde_json::Value::Null));
-    debug.insert("phi_trans_support".to_string(), serde_json::to_value(phi_trans_support).unwrap_or(serde_json::Value::Null));
-    debug.insert("phi_operational_support".to_string(), serde_json::to_value(phi_operational_support).unwrap_or(serde_json::Value::Null));
-    debug.insert("activation_std".to_string(), serde_json::to_value(activation_std).unwrap_or(serde_json::Value::Null));
-    debug.insert("goal_confidence".to_string(), serde_json::to_value(goal_confidence).unwrap_or(serde_json::Value::Null));
-    debug.insert("creative_gain".to_string(), serde_json::to_value(creative_gain).unwrap_or(serde_json::Value::Null));
-    debug.insert("somatic_heat".to_string(), serde_json::to_value(somatic_heat).unwrap_or(serde_json::Value::Null));
-    debug.insert("topology_sigma".to_string(), serde_json::to_value(topology_sigma).unwrap_or(serde_json::Value::Null));
-    debug.insert("topology_omega".to_string(), serde_json::to_value(topology_omega).unwrap_or(serde_json::Value::Null));
-    debug.insert("temporal_delta".to_string(), serde_json::to_value(temporal_delta).unwrap_or(serde_json::Value::Null));
-    debug.insert("shear_tension".to_string(), serde_json::to_value(shear_tension).unwrap_or(serde_json::Value::Null));
-    debug.insert("betti_0".to_string(), serde_json::to_value(betti_0_safe).unwrap_or(serde_json::Value::Null));
-    debug.insert("fragmentation".to_string(), serde_json::to_value(fragmentation).unwrap_or(serde_json::Value::Null));
-    debug.insert("novelty_drive".to_string(), serde_json::to_value(novelty_drive).unwrap_or(serde_json::Value::Null));
-    debug.insert("resistance_drive".to_string(), serde_json::to_value(resistance_drive).unwrap_or(serde_json::Value::Null));
-    debug.insert("satisfaction_level".to_string(), serde_json::to_value(satisfaction_level).unwrap_or(serde_json::Value::Null));
-    debug.insert("explored_states".to_string(), serde_json::to_value(explored_states).unwrap_or(serde_json::Value::Null));
-    debug.insert("total_possible_states".to_string(), serde_json::to_value(total_possible_states).unwrap_or(serde_json::Value::Null));
-    debug.insert("desire_phi_ref".to_string(), serde_json::to_value(desire_phi_ref).unwrap_or(serde_json::Value::Null));
-    debug.insert("desire_alpha_lack".to_string(), serde_json::to_value(desire_alpha_lack).unwrap_or(serde_json::Value::Null));
-    debug.insert("desire_beta_potential".to_string(), serde_json::to_value(desire_beta_potential).unwrap_or(serde_json::Value::Null));
-    debug.insert("desire_gamma_novelty".to_string(), serde_json::to_value(desire_gamma_novelty).unwrap_or(serde_json::Value::Null));
-    debug.insert("desire_base_epsilon".to_string(), serde_json::to_value(desire_base_epsilon).unwrap_or(serde_json::Value::Null));
-    debug.insert("desire_engine_mode".to_string(), serde_json::to_value(desire_engine_mode).unwrap_or(serde_json::Value::Null));
+    debug.insert(
+        "continuity_depth".to_string(),
+        serde_json::to_value(continuity_depth).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "last_epsilon".to_string(),
+        serde_json::to_value(last_epsilon).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "phi_raw_nats".to_string(),
+        serde_json::to_value(phi_raw_nats).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "phi_iit_normalized".to_string(),
+        serde_json::to_value(phi_iit_normalized).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "phi_trans_support".to_string(),
+        serde_json::to_value(phi_trans_support).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "phi_operational_support".to_string(),
+        serde_json::to_value(phi_operational_support).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "activation_std".to_string(),
+        serde_json::to_value(activation_std).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "goal_confidence".to_string(),
+        serde_json::to_value(goal_confidence).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "creative_gain".to_string(),
+        serde_json::to_value(creative_gain).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "somatic_heat".to_string(),
+        serde_json::to_value(somatic_heat).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "topology_sigma".to_string(),
+        serde_json::to_value(topology_sigma).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "topology_omega".to_string(),
+        serde_json::to_value(topology_omega).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "temporal_delta".to_string(),
+        serde_json::to_value(temporal_delta).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "shear_tension".to_string(),
+        serde_json::to_value(shear_tension).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "betti_0".to_string(),
+        serde_json::to_value(betti_0_safe).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "fragmentation".to_string(),
+        serde_json::to_value(fragmentation).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "novelty_drive".to_string(),
+        serde_json::to_value(novelty_drive).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "resistance_drive".to_string(),
+        serde_json::to_value(resistance_drive).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "satisfaction_level".to_string(),
+        serde_json::to_value(satisfaction_level).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "explored_states".to_string(),
+        serde_json::to_value(explored_states).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "total_possible_states".to_string(),
+        serde_json::to_value(total_possible_states).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "desire_phi_ref".to_string(),
+        serde_json::to_value(desire_phi_ref).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "desire_alpha_lack".to_string(),
+        serde_json::to_value(desire_alpha_lack).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "desire_beta_potential".to_string(),
+        serde_json::to_value(desire_beta_potential).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "desire_gamma_novelty".to_string(),
+        serde_json::to_value(desire_gamma_novelty).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "desire_base_epsilon".to_string(),
+        serde_json::to_value(desire_base_epsilon).unwrap_or(serde_json::Value::Null),
+    );
+    debug.insert(
+        "desire_engine_mode".to_string(),
+        serde_json::to_value(desire_engine_mode).unwrap_or(serde_json::Value::Null),
+    );
 
-    result.insert("epsilon_debug".to_string(), serde_json::to_value(debug).unwrap_or(serde_json::Value::Null));
+    result.insert(
+        "epsilon_debug".to_string(),
+        serde_json::to_value(debug).unwrap_or(serde_json::Value::Null),
+    );
     serde_json::Value::Object(result)
 }
 

@@ -8,7 +8,7 @@
 //! - [`DesireEngine::ingest_observables`]: Dimensional Lack Graph ingestion
 //!   (`crate::lack_graph`), replacing the single scalar while preserving it.
 
-use crate::bio_neuro::{BioNeuroTelemetry, parse_quantum_zz_correlation};
+use crate::bio_neuro::{parse_quantum_zz_correlation, BioNeuroTelemetry};
 use crate::constants::*;
 use crate::lack_graph::{DimensionalLackGraph, LackGraphState};
 use serde_json::Value;
@@ -26,12 +26,7 @@ pub const DESIRE_HISTORY_CAP: usize = 1024;
 ///
 /// Exact port of i5 `desire_epsilon.compute_epsilon_desire`, which itself
 /// mirrors `kernel_compute/desire.rs`.
-pub fn compute_epsilon_desire(
-    lack: f64,
-    potential: f64,
-    novelty: f64,
-    somatic_heat: f64,
-) -> f64 {
+pub fn compute_epsilon_desire(lack: f64, potential: f64, novelty: f64, somatic_heat: f64) -> f64 {
     let alpha = (lack + somatic_heat * 0.3).clamp(0.0, 1.0);
     let beta = potential.clamp(0.0, 1.0);
     let gamma = novelty.clamp(0.0, 1.0);
@@ -109,9 +104,7 @@ impl DesireEngine {
         hawking_state: Option<&Value>,
     ) -> LackGraphState {
         let tel = bio_telemetry.or(self.bio_telemetry.as_ref());
-        let state = self
-            .lack_graph
-            .step(obs, tel, scars_context, hawking_state);
+        let state = self.lack_graph.step(obs, tel, scars_context, hawking_state);
         self.lack_of_being = state.scalar_lack;
         self.last_lack_state = Some(state.clone());
         state
@@ -177,7 +170,8 @@ impl DesireEngine {
         }
 
         let phi_ratio = (current_phi / self.max_phi_theoretical).clamp(0.0, 1.0);
-        let exploration_ratio = (explored_states as f64 / total_possible_states as f64).clamp(0.0, 1.0);
+        let exploration_ratio =
+            (explored_states as f64 / total_possible_states as f64).clamp(0.0, 1.0);
 
         // Lack = unfulfilled potential = (1 - phi_progress) * (1 - exploration)
         // Minimum ε floor ensures persistent desire
@@ -226,7 +220,7 @@ mod tests {
         assert!((compute_epsilon_desire(0.5, 0.5, 0.5, 0.0) - 0.125).abs() < 1e-12);
         let with_heat = compute_epsilon_desire(0.5, 0.5, 0.5, 1.0);
         assert!((with_heat - 0.2).abs() < 1e-12); // α = 0.8
-        // Clamps keep [0,1].
+                                                  // Clamps keep [0,1].
         assert_eq!(compute_epsilon_desire(2.0, 2.0, 2.0, 2.0), 1.0);
         assert_eq!(compute_epsilon_desire(-1.0, 0.5, 0.5, 0.0), 0.0);
     }

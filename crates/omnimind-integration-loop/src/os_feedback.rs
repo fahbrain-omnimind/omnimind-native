@@ -350,7 +350,10 @@ pub fn read_provenance_signals(paths: &SomaticPlumbingPaths) -> ProvenanceSignal
             })
             .unwrap_or(false);
 
-    sig.has_rapl = paths.powercap_root().join("intel-rapl:0/energy_uj").exists()
+    sig.has_rapl = paths
+        .powercap_root()
+        .join("intel-rapl:0/energy_uj")
+        .exists()
         || list_prefixed_dirs(&paths.powercap_root(), "intel-rapl:")
             .iter()
             .any(|d| d.join("energy_uj").exists());
@@ -365,10 +368,7 @@ fn list_prefixed_dirs(root: &Path, prefix: &str) -> Vec<PathBuf> {
         .map(|rd| {
             rd.flatten()
                 .filter(|e| {
-                    e.file_name()
-                        .to_string_lossy()
-                        .starts_with(prefix)
-                        && e.path().is_dir()
+                    e.file_name().to_string_lossy().starts_with(prefix) && e.path().is_dir()
                 })
                 .map(|e| e.path())
                 .collect()
@@ -592,12 +592,7 @@ impl HostSomaticSnapshot {
         let psi_mem = clip01(self.psi_memory_some_avg10.unwrap_or(0.0) / 100.0);
         let oom = clip01(self.oom_kill_total.unwrap_or(0) as f64 / 3.0);
         let thermal = self.thermal_pressure();
-        clip01(
-            0.30 * ram_situational
-                + 0.25 * psi_mem
-                + 0.25 * oom
-                + 0.20 * thermal,
-        )
+        clip01(0.30 * ram_situational + 0.25 * psi_mem + 0.25 * oom + 0.20 * thermal)
     }
 
     /// `true` when every core telemetry family is absent (degenerate host).
@@ -695,13 +690,13 @@ impl HostSomaticSnapshot {
         insert(&mut m, "load_pressure", self.load_pressure());
         insert(&mut m, "ram_pressure", self.ram_pressure.unwrap_or(0.5));
         insert(&mut m, "swap_usage_pct", self.swap_usage_pct.unwrap_or(0.0));
+        insert(&mut m, "vagus_sedative_modulator", self.sedative.modulator);
+        insert(&mut m, "uptime_seconds", self.uptime_seconds.unwrap_or(0.0));
         insert(
             &mut m,
-            "vagus_sedative_modulator",
-            self.sedative.modulator,
+            "oom_kills_n",
+            self.oom_kill_total.unwrap_or(0) as f64,
         );
-        insert(&mut m, "uptime_seconds", self.uptime_seconds.unwrap_or(0.0));
-        insert(&mut m, "oom_kills_n", self.oom_kill_total.unwrap_or(0) as f64);
         insert(&mut m, "segfaults_n", 0.0);
         insert(
             &mut m,
@@ -734,15 +729,24 @@ impl HostSomaticSnapshot {
                 OsTelemetryProvenance::QemuSimulated => 0.25,
             },
         );
-        insert(&mut m, "is_qemu_simulated", self.is_qemu_simulated as i64 as f64);
+        insert(
+            &mut m,
+            "is_qemu_simulated",
+            self.is_qemu_simulated as i64 as f64,
+        );
         m
     }
 }
 
 fn parse_meminfo_field(text: &str, key: &str) -> Option<u64> {
     text.lines().find_map(|l| {
-        l.strip_prefix(key)
-            .and_then(|rest| rest.trim().trim_end_matches(" kB").trim().parse::<u64>().ok())
+        l.strip_prefix(key).and_then(|rest| {
+            rest.trim()
+                .trim_end_matches(" kB")
+                .trim()
+                .parse::<u64>()
+                .ok()
+        })
     })
 }
 
@@ -854,17 +858,16 @@ impl HostSomaticPlumbing {
                         self.prev_cpu_idle = Some(idle);
                     }
                 }
-            } else if line.starts_with("cpu") && line.as_bytes().get(3).is_some_and(|c| c.is_ascii_digit()) {
+            } else if line.starts_with("cpu")
+                && line.as_bytes().get(3).is_some_and(|c| c.is_ascii_digit())
+            {
                 cpu_count += 1;
             }
         }
         if cpu_count > 0 {
             s.cpu_count = cpu_count;
         } else if let Some(ci) = read_text(&self.paths.proc("cpuinfo")) {
-            let n = ci
-                .lines()
-                .filter(|l| l.starts_with("processor"))
-                .count();
+            let n = ci.lines().filter(|l| l.starts_with("processor")).count();
             s.cpu_count = n.max(1);
         }
     }
@@ -1028,7 +1031,8 @@ impl HostSomaticPlumbing {
 
     fn collect_cgroup(&self, s: &mut HostSomaticSnapshot) {
         let cg = self.paths.cgroup_root();
-        s.cgroup_mem_current_bytes = read_text(&cg.join("memory.current")).and_then(|t| parse_u64(&t));
+        s.cgroup_mem_current_bytes =
+            read_text(&cg.join("memory.current")).and_then(|t| parse_u64(&t));
         s.cgroup_mem_max_bytes = read_text(&cg.join("memory.max")).and_then(|t| parse_u64(&t));
     }
 
@@ -1100,9 +1104,8 @@ impl VagusNerveModulator {
         // Damping scales with both sedative freshness and live crisis —
         // the parasympathetic branch works hardest when needed most.
         let stress_damping = clip01(m * (0.55 + 0.45 * crisis_pressure));
-        let relief_boost = clip01(
-            m * (0.40 + 0.30 * (1.0 - crisis_pressure) + 0.30 * (1.0 - thermal_pressure)),
-        );
+        let relief_boost =
+            clip01(m * (0.40 + 0.30 * (1.0 - crisis_pressure) + 0.30 * (1.0 - thermal_pressure)));
         let parasympathetic_trit = if sedative.active && m > 0.30 {
             Trit::Pos
         } else if !sedative.active && crisis_pressure >= self.crisis_threshold {
@@ -1192,10 +1195,7 @@ impl JouleUnifier {
     /// Unifies one interval of energy accounting against the snapshot.
     pub fn unify(&mut self, snap: &HostSomaticSnapshot) -> JouleReport {
         let now = snap.timestamp_epoch;
-        let dt = self
-            .last_epoch
-            .map(|p| (now - p).max(1e-3))
-            .unwrap_or(1.0);
+        let dt = self.last_epoch.map(|p| (now - p).max(1e-3)).unwrap_or(1.0);
         let temp_c = snap.thermal_max_c.unwrap_or(self.fallback_temp_c);
         let temp_k = temp_c + 273.15;
         let e_bit = BOLTZMANN_KB * temp_k * std::f64::consts::LN_2;
@@ -1325,7 +1325,8 @@ impl SomaticCellFeedback {
                 .unwrap_or(0.5);
         let mem_free = 1.0 - snap.ram_pressure.unwrap_or(0.5);
         let energy = clip01(0.5 * cpu_free + 0.5 * mem_free);
-        self.energy_ema = clip01(self.energy_ema * (1.0 - self.ema_alpha) + energy * self.ema_alpha);
+        self.energy_ema =
+            clip01(self.energy_ema * (1.0 - self.ema_alpha) + energy * self.ema_alpha);
 
         let mut pain = Vec::new();
         if snap.thermal_max_c.is_some_and(|t| t > self.temp_pain_c) {
@@ -1614,9 +1615,8 @@ impl OsLayerFeedbackHub {
 
         // --- ch4: septenary 3+4=7 coupling --------------------------------
         let s = Instant::now();
-        let stress_signal = clip01(
-            0.4 * snap.load_pressure() + 0.3 * snap.thermal_pressure() + 0.3 * crisis,
-        );
+        let stress_signal =
+            clip01(0.4 * snap.load_pressure() + 0.3 * snap.thermal_pressure() + 0.3 * crisis);
         let sept_res = self.rhizome.couple_septenary(stress_signal, cycle);
         lat[4] = s.elapsed().as_secs_f64() * 1e3;
 
@@ -1651,10 +1651,7 @@ impl OsLayerFeedbackHub {
             "energy_stability_score".to_string(),
             json!(joule.metabolic_efficiency),
         );
-        host_map.insert(
-            "somatic_heat".to_string(),
-            json!(joule.somatic_heat),
-        );
+        host_map.insert("somatic_heat".to_string(), json!(joule.somatic_heat));
         let affect_raw = compute::compute_affect_vector_28d(&host_map);
         let affect_28d: Vec<f64> = affect_raw
             .get("affective_vector_28d")
@@ -1685,8 +1682,8 @@ impl OsLayerFeedbackHub {
         let mut channel_faults = [false; 7];
         for (i, name) in RHIZOME_CHANNELS.iter().enumerate() {
             let last = self.rhizome.last_latency_ms(name).unwrap_or(0.0);
-            channel_faults[i] = degraded.get(i).copied().unwrap_or(false)
-                || last > self.rhizome.latency_fault_ms;
+            channel_faults[i] =
+                degraded.get(i).copied().unwrap_or(false) || last > self.rhizome.latency_fault_ms;
         }
         let sector_faults = sector_fault_flags(&snap);
         let diagnosis_7 = self.rhizome.diagnose_channels(&channel_faults);
@@ -1694,8 +1691,7 @@ impl OsLayerFeedbackHub {
         let immune_integrity =
             clip01(1.0 - channel_faults.iter().filter(|f| **f).count() as f64 / 7.0);
         lat[6] = s.elapsed().as_secs_f64() * 1e3;
-        self.rhizome
-            .record_latency(RHIZOME_CHANNELS[6], lat[6]);
+        self.rhizome.record_latency(RHIZOME_CHANNELS[6], lat[6]);
         let septenary_shadow = self.rhizome.septenary.to_ternary_shadow(0.05);
         let rhizome = RhizomeReport {
             channel_latencies_ms: lat,
@@ -1716,12 +1712,18 @@ impl OsLayerFeedbackHub {
             meta1.insert("is_qemu_simulated".into(), json!(snap.is_qemu_simulated));
             meta1.insert("in_container".into(), json!(snap.in_container));
             meta1.insert("cycle".into(), json!(cycle));
-            meta1.insert("cpu_busy_ratio".into(), json!(snap.cpu_busy_ratio.or(snap.cpu_busy_ratio_cumulative)));
+            meta1.insert(
+                "cpu_busy_ratio".into(),
+                json!(snap.cpu_busy_ratio.or(snap.cpu_busy_ratio_cumulative)),
+            );
             meta1.insert("load_avg_1".into(), json!(snap.load_avg_1));
             meta1.insert("ram_pressure".into(), json!(snap.ram_pressure));
             meta1.insert("swap_usage_pct".into(), json!(snap.swap_usage_pct));
             meta1.insert("psi_cpu_some_avg10".into(), json!(snap.psi_cpu_some_avg10));
-            meta1.insert("psi_memory_some_avg10".into(), json!(snap.psi_memory_some_avg10));
+            meta1.insert(
+                "psi_memory_some_avg10".into(),
+                json!(snap.psi_memory_some_avg10),
+            );
             meta1.insert("thermal_max_c".into(), json!(snap.thermal_max_c));
             meta1.insert("rapl_joules".into(), json!(snap.rapl_joules));
             meta1.insert("vagus_active".into(), json!(vagus.active));
@@ -1731,8 +1733,14 @@ impl OsLayerFeedbackHub {
             meta1.insert("joule_estimated".into(), json!(joule.is_estimated));
             meta1.insert("joule_energy_source".into(), json!(joule.energy_source));
             meta1.insert("landauer_j_per_bit".into(), json!(joule.landauer_j_per_bit));
-            meta1.insert("metabolic_efficiency".into(), json!(joule.metabolic_efficiency));
-            meta1.insert("gamma_energy_surplus".into(), json!(joule.gamma_energy_surplus));
+            meta1.insert(
+                "metabolic_efficiency".into(),
+                json!(joule.metabolic_efficiency),
+            );
+            meta1.insert(
+                "gamma_energy_surplus".into(),
+                json!(joule.gamma_energy_surplus),
+            );
             meta1.insert("somatic_heat".into(), json!(joule.somatic_heat));
             meta1.insert("cell_energy_level".into(), json!(cell.energy_level));
             meta1.insert("homeostasis_index".into(), json!(cell.homeostasis_index));
@@ -1775,10 +1783,7 @@ impl OsLayerFeedbackHub {
                 "trytes".into(),
                 json!(trytes.iter().map(|t| t.to_i16()).collect::<Vec<_>>()),
             );
-            meta2.insert(
-                "status_tryte".into(),
-                json!(status_tryte.to_i16()),
-            );
+            meta2.insert("status_tryte".into(), json!(status_tryte.to_i16()));
             meta2.insert(
                 "parasympathetic_trit".into(),
                 json!(vagus.parasympathetic_trit.as_i8()),
@@ -1787,7 +1792,10 @@ impl OsLayerFeedbackHub {
             meta2.insert("septenary_action".into(), json!(rhizome.septenary_action));
             meta2.insert(
                 "septenary_shadow".into(),
-                json!(septenary_shadow.iter().map(|t| t.as_i8()).collect::<Vec<_>>()),
+                json!(septenary_shadow
+                    .iter()
+                    .map(|t| t.as_i8())
+                    .collect::<Vec<_>>()),
             );
             meta2.insert("feedback_role".into(), json!("nonbinary_membrane"));
             workspace.write_module_state(NONBINARY_MEMBRANE_MODULE, &membrane, meta2);
@@ -1830,9 +1838,10 @@ fn sector_fault_flags(snap: &HostSomaticSnapshot) -> [bool; 15] {
     f[9] = snap.psi_io_some_avg10.is_none();
     // Thermal/RAPL are absent by design on VM/QEMU — only fault when the
     // substrate claims physical silicon but the registers are missing.
-    f[10] = snap.provenance == OsTelemetryProvenance::BareMetalSilicon
-        && snap.thermal_max_c.is_none();
-    f[11] = snap.provenance == OsTelemetryProvenance::BareMetalSilicon && snap.rapl_joules.is_none();
+    f[10] =
+        snap.provenance == OsTelemetryProvenance::BareMetalSilicon && snap.thermal_max_c.is_none();
+    f[11] =
+        snap.provenance == OsTelemetryProvenance::BareMetalSilicon && snap.rapl_joules.is_none();
     f[12] = snap.sedative.present && snap.sedative.timestamp.is_empty();
     f[13] = snap.uptime_seconds.is_none();
     f[14] = snap.in_container
@@ -1933,11 +1942,7 @@ mod tests {
         let sys = tmp.path().join("sys");
         fs::create_dir_all(proc.join("1")).unwrap();
         fs::create_dir_all(sys.join("class/dmi/id")).unwrap();
-        fs::write(
-            sys.join("class/dmi/id/sys_vendor"),
-            "QEMU\n",
-        )
-        .unwrap();
+        fs::write(sys.join("class/dmi/id/sys_vendor"), "QEMU\n").unwrap();
         fs::write(
             sys.join("class/dmi/id/product_name"),
             "Standard PC (Q35 + ICH9, 2009)\n",
@@ -2180,7 +2185,11 @@ mod tests {
         .unwrap();
         fs::write(proc.join("uptime"), "120.5 60.0\n").unwrap();
         fs::write(sys.join("class/thermal/thermal_zone0/temp"), "60000\n").unwrap();
-        fs::write(sys.join("class/powercap/intel-rapl:0/energy_uj"), "5000000\n").unwrap();
+        fs::write(
+            sys.join("class/powercap/intel-rapl:0/energy_uj"),
+            "5000000\n",
+        )
+        .unwrap();
         fs::write(sys.join("fs/cgroup/memory.current"), "1024\n").unwrap();
         fs::write(sys.join("fs/cgroup/memory.max"), "2048\n").unwrap();
 
@@ -2251,11 +2260,16 @@ mod tests {
         // Report sanity + provenance flags.
         assert!(report.duration_s < 1.0);
         assert!(!report.trit_projection.is_empty());
-        assert_eq!(report.snapshot.is_qemu_simulated, report.provenance.is_qemu_simulated());
+        assert_eq!(
+            report.snapshot.is_qemu_simulated,
+            report.provenance.is_qemu_simulated()
+        );
         assert_eq!(report.affect_28d.len(), 28);
 
         // Both feedback modules are live workspace state.
-        let emb1 = ws.read_module_state(OS_SOMATIC_MODULE).expect("somatic module");
+        let emb1 = ws
+            .read_module_state(OS_SOMATIC_MODULE)
+            .expect("somatic module");
         assert_eq!(emb1.len(), 64);
         let meta1 = ws.metadata(OS_SOMATIC_MODULE).expect("somatic meta");
         assert!(meta1.contains_key("provenance"));
@@ -2267,7 +2281,9 @@ mod tests {
             .read_module_state(NONBINARY_MEMBRANE_MODULE)
             .expect("membrane module");
         assert_eq!(emb2.len(), 64);
-        let meta2 = ws.metadata(NONBINARY_MEMBRANE_MODULE).expect("membrane meta");
+        let meta2 = ws
+            .metadata(NONBINARY_MEMBRANE_MODULE)
+            .expect("membrane meta");
         assert_eq!(
             meta2.get("encoding").and_then(|v| v.as_str()),
             Some("balanced_ternary_trits_l2")
@@ -2279,15 +2295,23 @@ mod tests {
         // Second cycle: cpu delta + septenary continuity.
         let r2 = hub.collect_and_inject(&mut ws, 64, 2);
         assert!(r2.joule.cumulative_joules >= report.joule.cumulative_joules);
-        assert!(hub.rhizome.last_latency_ms("host_somatic_plumbing").is_some());
+        assert!(hub
+            .rhizome
+            .last_latency_ms("host_somatic_plumbing")
+            .is_some());
     }
 
     #[test]
     fn septenary_coupling_deterministic() {
         let mut obs = RhizomeImmuneObserver::default();
         let r1 = obs.couple_septenary(0.5, 7);
-        assert!(["WAIT_FOR_INPUT", "IMAGINARY_REVERIE", "SYMBOLIC_ARTICULATION", "DISSIPATE_TRAUMA"]
-            .contains(&r1.action.as_str()));
+        assert!([
+            "WAIT_FOR_INPUT",
+            "IMAGINARY_REVERIE",
+            "SYMBOLIC_ARTICULATION",
+            "DISSIPATE_TRAUMA"
+        ]
+        .contains(&r1.action.as_str()));
         let shadow = obs.septenary.to_ternary_shadow(0.05);
         assert_eq!(shadow.len(), 7);
         let membrane = obs.septenary.to_membrane_embedding(16);

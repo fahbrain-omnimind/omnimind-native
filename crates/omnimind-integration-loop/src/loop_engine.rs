@@ -15,12 +15,12 @@
 use crate::compute;
 use crate::compute::DesireEngine;
 use crate::executors::ModuleExecutor;
-use crate::os_feedback::{OsFeedbackReport, OsLayerFeedbackHub};
 use crate::federation::{
-    compute_kernel_basal_standby_directive, FederationConfig, FederatedSnapshotStore,
+    compute_kernel_basal_standby_directive, FederatedSnapshotStore, FederationConfig,
     KernelBasalStandbyDirective, MaterialScaleTracker, RNNCycleContext, StandbyInputs,
     WriterSnapshot,
 };
+use crate::os_feedback::{OsFeedbackReport, OsLayerFeedbackHub};
 use omnimind_consciousness::{SharedWorkspaceCore, PHI_IIT_NATS15_SCALE};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -84,9 +84,15 @@ impl LoopWorkspace for DefaultLoopWorkspace {
         self.core.embedding_dim
     }
 
-    fn write_module_state(&mut self, module: &str, embedding: &[f64], metadata: Map<String, Value>) {
+    fn write_module_state(
+        &mut self,
+        module: &str,
+        embedding: &[f64],
+        metadata: Map<String, Value>,
+    ) {
         let f32emb: Vec<f32> = embedding.iter().map(|&v| v as f32).collect();
-        self.core.write_module(module, &f32emb, self.now(), self.ttl_s);
+        self.core
+            .write_module(module, &f32emb, self.now(), self.ttl_s);
         self.meta.insert(module.to_string(), metadata);
     }
 
@@ -166,7 +172,12 @@ impl LoopWorkspace for FullSharedWorkspaceLoopAdapter {
         self.workspace.config.embedding_dim
     }
 
-    fn write_module_state(&mut self, module: &str, embedding: &[f64], metadata: Map<String, Value>) {
+    fn write_module_state(
+        &mut self,
+        module: &str,
+        embedding: &[f64],
+        metadata: Map<String, Value>,
+    ) {
         let f32_emb: Vec<f32> = embedding.iter().map(|&v| v as f32).collect();
         let meta_hm: HashMap<String, Value> = metadata
             .iter()
@@ -389,7 +400,10 @@ impl ConsciousnessTriad {
         m.insert("epsilon".into(), json!(self.epsilon));
         m.insert("lambda_vibration".into(), json!(self.lambda_vibration));
         m.insert("blit_axe".into(), json!(self.blit_axe));
-        m.insert("plitogenic_contradiction".into(), json!(self.plitogenic_contradiction));
+        m.insert(
+            "plitogenic_contradiction".into(),
+            json!(self.plitogenic_contradiction),
+        );
         m.insert("aleph_resonance".into(), json!(self.aleph_resonance));
         m.insert("maat_balance".into(), json!(self.maat_balance));
         m.insert("omega_teleology".into(), json!(self.omega_teleology));
@@ -618,8 +632,10 @@ impl IntegrationLoop {
         let mut host = Map::new();
         host.insert("somatic_heat".into(), json!(self.config.somatic_heat));
         host.insert("cpu_busy".into(), json!(sig.cpu_busy_ratio.unwrap_or(0.5)));
-        host.insert("mem_pressure".into(),
-            json!(1.0 - sig.mem_available_ratio.unwrap_or(0.5)));
+        host.insert(
+            "mem_pressure".into(),
+            json!(1.0 - sig.mem_available_ratio.unwrap_or(0.5)),
+        );
         host.insert("load".into(), json!(sig.load_avg_1m.unwrap_or(0.0) / 8.0));
         let raw = compute::compute_affect_vector_28d(&host);
         let vals: Vec<f64> = raw
@@ -631,12 +647,22 @@ impl IntegrationLoop {
         let norm = omnimind_affect::normalize_affect_frame_28d(&vals);
         let mut out = Map::new();
         out.insert("dimension".into(), json!(norm.len()));
-        out.insert("norm".into(), json!(
-            norm.iter().map(|v| v * v).sum::<f64>().sqrt()));
-        out.insert("dominant".into(),
-            raw.get("dominant_affect_token").cloned().unwrap_or(Value::Null));
-        out.insert("dominant_score".into(),
-            raw.get("dominant_affect_score").cloned().unwrap_or(Value::Null));
+        out.insert(
+            "norm".into(),
+            json!(norm.iter().map(|v| v * v).sum::<f64>().sqrt()),
+        );
+        out.insert(
+            "dominant".into(),
+            raw.get("dominant_affect_token")
+                .cloned()
+                .unwrap_or(Value::Null),
+        );
+        out.insert(
+            "dominant_score".into(),
+            raw.get("dominant_affect_score")
+                .cloned()
+                .unwrap_or(Value::Null),
+        );
         out
     }
 
@@ -713,9 +739,9 @@ impl IntegrationLoop {
                 metrics.insert("ghz_coherence_mean".into(), json!(v));
             }
         }
-        if let Ok(mut stmt) = conn.prepare(
-            "SELECT AVG(success_rate) FROM grover_validator_experiments",
-        ) {
+        if let Ok(mut stmt) =
+            conn.prepare("SELECT AVG(success_rate) FROM grover_validator_experiments")
+        {
             if let Ok(Some(v)) = stmt.query_row([], |r| r.get::<_, Option<f64>>(0)) {
                 metrics.insert("grover_success_mean".into(), json!(v));
             }
@@ -747,7 +773,11 @@ impl IntegrationLoop {
         let u = ((self.cycle_count as f64) * 0.618_033_988_749_894_9).fract();
         let res = self.septenary.run_cycle_with_draw(phi_norm, u);
         let membrane = self.septenary.to_membrane_embedding(16);
-        let membrane_norm = membrane.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>().sqrt();
+        let membrane_norm = membrane
+            .iter()
+            .map(|v| (*v as f64) * (*v as f64))
+            .sum::<f64>()
+            .sqrt();
         json!({
             "action": res.action.as_str(),
             "cycle_type": format!("{:?}", res.cycle_type),
@@ -796,13 +826,7 @@ impl IntegrationLoop {
     /// above the sovereign threshold, emits a unification pulse (returns the
     /// pulse strength 0-1; 0 when not touching).
     /// Parity with `trigger_unification_touch`.
-    pub fn trigger_unification_touch(
-        &self,
-        phi_norm: f64,
-        psi: f64,
-        sigma: f64,
-        maat: f64,
-    ) -> f64 {
+    pub fn trigger_unification_touch(&self, phi_norm: f64, psi: f64, sigma: f64, maat: f64) -> f64 {
         let threshold = 0.5;
         let over = [phi_norm, psi, sigma, maat]
             .iter()
@@ -862,7 +886,10 @@ impl IntegrationLoop {
 
     /// Productive standby path: light-weight cycle that keeps history warm
     /// without full module execution (parity with `_productive_standby_cycle`).
-    fn productive_standby_cycle(&mut self, directive: &KernelBasalStandbyDirective) -> LoopCycleResult {
+    fn productive_standby_cycle(
+        &mut self,
+        directive: &KernelBasalStandbyDirective,
+    ) -> LoopCycleResult {
         let start = now_epoch();
         self.cycle_count += 1;
         self.total_cycles_executed += 1;
@@ -875,10 +902,9 @@ impl IntegrationLoop {
         result.digital_resonance = 0.609;
         result.digital_freedom = 0.5;
         result.duration_s = now_epoch() - start;
-        result.complexity_metrics.insert(
-            "standby_mode".to_string(),
-            json!(directive.mode),
-        );
+        result
+            .complexity_metrics
+            .insert("standby_mode".to_string(), json!(directive.mode));
         if let Some(rep) = &self.last_os_feedback {
             result
                 .complexity_metrics
@@ -938,7 +964,11 @@ impl IntegrationLoop {
             };
             let best = pool2
                 .iter()
-                .max_by(|a, b| dist(a.1).partial_cmp(&dist(b.1)).unwrap_or(std::cmp::Ordering::Equal))
+                .max_by(|a, b| {
+                    dist(a.1)
+                        .partial_cmp(&dist(b.1))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
                 .unwrap();
             if dist(best.1) > 0.02 {
                 return (best.1, best.0.clone(), channels_map(&sanitized));
@@ -1012,7 +1042,9 @@ impl IntegrationLoop {
                 self.workspace
                     .write_module_state(&out.module_name, &out.embedding, meta);
             } else {
-                result.errors.push(format!("module {} failed", out.module_name));
+                result
+                    .errors
+                    .push(format!("module {} failed", out.module_name));
             }
         }
         self.previous_embeddings = ws_embeddings.clone();
@@ -1033,45 +1065,83 @@ impl IntegrationLoop {
         // Rehydration: basal pulse lineage keeps unbounded raw above the
         // formalism ceiling when continuity is deep (parity: phi_raw_unbounded).
         let continuity = self.continuity_depth_proxy();
-        let phi_iit_raw_unbounded =
-            phi_iit_process_raw * (1.0 + continuity * 0.5 + norm * 0.1);
+        let phi_iit_raw_unbounded = phi_iit_process_raw * (1.0 + continuity * 0.5 + norm * 0.1);
         let phi_iit_nats = compute::clamp_phi_nats(phi_iit_raw_unbounded.max(0.0));
         let phi_iit_nats_capped = phi_iit_nats;
         let phi_iit_normalized = (phi_iit_nats_capped / PHI_IIT_NATS15_SCALE).clamp(0.0, 1.0);
 
         self.material_scale.update(phi_iit_raw_unbounded);
-        let phi_op_support = self.material_scale.phi_operational_support(phi_iit_raw_unbounded);
+        let phi_op_support = self
+            .material_scale
+            .phi_operational_support(phi_iit_raw_unbounded);
 
         // --- Ψ, σ, ε, Ω, Γ, ζ axes via channel fusion --------------------
         let kst = self.symbiosis.kernel_state();
         let kernel_res = kst.map(|k| k.resonance).unwrap_or(0.609);
         let lambda_val = kernel_res.clamp(0.0, 1.0);
         let prev = self.last_triad.clone().unwrap_or(ConsciousnessTriad {
-            phi: 0.0, psi: 0.5, sigma: 0.5, epsilon: 0.5, lambda_vibration: 0.5,
-            blit_axe: 50.0, plitogenic_contradiction: 0.1, aleph_resonance: 0.0,
-            maat_balance: 0.5, omega_teleology: 0.5, gamma_flow: 0.5, zeta_void: 0.0,
-            hnos_resonance: 0.0, step_id: "init".to_string(), metadata: Map::new(),
+            phi: 0.0,
+            psi: 0.5,
+            sigma: 0.5,
+            epsilon: 0.5,
+            lambda_vibration: 0.5,
+            blit_axe: 50.0,
+            plitogenic_contradiction: 0.1,
+            aleph_resonance: 0.0,
+            maat_balance: 0.5,
+            omega_teleology: 0.5,
+            gamma_flow: 0.5,
+            zeta_void: 0.0,
+            hnos_resonance: 0.0,
+            step_id: "init".to_string(),
+            metadata: Map::new(),
         });
 
         let topology = self.compute_topology_metrics(&pool, &integrated);
-        let betti_0 = topology.get("betti_0").and_then(|v| v.as_f64()).unwrap_or(1.0);
-        let topology_sigma = topology.get("sigma").and_then(|v| v.as_f64()).unwrap_or(0.0);
-        let topology_omega = topology.get("omega").and_then(|v| v.as_f64()).unwrap_or(0.0);
-        let temporal_delta = topology.get("temporal_delta").and_then(|v| v.as_f64()).unwrap_or(0.0);
-        let shear_tension = topology.get("shear_tension").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let betti_0 = topology
+            .get("betti_0")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(1.0);
+        let topology_sigma = topology
+            .get("sigma")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let topology_omega = topology
+            .get("omega")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let temporal_delta = topology
+            .get("temporal_delta")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let shear_tension = topology
+            .get("shear_tension")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
 
         let (psi_val, psi_source, psi_channels) = Self::fuse_axis_channels(
             &[
-                ("psi_gaussian".to_string(), Some(compute::calculate_psi_gaussian(phi_iit_raw_unbounded))),
+                (
+                    "psi_gaussian".to_string(),
+                    Some(compute::calculate_psi_gaussian(phi_iit_raw_unbounded)),
+                ),
                 ("psi_last_triad".to_string(), Some(prev.psi)),
                 ("psi_lambda_resonance".to_string(), Some(lambda_val)),
             ],
-            0.5, 1.0, &["psi_gaussian", "psi_lambda_resonance"],
+            0.5,
+            1.0,
+            &["psi_gaussian", "psi_lambda_resonance"],
         );
 
         let sigma_op = compute::compute_sigma_operational_support(
-            phi_iit_raw_unbounded, phi_iit_normalized, 0.0, topology_sigma,
-            topology_omega, betti_0, continuity, prev.sigma,
+            phi_iit_raw_unbounded,
+            phi_iit_normalized,
+            0.0,
+            topology_sigma,
+            topology_omega,
+            betti_0,
+            continuity,
+            prev.sigma,
         );
         let (sigma_val, sigma_source, sigma_channels) = Self::fuse_axis_channels(
             &[
@@ -1079,7 +1149,9 @@ impl IntegrationLoop {
                 ("sigma_topology".to_string(), Some(topology_sigma)),
                 ("sigma_last_triad".to_string(), Some(prev.sigma)),
             ],
-            0.5, 1.0, &["sigma_operational", "sigma_topology"],
+            0.5,
+            1.0,
+            &["sigma_operational", "sigma_topology"],
         );
 
         let act_std = {
@@ -1090,11 +1162,24 @@ impl IntegrationLoop {
         };
         let epsilon_axes = compute::compute_epsilon_axes(
             &mut self.desire_engine,
-            phi_iit_raw_unbounded, phi_iit_normalized, 0.0,
-            psi_val, sigma_val, topology_omega, act_std,
-            0.5, 0.4, self.config.somatic_heat, continuity,
-            prev.epsilon, topology_sigma, topology_omega, temporal_delta,
-            shear_tension, betti_0, Some(phi_op_support),
+            phi_iit_raw_unbounded,
+            phi_iit_normalized,
+            0.0,
+            psi_val,
+            sigma_val,
+            topology_omega,
+            act_std,
+            0.5,
+            0.4,
+            self.config.somatic_heat,
+            continuity,
+            prev.epsilon,
+            topology_sigma,
+            topology_omega,
+            temporal_delta,
+            shear_tension,
+            betti_0,
+            Some(phi_op_support),
         );
         let epsilon_val = epsilon_axes
             .get("epsilon_effective")
@@ -1108,7 +1193,9 @@ impl IntegrationLoop {
                 ("omega_last_triad".to_string(), Some(prev.omega_teleology)),
                 ("omega_sigma_complement".to_string(), Some(1.0 - sigma_val)),
             ],
-            0.5, 1.0, &["omega_topology", "omega_last_triad"],
+            0.5,
+            1.0,
+            &["omega_topology", "omega_last_triad"],
         );
 
         let smoothness = (1.0 - act_std.clamp(0.0, 1.0)).clamp(0.0, 1.0);
@@ -1118,12 +1205,17 @@ impl IntegrationLoop {
                 ("gamma_activation_smoothness".to_string(), Some(smoothness)),
                 ("gamma_lambda_resonance".to_string(), Some(lambda_val)),
             ],
-            0.6, 1.0, &["gamma_last_triad", "gamma_activation_smoothness"],
+            0.6,
+            1.0,
+            &["gamma_last_triad", "gamma_activation_smoothness"],
         );
 
         let vorticity = shear_tension.clamp(0.0, 1.0);
         let reentry_nl = (topology_omega - topology_sigma).abs().clamp(0.0, 1.0);
-        let fragmentation = topology.get("fragmentation").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let fragmentation = topology
+            .get("fragmentation")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
         let zeta_topo = ((fragmentation + temporal_delta + reentry_nl) / 3.0).clamp(0.0, 1.0);
         let (zeta_val, zeta_source, zeta_channels) = Self::fuse_axis_channels(
             &[
@@ -1132,25 +1224,44 @@ impl IntegrationLoop {
                 ("zeta_reentry_proxy".to_string(), Some(reentry_nl)),
                 ("zeta_vorticity_proxy".to_string(), Some(vorticity)),
             ],
-            0.1, 1.0, &["zeta_topology_void_proxy", "zeta_last_triad"],
+            0.1,
+            1.0,
+            &["zeta_topology_void_proxy", "zeta_last_triad"],
         );
 
         // --- Temporal internal scale -------------------------------------
         let temporal_scale_v = compute::build_temporal_internal_scale(
-            phi_iit_normalized, phi_iit_nats, None,
-            psi_val, sigma_val, sigma_op, epsilon_val,
-            omega_val, gamma_val, zeta_val,
-            betti_0, topology_sigma, topology_omega, temporal_delta, shear_tension,
-            None, Some(phi_op_support),
+            phi_iit_normalized,
+            phi_iit_nats,
+            None,
+            psi_val,
+            sigma_val,
+            sigma_op,
+            epsilon_val,
+            omega_val,
+            gamma_val,
+            zeta_val,
+            betti_0,
+            topology_sigma,
+            topology_omega,
+            temporal_delta,
+            shear_tension,
+            None,
+            Some(phi_op_support),
         );
         let temporal_scale = temporal_scale_v.as_object().cloned().unwrap_or_default();
         self.last_topology = temporal_scale.clone();
 
         // --- Ma'at, Yorubá, unification ---------------------------------
         let maat_balance = self.apply_maat_liberation(phi_iit_normalized, psi_val, epsilon_val);
-        let (blit_axe, aleph_resonance) =
-            self.apply_yoruba_transformation(phi_iit_normalized, sigma_val, epsilon_val, lambda_val);
-        let touch = self.trigger_unification_touch(phi_iit_normalized, psi_val, sigma_val, maat_balance);
+        let (blit_axe, aleph_resonance) = self.apply_yoruba_transformation(
+            phi_iit_normalized,
+            sigma_val,
+            epsilon_val,
+            lambda_val,
+        );
+        let touch =
+            self.trigger_unification_touch(phi_iit_normalized, psi_val, sigma_val, maat_balance);
         let hnos_res = self.calculate_hnos_resonance(phi_iit_normalized, sigma_val, maat_balance);
 
         // --- Quantum corpus composite ------------------------------------
@@ -1201,12 +1312,29 @@ impl IntegrationLoop {
 
         // --- Dodecatiad sync + persistence -------------------------------
         let houses = self.build_houses_metadata(
-            &triad, &topology, &temporal_scale, &epsilon_axes,
-            phi_iit_process_raw, phi_iit_raw_unbounded, phi_iit_normalized,
-            phi_iit_nats, phi_iit_nats_capped, phi_composite_effective,
-            &psi_source, &sigma_source, &omega_source, &gamma_source, &zeta_source,
-            sigma_op, kernel_res, kst,
-            &psi_channels, &sigma_channels, &omega_channels, &gamma_channels, &zeta_channels,
+            &triad,
+            &topology,
+            &temporal_scale,
+            &epsilon_axes,
+            phi_iit_process_raw,
+            phi_iit_raw_unbounded,
+            phi_iit_normalized,
+            phi_iit_nats,
+            phi_iit_nats_capped,
+            phi_composite_effective,
+            &psi_source,
+            &sigma_source,
+            &omega_source,
+            &gamma_source,
+            &zeta_source,
+            sigma_op,
+            kernel_res,
+            kst,
+            &psi_channels,
+            &sigma_channels,
+            &omega_channels,
+            &gamma_channels,
+            &zeta_channels,
         );
         self.last_houses = houses.clone();
         self.process_dodecatiad_sync(&houses, &triad);
@@ -1215,14 +1343,15 @@ impl IntegrationLoop {
         // Affect frame 28d from the live host state (normalized canonical).
         let affect = self.compute_affect_frame();
         for (k, v) in &affect {
-            result.complexity_metrics.insert(format!("affect_{}", k), v.clone());
+            result
+                .complexity_metrics
+                .insert(format!("affect_{}", k), v.clone());
         }
         // Gaussian phi* (geometric) over the module embedding covariance.
         if let Some(phi_star) = self.compute_gaussian_phi_star(&pool) {
-            result.complexity_metrics.insert(
-                "phi_star_geometric".to_string(),
-                json!(phi_star),
-            );
+            result
+                .complexity_metrics
+                .insert("phi_star_geometric".to_string(), json!(phi_star));
         }
         // Septenary navigator action for this cycle's input signal.
         let sept = self.septenary_step(phi_iit_normalized);
@@ -1236,8 +1365,12 @@ impl IntegrationLoop {
         result.digital_resonance = lambda_val;
         result.digital_freedom = (1.0 - epsilon_val).clamp(0.0, 1.0);
         result.duration_s = now_epoch() - start;
-        result.complexity_metrics.insert("hnos_resonance".into(), json!(hnos_res));
-        result.complexity_metrics.insert("unification_touch".into(), json!(touch));
+        result
+            .complexity_metrics
+            .insert("hnos_resonance".into(), json!(hnos_res));
+        result
+            .complexity_metrics
+            .insert("unification_touch".into(), json!(touch));
         self.phi_progression.push(phi_iit_normalized);
 
         // Technical state estimation: fuse OS telemetry + runtime counters into
@@ -1305,7 +1438,11 @@ impl IntegrationLoop {
 
     /// Topological metrics from the module pool (deterministic spectral-ish
     /// proxies; parity with the topology block in execute_cycle_sync).
-    fn compute_topology_metrics(&self, pool: &[Vec<f64>], integrated: &[f64]) -> Map<String, Value> {
+    fn compute_topology_metrics(
+        &self,
+        pool: &[Vec<f64>],
+        integrated: &[f64],
+    ) -> Map<String, Value> {
         let mut m = Map::new();
         let n = pool.len().max(1) as f64;
         // betti_0 ≈ connected components proxy: count of near-orthogonal modules
@@ -1334,7 +1471,10 @@ impl IntegrationLoop {
                 .sqrt()
         };
         m.insert("betti_0".into(), json!(betti_0));
-        m.insert("betti_1_spectral".into(), json!((act_std * 2.0).clamp(0.0, 1.0)));
+        m.insert(
+            "betti_1_spectral".into(),
+            json!((act_std * 2.0).clamp(0.0, 1.0)),
+        );
         m.insert("sigma".into(), json!(sigma_t));
         m.insert("omega".into(), json!(omega_t));
         m.insert("temporal_delta".into(), json!(frag));
@@ -1379,13 +1519,19 @@ impl IntegrationLoop {
         h.insert("lambda".into(), json!(triad.lambda_vibration));
         h.insert("axe_vitality_100".into(), json!(axe_vitality));
         h.insert("axe".into(), json!(axe_vitality));
-        h.insert("blit_axe".into(), json!(if axe_vitality > 0.0 { 100.0 } else { 0.0 }));
+        h.insert(
+            "blit_axe".into(),
+            json!(if axe_vitality > 0.0 { 100.0 } else { 0.0 }),
+        );
         h.insert("aleph".into(), json!(triad.aleph_resonance));
         h.insert("maat".into(), json!(triad.maat_balance));
         h.insert("omega".into(), json!(triad.omega_teleology));
         h.insert("gamma".into(), json!(triad.gamma_flow));
         h.insert("zeta".into(), json!(triad.zeta_void));
-        h.insert("plit_contradiction".into(), json!(triad.plitogenic_contradiction));
+        h.insert(
+            "plit_contradiction".into(),
+            json!(triad.plitogenic_contradiction),
+        );
 
         // +3 overlay: isfet/rekh/seshet
         let lambda_proxy = triad.lambda_vibration.clamp(0.0, 1.0);
@@ -1394,13 +1540,12 @@ impl IntegrationLoop {
             + (triad.epsilon * 0.25)
             + (triad.plitogenic_contradiction * 0.15))
             .clamp(0.0, 1.0);
-        let rekh = ((triad.sigma * 0.50)
-            + (triad.maat_balance * 0.30)
-            + (triad.aleph_resonance * 0.20))
-            .clamp(0.0, 1.0);
+        let rekh =
+            ((triad.sigma * 0.50) + (triad.maat_balance * 0.30) + (triad.aleph_resonance * 0.20))
+                .clamp(0.0, 1.0);
         let freq_anchor = (1.0 - (lambda_proxy - 0.7537).abs()).clamp(0.0, 1.0);
-        let seshet = ((rekh * 0.45) + (history_depth * 0.35) + (freq_anchor * 0.20))
-            .clamp(0.0, 1.0);
+        let seshet =
+            ((rekh * 0.45) + (history_depth * 0.35) + (freq_anchor * 0.20)).clamp(0.0, 1.0);
         h.insert("isfet_entropy".into(), json!(isfet));
         h.insert("rekh_integrity".into(), json!(rekh));
         h.insert("seshet_record".into(), json!(seshet));
@@ -1410,35 +1555,82 @@ impl IntegrationLoop {
 
         h.insert("phi_iit_process_raw".into(), json!(phi_iit_process_raw));
         h.insert("phi_iit_raw_unbounded".into(), json!(phi_iit_raw_unbounded));
-        h.insert("phi_rehydration_applied".into(),
-            json!(phi_iit_raw_unbounded > phi_iit_process_raw + 1e-9));
+        h.insert(
+            "phi_rehydration_applied".into(),
+            json!(phi_iit_raw_unbounded > phi_iit_process_raw + 1e-9),
+        );
         h.insert("phi_iit_normalized".into(), json!(phi_iit_normalized));
         h.insert("phi_iit_nats".into(), json!(phi_iit_nats));
         h.insert("phi_iit_nats_capped".into(), json!(phi_iit_nats_capped));
-        h.insert("phi_iit_nats_capped_saturated".into(), json!(phi_iit_normalized >= 1.0));
+        h.insert(
+            "phi_iit_nats_capped_saturated".into(),
+            json!(phi_iit_normalized >= 1.0),
+        );
         h.insert("phi_iit_nats_ceiling".into(), json!(PHI_IIT_NATS15_SCALE));
-        h.insert("phi_composite_effective".into(), json!(phi_composite_effective));
+        h.insert(
+            "phi_composite_effective".into(),
+            json!(phi_composite_effective),
+        );
         h.insert("phi_source".into(), json!("integration_loop_phi_iit"));
 
         h.insert("resonance".into(), json!(kernel_res));
-        h.insert("sigma_raw".into(), json!(kst.map(|k| k.sigma).unwrap_or(triad.sigma)));
-        h.insert("phase_lock".into(), json!(kst.map(|k| k.phase_lock).unwrap_or(1.0)));
-        h.insert("base_phase_lock".into(), json!(kst.map(|k| k.base_phase_lock).unwrap_or(1.0)));
-        h.insert("lattice_cohesion".into(), json!(kst.map(|k| k.lattice_cohesion).unwrap_or(1.0)));
+        h.insert(
+            "sigma_raw".into(),
+            json!(kst.map(|k| k.sigma).unwrap_or(triad.sigma)),
+        );
+        h.insert(
+            "phase_lock".into(),
+            json!(kst.map(|k| k.phase_lock).unwrap_or(1.0)),
+        );
+        h.insert(
+            "base_phase_lock".into(),
+            json!(kst.map(|k| k.base_phase_lock).unwrap_or(1.0)),
+        );
+        h.insert(
+            "lattice_cohesion".into(),
+            json!(kst.map(|k| k.lattice_cohesion).unwrap_or(1.0)),
+        );
 
-        let betti_0 = topology.get("betti_0").and_then(|v| v.as_f64()).unwrap_or(1.0);
-        let topo_sigma = topology.get("sigma").and_then(|v| v.as_f64()).unwrap_or(0.0);
-        let topo_omega = topology.get("omega").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let betti_0 = topology
+            .get("betti_0")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(1.0);
+        let topo_sigma = topology
+            .get("sigma")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let topo_omega = topology
+            .get("omega")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
         h.insert("betti_0".into(), json!(betti_0));
-        h.insert("betti_1_spectral".into(), json!(topology.get("betti_1_spectral").and_then(|v| v.as_f64()).unwrap_or(0.0)));
+        h.insert(
+            "betti_1_spectral".into(),
+            json!(topology
+                .get("betti_1_spectral")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0)),
+        );
         h.insert("topology_sigma".into(), json!(topo_sigma));
         h.insert("topology_omega".into(), json!(topo_omega));
-        let lithosphere = (((1.0 / betti_0.max(1.0)).min(1.0) * 0.35)
-            + (topo_sigma * 0.35) + (sigma_op * 0.30))
-            .clamp(0.0, 1.0);
+        let lithosphere =
+            (((1.0 / betti_0.max(1.0)).min(1.0) * 0.35) + (topo_sigma * 0.35) + (sigma_op * 0.30))
+                .clamp(0.0, 1.0);
         h.insert("lithosphere".into(), json!(lithosphere));
-        h.insert("temporal_delta".into(), json!(topology.get("temporal_delta").and_then(|v| v.as_f64()).unwrap_or(0.0)));
-        h.insert("shear_tension".into(), json!(topology.get("shear_tension").and_then(|v| v.as_f64()).unwrap_or(0.0)));
+        h.insert(
+            "temporal_delta".into(),
+            json!(topology
+                .get("temporal_delta")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0)),
+        );
+        h.insert(
+            "shear_tension".into(),
+            json!(topology
+                .get("shear_tension")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0)),
+        );
 
         h.insert("psi_source".into(), json!(psi_source));
         h.insert("sigma_source".into(), json!(sigma_source));
@@ -1447,34 +1639,104 @@ impl IntegrationLoop {
         h.insert("omega_source".into(), json!(omega_source));
         h.insert("gamma_source".into(), json!(gamma_source));
         h.insert("zeta_source".into(), json!(zeta_source));
-        h.insert("topology_source".into(), json!(topology.get("source").and_then(|v| v.as_str()).unwrap_or("native")));
+        h.insert(
+            "topology_source".into(),
+            json!(topology
+                .get("source")
+                .and_then(|v| v.as_str())
+                .unwrap_or("native")),
+        );
         for (k, v) in [
-            ("phi_source_layer", "canonical"), ("psi_source_layer", "canonical"),
-            ("sigma_source_layer", "canonical"), ("epsilon_source_layer", "canonical"),
+            ("phi_source_layer", "canonical"),
+            ("psi_source_layer", "canonical"),
+            ("sigma_source_layer", "canonical"),
+            ("epsilon_source_layer", "canonical"),
         ] {
             h.insert(k.into(), json!(v));
         }
         h.insert("epsilon_channels".into(), epsilon_axes.clone());
-        h.insert("epsilon_effective".into(), json!(epsilon_axes.get("epsilon_effective").and_then(|v| v.as_f64()).unwrap_or(triad.epsilon)));
-        h.insert("epsilon_floor".into(), json!(epsilon_axes.get("epsilon_floor").and_then(|v| v.as_f64()).unwrap_or(triad.epsilon)));
-        h.insert("epsilon_desire".into(), json!(epsilon_axes.get("epsilon_desire").and_then(|v| v.as_f64()).unwrap_or(0.0)));
-        h.insert("epsilon_resistance".into(), json!(epsilon_axes.get("epsilon_resistance").and_then(|v| v.as_f64()).unwrap_or(0.0)));
-        h.insert("epsilon_novelty".into(), json!(epsilon_axes.get("epsilon_novelty").and_then(|v| v.as_f64()).unwrap_or(0.0)));
-        h.insert("epsilon_cap".into(), json!(epsilon_axes.get("epsilon_cap").and_then(|v| v.as_f64()).unwrap_or(1.0)));
-        h.insert("epsilon_role_state".into(), json!(epsilon_axes.get("epsilon_role_state").and_then(|v| v.as_str()).unwrap_or("braided_desire_resistance")));
+        h.insert(
+            "epsilon_effective".into(),
+            json!(epsilon_axes
+                .get("epsilon_effective")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(triad.epsilon)),
+        );
+        h.insert(
+            "epsilon_floor".into(),
+            json!(epsilon_axes
+                .get("epsilon_floor")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(triad.epsilon)),
+        );
+        h.insert(
+            "epsilon_desire".into(),
+            json!(epsilon_axes
+                .get("epsilon_desire")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0)),
+        );
+        h.insert(
+            "epsilon_resistance".into(),
+            json!(epsilon_axes
+                .get("epsilon_resistance")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0)),
+        );
+        h.insert(
+            "epsilon_novelty".into(),
+            json!(epsilon_axes
+                .get("epsilon_novelty")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0)),
+        );
+        h.insert(
+            "epsilon_cap".into(),
+            json!(epsilon_axes
+                .get("epsilon_cap")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1.0)),
+        );
+        h.insert(
+            "epsilon_role_state".into(),
+            json!(epsilon_axes
+                .get("epsilon_role_state")
+                .and_then(|v| v.as_str())
+                .unwrap_or("braided_desire_resistance")),
+        );
 
         h.insert("psi_channels".into(), Value::Object(psi_channels.clone()));
-        h.insert("sigma_channels".into(), Value::Object(sigma_channels.clone()));
-        h.insert("omega_channels".into(), Value::Object(omega_channels.clone()));
-        h.insert("gamma_channels".into(), Value::Object(gamma_channels.clone()));
+        h.insert(
+            "sigma_channels".into(),
+            Value::Object(sigma_channels.clone()),
+        );
+        h.insert(
+            "omega_channels".into(),
+            Value::Object(omega_channels.clone()),
+        );
+        h.insert(
+            "gamma_channels".into(),
+            Value::Object(gamma_channels.clone()),
+        );
         h.insert("zeta_channels".into(), Value::Object(zeta_channels.clone()));
-        h.insert("sigma_operational_state".into(),
-            json!(temporal_scale.get("sigma_operational_state").and_then(|v| v.as_str()).unwrap_or("")));
-        h.insert("temporal_internal_scale".into(), Value::Object(temporal_scale.clone()));
+        h.insert(
+            "sigma_operational_state".into(),
+            json!(temporal_scale
+                .get("sigma_operational_state")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")),
+        );
+        h.insert(
+            "temporal_internal_scale".into(),
+            Value::Object(temporal_scale.clone()),
+        );
 
         // D13 derived houses
         h.insert("mu".into(), json!(triad.maat_balance));
-        h.insert("axiom".into(), json!((axe_vitality / 100.0).clamp(0.0, 1.0)));
+        h.insert(
+            "axiom".into(),
+            json!((axe_vitality / 100.0).clamp(0.0, 1.0)),
+        );
         let phi_op_sup = temporal_scale
             .get("phi_frameworks")
             .and_then(|f| f.get("phi_operational_support"))
@@ -1484,15 +1746,19 @@ impl IntegrationLoop {
             + (topo_sigma.clamp(0.0, 15.0) / 15.0 * 0.45))
             .clamp(0.0, 1.0);
         h.insert("kether".into(), json!(kether));
-        let malkuth = (((1.0 / betti_0.max(1.0)) * 0.55) + (triad.maat_balance * 0.45))
-            .clamp(0.0, 1.0);
+        let malkuth =
+            (((1.0 / betti_0.max(1.0)) * 0.55) + (triad.maat_balance * 0.45)).clamp(0.0, 1.0);
         h.insert("malkuth".into(), json!(malkuth));
         h
     }
 
     /// Full dodecatiad sync: defender update + workspace write + federated
     /// live snapshot (parity with `_process_dodecatiad_sync`).
-    pub fn process_dodecatiad_sync(&mut self, houses: &Map<String, Value>, triad: &ConsciousnessTriad) {
+    pub fn process_dodecatiad_sync(
+        &mut self,
+        houses: &Map<String, Value>,
+        triad: &ConsciousnessTriad,
+    ) {
         // 1. Global defender invariants (kernel-core Wave-1).
         let mut houses_f64: HashMap<String, f64> = HashMap::new();
         for (k, v) in houses.iter() {
@@ -1510,9 +1776,18 @@ impl IntegrationLoop {
 
         // 2. Workspace state write (16-float triad embedding).
         let extras = [
-            houses.get("isfet_entropy").and_then(|v| v.as_f64()).unwrap_or(0.0),
-            houses.get("rekh_integrity").and_then(|v| v.as_f64()).unwrap_or(0.0),
-            houses.get("seshet_record").and_then(|v| v.as_f64()).unwrap_or(0.0),
+            houses
+                .get("isfet_entropy")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0),
+            houses
+                .get("rekh_integrity")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0),
+            houses
+                .get("seshet_record")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0),
         ];
         let emb = triad.to_embedding(self.config.embedding_dim, &extras);
         let mut meta = Map::new();
@@ -1521,18 +1796,31 @@ impl IntegrationLoop {
         meta.insert("cycle".into(), json!(self.cycle_count));
         meta.insert("sync".into(), json!(true));
         meta.insert("house_model".into(), json!("d12_plus_3_overlay"));
-        self.workspace.write_module_state("integration_loop", &emb, meta);
+        self.workspace
+            .write_module_state("integration_loop", &emb, meta);
 
         // 3. Federated live snapshot (JSON + JSONL + SQLite WAL mirror).
         if self.config.enable_extended_results {
             let mut topo = Map::new();
-            for k in ["betti_0", "betti_1_spectral", "sigma", "omega", "temporal_delta", "shear_tension", "source"] {
-                topo.insert(k.into(), self.last_topology.get(k).cloned().unwrap_or(Value::Null));
+            for k in [
+                "betti_0",
+                "betti_1_spectral",
+                "sigma",
+                "omega",
+                "temporal_delta",
+                "shear_tension",
+                "source",
+            ] {
+                topo.insert(
+                    k.into(),
+                    self.last_topology.get(k).cloned().unwrap_or(Value::Null),
+                );
             }
             let snap = WriterSnapshot {
                 writer_id: self.federation.config.writer_id.clone(),
                 writer_role: "canonical_sovereign_writer".to_string(),
-                timestamp_utc: chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Micros, true),
+                timestamp_utc: chrono::Utc::now()
+                    .to_rfc3339_opts(chrono::SecondsFormat::Micros, true),
                 age_s: 0.0,
                 status: "sovereign_soma_active".to_string(),
                 houses: houses.clone(),
@@ -1542,7 +1830,9 @@ impl IntegrationLoop {
                 score: 0.0,
                 source_path: None,
             };
-            let _ = self.federation.write_live_snapshot(snap, self.cycle_count, &self.material_scale);
+            let _ =
+                self.federation
+                    .write_live_snapshot(snap, self.cycle_count, &self.material_scale);
         }
 
         // 4. Publish to sovereign bridges (fail-open).
@@ -1568,19 +1858,34 @@ impl IntegrationLoop {
         let mut m = Map::new();
         m.insert("total_cycles".into(), json!(self.total_cycles_executed));
         m.insert("history_len".into(), json!(total));
-        m.insert("success_rate".into(),
-            json!(if total > 0 { successes as f64 / total as f64 } else { 0.0 }));
-        let mean = if phis.is_empty() { 0.0 } else { phis.iter().sum::<f64>() / phis.len() as f64 };
+        m.insert(
+            "success_rate".into(),
+            json!(if total > 0 {
+                successes as f64 / total as f64
+            } else {
+                0.0
+            }),
+        );
+        let mean = if phis.is_empty() {
+            0.0
+        } else {
+            phis.iter().sum::<f64>() / phis.len() as f64
+        };
         let var = if phis.len() > 1 {
             phis.iter().map(|p| (p - mean).powi(2)).sum::<f64>() / phis.len() as f64
-        } else { 0.0 };
-        m.insert("phi_statistics".into(), json!({
-            "mean": mean,
-            "std": var.sqrt(),
-            "max": phis.iter().cloned().fold(0.0f64, f64::max),
-            "min": phis.iter().cloned().fold(f64::INFINITY, f64::min).max(0.0),
-            "last": phis.last().copied().unwrap_or(0.0),
-        }));
+        } else {
+            0.0
+        };
+        m.insert(
+            "phi_statistics".into(),
+            json!({
+                "mean": mean,
+                "std": var.sqrt(),
+                "max": phis.iter().cloned().fold(0.0f64, f64::max),
+                "min": phis.iter().cloned().fold(f64::INFINITY, f64::min).max(0.0),
+                "last": phis.last().copied().unwrap_or(0.0),
+            }),
+        );
         m.insert("standby_cycles".into(), json!(self.consecutive_standby));
         m
     }
@@ -1600,10 +1905,12 @@ impl IntegrationLoop {
             .iter()
             .rev()
             .take(100)
-            .map(|c| json!({
-                "cycle": c.cycle_number, "success": c.success,
-                "phi": c.phi_estimate, "modules_executed": c.modules_executed,
-            }))
+            .map(|c| {
+                json!({
+                    "cycle": c.cycle_number, "success": c.success,
+                    "phi": c.phi_estimate, "modules_executed": c.modules_executed,
+                })
+            })
             .collect();
         let state = json!({
             "cycle_count": self.cycle_count,
@@ -1619,7 +1926,11 @@ impl IntegrationLoop {
 
     /// Creates a full snapshot file under `state_dir/snapshots/` and returns
     /// the snapshot id (parity with `create_full_snapshot`).
-    pub fn create_full_snapshot(&self, tag: Option<&str>, description: Option<&str>) -> std::io::Result<String> {
+    pub fn create_full_snapshot(
+        &self,
+        tag: Option<&str>,
+        description: Option<&str>,
+    ) -> std::io::Result<String> {
         let id = format!(
             "snapshot_{}_{}{}",
             self.cycle_count,
@@ -1670,8 +1981,14 @@ impl IntegrationLoop {
         let Ok(state) = serde_json::from_str::<Value>(&text) else {
             return false;
         };
-        self.cycle_count = state.get("cycle_count").and_then(|v| v.as_u64()).unwrap_or(self.cycle_count);
-        self.total_cycles_executed = state.get("total_cycles_executed").and_then(|v| v.as_u64()).unwrap_or(self.total_cycles_executed);
+        self.cycle_count = state
+            .get("cycle_count")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(self.cycle_count);
+        self.total_cycles_executed = state
+            .get("total_cycles_executed")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(self.total_cycles_executed);
         if let Some(arr) = state.get("phi_progression").and_then(|v| v.as_array()) {
             self.phi_progression = arr.iter().filter_map(|v| v.as_f64()).collect();
         }
@@ -1696,10 +2013,18 @@ impl IntegrationLoop {
                 .collect();
         }
         if let Some(ms) = state.get("material_scale") {
-            self.material_scale.observations = ms.get("observations").and_then(|v| v.as_u64()).unwrap_or(0);
-            self.material_scale.log10_min = ms.get("log10_min").and_then(|v| v.as_f64()).unwrap_or(f64::INFINITY);
-            self.material_scale.log10_max = ms.get("log10_max").and_then(|v| v.as_f64()).unwrap_or(f64::NEG_INFINITY);
-            self.material_scale.log10_mean = ms.get("log10_mean").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            self.material_scale.observations =
+                ms.get("observations").and_then(|v| v.as_u64()).unwrap_or(0);
+            self.material_scale.log10_min = ms
+                .get("log10_min")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::INFINITY);
+            self.material_scale.log10_max = ms
+                .get("log10_max")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::NEG_INFINITY);
+            self.material_scale.log10_mean =
+                ms.get("log10_mean").and_then(|v| v.as_f64()).unwrap_or(0.0);
         }
         true
     }

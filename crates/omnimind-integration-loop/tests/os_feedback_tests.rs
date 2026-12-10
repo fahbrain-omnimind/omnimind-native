@@ -5,9 +5,9 @@
 //! non-binary Trit/Tryte + Hamming `[7,4]`/`[15,11]` + Septenary feedback
 //! injection into `IntegrationLoop` and `FullSharedWorkspaceLoopAdapter`.
 
-use omnimind_integration_loop as il;
 use il::loop_engine::{IntegrationLoop, IntegrationLoopConfig};
 use il::os_feedback::*;
+use omnimind_integration_loop as il;
 use omnimind_workspace_core::{SharedWorkspace, WorkspaceConfig};
 use serde_json::json;
 use std::path::PathBuf;
@@ -55,7 +55,12 @@ fn os_feedback_injected_into_integration_loop_cycle() {
         .expect("os_feedback metric");
     assert!(osf.get("provenance").and_then(|v| v.as_str()).is_some());
     assert!(osf.get("is_qemu_simulated").is_some());
-    assert!(osf.get("landauer_j_per_bit").and_then(|v| v.as_f64()).unwrap() > 0.0);
+    assert!(
+        osf.get("landauer_j_per_bit")
+            .and_then(|v| v.as_f64())
+            .unwrap()
+            > 0.0
+    );
     assert!(osf.get("syndrome_7").is_some());
     assert!(osf.get("septenary_action").is_some());
 
@@ -101,18 +106,19 @@ fn os_feedback_injected_into_integration_loop_cycle() {
     // Second cycle: cumulative joule accounting + septenary continuity.
     let r2 = lp.execute_cycle_sync(true);
     assert!(r2.success);
-    assert!(r2
-        .complexity_metrics
-        .get("os_feedback")
-        .and_then(|v| v.get("cycle"))
-        .and_then(|v| v.as_u64())
-        .unwrap()
-        >= 2);
+    assert!(
+        r2.complexity_metrics
+            .get("os_feedback")
+            .and_then(|v| v.get("cycle"))
+            .and_then(|v| v.as_u64())
+            .unwrap()
+            >= 2
+    );
 }
 
 #[test]
-    #[allow(clippy::field_reassign_with_default)] // test fixture: start from defaults then isolate paths
-    fn os_feedback_full_shared_workspace_adapter() {
+#[allow(clippy::field_reassign_with_default)] // test fixture: start from defaults then isolate paths
+fn os_feedback_full_shared_workspace_adapter() {
     let tmp = tempfile::tempdir().unwrap();
     let mut ws_cfg = WorkspaceConfig::default();
     ws_cfg.workspace_dir = tmp.path().join("ws");
@@ -168,14 +174,21 @@ fn os_feedback_vagus_sedative_end_to_end() {
     let r = lp.execute_cycle_sync(true);
     assert!(r.success);
     let osf = r.complexity_metrics.get("os_feedback").unwrap();
-    assert_eq!(osf.get("vagus_active").and_then(|v| v.as_bool()), Some(true));
-    assert!(osf
-        .get("vagus_stress_damping")
-        .and_then(|v| v.as_f64())
-        .unwrap()
-        > 0.0);
+    assert_eq!(
+        osf.get("vagus_active").and_then(|v| v.as_bool()),
+        Some(true)
+    );
+    assert!(
+        osf.get("vagus_stress_damping")
+            .and_then(|v| v.as_f64())
+            .unwrap()
+            > 0.0
+    );
     let meta = lp.workspace.metadata(OS_SOMATIC_MODULE).unwrap();
-    assert_eq!(meta.get("vagus_active").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(
+        meta.get("vagus_active").and_then(|v| v.as_bool()),
+        Some(true)
+    );
 
     // Expire it (>600 s) → next cycle is no longer vagus-active.
     let stale = chrono::Utc::now() - chrono::Duration::seconds(700);
@@ -189,7 +202,10 @@ fn os_feedback_vagus_sedative_end_to_end() {
     .unwrap();
     let r2 = lp.execute_cycle_sync(true);
     let osf2 = r2.complexity_metrics.get("os_feedback").unwrap();
-    assert_eq!(osf2.get("vagus_active").and_then(|v| v.as_bool()), Some(false));
+    assert_eq!(
+        osf2.get("vagus_active").and_then(|v| v.as_bool()),
+        Some(false)
+    );
 }
 
 #[test]

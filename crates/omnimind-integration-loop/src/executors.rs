@@ -43,13 +43,37 @@ pub fn standard_specs() -> Vec<ModuleInterfaceSpec> {
         description: desc.to_string(),
     };
     vec![
-        mk("sensory_input", "ingress", "Raw host signal ingestion (/proc + workspace)"),
+        mk(
+            "sensory_input",
+            "ingress",
+            "Raw host signal ingestion (/proc + workspace)",
+        ),
         mk("qualia", "phenomenal", "Dendritic qualia integration layer"),
-        mk("narrative", "cognitive", "Embedding narrative coherence analysis"),
-        mk("meaning_maker", "semantic", "Meaning extraction and semantic density"),
-        mk("expectation", "predictive", "ExpectationNet forward prediction"),
-        mk("imagination", "generative", "Counterfactual imagination synthesis"),
-        mk("sovereign_logic", "executive", "Neutrosophic sovereign decision layer"),
+        mk(
+            "narrative",
+            "cognitive",
+            "Embedding narrative coherence analysis",
+        ),
+        mk(
+            "meaning_maker",
+            "semantic",
+            "Meaning extraction and semantic density",
+        ),
+        mk(
+            "expectation",
+            "predictive",
+            "ExpectationNet forward prediction",
+        ),
+        mk(
+            "imagination",
+            "generative",
+            "Counterfactual imagination synthesis",
+        ),
+        mk(
+            "sovereign_logic",
+            "executive",
+            "Neutrosophic sovereign decision layer",
+        ),
     ]
 }
 
@@ -83,9 +107,10 @@ pub fn read_real_sensory_signals() -> HostSignals {
         for e in entries.flatten() {
             let p = e.path();
             if p.is_file() {
-                if let (Ok(text), Some(name)) =
-                    (fs::read_to_string(&p), p.file_name().map(|n| n.to_string_lossy().to_string()))
-                {
+                if let (Ok(text), Some(name)) = (
+                    fs::read_to_string(&p),
+                    p.file_name().map(|n| n.to_string_lossy().to_string()),
+                ) {
                     let t = text.trim();
                     let v = parse_f64(t)
                         .map(Value::from)
@@ -105,9 +130,19 @@ pub fn read_real_sensory_signals() -> HostSignals {
         let mut avail = None;
         for line in mi.lines() {
             if let Some(rest) = line.strip_prefix("MemTotal:") {
-                total = rest.trim().trim_end_matches(" kB").trim().parse::<f64>().ok();
+                total = rest
+                    .trim()
+                    .trim_end_matches(" kB")
+                    .trim()
+                    .parse::<f64>()
+                    .ok();
             } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
-                avail = rest.trim().trim_end_matches(" kB").trim().parse::<f64>().ok();
+                avail = rest
+                    .trim()
+                    .trim_end_matches(" kB")
+                    .trim()
+                    .parse::<f64>()
+                    .ok();
             }
         }
         if let (Some(t), Some(a)) = (total, avail) {
@@ -392,10 +427,14 @@ impl ModuleExecutor {
                 let sig = &self.last_signals;
                 let mut emb = vec![0.0f64; dim];
                 let vals = [
-                    sig.load_avg_1m.map(|v| (v / 8.0).clamp(0.0, 1.0)).unwrap_or(0.0),
+                    sig.load_avg_1m
+                        .map(|v| (v / 8.0).clamp(0.0, 1.0))
+                        .unwrap_or(0.0),
                     sig.mem_available_ratio.unwrap_or(0.5),
                     sig.cpu_busy_ratio.unwrap_or(0.5),
-                    sig.temperature_c.map(|t| (t / 100.0).clamp(0.0, 1.0)).unwrap_or(0.3),
+                    sig.temperature_c
+                        .map(|t| (t / 100.0).clamp(0.0, 1.0))
+                        .unwrap_or(0.3),
                     sig.omnimind_fields.len() as f64 / 16.0,
                 ];
                 for (i, v) in vals.iter().enumerate() {
@@ -523,8 +562,13 @@ mod tests {
         assert_eq!(specs.len(), 7);
         let names: Vec<&str> = specs.iter().map(|s| s.name.as_str()).collect();
         for want in [
-            "sensory_input", "qualia", "narrative", "meaning_maker",
-            "expectation", "imagination", "sovereign_logic",
+            "sensory_input",
+            "qualia",
+            "narrative",
+            "meaning_maker",
+            "expectation",
+            "imagination",
+            "sovereign_logic",
         ] {
             assert!(names.contains(&want), "missing {}", want);
         }
@@ -551,7 +595,9 @@ mod tests {
                     assert!(
                         (x - y).abs() < 1e-3,
                         "{} drifted: {} vs {}",
-                        a.module_name, x, y
+                        a.module_name,
+                        x,
+                        y
                     );
                 }
             }

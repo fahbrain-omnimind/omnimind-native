@@ -76,9 +76,9 @@ pub struct SovereignKuramotoSolver {
 
     // Scratch buffers
     dtheta: Vec<f64>,
-    sin_diff: Vec<f64>,    // n*n, sin(θ_m - θ_k)
-    cos_theta: Vec<f64>,   // n, cos(θ_k) for INRC field
-    noise: Vec<f64>,       // n, standard normals
+    sin_diff: Vec<f64>,  // n*n, sin(θ_m - θ_k)
+    cos_theta: Vec<f64>, // n, cos(θ_k) for INRC field
+    noise: Vec<f64>,     // n, standard normals
     geo_coupling: Vec<f64>,
     psi_coupling: Vec<f64>,
     hyper_coupling: Vec<f64>,
@@ -157,10 +157,22 @@ impl SovereignKuramotoSolver {
 
     /// Set hypergraph triplets for hyper-Kuramoto coupling.
     /// Each triplet (i, j, k) contributes A_ijk * sin(θ_j + θ_k - 2θ_i).
-    pub fn set_hypergraph(&mut self, edges: Vec<(usize, usize, usize)>, weights: Vec<f64>, k_hyper: f64) {
-        assert_eq!(edges.len(), weights.len(), "hyperedges and weights length mismatch");
+    pub fn set_hypergraph(
+        &mut self,
+        edges: Vec<(usize, usize, usize)>,
+        weights: Vec<f64>,
+        k_hyper: f64,
+    ) {
+        assert_eq!(
+            edges.len(),
+            weights.len(),
+            "hyperedges and weights length mismatch"
+        );
         for &(i, j, k) in &edges {
-            assert!(i < self.n && j < self.n && k < self.n, "hyperedge index out of bounds");
+            assert!(
+                i < self.n && j < self.n && k < self.n,
+                "hyperedge index out of bounds"
+            );
         }
         self.hyperedges = edges;
         self.hyper_weights = weights;
@@ -289,7 +301,11 @@ impl SovereignKuramotoSolver {
     pub fn run(&mut self, n_steps: usize, dt: f64, seed: u64) -> Vec<f64> {
         let mut order_values = Vec::with_capacity(n_steps);
         for step_idx in 0..n_steps {
-            let step_seed = if seed == 0 { 0 } else { seed.wrapping_add(step_idx as u64) };
+            let step_seed = if seed == 0 {
+                0
+            } else {
+                seed.wrapping_add(step_idx as u64)
+            };
             order_values.push(self.step(dt, step_seed));
         }
         order_values
@@ -343,7 +359,11 @@ impl SovereignKuramotoSolver {
 
     /// Replace baseline coupling matrix.
     pub fn set_coupling(&mut self, coupling_flat: Vec<f64>) {
-        assert_eq!(coupling_flat.len(), self.n * self.n, "coupling length mismatch");
+        assert_eq!(
+            coupling_flat.len(),
+            self.n * self.n,
+            "coupling length mismatch"
+        );
         self.coupling = coupling_flat;
     }
 }

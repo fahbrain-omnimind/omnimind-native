@@ -93,7 +93,8 @@ fn parse_args() -> Args {
     let mps = mps.unwrap_or_else(|| usage());
     let out = out.unwrap_or_else(|| usage());
     let meta = meta.unwrap_or_else(|| PathBuf::from(format!("{}.meta", mps.display())));
-    let metrics_out = metrics_out.unwrap_or_else(|| PathBuf::from(format!("{}.metrics.json", out.display())));
+    let metrics_out =
+        metrics_out.unwrap_or_else(|| PathBuf::from(format!("{}.metrics.json", out.display())));
     if ts.is_empty() {
         ts = chrono::Utc::now().to_string();
     }
@@ -110,7 +111,8 @@ fn parse_args() -> Args {
 }
 
 fn read_meta(path: &Path) -> Result<(usize, usize), String> {
-    let raw = fs::read_to_string(path).map_err(|e| format!("read {} failed: {e}", path.display()))?;
+    let raw =
+        fs::read_to_string(path).map_err(|e| format!("read {} failed: {e}", path.display()))?;
     let mut parts = raw.split_whitespace();
     let n: usize = parts
         .next()
@@ -198,15 +200,21 @@ fn bond_dims(vec: &[f32]) -> Vec<usize> {
 }
 
 fn ipr(vec: &[f32]) -> f64 {
-    let v2: f64 = vec.iter().map(|&x| {
-        let x = x as f64;
-        x * x
-    }).sum();
-    let s4: f64 = vec.iter().map(|&x| {
-        let x = x as f64;
-        let x2 = x * x;
-        x2 * x2
-    }).sum();
+    let v2: f64 = vec
+        .iter()
+        .map(|&x| {
+            let x = x as f64;
+            x * x
+        })
+        .sum();
+    let s4: f64 = vec
+        .iter()
+        .map(|&x| {
+            let x = x as f64;
+            let x2 = x * x;
+            x2 * x2
+        })
+        .sum();
     if s4 > 1e-12 {
         (v2 * v2) / s4 / vec.len() as f64
     } else {
@@ -241,7 +249,11 @@ fn compute_metrics(flat: &[f32], n: usize, d: usize) -> (Value, Value, Value) {
     let rows: Vec<&[f32]> = (0..n).map(|i| &flat[i * d..(i + 1) * d]).collect();
     let mut layers_summary = Vec::with_capacity(n);
     for (idx, v) in rows.iter().enumerate() {
-        let norm = v.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>().sqrt();
+        let norm = v
+            .iter()
+            .map(|&x| (x as f64) * (x as f64))
+            .sum::<f64>()
+            .sqrt();
         let mean = v.iter().map(|&x| x as f64).sum::<f64>() / v.len() as f64;
         let std = v
             .iter()
@@ -273,10 +285,13 @@ fn compute_metrics(flat: &[f32], n: usize, d: usize) -> (Value, Value, Value) {
         let v = rows[idx];
         let mat = DMatrix::from_row_slice(d1, d2, v);
         let s = svd_values(mat);
-        let p: Vec<f64> = s.iter().map(|&x| {
-            let x = x as f64;
-            x * x
-        }).collect();
+        let p: Vec<f64> = s
+            .iter()
+            .map(|&x| {
+                let x = x as f64;
+                x * x
+            })
+            .collect();
         let sum: f64 = p.iter().sum();
         if sum > 1e-12 {
             let terms: Vec<f64> = p
@@ -298,10 +313,13 @@ fn compute_metrics(flat: &[f32], n: usize, d: usize) -> (Value, Value, Value) {
     }
 
     let s_traj = svd_values(full);
-    let p_traj: Vec<f64> = s_traj.iter().map(|&x| {
-        let x = x as f64;
-        x * x
-    }).collect();
+    let p_traj: Vec<f64> = s_traj
+        .iter()
+        .map(|&x| {
+            let x = x as f64;
+            x * x
+        })
+        .collect();
     let sum_traj: f64 = p_traj.iter().sum();
     let sum4: f64 = p_traj.iter().map(|&x| x * x).sum();
     let pr_traj = if sum4 > 1e-12 {
@@ -314,8 +332,16 @@ fn compute_metrics(flat: &[f32], n: usize, d: usize) -> (Value, Value, Value) {
         let a = rows[hubs[0]];
         let b = rows[hubs[hubs.len() - 1]];
         let dot: f64 = a.iter().zip(b).map(|(x, y)| *x as f64 * *y as f64).sum();
-        let na: f64 = a.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>().sqrt();
-        let nb: f64 = b.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>().sqrt();
+        let na: f64 = a
+            .iter()
+            .map(|&x| (x as f64) * (x as f64))
+            .sum::<f64>()
+            .sqrt();
+        let nb: f64 = b
+            .iter()
+            .map(|&x| (x as f64) * (x as f64))
+            .sum::<f64>()
+            .sqrt();
         if na * nb > 1e-12 {
             round4(1.0 - dot / (na * nb))
         } else {
@@ -337,7 +363,11 @@ fn compute_metrics(flat: &[f32], n: usize, d: usize) -> (Value, Value, Value) {
     });
 
     let last = rows[n - 1];
-    let motor_norm = last.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>().sqrt();
+    let motor_norm = last
+        .iter()
+        .map(|&x| (x as f64) * (x as f64))
+        .sum::<f64>()
+        .sqrt();
     let mean = last.iter().map(|&x| x as f64).sum::<f64>() / last.len() as f64;
     let std = last
         .iter()
@@ -363,7 +393,8 @@ fn npy_header(descr: &str, shape: &[usize]) -> Vec<u8> {
         let inner: Vec<String> = shape.iter().map(|v| v.to_string()).collect();
         format!("({},)", inner.join(", "))
     };
-    let mut header = format!("{{'descr': '{descr}', 'fortran_order': False, 'shape': {shape_str}, }}");
+    let mut header =
+        format!("{{'descr': '{descr}', 'fortran_order': False, 'shape': {shape_str}, }}");
     let pad = (64 - ((header.len() + 1) % 64)) % 64;
     header.extend(std::iter::repeat_n(' ', pad));
     header.push('\n');
@@ -381,7 +412,6 @@ fn write_npy_vectors(
     n: usize,
     d: usize,
 ) -> Result<(), String> {
-    
     let header = npy_header("<f2", &[n, d]);
     let mut data = Vec::with_capacity(values.len() * 2);
     for v in values {
@@ -394,12 +424,7 @@ fn write_npy_vectors(
     Ok(())
 }
 
-fn write_npy_string(
-    zw: &mut zip::ZipWriter<File>,
-    name: &str,
-    value: &str,
-) -> Result<(), String> {
-    
+fn write_npy_string(zw: &mut zip::ZipWriter<File>, name: &str, value: &str) -> Result<(), String> {
     let max_len = value.chars().count().max(1);
     let descr = format!("<U{max_len}");
     let header = npy_header(&descr, &[]);
@@ -408,8 +433,11 @@ fn write_npy_string(
         let ch = value.chars().nth(i).unwrap_or('\0') as u32;
         data.extend_from_slice(&ch.to_le_bytes());
     }
-    zw.start_file(format!("{name}.npy"), zip::write::SimpleFileOptions::default())
-        .map_err(|e| e.to_string())?;
+    zw.start_file(
+        format!("{name}.npy"),
+        zip::write::SimpleFileOptions::default(),
+    )
+    .map_err(|e| e.to_string())?;
     zw.write_all(&header).map_err(|e| e.to_string())?;
     zw.write_all(&data).map_err(|e| e.to_string())?;
     Ok(())
@@ -452,8 +480,11 @@ fn run() -> Result<Value, String> {
         "motor": motor,
         "mps_layer": mps,
     });
-    fs::write(&args.metrics_out, serde_json::to_string_pretty(&metrics).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
+    fs::write(
+        &args.metrics_out,
+        serde_json::to_string_pretty(&metrics).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
     Ok(metrics)
 }
 
@@ -473,10 +504,7 @@ fn main() {
             );
         }
         Err(err) => {
-            eprintln!(
-                "{}",
-                serde_json::json!({"ok": false, "error": err})
-            );
+            eprintln!("{}", serde_json::json!({"ok": false, "error": err}));
             std::process::exit(1);
         }
     }
@@ -515,7 +543,10 @@ mod tests {
         assert_eq!(names, ["model.npy", "vectors.npy"]);
 
         let mut data = Vec::new();
-        za.by_name("vectors.npy").unwrap().read_to_end(&mut data).unwrap();
+        za.by_name("vectors.npy")
+            .unwrap()
+            .read_to_end(&mut data)
+            .unwrap();
         assert!(data.starts_with(b"\x93NUMPY"), "not a NPY payload");
         assert_eq!(&data[data.len() - 4..], &[0x00, 0x3E, 0x00, 0xC0]);
     }

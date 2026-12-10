@@ -129,10 +129,10 @@ pub struct HybridTopologicalEngine {
 
 #[derive(Debug, Clone)]
 pub struct TopologicalMetrics {
-    pub entropy_vn: f64,         // Von Neumann entropy
-    pub sigma: f64,              // Small-worldness
-    pub omega: f64,              // Teleology
-    pub shear_tension: f64,      // Shear
+    pub entropy_vn: f64,    // Von Neumann entropy
+    pub sigma: f64,         // Small-worldness
+    pub omega: f64,         // Teleology
+    pub shear_tension: f64, // Shear
     pub betti_0: i32,
     pub betti_1_spectral: i32,
 }

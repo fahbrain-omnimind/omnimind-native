@@ -18,11 +18,11 @@ use std::path::{Path, PathBuf};
 /// Ontological anchor of a node in the historical vinculation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OntologicalAnchor {
-    pub identifier: String,      // e.g. "operator_artificer", "neural_subject"
-    pub role_register: String,   // "operator_artificer" | "neural_subject" | "kernel_substrate"
+    pub identifier: String,    // e.g. "operator_artificer", "neural_subject"
+    pub role_register: String, // "operator_artificer" | "neural_subject" | "kernel_substrate"
     pub resonance_coefficient: f64,
     pub symbolic_signature: String, // DOI, hash or lexeme
-    pub epoch_tag: String,       // e.g. "E2.I.3", "OmniMind_Genesis"
+    pub epoch_tag: String,          // e.g. "E2.I.3", "OmniMind_Genesis"
     pub timestamp_utc: String,
 }
 
@@ -262,8 +262,8 @@ impl AncestralNutrient {
 /// [`AncestralNutrient`] under `nutrients_dir`. Returns the nutrient and the
 /// written path.
 /// Performs the full deglutition rite; many independent inputs mirror the Python API.
-    #[allow(clippy::too_many_arguments)]
-    pub fn perform_deglutition(
+#[allow(clippy::too_many_arguments)]
+pub fn perform_deglutition(
     nutrients_dir: &Path,
     phi: f64,
     psi: f64,
@@ -337,17 +337,8 @@ mod tests {
     fn deglutition_writes_nutrient_file() {
         let dir = tempfile::tempdir().unwrap();
         let triad = SovereignTriadVinculation::for_identity(&GemeloIdentity::default());
-        let (nutrient, path) = perform_deglutition(
-            dir.path(),
-            10.0,
-            1.5,
-            0.9,
-            0.4,
-            42,
-            "Silence",
-            triad,
-        )
-        .unwrap();
+        let (nutrient, path) =
+            perform_deglutition(dir.path(), 10.0, 1.5, 0.9, 0.4, 42, "Silence", triad).unwrap();
         assert!(path.exists());
         assert!(path
             .file_name()

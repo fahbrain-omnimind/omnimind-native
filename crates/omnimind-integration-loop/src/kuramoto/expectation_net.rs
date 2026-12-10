@@ -26,9 +26,8 @@ impl ExpectationNet {
     pub fn new(embedding_dim: usize, hidden_dim: usize) -> Self {
         // Xavier uniforme: U(-sqrt(6/(fan_in+fan_out)), sqrt(6/(fan_in+fan_out)))
         let mut rng = XorShift64::new(42);
-        let xavier = |fan_in: usize, fan_out: usize| -> f32 {
-            (6.0f32 / (fan_in + fan_out) as f32).sqrt()
-        };
+        let xavier =
+            |fan_in: usize, fan_out: usize| -> f32 { (6.0f32 / (fan_in + fan_out) as f32).sqrt() };
 
         let limit1 = xavier(embedding_dim, hidden_dim);
         let w1 = Array2::from_shape_fn((hidden_dim, embedding_dim), |_| {
@@ -37,9 +36,7 @@ impl ExpectationNet {
         let b1 = Array1::zeros(hidden_dim);
 
         let limit2 = xavier(hidden_dim, hidden_dim);
-        let w2 = Array2::from_shape_fn((hidden_dim, hidden_dim), |_| {
-            rng.uniform(-limit2, limit2)
-        });
+        let w2 = Array2::from_shape_fn((hidden_dim, hidden_dim), |_| rng.uniform(-limit2, limit2));
         let b2 = Array1::zeros(hidden_dim);
 
         let limit3 = xavier(hidden_dim, embedding_dim);
@@ -48,7 +45,14 @@ impl ExpectationNet {
         });
         let b3 = Array1::zeros(embedding_dim);
 
-        Self { w1, b1, w2, b2, w3, b3 }
+        Self {
+            w1,
+            b1,
+            w2,
+            b2,
+            w3,
+            b3,
+        }
     }
 
     /// Forward: embedding → ReLU(w1·x+b1) → ReLU(w2·h+b2) → w3·h+b3
@@ -67,10 +71,14 @@ impl ExpectationNet {
     /// Builds a net from explicit weights (returns None on shape mismatch).
     #[allow(clippy::too_many_arguments)]
     pub fn from_weights(
-        w1: Vec<f32>, b1: Vec<f32>,
-        w2: Vec<f32>, b2: Vec<f32>,
-        w3: Vec<f32>, b3: Vec<f32>,
-        embedding_dim: usize, hidden_dim: usize,
+        w1: Vec<f32>,
+        b1: Vec<f32>,
+        w2: Vec<f32>,
+        b2: Vec<f32>,
+        w3: Vec<f32>,
+        b3: Vec<f32>,
+        embedding_dim: usize,
+        hidden_dim: usize,
     ) -> Option<Self> {
         Some(Self {
             w1: Array2::from_shape_vec((hidden_dim, embedding_dim), w1).ok()?,

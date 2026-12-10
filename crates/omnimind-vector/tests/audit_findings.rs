@@ -190,7 +190,10 @@ fn h1_failed_parquet_write_never_leaks_into_memory() {
     let cfg_b = DualStoreConfig::in_directory(dir.path(), "h1_b").with_mode(DualMode::ParquetOnly);
     let pq_path = cfg_b.parquet_path.clone();
     let mut store_b = DualVectorStore::open(cfg_b).expect("open store B");
-    let committed = vec![rec("a1", vec![1.0, 0.0, 0.0]), rec("a2", vec![0.0, 1.0, 0.0])];
+    let committed = vec![
+        rec("a1", vec![1.0, 0.0, 0.0]),
+        rec("a2", vec![0.0, 1.0, 0.0]),
+    ];
     store_b.upsert(&committed).expect("initial commit");
     assert_eq!(store_b.parquet_store().len(), 2);
 
@@ -225,7 +228,10 @@ fn h2_commit_order_sync_flags_and_reconcile() {
         .with_qdrant(qdrant_cfg(&mock.url, "h2_col"));
     let mut dual = DualVectorStore::open(cfg).expect("open dual store");
 
-    let records = vec![rec("h2-1", vec![1.0, 0.0, 0.0]), rec("h2-2", vec![0.0, 1.0, 0.0])];
+    let records = vec![
+        rec("h2-1", vec![1.0, 0.0, 0.0]),
+        rec("h2-2", vec![0.0, 1.0, 0.0]),
+    ];
     let report = dual.upsert(&records).expect("local upsert must succeed");
     assert_eq!(report.records_written, 2);
     assert!(report.parquet_written);
@@ -282,10 +288,14 @@ fn h2_reconcile_reports_error_when_qdrant_offline() {
     };
     let cfg = DualStoreConfig::in_directory(dir.path(), "h2_off")
         .with_mode(DualMode::ParquetPreferredDualQdrant)
-        .with_qdrant(qdrant_cfg(&format!("http://127.0.0.1:{unused_port}"), "h2_off"));
+        .with_qdrant(qdrant_cfg(
+            &format!("http://127.0.0.1:{unused_port}"),
+            "h2_off",
+        ));
     let mut dual = DualVectorStore::open(cfg).expect("open");
 
-    dual.upsert(&[rec("off-1", vec![1.0, 0.0])]).expect("upsert");
+    dual.upsert(&[rec("off-1", vec![1.0, 0.0])])
+        .expect("upsert");
     let rep = dual.reconcile_unsynced_to_qdrant().expect("reconcile");
     assert_eq!(rep.unsynced_found, 1);
     assert_eq!(rep.synced, 0);
@@ -293,11 +303,13 @@ fn h2_reconcile_reports_error_when_qdrant_offline() {
     assert!(rep.qdrant_error.is_some());
 
     // ParquetOnly: reconcile reports disabled without erroring.
-    let cfg_only = DualStoreConfig::in_directory(dir.path(), "h2_only")
-        .with_mode(DualMode::ParquetOnly);
+    let cfg_only =
+        DualStoreConfig::in_directory(dir.path(), "h2_only").with_mode(DualMode::ParquetOnly);
     let mut only = DualVectorStore::open(cfg_only).expect("open only");
     only.upsert(&[rec("o1", vec![1.0, 0.0])]).expect("upsert");
-    let rep = only.reconcile_unsynced_to_qdrant().expect("reconcile disabled");
+    let rep = only
+        .reconcile_unsynced_to_qdrant()
+        .expect("reconcile disabled");
     assert_eq!(rep.unsynced_found, 1);
     assert_eq!(rep.synced, 0);
     assert!(rep.qdrant_error.is_some());
@@ -317,7 +329,10 @@ fn part_files_under(base: &Path, collection: &str) -> Vec<std::path::PathBuf> {
             continue;
         }
         let name = dt_dir.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        assert!(name.starts_with("dt="), "partition dir must be dt=YYYY-MM-DD, got {name}");
+        assert!(
+            name.starts_with("dt="),
+            "partition dir must be dt=YYYY-MM-DD, got {name}"
+        );
         assert_eq!(name.len(), "dt=YYYY-MM-DD".len());
         for pe in fs::read_dir(&dt_dir).expect("read dt dir") {
             let p = pe.expect("part entry").path();
@@ -338,7 +353,13 @@ fn h3_partitioned_part_write_load_roundtrip() {
 
     let r1 = rec("r1", vec![1.0, 0.0, 0.0]);
     let r2 = rec("r2", vec![0.0, 1.0, 0.0]);
-    let r2_updated = VectorRecord::new("r2", vec![0.0, 1.0, 0.0], json!({"tag": "r2-v2"}), "neuro", "test_col");
+    let r2_updated = VectorRecord::new(
+        "r2",
+        vec![0.0, 1.0, 0.0],
+        json!({"tag": "r2-v2"}),
+        "neuro",
+        "test_col",
+    );
     let r3 = rec("r3", vec![0.0, 0.0, 1.0]);
 
     let part1 = ParquetVectorStore::write_partitioned_part(&base, "col_a", &[r1.clone(), r2])

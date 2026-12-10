@@ -24,7 +24,6 @@
 //!     return support
 //! ```
 
-
 #[inline(always)]
 fn clip01(x: f64) -> f64 {
     x.clamp(0.0, 1.0)
@@ -35,8 +34,8 @@ fn clip01(x: f64) -> f64 {
 /// `continuity_depth` e `last_sigma` precisam ser passados explicitamente
 /// (são state interno do daemon).
 /// Sigma integration with many independent inputs (mirrors Python).
-    #[allow(clippy::too_many_arguments)]
-    pub fn compute_sigma_operational_support(
+#[allow(clippy::too_many_arguments)]
+pub fn compute_sigma_operational_support(
     phi_raw_nats: f64,
     phi_iit_normalized: f64,
     phi_trans_support: f64,
@@ -70,10 +69,7 @@ fn clip01(x: f64) -> f64 {
     );
 
     // Penalização: topology zero-zone limita support a 0.28
-    if sigma_topology_proxy <= 0.10
-        && topology_omega <= 0.10
-        && multiplicity_inverse < 0.34
-    {
+    if sigma_topology_proxy <= 0.10 && topology_omega <= 0.10 && multiplicity_inverse < 0.34 {
         support.min(0.28)
     } else {
         support
