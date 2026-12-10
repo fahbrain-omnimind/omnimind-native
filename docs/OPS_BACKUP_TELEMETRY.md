@@ -61,11 +61,12 @@ do acervo.
   `npz_archive_summary.json`.
 - Telemetria: snapshot `2026-12-10T13:03:25Z`, NPZ 64/70, feedback 134
   registros, backup válido, probe OK (16/2 tokens, ~0,5 s).
-- Backup: `20261210T133109Z-fdc6826c`, status `valid`, 353 arquivos,
-  **127.073.562 bytes**, remoto, sem erros/avisos; inclui os logs de 90k
-  coding. O run `20261210T130225Z-278acf79` (344/122.191.160) permanece
-  válido; o `125749Z` foi descartado pela retenção de 2. O ponto de
-  restauração do novo run tem `manifest_sha256` e status `valid`.
+- Backup: `20261210T133225Z-2b4a245c`, status `valid`, 353 arquivos,
+  **127.141.472 bytes**, remoto, sem erros/avisos; inclui os logs de 90k
+  coding. O run `20261210T133109Z-fdc6826c` (353/127.073.562) permanece
+  válido; o `130225Z` (344/122.191.160) e o `125749Z` foram descartados
+  pela retenção de 2. O ponto de restauração do novo run tem
+  `manifest_sha256` e status `valid`.
 - O backup anterior foi descartado pela retenção de 2; o próximo ciclo do
   supervisor deve repetir o ciclo de 30 min. Se o processo cair, o último
   ponto válido permanece local/remoto; a retenção não apaga o ponto anterior

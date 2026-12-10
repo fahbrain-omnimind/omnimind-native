@@ -14,9 +14,9 @@
   série longa/repetição e 2048/4096: pendentes.
 - VRAM ~19,49 GiB/23,03; RAM 52 GiB/47 disponíveis; sem OOM; RSS llama-server
   +~308 MB em 10 probes (causa não atribuída).
-- Backup validado `20261210T133109Z-fdc6826c` (353 arquivos/127.073.562
-  bytes), incluindo os logs de 90k coding; o run `130225Z` (344/
-  122.191.160) permanece válido.
+- Backup validado `20261210T133225Z-2b4a245c` (353 arquivos/127.141.472
+  bytes), incluindo os logs de 90k coding; o run `133109Z` (353/
+  127.073.562) permanece válido; o `130225Z` foi descartado.
 
 ## Rodada 90k de coding (proxy Erika)
 
