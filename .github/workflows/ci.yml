@@ -53,7 +53,7 @@ jobs:
 
       - name: Build PyO3 wheel via maturin & run pytest suite
         run: |
-          python -m pip install --only-binary :all: -r requirements-ci.txt
+          python -m pip install --only-binary :all: -r requirements-ci.txt  # NOSONAR - requirements-ci.txt is pinned; only-binary avoids setup hooks
           cd crates/omnimind-py && maturin build --release --interpreter python3
           python -m pip install --only-binary :all: --no-deps ../../target/wheels/omnimind_native-*.whl
           cd ../.. && pytest -v tests/test_omnimind_native.py

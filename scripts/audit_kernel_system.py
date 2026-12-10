@@ -32,6 +32,7 @@ import sys
 from pathlib import Path
 
 from path_safety import (
+    DATA_ROOT,
     DEFAULT_READ_ROOTS,
     UnsafePathError,
     atomic_write_private,
@@ -46,14 +47,14 @@ Check = tuple[str, str, str]  # name, status (OK/WARN/FAIL), detail
 AUDIT_READ_ROOTS: tuple[Path, ...] = (
     Path.cwd(),
     temp_root(),
-    Path("/tmp/data"),
+    DATA_ROOT,
     Path("/proc/omnimind"),
     *DEFAULT_READ_ROOTS,
 )
 AUDIT_WRITE_ROOTS: tuple[Path, ...] = (
     Path.cwd(),
     temp_root(),
-    Path("/tmp/data"),
+    DATA_ROOT,
 )
 
 GEMELO_TABLES: dict[str, list[str]] = {

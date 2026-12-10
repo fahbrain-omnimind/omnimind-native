@@ -13,7 +13,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from knowledge.hf_auth import (
-    DEFAULT_ENDPOINT,
     HfAuthError,
     resolve_hf_token,
     token_source,
@@ -25,16 +24,11 @@ from knowledge.hf_auth import (
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Show HF token source/validate without exposing the token")
     parser.add_argument("--check", action="store_true", help="validate the token with a read-only whoami request")
-    parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="HF endpoint (default: huggingface.co)")
-    parser.add_argument("--allow-custom-endpoint", action="store_true", help="allow --endpoint other than huggingface.co")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.endpoint.rstrip("/") != DEFAULT_ENDPOINT and not args.allow_custom_endpoint:
-        print("ERROR: custom endpoint requires --allow-custom-endpoint", file=sys.stderr)
-        return 2
     token = resolve_hf_token()
     if not token:
         print(json.dumps({"ok": False, "token_configured": False, "source": "none"}))
@@ -46,12 +40,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "valid": None,
     }
     if args.check:
-        result["valid"] = validate_hf_token(token, endpoint=args.endpoint)
+        result["valid"] = validate_hf_token(token)
         if not result["valid"]:
             print(json.dumps(result))
             return 1
         try:
-            result["profile"] = whoami(token, endpoint=args.endpoint)
+            result["profile"] = whoami(token)
         except HfAuthError:
             result["profile"] = None
     # Never include the token itself in this diagnostic.

@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Any
 
 from path_safety import (
+    DATA_ROOT,
     DEFAULT_READ_ROOTS,
     UnsafePathError,
     atomic_write_binary,
@@ -246,7 +247,7 @@ def _read_roots(config: dict[str, Any]) -> tuple[Path, ...]:
     roots = [
         Path.cwd(),
         temp_root(),
-        Path("/tmp/data"),
+        DATA_ROOT,
         Path("/content/drive/MyDrive"),
         Path("/proc/omnimind"),
         *DEFAULT_READ_ROOTS,

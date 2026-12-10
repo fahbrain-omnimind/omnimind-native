@@ -40,6 +40,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from path_safety import (
+    DATA_ROOT,
     DEFAULT_READ_ROOTS,
     DEFAULT_WRITE_ROOTS,
     UnsafePathError,
@@ -371,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
         read_roots: tuple[Path, ...] = (
             ROOT,
             temp_root(),
-            Path("/tmp/data"),
+            DATA_ROOT,
             Path("/proc/omnimind"),
             *args.allow_root,
         )

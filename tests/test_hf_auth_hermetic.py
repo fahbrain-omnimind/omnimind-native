@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import Self
 
 import pytest
 
@@ -111,11 +112,33 @@ def test_cli_does_not_print_token(monkeypatch: pytest.MonkeyPatch) -> None:
     assert data["source"] == "env:HF_TOKEN"
     assert "valid" in data
 
-def test_whoami_endpoint_allowlist_blocks_ssrf(monkeypatch: pytest.MonkeyPatch) -> None:
-    def forbidden(*args, **kwargs):
-        raise AssertionError("network request attempted for non-allowlisted endpoint")
+def test_whoami_request_uses_huggingface_origin(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, str] = {}
 
-    monkeypatch.setattr(hf_auth.urllib.request, "build_opener", forbidden)
+    class FakeResponse:
+        status = 200
+
+        def read(self) -> bytes:
+            return b'{"name":"tester","type":"user","orgs":[],"isPro":false}'
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *exc: object) -> bool:
+            return False
+
+    class FakeOpener:
+        def open(self, request, timeout=None):
+            captured["url"] = request.full_url
+            return FakeResponse()
+
+    monkeypatch.setattr(hf_auth.urllib.request, "build_opener", lambda *a, **k: FakeOpener())
+    profile = hf_auth.whoami("hf_test_token")
+    assert captured["url"] == "https://huggingface.co/api/whoami-v2"
+    assert profile["name"] == "tester"
+
+
+def test_endpoint_validator_rejects_non_huggingface() -> None:
     for endpoint in (
         "https://evil.example",
         "http://huggingface.co",
@@ -126,6 +149,6 @@ def test_whoami_endpoint_allowlist_blocks_ssrf(monkeypatch: pytest.MonkeyPatch) 
         "https://huggingface.co/#frag",
     ):
         with pytest.raises(hf_auth.HfAuthError):
-            hf_auth._whoami_request("hf_test_token", endpoint=endpoint)
+            hf_auth._validate_endpoint(endpoint)
     assert hf_auth._validate_endpoint("https://huggingface.co") == "https://huggingface.co"
     assert hf_auth._validate_endpoint("https://huggingface.co/") == "https://huggingface.co"

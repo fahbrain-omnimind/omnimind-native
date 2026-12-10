@@ -117,8 +117,8 @@ def _validate_endpoint(endpoint: str) -> str:
     return endpoint.rstrip("/")
 
 
-def _whoami_request(token: str, endpoint: str = DEFAULT_ENDPOINT, timeout: float = 5.0) -> dict[str, Any]:
-    url = _validate_endpoint(endpoint) + "/api/whoami-v2"
+def _whoami_request(token: str, timeout: float = 5.0) -> dict[str, Any]:
+    url = _validate_endpoint(DEFAULT_ENDPOINT) + "/api/whoami-v2"
     request = urllib.request.Request(
         url,
         headers={
@@ -147,14 +147,13 @@ def _whoami_request(token: str, endpoint: str = DEFAULT_ENDPOINT, timeout: float
 def validate_hf_token(
     token: str | None = None,
     *,
-    endpoint: str = DEFAULT_ENDPOINT,
     timeout: float = 5.0,
 ) -> bool:
     token = (token or resolve_hf_token() or "").strip()
     if not token:
         return False
     try:
-        _whoami_request(token, endpoint=endpoint, timeout=timeout)
+        _whoami_request(token, timeout=timeout)
     except HfAuthError:
         return False
     return True
@@ -163,14 +162,13 @@ def validate_hf_token(
 def whoami(
     token: str | None = None,
     *,
-    endpoint: str = DEFAULT_ENDPOINT,
     timeout: float = 5.0,
 ) -> dict[str, Any]:
     """Return a small, non-secret whoami profile (name/type/orgs)."""
     token = (token or resolve_hf_token() or "").strip()
     if not token:
         raise HfAuthError("no HF token configured")
-    data = _whoami_request(token, endpoint=endpoint, timeout=timeout)
+    data = _whoami_request(token, timeout=timeout)
     orgs = data.get("orgs") or []
     if isinstance(orgs, list):
         org_summary = [

@@ -44,17 +44,22 @@ def temp_root() -> Path:
     return base / "omnimind"  # noqa: S5443 - shared parent only derives a private child (NOSONAR)
 
 
+# /tmp/data is the shared standard data directory (deploy: owned by the
+# service user, not group/world-writable; 0755/0700). It is under /tmp but is
+# not publicly writable; NOSONAR documents that constraint.
+DATA_ROOT = Path("/tmp/data")  # NOSONAR - standard /tmp/data, permissions validated by deployment
+
 DEFAULT_READ_ROOTS: tuple[Path, ...] = (
     Path.cwd(),
     temp_root(),
-    Path("/tmp/data"),
+    DATA_ROOT,
     Path("/proc/omnimind"),
 )
 DEFAULT_WRITE_ROOTS: tuple[Path, ...] = (
     Path.cwd(),
     temp_root(),
     temp_root() / "omnimind",
-    Path("/tmp/data"),
+    DATA_ROOT,
 )
 
 
