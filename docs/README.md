@@ -23,6 +23,10 @@
   `../QEMU_KERNEL_MODULE.md`, `../GIT_SYNC.md`.
 - `STATUS_2026-12-10.md`, `ACOMPANHAMENTO_SESSAO_20261209.md`,
   `BACKUP_SUPERVISOR.md`, `SUPERVISOR_DUAL_MODE.md`, `OPERATIONAL_FLOW_BENCHMARK.md`.
+- `ERIKA_90K_L4_VERIFICATION.md` — carga 75k–90k na L4, visão (não testada),
+  pensamento/max tokens, MPS/NPZ, concorrência e limites (BASE).
+- `OPS_BACKUP_TELEMETRY.md` — backup a 30 min, NPZ ativos/arquivados,
+  análise, telemetria PID/memória/GPU e evidências do dia (BASE).
 - `KERNEL_SYSTEM_AUDIT.md`, `KERNEL_TERNARY_BRIDGE.md`, `DAEMON54_GEMELO_NATIVE_ARCHITECTURE.md`,
   `PYTHON_NATIVE_PORT.md`, `PARITY_DIVERGENCES.md`, `KILOMBO_STANDARD_ALIGNMENT.md`,
   `NATIVE_MPS_EXPORT.md`, `QDRANT_GENETIC_RUST_ADAPTER.md`.
@@ -38,10 +42,15 @@
 ## Operações, auditoria e modelos
 
 - `AUDIT_AGENT.md` — workflow read-only de atividade/tickets/ciclos/pastas e o prompt do agente.
+- `OMNI_WORKER_AGENT_PLAN.md` — mapa público/privado, papéis, autonomia e
+  distribuição de frentes no `omni_worker` (BASE; não copiar).
+- `ERIKA_REVIEW_MODE.md` — fluxo de revisão da Erika de código/mudanças com
+  evidência e testes; `prompts/erika_review_code.md` — prompt pronto.
 - `MODEL_ROUTING.md` — matriz de testes, descoberta dinâmica (438/14/33), 550B e Solar Mini.
 - `scripts/audit_ops.py`, `scripts/list_free_models.py`, `scripts/fetch_hf_math_subset.py` — implementação.
-- `prompts/audit_ops_agent.md` — prompt do agente de auditoria.
-- `tests/test_audit_ops.py`, `tests/test_list_free_models.py` — testes.
+- `scripts/analyze_npz_archive.py`, `scripts/ops_telemetry.py`, `scripts/ops_cycle.sh` — análise de NPZ ativos/arquivados, telemetria e ciclo.
+- `prompts/audit_ops_agent.md`, `prompts/omni_worker_agent.md`, `prompts/erika_review_code.md` — prompts.
+- `tests/test_audit_ops.py`, `tests/test_list_free_models.py`, `tests/test_ops_telemetry.py` — testes.
 
 ## Decisões e histórico
 

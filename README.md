@@ -75,8 +75,20 @@ selecionado em `docs/HF_DATA_SELECTION.md` (39 arquivos/~0,33 GB), e o
   gratuitos; a "preferida" é heurística, não restrição.
 - `scripts/fetch_hf_math_subset.py`: baixa só o núcleo matemático/vetorizado
   (~0,33 GB), não os 15 GB do acervo.
-- `tests/test_audit_ops.py`, `tests/test_list_free_models.py`: cobertura dos
-  novos caminhos.
+- `tests/test_audit_ops.py`, `tests/test_list_free_models.py`, `tests/test_ops_telemetry.py`: cobertura dos novos caminhos.
+
+## Operação 90k, backup e telemetria
+
+- `docs/ERIKA_90K_L4_VERIFICATION.md` — carga 75k–90k na L4, visão (não testada),
+  pensamento/max tokens, MPS/NPZ, concorrência e limites (BASE).
+- `docs/OPS_BACKUP_TELEMETRY.md` — backup a cada 30 min com NPZ ativos/arquivados,
+  análise de 132 arquivos, telemetria de PID/RSS/VSZ/GPU/backup/probe e evidências.
+- `scripts/analyze_npz_archive.py` — analisa ativos + arquivados sem alterar NPZ.
+- `scripts/ops_telemetry.py` — coleta read-only de processos, memória/GPU, NPZ,
+  backup e feedback; `--probe` mede latência/tokens.
+- `scripts/ops_cycle.sh` — ciclo de análise + telemetria (30 min por padrão).
+- `config/backup_supervisor.local.json` — config local ignorada por conter
+  caminhos; inclui 90k, logs/probes, análise e telemetria.
 
 ## CLI do sistema operacional e integração de baixa latência
 
@@ -100,7 +112,7 @@ escalar.
 
 CI: `cargo test --workspace --exclude omnimind-py`, teste PyO3/pytest e gates de
 segurança/licença. Rode `bash scripts/security_check.sh` antes de commitar.
-Python: `pytest -q tests/test_audit_ops.py tests/test_list_free_models.py`.
+Python: `pytest -q tests/test_audit_ops.py tests/test_list_free_models.py tests/test_ops_telemetry.py`.
 
 ## Segredos e dados
 
