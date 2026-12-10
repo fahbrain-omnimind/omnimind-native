@@ -1,0 +1,119 @@
+{
+  "manifest_version": "coding-long-90k-2026-12-10",
+  "status": "scaffold_only",
+  "execution": "proxy_run_erika_90k",
+  "last_run": {
+    "model": "erika-27b",
+    "prompt_tokens": 84365,
+    "max_tokens": 4096,
+    "completion_tokens": 1832,
+    "elapsed_s": 183.372,
+    "content_chars": 6111,
+    "cached_prompt_tokens": 84361,
+    "response_ref": "runtime probe long_90k_coding_response_4096.json (fora do repo)",
+    "note": "Proxy local; resposta precisa ser aplicada/testada; Gemma local nao baixado."
+  },
+  "context_tokens": 90000,
+  "scope": {
+    "clinical": false,
+    "phi": false,
+    "model_weights_copied": false,
+    "execution": false
+  },
+  "models": {
+    "erika_27b_qwen35": {
+      "local": true,
+      "evidence_90k": true,
+      "note": "Proxy local; 90k validado em pedido, não em coding ainda."
+    },
+    "gemma4_e4b": {
+      "local": false,
+      "source": "Kaggle/T4/omni_worker",
+      "note": "Estudo/monografia; não baixado aqui."
+    },
+    "gemma4_12b_qat": {
+      "local": false,
+      "source": "Kaggle/T4/omni_worker"
+    },
+    "gemma4_31b": {
+      "local": false,
+      "source": "Kaggle/T4/omni_worker"
+    },
+    "gemma4_26b_a4b": {
+      "local": false,
+      "source": "Kaggle/T4/omni_worker"
+    }
+  },
+  "tasks": [
+    {
+      "id": "review_fix",
+      "type": "code_review_fix",
+      "description": "Revisar corpus de código grande, identificar bugs/riscos e propor patch mínimo.",
+      "max_tokens": 1024,
+      "acceptance": "Achados verificáveis com arquivo/linha; patch compila/testa; sem inventar linha."
+    },
+    {
+      "id": "performance",
+      "type": "performance_optimization",
+      "description": "Analisar gargalo em pipeline/large corpus e propor otimização medível.",
+      "max_tokens": 1024,
+      "acceptance": "Métrica baseline/alvo, risco, teste/rollback."
+    },
+    {
+      "id": "refactor",
+      "type": "refactor",
+      "description": "Refatorar módulo sem mudar contrato; dividir responsabilidades.",
+      "max_tokens": 1024,
+      "acceptance": "Testes existentes/passam; diff mínimo; risco."
+    },
+    {
+      "id": "tests",
+      "type": "test_generation",
+      "description": "Gerar testes para bug/falha; incluir caso de regressão.",
+      "max_tokens": 1024,
+      "acceptance": "Testes passam/falham como esperado; sem flakiness."
+    },
+    {
+      "id": "security",
+      "type": "security_review",
+      "description": "Revisar entrada, autorização, caminhos, segredos e falha fechada.",
+      "max_tokens": 1024,
+      "acceptance": "Achado com severidade/evidência/correção/verificação."
+    },
+    {
+      "id": "data_pipeline",
+      "type": "data_pipeline_fix",
+      "description": "Corrigir pipeline de dados/NPZ/telemetria com zero/empty/coverage.",
+      "max_tokens": 1024,
+      "acceptance": "Contrato/teste/regressão; sem apagar histórico."
+    }
+  ],
+  "metrics": [
+    "status/fim",
+    "prompt_tokens/completion_tokens/thinking_tokens",
+    "latência total e por fase",
+    "VRAM/RSS antes/depois",
+    "qualidade por achado/fix",
+    "testes/compilação",
+    "truncamento/limite",
+    "backup/telemetria"
+  ],
+  "protocol": {
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "max_tokens": 1024,
+    "enable_thinking": true,
+    "isolation": "uma sessão/requisição por teste",
+    "concurrency": "sequencial primeiro; depois 1 grande + 1 pequena",
+    "run_budget": "definir e medir",
+    "backup": "incluir prompt/response/telemetria em runtime privado"
+  },
+  "not_run": [
+    "aplicar/validar a revisão de coding do proxy Erika",
+    "coding/90k com Gemma local",
+    "série longa/repetição",
+    "1 grande + 1 pequena",
+    "2048/4096",
+    "bateria psicodiagnóstica"
+  ]
+}

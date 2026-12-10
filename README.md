@@ -24,6 +24,23 @@ reduzir Python no caminho crítico e manter contratos verificáveis.
   `MAPAMENTO_DADOS_E_DOCS.md`.
 - `tests/` — suíte Python/CI; os testes Rust estão nos crates.
 
+## Frentes recentes
+
+- `docs/HERMES_ARCHITECTURE_DIRECT_INTERACTION.md` / `HERMES_ROUTING_FALLBACKS.md` —
+  mapa de arquitetura/interação direta e valores verificados de roteamento,
+  fallback, auxiliary, contexto e turnos; prompt de leitura e ADR-0003.
+- `batteries/psychodiagnostic_v10/manifest.json` + `docs/PSYCHODIAGNOSTIC_...`
+  — inventário de baterias/validação; scaffold, sem execução/clinical/PHI.
+- `docs/RUST_PAYLOAD_AUDIT.md` + `scripts/audit_rust_payloads.py` — 449 core
+  Rust passados, link PyO3 separado, varredura de JSON/CSV e revisão de
+  zeros/vazios.
+- `docs/LONG_90K_BENCHMARKS.md` + `batteries/coding_long_90k/manifest.json` —
+  turno 90k coding com Erika (84.365 prompt; 1.832/4096) e scaffold para
+  Gemma/validação; não aplicar/testar a saída ainda.
+- `docs/OMNI_WORKER_READONLY_AUDIT.md` + `prompts/omni_worker_readonly_agent.md`
+  — leitura do omni_worker, processos/portas, baterias e fronteira de
+  aprovação; sem copiar/alterar.
+
 ## Licença
 
 Apache-2.0 para o código original (`LICENSE`, `Cargo.toml`,
@@ -110,9 +127,11 @@ escalar.
 
 ## Testes
 
-CI: `cargo test --workspace --exclude omnimind-py`, teste PyO3/pytest e gates de
+CI: `cargo test --workspace --exclude omnimind-py` (449 nesta rodada),
+teste PyO3 separado (link/libPython pendente) e gates de
 segurança/licença. Rode `bash scripts/security_check.sh` antes de commitar.
-Python: `pytest -q tests/test_audit_ops.py tests/test_list_free_models.py tests/test_ops_telemetry.py`.
+Python: `pytest -q` (255 passados nesta rodada), incluindo manifestos de
+psicodiagnóstico/coding e a varredura de payloads.
 
 ## Segredos e dados
 

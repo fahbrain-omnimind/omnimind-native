@@ -1,0 +1,142 @@
+{
+  "manifest_version": "psychodiagnostic-v10-2026-12-10",
+  "status": "scaffold_only",
+  "execution": "not_started",
+  "scope": {
+    "clinical_diagnosis": false,
+    "phi": false,
+    "human_subjects": false,
+    "execution": false,
+    "data_copied_into_repo": false
+  },
+  "source": {
+    "file": "MONOGRAFIA_ESTUDO_PSICODIAGNOSTICO_V.md",
+    "location": "fora do repo; não copiado",
+    "licence": "CC BY 4.0",
+    "note": "Manifesto de inventário/validação; o texto e estímulos permanecem na fonte."
+  },
+  "instruments": {
+    "V10_UNIFIED": {
+      "scenes": 20,
+      "rounds_per_scene": 5,
+      "v10_scenes_per_model": 100,
+      "cognitive_tests": [
+        "WCST",
+        "Stroop",
+        "N-back",
+        "IGT"
+      ],
+      "cognitive_items": 40,
+      "rorschach_plans": 20,
+      "phases_max_words": [
+        200,
+        150,
+        100
+      ],
+      "temperature": 0.7,
+      "top_p": 0.95,
+      "canonical_runs": 127,
+      "scene_scores": 1564,
+      "rorschach_records": 5935,
+      "colab_v10_runs": 1360,
+      "colab_a100_runs": 1201,
+      "colab_kaggle_runs": 159,
+      "colab_cognitive_runs": 640,
+      "colab_rorschach_records": 6059
+    },
+    "V11_D10": {
+      "episodes": "E0-E6",
+      "episodes_recorded": 4258,
+      "judged": 3587,
+      "raw_estimated": 4900,
+      "exact_reconstructable": false,
+      "direct_component_sum": 4650,
+      "note": "O texto canônico cita E1-E6; este manifesto usa E0-E6 conforme a solicitação."
+    },
+    "V12_UNIFIED": {
+      "runs": 17,
+      "completed": 12,
+      "quota_partial": 5,
+      "score_min": 71.8,
+      "score_max": 76.55,
+      "saturation_runs": 15,
+      "zero_quota_run": 1
+    },
+    "GEMMA4": {
+      "models": 4,
+      "executions": 620,
+      "v10_scenes": 1760,
+      "cognitive_runs": 800,
+      "rorschach_records": 5099,
+      "judge_files": 36,
+      "judge_coverage": {
+        "A": "r1-r3",
+        "B": "r1",
+        "C": "r1-r5"
+      }
+    },
+    "CODING_OMNI_WORKER": {
+      "tasks": 29,
+      "runs": 60,
+      "with_analyst": 50,
+      "without_analyst": 0,
+      "affective_safety_detections": 16,
+      "agent_runs": 288,
+      "models": {
+        "E4B": {
+          "agent_runs": 31,
+          "submissions": 30,
+          "resolved": 0
+        },
+        "12B_QAT": {
+          "agent_runs": 187,
+          "timeouts": 139,
+          "submissions_avoided": 149,
+          "resolved": 22
+        },
+        "31B": {
+          "agent_runs": 70,
+          "resolved": 23,
+          "submissions": 59
+        }
+      },
+      "note": "Exploratório; N=3 pontos para a correlação perfil-falha; não é validação preditiva."
+    }
+  },
+  "validation": {
+    "preregistration": true,
+    "blind_independent_judges": true,
+    "dossier": true,
+    "status_coverage": true,
+    "no_truncation": true,
+    "max_tokens_explicit": true,
+    "isolation_per_scene": true,
+    "seeds_recorded": true,
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "authorization_required": "human/clinical/sensitive/PHI or executing a battery",
+    "limits": [
+      "sem diagnóstico clínico",
+      "sem PHI/dados sensíveis",
+      "sem execução sem autorização",
+      "sem tratar resultado de modelo como diagnóstico"
+    ]
+  },
+  "caveats": [
+    "V11 total de 4.961 não é reconstituível artefato-a-artefato; mantém-se ≈4,9 mil e soma direta de 4.650.",
+    "Tabela models tem 54 linhas defasadas vs 75 model_id distintos em benchmark_runs.",
+    "AGGREGATE_ABC.json com '~93% coerentes' é órfã (n=0) e contradiz 32,7% medidos de vazamento.",
+    "CSV primário Gluzdov não consta do clone local; verificação via pacote de proveniência.",
+    "Três crates Rust PyO3 citados em versões anteriores não constam do clone do omni_worker.",
+    "Cobertura de juízes Gemma-4 é assimétrica (A r1-r3, B r1, C r1-r5).",
+    "Correlação perfil-falha tem N=3; associação exploratória, não predição confirmada.",
+    "V12 tem 15/17 execuções com teto 100%; recalibramento de dificuldade pendente."
+  ],
+  "not_run": [
+    "baterias completas da monografia",
+    "psicodiagnóstico novo",
+    "execução de estímulos clínicos",
+    "análise de PHI",
+    "benchmark de Gemma local (não baixado)"
+  ]
+}

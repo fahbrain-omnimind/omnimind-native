@@ -44,17 +44,35 @@
 - `AUDIT_AGENT.md` — workflow read-only de atividade/tickets/ciclos/pastas e o prompt do agente.
 - `OMNI_WORKER_AGENT_PLAN.md` — mapa público/privado, papéis, autonomia e
   distribuição de frentes no `omni_worker` (BASE; não copiar).
+- `OMNI_WORKER_READONLY_AUDIT.md` — leitura atual do omni_worker, processos/
+  portas, baterias e limites; `prompts/omni_worker_readonly_agent.md`.
 - `ERIKA_REVIEW_MODE.md` — fluxo de revisão da Erika de código/mudanças com
   evidência e testes; `prompts/erika_review_code.md` — prompt pronto.
+- `HERMES_ARCHITECTURE_DIRECT_INTERACTION.md` / `HERMES_ROUTING_FALLBACKS.md` —
+  arquitetura/interação direta e valores de roteamento/fallback/auxiliary/
+  contexto/turnos; `prompts/hermes_architecture_read_agent.md`.
 - `MODEL_ROUTING.md` — matriz de testes, descoberta dinâmica (438/14/33), 550B e Solar Mini.
-- `scripts/audit_ops.py`, `scripts/list_free_models.py`, `scripts/fetch_hf_math_subset.py` — implementação.
-- `scripts/analyze_npz_archive.py`, `scripts/ops_telemetry.py`, `scripts/ops_cycle.sh` — análise de NPZ ativos/arquivados, telemetria e ciclo.
-- `prompts/audit_ops_agent.md`, `prompts/omni_worker_agent.md`, `prompts/erika_review_code.md` — prompts.
-- `tests/test_audit_ops.py`, `tests/test_list_free_models.py`, `tests/test_ops_telemetry.py` — testes.
+- `PSYCHODIAGNOSTIC_BATTERIES_VALIDATION.md` + `batteries/psychodiagnostic_v10/manifest.json`
+  — inventário/validação das baterias; scaffold, sem execução/clinical/PHI.
+- `LONG_90K_BENCHMARKS.md` + `batteries/coding_long_90k/manifest.json` — turno
+  90k coding proxy Erika e scaffold Gemma/série.
+- `RUST_PAYLOAD_AUDIT.md` + `scripts/audit_rust_payloads.py` — 449 core Rust,
+  link PyO3 separado, varredura JSON/CSV de zeros/vazios.
+- `scripts/audit_ops.py`, `scripts/list_free_models.py`, `scripts/fetch_hf_math_subset.py`,
+  `scripts/analyze_npz_archive.py`, `scripts/ops_telemetry.py`, `scripts/ops_cycle.sh`
+  — implementação.
+- `prompts/audit_ops_agent.md`, `prompts/omni_worker_agent.md`,
+  `prompts/omni_worker_readonly_agent.md`, `prompts/erika_review_code.md`,
+  `prompts/hermes_architecture_read_agent.md` — prompts.
+- `tests/test_audit_ops.py`, `tests/test_list_free_models.py`,
+  `tests/test_ops_telemetry.py`, `tests/test_psychodiagnostic_manifest.py`,
+  `tests/test_coding_long_90k_manifest.py`,
+  `tests/test_audit_rust_payloads.py` — testes.
 
 ## Decisões e histórico
 
-- `adr/` — registro de decisões (comece por ADR-0001).
+- `adr/` — registro de decisões (comece por ADR-0001; ADR-0002 NPZ/backup/
+  telemetria; ADR-0003 Hermes/roteamento/fallback/turnos).
 - `PORTING_LOG.md`, `RESEARCH_REPORT.md` (arquivar/se marcar histórico), `lcov.info`
   (se não for público).
 
