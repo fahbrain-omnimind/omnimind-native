@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timezone
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -106,8 +107,8 @@ def _git_info(root: Path) -> dict[str, Any]:
     return info
 
 
-def _hf_items(api, author: str, include_private: bool) -> list[tuple[str, Any]]:
-    items: list[tuple[str, Any]] = []
+def _hf_items(api, author: str, include_private: bool) -> dict[str, list[tuple[str, Any]]]:
+    items: dict[str, list[tuple[str, Any]]] = {"model": [], "dataset": [], "space": []}
     for repo_type, fetcher in (
         ("model", api.list_models),
         ("dataset", api.list_datasets),
@@ -129,7 +130,7 @@ def _hf_items(api, author: str, include_private: bool) -> list[tuple[str, Any]]:
                 continue
             if not include_private and getattr(item, "private", False):
                 continue
-            items.append((repo_type, item))
+            items[repo_type].append((repo_type, item))
     return items
 
 
@@ -158,49 +159,79 @@ def _hf_files(api, repo_id: str, repo_type: str) -> tuple[list[dict[str, Any]], 
     return files, None
 
 
-def build_hf(api, author: str, include_private: bool, max_repos: int, tree: bool) -> tuple[list[dict], list[dict], dict]:
+def build_hf(
+    api, author: str, include_private: bool, max_repos_per_type: int, tree: bool
+) -> tuple[list[dict], list[dict], dict]:
     nodes: list[dict] = []
     edges: list[dict] = []
-    stats = {"hf_repos": 0, "hf_files": 0, "hf_errors": 0}
-    items = _hf_items(api, author, include_private)[:max_repos]
-    for repo_type, item in items:
-        repo_id = item.id
-        node = {
-            "id": f"hf:{repo_type}:{repo_id}",
-            "type": "hf_repo",
-            "hf_type": repo_type,
-            "label": repo_id,
-            "private": bool(getattr(item, "private", False)),
-            "last_modified": str(getattr(item, "lastModified", "") or ""),
-            "downloads": int(getattr(item, "downloads", 0) or 0),
-            "likes": int(getattr(item, "likes", 0) or 0),
-            "tags": list(getattr(item, "tags", []) or [])[:50],
-        }
-        nodes.append(node)
-        stats["hf_repos"] += 1
-        files: list[dict] = []
-        error = None
-        if tree:
-            files, error = _hf_files(api, repo_id, repo_type)
-            if error:
-                stats["hf_errors"] += 1
-                node["tree_error"] = error
-        for f in files:
-            fname = f"hf:{repo_type}:{repo_id}::{f['path']}"
-            nodes.append(
-                {
-                    "id": fname,
-                    "type": "hf_file",
-                    "repo": node["id"],
-                    "label": f["path"],
-                    "format": f["format"],
-                    "size": f["size"],
-                    "oid": f["oid"],
-                    "last_modified": f["last_modified"],
-                }
-            )
-            edges.append({"source": node["id"], "target": fname, "type": "contains"})
-            stats["hf_files"] += 1
+    stats = {
+        "hf_repos": 0,
+        "hf_files": 0,
+        "hf_errors": 0,
+        "hf_repos_by_type": {},
+        "hf_available_by_type": {},
+        "unique_repo_ids": 0,
+        "duplicate_repo_id_groups": 0,
+        "same_repo_id_edges": 0,
+    }
+    items_by_type = _hf_items(api, author, include_private)
+    stats["hf_available_by_type"] = {k: len(v) for k, v in items_by_type.items()}
+    node_ids: set[str] = set()
+    repo_ids: dict[str, list[str]] = {}
+    for repo_type, items in items_by_type.items():
+        selected = items[:max_repos_per_type]
+        stats["hf_repos_by_type"][repo_type] = len(selected)
+        for _, item in selected:
+            repo_id = item.id
+            node_id = f"hf:{repo_type}:{repo_id}"
+            if node_id in node_ids:
+                continue
+            node_ids.add(node_id)
+            node = {
+                "id": node_id,
+                "type": "hf_repo",
+                "hf_type": repo_type,
+                "label": repo_id,
+                "repo_id": repo_id,
+                "private": bool(getattr(item, "private", False)),
+                "last_modified": str(getattr(item, "lastModified", "") or ""),
+                "downloads": int(getattr(item, "downloads", 0) or 0),
+                "likes": int(getattr(item, "likes", 0) or 0),
+                "tags": list(getattr(item, "tags", []) or [])[:50],
+            }
+            nodes.append(node)
+            stats["hf_repos"] += 1
+            repo_ids.setdefault(repo_id, []).append(node_id)
+            files: list[dict] = []
+            error = None
+            if tree:
+                files, error = _hf_files(api, repo_id, repo_type)
+                if error:
+                    stats["hf_errors"] += 1
+                    node["tree_error"] = error
+            for f in files:
+                fname = f"hf:{repo_type}:{repo_id}::{f['path']}"
+                nodes.append(
+                    {
+                        "id": fname,
+                        "type": "hf_file",
+                        "repo": node_id,
+                        "label": f["path"],
+                        "format": f["format"],
+                        "size": f["size"],
+                        "oid": f["oid"],
+                        "last_modified": f["last_modified"],
+                    }
+                )
+                edges.append({"source": node_id, "target": fname, "type": "contains"})
+                stats["hf_files"] += 1
+    for repo_id, ids in repo_ids.items():
+        stats["unique_repo_ids"] += 1
+        if len(ids) > 1:
+            stats["duplicate_repo_id_groups"] += 1
+            for target in ids[1:]:
+                edges.append({"source": ids[0], "target": target, "type": "same_repo_id"})
+                stats["same_repo_id_edges"] += 1
     return nodes, edges, stats
 
 
@@ -309,7 +340,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build the AVMM hypergraph (public first).")
     parser.add_argument("--author", default=os.environ.get("OMNI_KNOWLEDGE_AUTHOR", "fabricioslv"))
     parser.add_argument("--include-private", action="store_true")
-    parser.add_argument("--max-repos", type=int, default=80)
+    parser.add_argument("--max-repos", type=int, default=1000, help="max repos per type (model/dataset/space)")
     parser.add_argument("--no-tree", action="store_true", help="repo-level metadata only")
     parser.add_argument("--include-local", action="store_true", help="include local repos/files (private/full phase)")
     parser.add_argument("--local-roots", action="append", default=None)
@@ -353,13 +384,22 @@ def main() -> int:
         local_stats = {"local_roots": 0, "local_repos": 0, "local_files": 0, "local_errors": 0}
     nodes = hf_nodes + local_nodes
     edges = hf_edges + local_edges
+    generated_at = _now()
     graph = {
         "schema": "avmm-hypergraph-v1",
-        "generated_at": _now(),
+        "generated_at": generated_at,
         "author": args.author,
         "public_hf_only": not args.include_private and not args.include_local,
         "local_included": args.include_local,
         "requires_private_review": bool(args.include_private or args.include_local),
+        "hf_listing_snapshot": {
+            "author": args.author,
+            "public_only": not args.include_private,
+            "available_by_type": hf_stats.get("hf_available_by_type", {}),
+            "included_by_type": hf_stats.get("hf_repos_by_type", {}),
+            "max_repos_per_type": args.max_repos,
+            "snapshot_at": generated_at,
+        },
         "nodes": nodes,
         "edges": edges,
         "stats": {**hf_stats, **local_stats},
