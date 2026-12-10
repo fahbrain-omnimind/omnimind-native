@@ -183,7 +183,10 @@ if [ -w /proc/omnimind/ternary ]; then
 
   if [ -x /bin/omnimind-gemelo-daemon ]; then
     echo "[guest] PATH=$PATH"
-    timeout 20 /bin/omnimind-gemelo-daemon --once --mode observer --project-root /omnimind > /tmp/gemelo.log 2>&1
+    timeout 20 /bin/omnimind-gemelo-daemon --once --mode observer --project-root /omnimind \
+      --kernel-ternary native \
+      --kernel-ternary-write /proc/omnimind/ternary \
+      --kernel-ternary-read /proc/omnimind/ternary_state > /tmp/gemelo.log 2>&1
     echo "[guest] daemon rc=$?"
     echo "[guest] log do gêmeo:"
     cat /tmp/gemelo.log
@@ -191,6 +194,31 @@ if [ -w /proc/omnimind/ternary ]; then
       echo "OMNIMIND_QEMU_TERNARY_DAEMON_OK"
     else
       echo "OMNIMIND_QEMU_TERNARY_DAEMON_FAIL"
+    fi
+
+    # Mesmo caminho da aplicacao com /proc e /dev simulados (sem modulo real).
+    echo "[guest] daemon modo simulated (arquivos, sem /proc):"
+    mkdir -p /omnimind/runtime_config/kernel_ternary
+    # No host quem ecoa o readback e o control plane; aqui semeamos o estado
+    # simulado para validar o caminho daemon -> arquivos -> SQLite no guest.
+    printf '%s\n' '{"tryte_6_value": -62, "seq": null, "writes": null, "simulated": true, "environment": "simulated"}' \
+      > /omnimind/runtime_config/kernel_ternary/ternary_state
+    timeout 20 /bin/omnimind-gemelo-daemon --once --mode observer --project-root /omnimind \
+      --kernel-ternary local \
+      --kernel-ternary-write /omnimind/runtime_config/kernel_ternary/ternary \
+      --kernel-ternary-read /omnimind/runtime_config/kernel_ternary/ternary_state \
+      --kernel-ternary-env simulated > /tmp/gemelo_sim.log 2>&1
+    echo "[guest] daemon simulated rc=$?"
+    echo "[guest] log do gêmeo simulado:"
+    cat /tmp/gemelo_sim.log
+    echo "[guest] estado simulado:"
+    cat /omnimind/runtime_config/kernel_ternary/ternary_state 2>/dev/null || true
+    echo "[guest] bancos no guest:"
+    ls -l /omnimind/data/monitor 2>/dev/null || true
+    if grep -q 'kernel=ok' /tmp/gemelo_sim.log; then
+      echo "OMNIMIND_QEMU_TERNARY_DAEMON_SIM_OK"
+    else
+      echo "OMNIMIND_QEMU_TERNARY_DAEMON_SIM_FAIL"
     fi
   fi
   echo "OMNIMIND_QEMU_TERNARY_OK"
@@ -242,6 +270,11 @@ boot_vm() {
         log "SUCESSO: gêmeo Rust + ponte kernel no guest"
       else
         log "INFO: log do gêmeo in-guest não confirmado (não bloqueia; ver $LOG)"
+      fi
+      if grep -q "OMNIMIND_QEMU_TERNARY_DAEMON_SIM_OK" "$LOG"; then
+        log "SUCESSO: gêmeo Rust com /proc e /dev simulados no guest"
+      else
+        log "INFO: modo simulado in-guest não confirmado (ver $LOG)"
       fi
       grep -E 'omnimind_ternary|OMNIMIND_QEMU|tryte_6_value|EDGE_|\[guest\]|kernel=ok' "$LOG" | tail -30
       if [[ "$edge_ok" = "1" ]]; then

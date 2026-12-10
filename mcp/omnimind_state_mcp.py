@@ -31,6 +31,7 @@ import argparse
 import json
 import os
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -612,4 +613,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Sem argumentos, opera como servidor MCP stdio; com --cli, roda a CLI.
+    if len(sys.argv) == 1:
+        run_mcp_server()
+    else:
+        raise SystemExit(main())
