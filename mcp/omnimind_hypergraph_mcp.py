@@ -17,20 +17,39 @@ setting, not a runtime user input.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
+import shutil
+import stat
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
-DEFAULT_GRAPH = Path("/tmp/data/avmm/hg-public/hypergraph-public.json")
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT_DIR = ROOT / "scripts"
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from path_safety import (
+    UnsafePathError,
+    ensure_private_dir,
+    safe_input_path,
+    sha256_file,
+)
+
+DEFAULT_HG_ROOT = Path(tempfile.gettempdir()) / "omnimind" / "avmm" / "hg-public"
+DEFAULT_GRAPH = DEFAULT_HG_ROOT / "hypergraph-public.json"
+DEFAULT_LEGACY_GRAPH = (
+    Path(tempfile.gettempdir()) / "data" / "avmm" / "hg-public" / "hypergraph-public.json"
+)
 DEFAULT_ALLOWED_ROOTS = (
-    Path("/tmp/data/avmm/hg-public").resolve(),
-    Path("/tmp/data/avmm/hg-public-redacted").resolve(),
+    DEFAULT_HG_ROOT.resolve(),
+    DEFAULT_LEGACY_GRAPH.parent.resolve(),
+    (Path(tempfile.gettempdir()) / "data" / "avmm" / "hg-public-redacted").resolve(),
 )
 SCHEMA = "avmm-hypergraph-v1"
 NODE_TYPES = {"hf_repo", "hf_file"}
@@ -44,6 +63,40 @@ class HypergraphError(Exception):
     """Raised when the graph is missing, malformed, private, or hash-invalid."""
 
 
+def _root_private_or_readonly(root: Path) -> bool:
+    """True for a directory owned by us and not group/world-writable."""
+    try:
+        st = root.stat()
+    except OSError:
+        return False
+    if not stat.S_ISDIR(st.st_mode):
+        return False
+    if st.st_uid != os.geteuid():
+        return False
+    return not (st.st_mode & 0o022)
+
+
+def _ensure_default_graph() -> Path:
+    """Keep the default graph in a private 0700 area.
+
+    If the private default is absent, migrate a verified legacy public copy
+    from the standard temp data area once. The legacy location is only read,
+    never served directly when it is writable by group/other.
+    """
+    if DEFAULT_GRAPH.is_file():
+        return DEFAULT_GRAPH
+    legacy_parent = DEFAULT_LEGACY_GRAPH.parent
+    if DEFAULT_LEGACY_GRAPH.is_file() and _root_private_or_readonly(legacy_parent):
+        ensure_private_dir(DEFAULT_HG_ROOT)
+        shutil.copyfile(DEFAULT_LEGACY_GRAPH, DEFAULT_GRAPH)
+        os.chmod(DEFAULT_GRAPH, 0o600)
+        manifest = DEFAULT_LEGACY_GRAPH.parent / "manifest.sha256"
+        if manifest.is_file():
+            shutil.copyfile(manifest, DEFAULT_HG_ROOT / "manifest.sha256")
+            os.chmod(DEFAULT_HG_ROOT / "manifest.sha256", 0o600)
+    return DEFAULT_GRAPH
+
+
 def _allowed_roots() -> tuple[Path, ...]:
     raw = os.environ.get("OMNI_HYPERGRAPH_ALLOW_ROOTS")
     if raw:
@@ -52,18 +105,22 @@ def _allowed_roots() -> tuple[Path, ...]:
             for part in raw.split(os.pathsep)
             if part.strip()
         )
-    return DEFAULT_ALLOWED_ROOTS
+    roots = [DEFAULT_HG_ROOT.resolve()]
+    legacy = DEFAULT_LEGACY_GRAPH.parent.resolve()
+    if _root_private_or_readonly(legacy):
+        roots.append(legacy)
+    return tuple(roots)
 
 
 def _resolve_path(path: str | os.PathLike[str] | None = None) -> Path:
     raw = path or os.environ.get("OMNI_HYPERGRAPH_JSON") or str(DEFAULT_GRAPH)
-    resolved = Path(raw).expanduser().resolve()
-    roots = _allowed_roots()
-    if not any(resolved == root or root in resolved.parents for root in roots):
-        raise HypergraphError(f"path outside allowed read-only roots: {resolved}")
-    if not resolved.is_file():
-        raise HypergraphError(f"graph file not found: {resolved}")
-    return resolved
+    if path is None and not Path(raw).expanduser().exists():
+        # Migrate the verified legacy public graph into the private default.
+        raw = str(_ensure_default_graph())
+    try:
+        return safe_input_path(raw, _allowed_roots(), must_exist=True)
+    except (OSError, UnsafePathError) as exc:
+        raise HypergraphError(str(exc)) from exc
 
 
 def _parse_manifest(path: Path) -> dict[str, str]:
@@ -82,12 +139,21 @@ def _parse_manifest(path: Path) -> dict[str, str]:
     return entries
 
 
+def _manifest_entry(parent: Path, name: str) -> Path:
+    """Resolve a manifest entry without allowing escape or symlink redirection."""
+    if Path(name).is_absolute() or ".." in Path(name).parts:
+        raise HypergraphError(f"manifest entry escapes graph directory: {name!r}")
+    candidate = parent / name
+    if candidate.is_symlink():
+        raise HypergraphError(f"manifest entry is a symlink: {name!r}")
+    resolved = candidate.resolve()
+    if resolved != parent and parent not in resolved.parents:
+        raise HypergraphError(f"manifest entry escapes graph directory: {name!r}")
+    return resolved
+
+
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return sha256_file(path, _allowed_roots())
 
 
 def _verify_manifest(path: Path) -> bool:
@@ -95,7 +161,7 @@ def _verify_manifest(path: Path) -> bool:
 
     Returns True when verified, False when no manifest is present. Raises on a
     manifest that exists but does not cover the graph, lists a missing file,
-    or has any SHA-256 mismatch (fail-closed).
+    contains an unsafe path, or has any SHA-256 mismatch (fail-closed).
     """
     manifest = path.parent / "manifest.sha256"
     if not manifest.is_file():
@@ -103,14 +169,17 @@ def _verify_manifest(path: Path) -> bool:
     entries = _parse_manifest(manifest)
     if path.name not in entries:
         raise HypergraphError("manifest does not list the graph file")
-    missing = [name for name in entries if not (path.parent / name).is_file()]
+    missing: list[str] = []
+    mismatches: list[str] = []
+    for name, digest in entries.items():
+        candidate = _manifest_entry(path.parent, name)
+        if not candidate.is_file():
+            missing.append(name)
+            continue
+        if _sha256(candidate) != digest:
+            mismatches.append(name)
     if missing:
         raise HypergraphError(f"manifest lists missing files: {', '.join(missing)}")
-    mismatches = [
-        name
-        for name, digest in entries.items()
-        if _sha256(path.parent / name) != digest
-    ]
     if mismatches:
         raise HypergraphError(f"SHA256 mismatch for: {', '.join(mismatches)}")
     return True

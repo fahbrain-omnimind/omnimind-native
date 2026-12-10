@@ -1,0 +1,8 @@
+[Unit]
+Description=Run the OmniMind private backup once (30-minute timer)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/content/omnimind-native
+Environment=OMNI_BACKUP_CONFIG=/content/omnimind-native/config/backup_supervisor.local.json
+ExecStart=/usr/bin/python3 /content/omnimind-native/scripts/omnimind_backup_supervisor.py --once --config ${OMNI_BACKUP_CONFIG}

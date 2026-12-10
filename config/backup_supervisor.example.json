@@ -1,0 +1,81 @@
+{
+  "schema": "omnimind-backup-supervisor-v1",
+  "interval_seconds": 1800,
+  "retention_valid": 2,
+  "local_backup_root": "/tmp/omnimind/omnimind_backups",
+  "gdrive_root": "/content/drive/MyDrive/omnimind_native_backups",
+  "upload": true,
+  "auto_include_candidates": true,
+  "allow_missing_sources": false,
+  "allow_unredacted_binary": false,
+  "max_file_bytes": 268435456,
+  "allow_read_roots": [
+    "/content/omnimind-native",
+    "/tmp/omnimind",
+    "/tmp/data",
+    "/content/drive/MyDrive"
+  ],
+  "inventory_roots": [
+    "/content/omnimind-native/data/monitor",
+    "/tmp/omnimind/erika_live"
+  ],
+  "include_patterns": [
+    "*.sqlite",
+    "*.sqlite3",
+    "*.db",
+    "*.json",
+    "*.jsonl",
+    "*.md",
+    "*.txt",
+    "*.parquet",
+    "*.npz",
+    "*.csv"
+  ],
+  "sources": [
+    {
+      "name": "native_dbs",
+      "paths": [
+        "/content/omnimind-native/data/monitor/*.sqlite"
+      ],
+      "mode": "auto",
+      "note": "main twin banks; SQLite consistent snapshot + text-column redaction"
+    },
+    {
+      "name": "erika_live_dbs",
+      "paths": [
+        "/tmp/omnimind/erika_live/*.sqlite",
+        "/tmp/omnimind/erika_live/data/monitor/*.sqlite"
+      ],
+      "mode": "auto",
+      "note": "live Erika/machine banks"
+    },
+    {
+      "name": "reports",
+      "paths": [
+        "/tmp/omnimind/audits",
+        "/tmp/omnimind/erika_review/reviews",
+        "/tmp/omnimind/avmm/sonar_audit/summary.md"
+      ],
+      "mode": "text",
+      "sanitize": true,
+      "note": "internal reports, audit summaries, reviewer markdown"
+    },
+    {
+      "name": "runtime",
+      "paths": [
+        "/content/omnimind-native/runtime_config/steer_state.json"
+      ],
+      "mode": "text",
+      "sanitize": true
+    },
+    {
+      "name": "activations",
+      "paths": [
+        "/tmp/omnimind/erika27b/vectors"
+      ],
+      "mode": "npz",
+      "sanitize": false,
+      "note": "NPZ: string arrays U/S redacted (same dtype/length); numeric arrays copied"
+    }
+  ]
+}

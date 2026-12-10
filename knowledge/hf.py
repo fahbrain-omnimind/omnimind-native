@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from huggingface_hub import HfApi
 
-from . import parquet
+from . import hf_auth, parquet
 
 AUTHOR = os.environ.get("OMNI_KNOWLEDGE_AUTHOR", "fabricioslv")
 READ_ONLY = parquet.READ_ONLY
@@ -16,7 +17,9 @@ terms = parquet.terms
 
 
 def _api() -> HfApi:
-    return HfApi(token=os.environ.get("HF_TOKEN") or None)
+    # HF_TOKEN/HUGGING_FACE_HUB_TOKEN first, then a 0600 cache token. The
+    # token is never printed, logged, or included in returned JSON.
+    return HfApi(token=hf_auth.resolve_hf_token())
 
 
 def catalog(

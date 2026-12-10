@@ -29,10 +29,32 @@ import json
 import os
 import sqlite3
 import sys
+import tempfile
 from pathlib import Path
-from typing import Any
+
+from path_safety import (
+    DEFAULT_READ_ROOTS,
+    UnsafePathError,
+    atomic_write_private,
+    read_regular_text,
+    safe_input_path,
+    safe_output_path,
+)
 
 Check = tuple[str, str, str]  # name, status (OK/WARN/FAIL), detail
+
+AUDIT_READ_ROOTS: tuple[Path, ...] = (
+    Path.cwd(),
+    Path(tempfile.gettempdir()),
+    Path("/tmp/data"),
+    Path("/proc/omnimind"),
+    *DEFAULT_READ_ROOTS,
+)
+AUDIT_WRITE_ROOTS: tuple[Path, ...] = (
+    Path.cwd(),
+    Path(tempfile.gettempdir()),
+    Path("/tmp/data"),
+)
 
 GEMELO_TABLES: dict[str, list[str]] = {
     "gemelo_snapshots": ["id", "cycle", "payload_json"],
@@ -69,7 +91,18 @@ def audit_sqlite(
         _check(checks, f"{label} exists", False, str(path), warn_ok=True)
         return
     try:
-        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+        resolved = safe_input_path(path, AUDIT_READ_ROOTS, must_exist=False)
+    except UnsafePathError as exc:
+        _check(checks, f"{label} exists", False, f"path rejected: {exc}")
+        return
+    if not resolved.exists() or not resolved.is_file():
+        _check(checks, f"{label} exists", False, str(path), warn_ok=True)
+        return
+    try:
+        # Build the SQLite URI from the validated, canonical path. Path.as_uri()
+        # percent-encodes characters such as '?' and '#', so a CLI value cannot
+        # inject additional URI parameters (mode=ro/query_only stays trusted).
+        conn = sqlite3.connect(resolved.as_uri() + "?mode=ro", uri=True, timeout=5)
         conn.row_factory = sqlite3.Row
     except sqlite3.DatabaseError as exc:
         _check(checks, f"{label} open", False, str(exc))
@@ -151,12 +184,20 @@ def audit_sqlite(
 
 
 def audit_proc(path: Path, checks: list[Check]) -> None:
-    if not path.exists():
+    try:
+        resolved = safe_input_path(path, AUDIT_READ_ROOTS, must_exist=False)
+    except UnsafePathError as exc:
+        _check(checks, f"proc read {path}", False, f"path rejected: {exc}")
+        return
+    if not resolved.exists():
         _check(checks, f"proc read {path}", False, "not found (module not loaded?)", warn_ok=True)
         return
+    if not resolved.is_file():
+        _check(checks, f"proc read {path}", False, "not a regular file")
+        return
     try:
-        state = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as exc:
+        state = json.loads(read_regular_text(resolved, AUDIT_READ_ROOTS))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         _check(checks, f"proc read {path}", False, str(exc))
         return
     value = state.get("tryte_6_value")
@@ -199,6 +240,14 @@ def main() -> int:
     parser.add_argument("--json", type=Path, default=None)
     args = parser.parse_args()
 
+    json_out = None
+    if args.json:
+        try:
+            json_out = safe_output_path(args.json, AUDIT_WRITE_ROOTS, private_parent=True)
+        except (OSError, UnsafePathError) as exc:
+            print(f"ERROR: invalid --json path: {exc}", file=sys.stderr)
+            return 2
+
     checks: list[Check] = []
     audit_sqlite(args.gemelo_db, GEMELO_TABLES, "gemelo", checks)
     audit_sqlite(args.machine_db, MACHINE_TABLES, "machine", checks)
@@ -222,20 +271,22 @@ def main() -> int:
     print(f"\n{status}: {len(checks) - len(warns) - len(fails)} ok, "
           f"{len(warns)} warn, {len(fails)} fail")
 
-    if args.json:
-        args.json.parent.mkdir(parents=True, exist_ok=True)
-        args.json.write_text(
-            json.dumps(
-                {
-                    "ok": not fails,
-                    "checks": [
-                        {"name": n, "status": s, "detail": d} for n, s, d in checks
-                    ],
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
+    if json_out is not None:
+        payload = json.dumps(
+            {
+                "ok": not fails,
+                "checks": [
+                    {"name": n, "status": s, "detail": d} for n, s, d in checks
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
         )
+        try:
+            atomic_write_private(json_out, payload, roots=AUDIT_WRITE_ROOTS)
+        except (OSError, UnsafePathError) as exc:
+            print(f"ERROR: cannot write --json: {exc}", file=sys.stderr)
+            return 2
     return 1 if fails else 0
 
 

@@ -10,8 +10,11 @@ script reuses the same helper so the HTTP probe and the DB report cannot drift.
 """
 from __future__ import annotations
 
+import io
 import json
 import sqlite3
+import sys
+import tempfile
 import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -19,6 +22,27 @@ from datetime import UTC, datetime
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT_DIR = ROOT / "scripts"
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from path_safety import (
+    DEFAULT_READ_ROOTS,
+    UnsafePathError,
+    read_regular_bytes,
+    read_regular_text,
+    safe_input_path,
+)
+
+STATUS_READ_ROOTS: tuple[Path, ...] = (
+    ROOT,
+    Path(tempfile.gettempdir()),
+    Path("/tmp/data"),
+    Path("/proc/omnimind"),
+    *DEFAULT_READ_ROOTS,
+)
 
 SCHEMA = "omnimind-erika-status-v1"
 
@@ -455,7 +479,9 @@ def _npz_item(path: Path) -> dict[str, Any]:
         "mtime": path.stat().st_mtime,
     }
     try:
-        with np.load(path, allow_pickle=False) as data:
+        resolved = safe_input_path(path, STATUS_READ_ROOTS, must_exist=True)
+        payload = read_regular_bytes(resolved, STATUS_READ_ROOTS)
+        with np.load(io.BytesIO(payload), allow_pickle=False) as data:
             item["keys"] = list(data.keys())
             if "vectors" in data:
                 arr = data["vectors"]
@@ -478,6 +504,24 @@ def _npz_item(path: Path) -> dict[str, Any]:
     return item
 
 
+def _safe_npz_files(directory: Path) -> tuple[list[Path], int]:
+    """List *.npz regular files, skipping symlinks and non-regular entries."""
+    try:
+        candidates = sorted(
+            directory.glob("*.npz"), key=lambda p: p.stat().st_mtime, reverse=True
+        )
+    except OSError:
+        return [], 0
+    kept: list[Path] = []
+    skipped = 0
+    for path in candidates:
+        try:
+            kept.append(safe_input_path(path, STATUS_READ_ROOTS, must_exist=True))
+        except (OSError, UnsafePathError):
+            skipped += 1
+    return kept, skipped
+
+
 def _activation_summary(
     act_dir: Path,
     live_act_dir: Path | None,
@@ -485,9 +529,7 @@ def _activation_summary(
     items: int,
 ) -> dict[str, Any]:
     try:
-        files = sorted(
-            act_dir.glob("*.npz"), key=lambda p: p.stat().st_mtime, reverse=True
-        )
+        files, ignored_non_regular = _safe_npz_files(act_dir)
     except OSError as exc:
         return {
             "configured_exists": False,
@@ -495,6 +537,7 @@ def _activation_summary(
             "reason": f"activation dir unavailable: {exc}",
             "count": 0,
             "empty": False,
+            "ignored_non_regular": 0,
             "items": [],
         }
     count = len(files)
@@ -504,23 +547,21 @@ def _activation_summary(
         "status": "ok",
         "count": count,
         "empty": count == 0,
+        "ignored_non_regular": ignored_non_regular,
         "newest": summarized[0] if summarized else None,
         "items": summarized,
         "live": None,
     }
     if live_act_dir is not None and live_act_dir != act_dir:
         try:
-            live_files = sorted(
-                live_act_dir.glob("*.npz"),
-                key=lambda p: p.stat().st_mtime,
-                reverse=True,
-            )
+            live_files, live_ignored = _safe_npz_files(live_act_dir)
         except OSError:
-            live_files = []
+            live_files, live_ignored = [], 0
         if live_files:
             summary["live"] = {
                 "path": str(live_act_dir),
                 "count": len(live_files),
+                "ignored_non_regular": live_ignored,
                 "newest": _npz_item(live_files[0]),
             }
             if count == 0:
@@ -531,7 +572,18 @@ def _activation_summary(
 
 
 def _steer_summary(path: Path) -> dict[str, Any]:
-    if not path.exists():
+    try:
+        resolved = safe_input_path(path, STATUS_READ_ROOTS, must_exist=False)
+    except (OSError, UnsafePathError) as exc:
+        return {
+            "exists": True,
+            "status": "path_rejected",
+            "ok": False,
+            "active": None,
+            "source": "path_rejected",
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+    if not resolved.exists():
         return {
             "exists": False,
             "status": "no_data",
@@ -539,9 +591,17 @@ def _steer_summary(path: Path) -> dict[str, Any]:
             "active": False,
             "source": "none",
         }
+    if not resolved.is_file():
+        return {
+            "exists": True,
+            "status": "invalid",
+            "ok": False,
+            "active": None,
+            "source": "not_regular",
+        }
     try:
-        state = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError) as exc:
+        state = json.loads(read_regular_text(resolved, STATUS_READ_ROOTS))
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError) as exc:
         return {
             "exists": True,
             "status": "corrupt",

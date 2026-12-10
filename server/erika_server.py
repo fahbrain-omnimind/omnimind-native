@@ -48,6 +48,7 @@ import os
 import secrets
 import sqlite3
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -682,14 +683,31 @@ def erika_status() -> dict[str, Any]:
         from .erika_status import build_status
     except ImportError:  # direct script/module import
         from erika_status import build_status
-    live = Path(os.getenv("OMNI_ACT_VEC_LIVE_DIR", "/tmp/omnimind/erika27b/vectors"))
-    return build_status(
+    live = Path(
+        os.getenv(
+            "OMNI_ACT_VEC_LIVE_DIR",
+            str(Path(tempfile.gettempdir()) / "omnimind" / "erika27b" / "vectors"),
+        )
+    )
+    report = build_status(
         gemelo_db=DB_PATH,
         machine_db=MACHINE_DB,
         act_dir=ACT_DIR,
         steer_path=ROOT / "runtime_config/steer_state.json",
         live_act_dir=live,
     )
+    # A world/group-writable activation directory can be replaced by another
+    # local user; surface it as a warning instead of silently trusting it.
+    for directory in (ACT_DIR, live):
+        try:
+            mode = directory.stat().st_mode
+        except OSError:
+            continue
+        if (mode & 0o022) and not (mode & 0o1000):
+            warning = f"activation_dir_group_or_world_writable: {directory}"
+            if warning not in report.get("warnings", []):
+                report.setdefault("warnings", []).append(warning)
+    return report
 
 
 @app.get("/erika/activations")

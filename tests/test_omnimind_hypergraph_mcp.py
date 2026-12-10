@@ -345,3 +345,42 @@ def test_refuses_tampered_manifest_file(
     extra.write_text("tampered", encoding="utf-8")
     with pytest.raises(hg.HypergraphError, match="SHA256"):
         hg.Hypergraph(path)
+
+
+def test_manifest_escape_and_absolute_entries_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OMNI_HYPERGRAPH_ALLOW_ROOTS", str(tmp_path))
+    path = make_graph(tmp_path, name="escape.json")
+    digest = hashlib.sha256(b"evil").hexdigest()
+    with (tmp_path / "manifest.sha256").open("a", encoding="utf-8") as handle:
+        handle.write(f"{digest}  ../escape.json\n")
+    with pytest.raises(hg.HypergraphError, match="escapes"):
+        hg.Hypergraph(path)
+
+
+def test_default_graph_is_migrated_to_private_0700(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    legacy = tmp_path / "legacy"
+    legacy.mkdir(mode=0o777)
+    os.chmod(legacy, 0o777)
+    graph = legacy / "hypergraph-public.json"
+    graph.write_text('{"schema":"avmm-hypergraph-v1"}', encoding="utf-8")
+    (legacy / "manifest.sha256").write_text(
+        f"{hashlib.sha256(graph.read_bytes()).hexdigest()}  hypergraph-public.json\n",
+        encoding="utf-8",
+    )
+    private_root = tmp_path / "private-hg"
+    monkeypatch.setattr(hg, "DEFAULT_HG_ROOT", private_root)
+    monkeypatch.setattr(hg, "DEFAULT_GRAPH", private_root / "hypergraph-public.json")
+    monkeypatch.setattr(hg, "DEFAULT_LEGACY_GRAPH", graph)
+
+    # Insecure legacy parent (group/world-writable, no sticky) is not migrated.
+    assert hg._ensure_default_graph() == private_root / "hypergraph-public.json"
+    assert not (private_root / "hypergraph-public.json").exists()
+
+    os.chmod(legacy, 0o700)
+    migrated = hg._ensure_default_graph()
+    assert migrated == private_root / "hypergraph-public.json"
+    assert migrated.stat().st_mode & 0o777 == 0o600
+    assert (private_root / "manifest.sha256").stat().st_mode & 0o777 == 0o600
+    assert private_root.stat().st_mode & 0o777 == 0o700

@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-import build_steer_matrix as builder  # noqa: E402
+import build_steer_matrix as builder
 
 
 def test_roundtrip_and_layout(tmp_path) -> None:
@@ -71,3 +71,49 @@ def test_upstream_requires_experimental_flag(tmp_path) -> None:
 
     with pytest.raises(ValueError, match="experimental"):
         builder.build(upstream_mesh=mesh, hidden_dim=8, n_layers=2, layers_arg="spread", alpha=0.1)
+
+def test_write_is_atomic_rejects_symlink_and_respects_roots(tmp_path, monkeypatch) -> None:
+    vectors = np.arange(4 * 8, dtype=np.float32).reshape(4, 8) / 100.0
+    out = tmp_path / "steer.bin"
+    builder.write_steer_bin(out, vectors, 0.25)
+    assert not list(tmp_path.glob("*.tmp"))
+    link = tmp_path / "link.bin"
+    link.symlink_to(out)
+    with pytest.raises(ValueError):
+        builder.write_steer_bin(link, vectors, 0.25)
+    assert builder.read_steer_meta(out) == (4, 8, 0.25)
+
+    allowed = tmp_path / "allowed"
+    allowed.mkdir(mode=0o700)
+    monkeypatch.setattr(builder, "DEFAULT_WRITE_ROOTS", (allowed.resolve(),))
+    outside = tmp_path / "outside.bin"
+    with pytest.raises(ValueError):
+        builder.write_steer_bin(outside, vectors, 0.25)
+
+
+def test_read_and_load_reject_symlink_and_outside_roots(tmp_path, monkeypatch) -> None:
+    vectors = np.arange(4 * 8, dtype=np.float32).reshape(4, 8) / 100.0
+    allowed = tmp_path / "allowed"
+    allowed.mkdir(mode=0o700)
+    steer = allowed / "steer.bin"
+    builder.write_steer_bin(steer, vectors, 0.1)
+    link = allowed / "steer-link.bin"
+    link.symlink_to(steer)
+    with pytest.raises(ValueError):
+        builder.read_steer_meta(link)
+
+    npy = allowed / "vectors.npy"
+    np.save(npy, vectors)
+    npy_link = allowed / "vectors-link.npy"
+    npy_link.symlink_to(npy)
+    with pytest.raises(ValueError):
+        builder.load_vectors(npy_link)
+
+    outside = tmp_path / "outside.npy"
+    np.save(outside, vectors)
+    monkeypatch.setattr(builder, "DEFAULT_READ_ROOTS", (allowed.resolve(),))
+    n_layers, hidden_dim, alpha = builder.read_steer_meta(steer)
+    assert (n_layers, hidden_dim) == (4, 8)
+    assert alpha == pytest.approx(0.1)
+    with pytest.raises(ValueError):
+        builder.load_vectors(outside)

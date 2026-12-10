@@ -31,43 +31,55 @@ Exemplo:
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import struct
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Iterable, Sequence
 
 import numpy as np
+from path_safety import (
+    DEFAULT_READ_ROOTS,
+    DEFAULT_WRITE_ROOTS,
+    atomic_write_binary,
+    read_regular_bytes,
+    safe_input_path,
+)
 
 
 def write_steer_bin(path: str | Path, vectors: np.ndarray, alpha: float) -> None:
     vecs = np.ascontiguousarray(vectors, dtype=np.float32)
     if vecs.ndim != 2:
         raise ValueError("vectors must be 2D (n_layers, hidden_dim)")
-    out = Path(path)
-    tmp = out.with_name(out.name + ".tmp")
-    with open(tmp, "wb") as fh:
-        fh.write(struct.pack("<iif", int(vecs.shape[0]), int(vecs.shape[1]), float(alpha)))
-        fh.write(vecs.tobytes(order="C"))
-    tmp.replace(out)
+    header = struct.pack("<iif", int(vecs.shape[0]), int(vecs.shape[1]), float(alpha))
+    # Write through a unique private temp in the destination directory and
+    # atomically replace the target; never write a predictable .tmp path that
+    # another local user could pre-create or symlink.
+    atomic_write_binary(
+        path,
+        header + vecs.tobytes(order="C"),
+        roots=DEFAULT_WRITE_ROOTS,
+        mode=0o644,
+    )
 
 
 def read_steer_meta(path: str | Path) -> tuple[int, int, float]:
-    with open(path, "rb") as fh:
-        header = fh.read(12)
-    if len(header) < 12:
+    payload = read_regular_bytes(path, DEFAULT_READ_ROOTS)
+    if len(payload) < 12:
         raise ValueError("short steer header")
-    n_layers, hidden_dim, alpha = struct.unpack("<iif", header)
+    n_layers, hidden_dim, alpha = struct.unpack("<iif", payload[:12])
     return n_layers, hidden_dim, alpha
 
 
 def load_vectors(path: str | Path) -> np.ndarray:
-    p = Path(path)
-    if p.suffix == ".npy":
-        arr = np.load(p, allow_pickle=False)
-    elif p.suffix == ".npz":
-        with np.load(p, allow_pickle=False) as archive:
-            if "vectors" in archive.keys():
+    resolved = safe_input_path(path, DEFAULT_READ_ROOTS, must_exist=True)
+    payload = read_regular_bytes(resolved, DEFAULT_READ_ROOTS)
+    if resolved.suffix == ".npy":
+        arr = np.load(io.BytesIO(payload), allow_pickle=False)
+    elif resolved.suffix == ".npz":
+        with np.load(io.BytesIO(payload), allow_pickle=False) as archive:
+            if "vectors" in archive:
                 arr = archive["vectors"]
             else:
                 arr = archive[archive.keys().__iter__().__next__()]
@@ -105,9 +117,12 @@ def project_vectors(vectors: np.ndarray, hidden_dim: int, seed: int = 42) -> np.
 def _mesh_source_vectors(pt_path: str | Path) -> list[np.ndarray]:
     import torch
 
-    obj = torch.load(pt_path, map_location="cpu", weights_only=True)
+    payload = read_regular_bytes(pt_path, DEFAULT_READ_ROOTS)
+    obj = torch.load(io.BytesIO(payload), map_location="cpu", weights_only=True)
     if not isinstance(obj, dict):
-        raise ValueError("mesh .pt must be a dict/state_dict")
+        raise ValueError(  # noqa: TRY004 - CLI contract catches ValueError
+            "mesh .pt must be a dict/state_dict"
+        )
     vectors: list[np.ndarray] = []
     for key in sorted(obj):
         tensor = obj[key]

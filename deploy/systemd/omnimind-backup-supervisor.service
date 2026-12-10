@@ -1,0 +1,23 @@
+[Unit]
+Description=OmniMind private backup supervisor (every 30 minutes)
+Documentation=file://content/omnimind-native/docs/BACKUP_SUPERVISOR.md
+After=local-fs.target
+Wants=local-fs.target
+
+[Service]
+Type=simple
+WorkingDirectory=/content/omnimind-native
+Environment=OMNI_BACKUP_CONFIG=/content/omnimind-native/config/backup_supervisor.local.json
+ExecStart=/usr/bin/python3 /content/omnimind-native/scripts/omnimind_backup_supervisor.py --loop --config ${OMNI_BACKUP_CONFIG}
+Restart=always
+RestartSec=30
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+# The private Google Drive must be mounted at /content/drive/MyDrive before the
+# first run. If it is unavailable, the supervisor exits 1, keeps a local-only
+# recovery copy, and writes a *-LOCAL_ONLY.json report; it never claims the
+# remote backup is valid.
+
+[Install]
+WantedBy=multi-user.target

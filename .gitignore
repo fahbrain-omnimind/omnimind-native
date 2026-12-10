@@ -45,3 +45,7 @@ datasets/
 *.npy
 *.gguf
 *.tar.gz
+
+# Local/per-user backup configuration (paths and source layout)
+config/backup_supervisor.local.json
+config/backup_supervisor.json

@@ -73,7 +73,7 @@ hipergrafo de repos e uploads públicos/privados.
   backup; preservar central e metadados. Registro de ação redigido; não salvar
   payload sensível executado. Integração no daemon Rust continua pendente;
   este documento é a política e o helper dry-run é o próximo passo.
-- Backup: manifesto + sha256, verificação de restore, Drive/HF privado;
+- Backup automático de 30 min: `scripts/omnimind_backup_supervisor.py` (sanitização, snapshot SQLite, manifesto/hashes, GDrive privado, retenção 2, fallback local_only) e `scripts/omnimind_backup_restore.py` (verificação antes de restaurar); ver `docs/BACKUP_SUPERVISOR.md`. Backup: manifesto + sha256, verificação de restore, Drive/HF privado;
   central sempre com backup antes de qualquer poda/migração.
 
 ## 5. Sanitização

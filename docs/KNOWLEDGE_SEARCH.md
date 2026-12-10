@@ -20,7 +20,7 @@ o notebook.
 - `knowledge/hf.py`: catálogo (`HfApi.list_datasets`), listagem de Parquet
   (`list_repo_files`), `schema`, `search_dataset` e `query_dataset`.
   `HF_TOKEN` é opcional; sem token, públicos funcionam. Privados exigem token
-  e `include_private=true`.
+  e `include_private=true`. `knowledge/hf_auth.py` também aceita um token de cache `~/.cache/huggingface/token` / `~/.huggingface/token` somente se for arquivo regular, owned pelo usuário, não symlink e 0600; `scripts/hf_auth.py` mostra a origem e valida sem imprimir o token. O MCP público do hipergrafo continua sem token (dados públicos).
 - `knowledge/local.py`: buscas read-only em textos (com caps por arquivo/
   quantidade, exclusão de `target`, `build`, `node_modules`, etc., ordenação
   por prioridade/tamanho), arquivos (streaming em memória, sem extrair),
@@ -103,7 +103,7 @@ Variáveis: `OMNI_KNOWLEDGE_AUTHOR` (default `fabricioslv`),
 `OMNI_KNOWLEDGE_ROOTS` (separado por `:` no Linux),
 `OMNI_KNOWLEDGE_ARCHIVES`, `OMNI_KNOWLEDGE_DBS`,
 `OMNI_KNOWLEDGE_HF_REPOS` (CSV para a descoberta de cross). `HF_TOKEN` é
-opcional; use apenas se for necessário acessar privados.
+opcional; use apenas se for necessário acessar privados. A fallback de cache é a do `knowledge/hf_auth.py` (0600, não symlink); `python3 scripts/hf_auth.py --check` valida sem vazar o token.
 
 Roots padrão: `/content/omnimind-kilombo-sovereign`,
 `/content/OMNIMIND-KILOMBO-LIVE`, `/content/omnimind-native`,
@@ -126,8 +126,8 @@ as variáveis acima; isso evita varrer diretórios grandes.
   extraídos para disco; SQLite abre com `file:...?mode=ro` +
   `PRAGMA query_only=ON`; Parquet local é read-only. Não há escrita, execução
   de conteúdo ou path extraction.
-- Respostas não imprimem tokens; `HF_TOKEN` fica só no ambiente. O control
-  plane atual foi iniciado em `127.0.0.1:8081` (sem exposição externa).
+- Respostas não imprimem tokens; `HF_TOKEN` fica só no ambiente; a fallback de cache exige 0600/arquivo regular/não symlink. O control
+  plane atual foi iniciado em `127.0.0.1:8081` (sem exposição externa). O MCP público do hipergrafo não usa HF token; a fase privada exige pipeline separado.
 - Control plane: bind padrão `127.0.0.1` e auth fail-closed (token quando
   habilitado; loopback auto-auth; non-loopback sem token recusa 503) já
   implementados. Pendente: rate limit/semaphore, limites por tenant/IP e
