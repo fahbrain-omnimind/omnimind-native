@@ -24,9 +24,9 @@ desenvolvimento paralelo de princípio.
 
 | Componente | Kilombo live (`c61f3fe`) | `omnimind-native` (`f4db036`) | Status | Divergência/gap |
 |---|---|---|---|---|
-| `freud10d` | PyO3 + ndarray, 368 linhas | Rust puro + serde, 368 linhas | core portado; surface PyO3 ausente; neutrosophic divergente | 16–17 itens PyO3 não portados; T/I/F diferente |
+| `freud10d` | PyO3 + ndarray, 368 linhas | Rust puro + serde, 368 linhas + surface PyO3 compat (M1c) | core + surface PyO3 portados; core `neutrosophic()` independente; PyO3 usa convenção Kilombo | divergência documentada; submódulo/nome opcional |
 | `sovereign_kuramoto` | solver 435 + lif 184 + hopf 220 | solver 372 + `kuramoto/{lif,hopf,expectation_net}` | API estática completa; `lif` byte-idêntico; `hopf` só diff de import/blank; testes inline removidos | comportamento não executado; fixtures do Kilombo a portar |
-| `kernel_compute` | 10 módulos, 2.506 linhas | `omnimind-py/src/kernel_compute.rs` 2.354 + outros crates | 30/33 nomes em comum | 3 `#[pyfunction]` só do Kilombo; 4 additions nativas |
+| `kernel_compute` | 10 módulos, 2.506 linhas | `omnimind-py/src/kernel_compute.rs` 2.354 + outros crates | 30/33 nomes + 3 pyfunctions portadas (M1c) | 4 additions nativas; contrato/CI |
 | `cxx_workspace` / `affect_engine_c` | C++/pybind e C/socket | `workspace-core` (Rust), `affect` | referência/port parcial | M1/M2 fora deste escopo |
 
 ## `freud10d` — detalhe
@@ -138,8 +138,15 @@ desenvolvimento paralelo de princípio.
   --no-default-features` → 7/7; o crate é cdylib/extension-module). O teste
   `hopf_monitor_and_lif` também passa. Não há paridade numérica completa
   ainda (M1c/CI).
-- **M1c (API)**: pendente — decidir/portar surface PyO3 do freud10d e as 3
-  pyfunctions do kernel_compute, com testes de contrato.
+- **M1c (API)**: concluído no escopo — surface PyO3 `Freud10DApparatus` /
+  `freudian_values_from_state` (state_dict, topographic/structural, metrics,
+  tension window/len, reset, version, INRC, `neutrosophic_state` na convenção
+  Kilombo) + as 3 `#[pyfunction]` do kernel_compute. Helpers testados
+  (11/11 em `omnimind-py --lib --no-default-features`), smoke runtime
+  `scripts/smoke_freud_pyo3.sh` OK e CI `.github/workflows/parity.yml`.
+  A surface fica no raiz de `omnimind_native`; o core `neutrosophic()` continua
+  independente. Pendente: expor como submódulo/pacote `omnimind_freud10d` se o
+  consumidor exigir o nome exato e CI extra de parity contra o PyO3 do Kilombo.
 - CI: job de parity com fixtures; falha se divergência não estiver registrada.
 
 ## Não afirmações

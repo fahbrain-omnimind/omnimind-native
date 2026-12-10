@@ -105,7 +105,8 @@ afirme que o main é certificado por aquele `.sha256`.
 Status: M0 read-only concluído (mapping/parity). M1a: docs corrigidas e
 `docs/PARITY_DIVERGENCES.md` criado. M1b: golden tests concluídos (Kuramoto 6/6,
 freud10d 6/6, kernel_compute 3 golden + 4 kernel_shadow; integração
-hopf/LIF ok). Não é cópia: mesmo sistema, repos com modificações locais;
+hopf/LIF ok). M1c: surface PyO3 freud10d + 3 pyfunctions do kernel_compute
+portadas, com helpers/smoke/CI. Não é cópia: mesmo sistema, repos com modificações locais;
 Gemma para dual-brain com modelos menores, aqui só Erika 27B na GPU; control
 plane kernel-sistema acoplado (modo simulado/echo no VM); máquina maior futura
 com mesmo observador. Operação: Erika ctx 65536/~18,1 GB, auditoria
