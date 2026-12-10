@@ -373,4 +373,165 @@ mod tests {
         assert!(decayed.iter().all(|nif| nif.f > 0.99));
         assert!(decayed.iter().all(|nif| nif.t < 0.11));
     }
+
+    fn assert_close(actual: f32, expected: f32, tol: f32, label: &str) {
+        assert!(
+            (actual - expected).abs() <= tol,
+            "{label}: actual={actual:.8} expected={expected:.8} tol={tol}"
+        );
+    }
+
+    fn assert_slice_close(actual: &[f32], expected: &[f32], tol: f32, label: &str) {
+        assert_eq!(actual.len(), expected.len(), "{label}: length");
+        for (i, (a, e)) in actual.iter().zip(expected).enumerate() {
+            assert_close(*a, *e, tol, &format!("{label}[{i}]"));
+        }
+    }
+
+    #[test]
+    fn test_freud10d_golden_forward_sequence() {
+        // Fixture gerada a partir do algoritmo Kilombo (W^T @ state, 5 iters,
+        // f32; mean da percepção em DIM_PHI; tensão soma|f32|; prazer usa a
+        // tensão de duas passadas atrás). Não é o neutrosophic.
+        let seq: [&[f32]; 3] = [
+            &[0.5, -0.25, 0.75],
+            &[0.2, 0.4, -0.1],
+            &[-0.6, 0.3, 0.1],
+        ];
+        let expected_omega = [0.18454575538635254f32, 0.09623139351606369, -0.03897524252533913];
+        let expected_state: [[f32; 10]; 3] = [
+            [
+                0.0734134390950203, 0.1167600229382515, 0.18454575538635254,
+                0.10088270902633667, 0.05932795628905296, 0.0942288264632225,
+                0.24823802709579468, 0.06348439306020737, 0.11627248674631119,
+                0.11630930751562119,
+            ],
+            [
+                0.03766562417149544, 0.059867341071367264, 0.09623139351606369,
+                0.05220629274845123, 0.0303769800812006, 0.048343416303396225,
+                0.12991347908973694, 0.03242345154285431, 0.059816520661115646,
+                0.05974235385656357,
+            ],
+            [
+                -0.015179997310042381, -0.024123238399624825, -0.03897524252533913,
+                -0.021094784140586853, -0.012234517373144627, -0.019483670592308044,
+                -0.05267380550503731, -0.013050866313278675, -0.024126609787344933,
+                -0.02408604323863983,
+            ],
+        ];
+        let expected_tension = [1.1734628677368164f32, 0.6065868735313416, 0.2450287640094757];
+        let expected_pleasure: [Option<f32>; 3] = [
+            None,
+            Some(0.5668759942054749),
+            Some(0.36155810952186584),
+        ];
+
+        let mut app = Freud10DApparatus::new(N_NEURONS_DEFAULT);
+        for (i, perc) in seq.iter().enumerate() {
+            let (omega, state) = app.forward(perc);
+            assert_close(omega, expected_omega[i], 2e-5, "omega");
+            assert_slice_close(&state, &expected_state[i], 2e-5, "state");
+            assert_close(
+                *app.tension_history.last().unwrap(),
+                expected_tension[i],
+                2e-5,
+                "tension",
+            );
+            match expected_pleasure[i] {
+                Some(p) => assert_close(
+                    *app.pleasure_history.last().unwrap(),
+                    p,
+                    2e-5,
+                    "pleasure",
+                ),
+                None => assert!(app.pleasure_history.is_empty(), "step 1 pleasure should be empty"),
+            }
+        }
+    }
+
+    #[test]
+    fn test_freud10d_golden_neutrosophic_divergence_from_kilombo_global_f() {
+        let mut app = Freud10DApparatus::new(N_NEURONS_DEFAULT);
+        let state = [0.8f32, 0.2, -0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        let prev = [0.9f32, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        app.state = state;
+        app.prev_state = prev;
+        let native = app.neutrosophic();
+
+        // Native independent evidence: dim0 T=0.8, I=0.2, F=1.0
+        // (inhibition 0 + temporal decay (0.9-0.8)/0.10).
+        assert_close(native[0].t as f32, 0.8, 1e-6, "native T0");
+        assert_close(native[0].i as f32, 0.2, 1e-6, "native I0");
+        assert_close(native[0].f as f32, 1.0, 1e-6, "native F0");
+
+        // Kilombo convention: F = clamp(mean_abs - 0.5, 0, 0.5) global;
+        // mean_abs = 0.13 -> F=0, I=1-T.
+        let mean_abs = state.iter().map(|x| x.abs()).sum::<f32>() / 10.0;
+        let f_kilombo = (mean_abs - 0.5).clamp(0.0, 0.5);
+        assert_close(f_kilombo, 0.0, 1e-6, "kilombo F0");
+        assert!((native[0].f as f32) > f_kilombo, "expected documented divergence");
+        // This is a divergence register, not a bug claim: the canonical spec
+        // must decide which convention is authoritative.
+    }
+
+    #[test]
+    fn test_freud10d_build_perception_v1_v2_golden() {
+        let base = json!({
+            "phi": 0.5, "psi": 0.25, "sigma": 0.75,
+            "epsilon": 0.125, "epsilon_effective": 0.375, "omega": 0.625,
+        });
+        let expected_base = [0.5f32, 0.25, 0.75, 0.125, 0.375, 0.625];
+
+        let (p1, m1) = build_perception(&base, 128);
+        assert_eq!(m1.mode, "v1_base_scalars_only");
+        assert_eq!(m1.epsilon_debug_terms_used_n, 0);
+        assert_eq!(p1.len(), 128);
+        for cycle in 0..21 {
+            for j in 0..6 {
+                assert_close(p1[cycle * 6 + j], expected_base[j], 0.0, "v1 base");
+            }
+        }
+        assert_eq!(p1[126], 0.0);
+        assert_eq!(p1[127], 0.0);
+
+        let mut dbg = serde_json::Map::new();
+        for (i, k) in DEBUG_KEYS.iter().enumerate() {
+            dbg.insert((*k).to_string(), json!(i as f64));
+        }
+        let payload2 = json!({
+            "phi": 0.5, "psi": 0.25, "sigma": 0.75,
+            "epsilon": 0.125, "epsilon_effective": 0.375, "omega": 0.625,
+            "epsilon_debug": dbg,
+        });
+        let (p2, m2) = build_perception(&payload2, 128);
+        assert_eq!(m2.mode, "v2_epsilon_debug_enriched");
+        assert_eq!(m2.epsilon_debug_terms_used_n, DEBUG_KEYS.len());
+        assert_eq!(p2.len(), 128);
+        for j in 0..6 {
+            assert_close(p2[j], expected_base[j], 0.0, "v2 base");
+        }
+        for (i, key) in DEBUG_KEYS.iter().enumerate() {
+            let _ = key;
+            assert_close(p2[6 + i], i as f32, 0.0, "v2 debug");
+        }
+        assert_close(p2[24], 18.0, 0.0, "v2 last debug");
+        assert_close(p2[25], expected_base[0], 0.0, "v2 cycle 2 start");
+        assert_close(p2[125], expected_base[0], 0.0, "v2 tail cycle start");
+        assert_close(p2[126], expected_base[1], 0.0, "v2 tail second");
+        assert_close(p2[127], expected_base[2], 0.0, "v2 tail third");
+    }
+
+    #[test]
+    fn test_freud10d_to_x1000_and_format_golden() {
+        assert_eq!(to_x1000(0.0005, 1000), 1);
+        assert_eq!(to_x1000(-0.0005, 1000), -1);
+        assert_eq!(to_x1000(2000.0, 1000), 1000);
+        assert_eq!(to_x1000(f32::NAN, 1000), 0);
+        let state = [0.001f32, -0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        let map = state_x1000_map(&state);
+        assert_eq!(map.get("phi"), Some(&1));
+        assert_eq!(map.get("psi"), Some(&-2));
+        let s = format_proc_payload(&state);
+        assert!(s.starts_with("phi=1,psi=-2,"), "unexpected: {s}");
+    }
 }
