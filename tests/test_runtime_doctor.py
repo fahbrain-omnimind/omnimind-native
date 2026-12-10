@@ -32,7 +32,7 @@ def test_parse_requirements_pins_comments_and_unpinned(tmp_path):
     assert parsed[1]["pinned"] is False
 
 
-def test_runtime_requirements_include_lock_and_pyphi():
+def test_runtime_requirements_include_lock_not_pyphi():
     doctor = _load_doctor()
     parsed = doctor.parse_requirements(ROOT / "requirements-runtime.txt")
     names = {item["name"].lower().replace("_", "-") for item in parsed}
@@ -48,7 +48,6 @@ def test_runtime_requirements_include_lock_and_pyphi():
         "psutil",
         "pyarrow",
         "pydantic",
-        "pyphi",
         "pytest",
         "pytest-asyncio",
         "ruff",
@@ -65,8 +64,20 @@ def test_runtime_requirements_include_lock_and_pyphi():
         "accelerate",
     }
     assert required <= names
+    assert "pyphi" not in names
     assert "sfe-starlette" not in names
     assert all(item["pinned"] for item in parsed)
+
+
+def test_pyphi_requirements_are_separate_and_pinned():
+    doctor = _load_doctor()
+    pyphi = doctor.parse_requirements(ROOT / "requirements-pyphi.txt")
+    names = {item["name"].lower().replace("_", "-") for item in pyphi}
+    assert {"pyphi", "numpy", "scipy"} <= names
+    assert all(item["pinned"] for item in pyphi)
+    runtime = doctor.parse_requirements(ROOT / "requirements-runtime.txt")
+    runtime_names = {item["name"].lower().replace("_", "-") for item in runtime}
+    assert "pyphi" not in runtime_names
 
 
 def test_doctor_ok_for_installed_pins(tmp_path):
