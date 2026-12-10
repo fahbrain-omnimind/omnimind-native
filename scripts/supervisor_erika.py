@@ -477,11 +477,11 @@ class Supervisor:
         self._write_pid("erika-server", self.server_proc)
 
     def stop_daemon(self) -> None:
-        self._stop_child("daemon", self.daemon_proc)
+        self._stop_child("gemelo-daemon", self.daemon_proc)
         self.daemon_proc = None
 
     def stop_server(self) -> None:
-        self._stop_child("server", self.server_proc)
+        self._stop_child("erika-server", self.server_proc)
         self.server_proc = None
 
     def _stop_child(self, name: str, proc: Optional[subprocess.Popen]) -> None:
@@ -612,6 +612,18 @@ class Supervisor:
             "audit": audit.get("ok"),
         }
 
+    def services_to_restart(self) -> list[str]:
+        restart: list[str] = []
+        if self.services in ("daemon", "both"):
+            ok, _ = self._daemon_health_any()
+            if not ok:
+                restart.append("daemon")
+        if self.services in ("server", "both"):
+            ok, _ = self._server_health_any()
+            if not ok:
+                restart.append("server")
+        return restart
+
     def run_forever(self) -> int:
         LOG.info(
             "supervisor iniciado: env=%s runner=%s kernel=%s (%s) services=%s interval=%ss",
@@ -634,12 +646,13 @@ class Supervisor:
                 delay = backoff_delay(failures, self.base_delay, 2.0, self.max_delay)
                 LOG.warning("falha de servico (%s); restart em %.0fs", result.get("problems"), delay)
                 if self.circuit.allow() and not result.get("circuit_open"):
-                    if self.services in ("daemon", "both"):
-                        self.stop_daemon()
-                        self.start_daemon()
-                    if self.services in ("server", "both"):
-                        self.stop_server()
-                        self.start_server()
+                    for name in self.services_to_restart():
+                        if name == "daemon":
+                            self.stop_daemon()
+                            self.start_daemon()
+                        else:
+                            self.stop_server()
+                            self.start_server()
                     time.sleep(min(delay, self.interval))
                 else:
                     time.sleep(self.interval)
@@ -952,7 +965,15 @@ def main() -> int:
             return 0 if result.get("ok") else 1
         if args.command == "run":
             if sup.forced_mode == "systemd":
-                return 0 if sup.cycle_systemd().get("ok") else 1
+                # systemd owns Restart=always; this loop is the audit/health
+                # reconciler and must not exit after a single cycle.
+                sup.install_signal_handlers()
+                while not sup.stop_requested:
+                    result = sup.cycle_systemd()
+                    if not result.get("ok"):
+                        LOG.warning("cycle systemd: %s", result.get("problems"))
+                    time.sleep(sup.interval)
+                return 0
             return sup.run_forever()
     except KernelModeError as exc:
         LOG.error("%s", exc)

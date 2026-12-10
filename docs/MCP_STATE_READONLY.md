@@ -73,6 +73,22 @@ Hermes: configure o servidor stdio no seu arquivo/config de MCP (procure
 - A malha upstream `omnimind-psychoanalytic-mesh` é 464D (entradas 64/32), não um
   vetor de 5120; para steering exigiria projeção/expansão explícita.
 
+## Contenção e limites de acesso (hardening)
+
+- Raízes permitidas por padrão: repo, `/content/models`, `/proc` (leitura do
+  kernel). Override: `OMNI_STATE_ALLOWED_ROOTS` (caminhos separados por
+  `os.pathsep`). `OMNI_STATE_ALLOW_ANY_PATH=1` só em ambiente confiável/isolado.
+- Caminhos são resolvidos (`resolve`, segue symlinks) e comparados às raízes;
+  caminho fora da allowlist é rejeitado. Vale para SQLite/GGUF/NPZ/kernel.
+- SQLite: `mode=ro`; SQL só `SELECT/WITH/DESCRIBE/SHOW/PRAGMA`; multi-statement
+  recusado; cap de 1000 linhas (`limit_applied`).
+- NPZ: no máximo 50 arquivos e 512 MB cada; `allow_pickle=False`; só resumo
+  (formas/dtype/mean), nunca vetores completos.
+- GGUF: leitura de header apenas; não carrega tensores.
+- `omnimind_hf_mcp.py` (parquet/DuckDB) é study-only e tem caveats de
+  path/SQL arbitrário; não exponha multiusuário até endurecer. O MCP de estado
+  acima é o recomendado para leitura leve.
+
 ## Limites
 
 - O MCP não infere nem extrai hidden states. Isso é `llama-server` + `cb_eval`

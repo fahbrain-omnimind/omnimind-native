@@ -205,8 +205,12 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   `once` sem órfãos.
 - MCP read-only (`mcp/omnimind_state_mcp.py`, `docs/MCP_STATE_READONLY.md`):
   kernel/SQLite/GGUF/NPZ sem escrita; SQLite em `mode=ro` com whitelist de
-  statements; NPZ só resumo. 6 testes. Modelo real: qwen35, 65 camadas,
+  statements; NPZ só resumo. 8 testes. Modelo real: qwen35, 65 camadas,
   5120/17408, 24/4, rope 64, ctx 262144, ~27.321B params, 16,81 GB Q4_K_M.
+  Com allowlist de caminhos e caps (1000 linhas/50 NPZ/512MB).
+- Supervisor hardening: PID `gemelo-daemon`/`erika-server` consistentes,
+  restart só do serviço doente e `run` systemd em loop. 3 testes novos
+  (38 no conjunto explícito).
 - Extração validada com `llama-server` + patch `cb_eval`: MPS/NPZ 64×5120
   (bloco 64 é MTP/nextn, fora do principal), métricas MPS no telemetry do
   servidor Erika. Ver `docs/ERIKA_27B_EXTRACTION.md`.

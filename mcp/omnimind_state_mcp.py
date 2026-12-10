@@ -45,6 +45,10 @@ DEFAULT_ACTIVATION_DIR = Path(
     os.environ.get("OMNI_ACT_VEC_DIR", str(REPO_ROOT / "data/monitor/activation_vectors"))
 )
 READ_ONLY_PREFIXES = {"SELECT", "WITH", "DESCRIBE", "SHOW", "PRAGMA"}
+DEFAULT_ALLOWED_ROOTS = (REPO_ROOT, Path("/content/models"), Path("/proc"))
+MAX_SQL_ROWS = 1000
+MAX_NPZ_BYTES = 512 * 1024 * 1024
+MAX_ACTIVATION_FILES = 50
 
 
 def _ok(**data: Any) -> dict[str, Any]:
@@ -57,6 +61,34 @@ def _err(error: str, **data: Any) -> dict[str, Any]:
 
 def _path(value: str, default: Path) -> Path:
     return Path(value).expanduser() if value and value.strip() else default
+
+
+def _allowed_roots() -> list[Path]:
+    if os.environ.get("OMNI_STATE_ALLOW_ANY_PATH") == "1":
+        return []
+    raw = os.environ.get("OMNI_STATE_ALLOWED_ROOTS", "").strip()
+    if raw:
+        roots = [Path(p).expanduser() for p in raw.split(os.pathsep) if p]
+    else:
+        roots = list(DEFAULT_ALLOWED_ROOTS)
+    return [root.resolve() for root in roots]
+
+
+def _path_error(path: Path, tool: str) -> str | None:
+    """Contine o path a raizes permitidas (resolve segue symlinks)."""
+    if os.environ.get("OMNI_STATE_ALLOW_ANY_PATH") == "1":
+        return None
+    try:
+        resolved = path.resolve()
+    except OSError as exc:
+        return f"{tool}: cannot resolve {path}: {exc}"
+    for root in _allowed_roots():
+        try:
+            resolved.relative_to(root)
+            return None
+        except ValueError:
+            continue
+    return f"{tool}: path outside allowed roots: {resolved}"
 
 
 def _jsonable(value: Any, limit: int = 2000) -> Any:
@@ -104,9 +136,17 @@ def kernel_sources() -> dict[str, Any]:
 
 def kernel_state_impl(path: str = "") -> dict[str, Any]:
     if path and path.strip():
-        candidates = [Path(path).expanduser()]
+        explicit = Path(path).expanduser()
+        error = _path_error(explicit, "kernel_state")
+        if error:
+            return _err(error, source=str(explicit))
+        candidates = [explicit]
     else:
-        candidates = _kernel_candidates()
+        candidates = [
+            candidate
+            for candidate in _kernel_candidates()
+            if _path_error(candidate, "kernel_state") is None
+        ]
     for candidate in candidates:
         if not candidate.is_file():
             continue
@@ -156,6 +196,9 @@ def _rows_to_dicts(rows: list[sqlite3.Row], limit: int) -> tuple[list[dict[str, 
 
 def sqlite_tables_impl(db_path: str = "") -> dict[str, Any]:
     db = _path(db_path, DEFAULT_GEMELO_DB)
+    error = _path_error(db, "sqlite_tables")
+    if error:
+        return _err(error, db=str(db))
     try:
         con = _connect_ro(db)
     except (OSError, sqlite3.Error) as exc:
@@ -185,6 +228,9 @@ def sqlite_tables_impl(db_path: str = "") -> dict[str, Any]:
 
 def sqlite_query_impl(db_path: str, sql: str, limit: int = 20) -> dict[str, Any]:
     db = _path(db_path, DEFAULT_GEMELO_DB)
+    error = _path_error(db, "sqlite_query")
+    if error:
+        return _err(error, db=str(db))
     statement = (sql or "").strip()
     if not statement:
         return _err("empty SQL")
@@ -193,6 +239,8 @@ def sqlite_query_impl(db_path: str, sql: str, limit: int = 20) -> dict[str, Any]
         return _err(f"read-only SQL only, got {head!r}")
     if limit <= 0:
         return _err("limit must be > 0")
+    requested_limit = limit
+    limit = min(limit, MAX_SQL_ROWS)
     try:
         con = _connect_ro(db)
     except (OSError, sqlite3.Error) as exc:
@@ -209,6 +257,8 @@ def sqlite_query_impl(db_path: str, sql: str, limit: int = 20) -> dict[str, Any]
             rows=records,
             row_count=len(records),
             truncated=truncated,
+            limit=requested_limit,
+            limit_applied=limit,
         )
     except sqlite3.Error as exc:
         return _err(f"SQL error: {exc}", db=str(db))
@@ -218,6 +268,9 @@ def sqlite_query_impl(db_path: str, sql: str, limit: int = 20) -> dict[str, Any]
 
 def db_integrity_impl(db_path: str = "") -> dict[str, Any]:
     db = _path(db_path, DEFAULT_GEMELO_DB)
+    error = _path_error(db, "db_integrity")
+    if error:
+        return _err(error, db=str(db))
     try:
         con = _connect_ro(db)
     except (OSError, sqlite3.Error) as exc:
@@ -283,6 +336,9 @@ def _gguf_one(value: Any) -> Any:
 
 def gguf_metadata_impl(path: str) -> dict[str, Any]:
     candidate = Path(path).expanduser() if path and path.strip() else Path("")
+    error = _path_error(candidate, "gguf_metadata")
+    if error:
+        return _err(error, path=str(candidate))
     if not candidate.is_file():
         return _err("GGUF not found", path=str(candidate))
     try:
@@ -371,6 +427,9 @@ def _npz_scalar(archive: Any, key: str) -> Any:
 
 def activation_npz_impl(limit: int = 5, directory: str = "") -> dict[str, Any]:
     target = _path(directory, DEFAULT_ACTIVATION_DIR)
+    error = _path_error(target, "activation_npz")
+    if error:
+        return _err(error, directory=str(target))
     if not target.is_dir():
         return _err("activation directory not found", directory=str(target))
     try:
@@ -381,9 +440,18 @@ def activation_npz_impl(limit: int = 5, directory: str = "") -> dict[str, Any]:
         target.glob("*.npz"),
         key=lambda item: item.stat().st_mtime,
         reverse=True,
-    )[: max(1, limit)]
+    )[: min(max(1, limit), MAX_ACTIVATION_FILES)]
     activations: list[dict[str, Any]] = []
     for file in files:
+        if file.stat().st_size > MAX_NPZ_BYTES:
+            activations.append(
+                {
+                    "file": file.name,
+                    "error": "file too large",
+                    "size_bytes": file.stat().st_size,
+                }
+            )
+            continue
         try:
             with np.load(file, allow_pickle=False) as archive:
                 info: dict[str, Any] = {
@@ -404,11 +472,19 @@ def activation_npz_impl(limit: int = 5, directory: str = "") -> dict[str, Any]:
                 activations.append(info)
         except Exception as exc:  # noqa: BLE001
             activations.append({"file": file.name, "error": str(exc)})
-    return _ok(directory=str(target), count=len(activations), activations=activations)
+    return _ok(
+        directory=str(target),
+        count=len(activations),
+        limit_applied=min(max(1, limit), MAX_ACTIVATION_FILES),
+        activations=activations,
+    )
 
 
 def model_inventory_impl(directory: str = "/content/models") -> dict[str, Any]:
     target = Path(directory).expanduser()
+    error = _path_error(target, "model_inventory")
+    if error:
+        return _err(error, directory=str(target))
     if not target.is_dir():
         return _err("models directory not found", directory=str(target))
     files = sorted(

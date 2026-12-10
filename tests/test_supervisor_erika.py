@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import subprocess
@@ -78,6 +79,87 @@ def test_backoff_caps_at_max() -> None:
     delays = [sup.backoff_delay(i, 5.0, 2.0, 60.0) for i in range(1, 7)]
     assert delays[:4] == [5.0, 10.0, 20.0, 40.0]
     assert delays[4] == 60.0 and delays[5] == 60.0
+
+
+def _loop_supervisor(tmp_path: Path, **overrides) -> sup.Supervisor:
+    args = argparse.Namespace(
+        root=tmp_path,
+        mode="loop",
+        services="both",
+        interval=1.0,
+        daemon_stale_s=60.0,
+        grace_s=0.0,
+        server_timeout=2.0,
+        host="127.0.0.1",
+        port=8099,
+        upstream="",
+        kernel_mode="simulated",
+        allow_missing_kernel=True,
+        kernel_write=tmp_path / "ternary",
+        kernel_read=tmp_path / "ternary_state",
+        gemelo_db=tmp_path / "gemelo.sqlite",
+        machine_db=tmp_path / "machine.sqlite",
+        shm=tmp_path / "nsh.bin",
+        act_dir=tmp_path / "vectors",
+        base_delay=1.0,
+        max_delay=5.0,
+        max_consecutive=2,
+        open_s=10.0,
+        no_audit=True,
+        start_timeout=5.0,
+    )
+    for key, value in overrides.items():
+        setattr(args, key, value)
+    return sup.make_supervisor(args)
+
+
+class _FakeProc:
+    def __init__(self, pid: int) -> None:
+        self.pid = pid
+
+    def poll(self) -> None:
+        return None
+
+    def terminate(self) -> None:
+        return None
+
+    def wait(self, timeout: float | None = None) -> int:
+        return 0
+
+
+def test_stop_daemon_clears_gemelo_daemon_pid(tmp_path: Path) -> None:
+    supervisor = _loop_supervisor(tmp_path)
+    supervisor.daemon_proc = _FakeProc(4242)
+    pid_file = tmp_path / "runtime_config/pids/gemelo-daemon.pid"
+    pid_file.write_text("4242", encoding="utf-8")
+
+    supervisor.stop_daemon()
+
+    assert not pid_file.exists()
+    assert supervisor.daemon_proc is None
+
+
+def test_stop_server_clears_erika_server_pid(tmp_path: Path) -> None:
+    supervisor = _loop_supervisor(tmp_path)
+    supervisor.server_proc = _FakeProc(4243)
+    pid_file = tmp_path / "runtime_config/pids/erika-server.pid"
+    pid_file.write_text("4243", encoding="utf-8")
+
+    supervisor.stop_server()
+
+    assert not pid_file.exists()
+    assert supervisor.server_proc is None
+
+
+def test_services_to_restart_only_unhealthy(monkeypatch, tmp_path: Path) -> None:
+    supervisor = _loop_supervisor(tmp_path)
+    monkeypatch.setattr(supervisor, "_daemon_health_any", lambda: (True, "ok"))
+    monkeypatch.setattr(supervisor, "_server_health_any", lambda: (False, "down"))
+
+    assert supervisor.services_to_restart() == ["server"]
+
+    monkeypatch.setattr(supervisor, "_daemon_health_any", lambda: (False, "down"))
+    assert sorted(supervisor.services_to_restart()) == ["daemon", "server"]
 
 
 def test_circuit_opens_and_rearms() -> None:

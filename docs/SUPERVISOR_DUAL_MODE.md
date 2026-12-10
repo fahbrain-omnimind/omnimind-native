@@ -98,6 +98,11 @@ python3 scripts/supervisor_erika.py run --mode loop --root /content/omnimind-nat
   server = `/health` HTTP.
 - Restart com backoff 5→10→20→40→60s (limite), circuit breaker (N falhas
   consecutivas → abertura por `open_s`), sem restart por falha só de auditoria.
+- PID files consistentes: `gemelo-daemon.pid` / `erika-server.pid`; o stop
+  limpa o mesmo nome (antes havia mismatch e PID órfão).
+- Restart **só do serviço doente** (`services_to_restart`), não dos dois; em
+  `--mode systemd`, `run` é loop de auditoria/reconciliação (systemd mantém
+  `Restart=always`), e `once` continua one-shot.
 - Auditoria a cada ciclo (`audit_kernel_system.py`: integrity, user_version,
   `_migrations`, tabelas/colunas, última sync, proc/shim, daemon/.ko). FAIL
   é registrado; serviços saudáveis não são derrubados por auditoria.
@@ -110,10 +115,11 @@ python3 -m pytest -q tests/test_supervisor_erika.py tests/test_erika_server.py t
 cargo test -p omnimind-shadow
 ```
 
-- 11 testes do supervisor (detecção forçada, auto proc/simulado, proc
-  obrigatório com fallback, off, comando do daemon, backoff, circuit,
-  echo só em simulated, print-plan, write-env).
-- 27 testes Python totais; 28 no crate (inclui `echo_mode_reports_sent_without_read`).
+- 14 testes do supervisor (detecção forçada, auto proc/simulado, proc
+  obrigatório com fallback, off, comando do daemon, backoff, circuit, echo só
+  em simulated, print-plan, write-env, PID names, restart só doente).
+- 38 testes Python no conjunto explícito (14 supervisor, 13 server, 3 audit,
+  8 MCP); 28 no crate (inclui `echo_mode_reports_sent_without_read`).
 - Demo loop + simulated: `status` healthy, `/daemon/tick` com bridge ok
   (280→280, `environment=simulated`), último sync `ok=1`, `once` check-only
   ok/audit ok, sem processos órfãos após o stop.
@@ -125,3 +131,17 @@ cargo test -p omnimind-shadow
 - `simulated` é echo, não prova de registrador de kernel; para auditoria real
   use i5 com módulo ou guest QEMU com o módulo (modo `proc`).
 - NPZ/swap/cérebro LLM ficam para depois; este supervisor cobra a base.
+
+## 9. Hardening/pendências (auditoria com Hermes/Cline)
+
+- Control plane sem auth/rate limit em `0.0.0.0` (`/kernel/ternary/write`,
+  `/daemon/tick`, proxy LLM): expor só loopback/rede privada e adicionar auth/
+  semaphore antes de exposicao externa (Hermes, risco 1).
+- C shim com `0666` em `/proc/omnimind/ternary` e no device: endurecer para
+  `0660`/grupo dedicado quando o serviço tiver usuário/grupo, com audit/rate.
+  Escrita do `/kernel/ternary/write` ficou atômica (tmp+rename) fora de `/proc`;
+  procfs continua usando escrita direta.
+- `omnimind_hf_mcp.py` (parquet/DuckDB) tem caveats de path/SQL arbitrário:
+  study-only, não exponher multiusuário.
+- SQLite `mode=ro` com writer/WAL: não usar `immutable=1`; cópia/backup se
+  necessário.

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -17,6 +18,15 @@ REAL_GGUF = Path(
     "/content/models/erika-qwen38-q4_k_m/"
     "erika-qwen38-27b-uncensored-agentic-Q4_K_M.gguf"
 )
+
+
+@pytest.fixture(autouse=True)
+def _allow_tmp_and_repo(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv(
+        "OMNI_STATE_ALLOWED_ROOTS",
+        os.pathsep.join([str(tmp_path), str(REPO_ROOT), "/content/models"]),
+    )
+    monkeypatch.delenv("OMNI_STATE_ALLOW_ANY_PATH", raising=False)
 
 
 def _write_fake_gguf(path: Path) -> Path:
@@ -186,3 +196,29 @@ def test_real_gguf_metadata() -> None:
     assert result["rope_dim"] == 64
     assert result["size_label"] == "27B"
     assert 27.0 < result["approx_params_b"] < 27.6
+
+
+def test_path_outside_allowlist_rejected(tmp_path: Path, monkeypatch) -> None:
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    db = _make_db(outside / "gemelo.sqlite")
+
+    monkeypatch.setenv("OMNI_STATE_ALLOWED_ROOTS", str(allowed))
+    monkeypatch.delenv("OMNI_STATE_ALLOW_ANY_PATH", raising=False)
+
+    result = mcp.sqlite_query_impl(str(db), "SELECT 1")
+    assert result["ok"] is False
+    assert "outside allowed roots" in result["error"]
+
+
+def test_sqlite_limit_capped(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("OMNI_STATE_ALLOWED_ROOTS", str(tmp_path))
+    monkeypatch.delenv("OMNI_STATE_ALLOW_ANY_PATH", raising=False)
+    db = _make_db(tmp_path / "gemelo.sqlite")
+
+    result = mcp.sqlite_query_impl(str(db), "SELECT * FROM kernel_ternary_sync", limit=10000)
+    assert result["ok"] is True
+    assert result["limit_applied"] == mcp.MAX_SQL_ROWS
+    assert result["row_count"] == 1

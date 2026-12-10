@@ -300,7 +300,13 @@ def kernel_write(req: WriteTernaryReq) -> dict[str, Any]:
         sent = req.value
     try:
         KERNEL_WRITE.parent.mkdir(parents=True, exist_ok=True)
-        KERNEL_WRITE.write_text(payload)
+        if str(KERNEL_WRITE).startswith("/proc/"):
+            # procfs nao suporta rename; escrita direta e unica opcao.
+            KERNEL_WRITE.write_text(payload)
+        else:
+            tmp = KERNEL_WRITE.with_name(f"{KERNEL_WRITE.name}.tmp{os.getpid()}")
+            tmp.write_text(payload)
+            tmp.replace(KERNEL_WRITE)
     except OSError as exc:
         raise HTTPException(503, f"cannot write {KERNEL_WRITE}: {exc}")
     time.sleep(0.05)
