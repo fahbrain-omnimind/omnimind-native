@@ -203,6 +203,10 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   simulado quando não houver `/proc` e `--kernel-mode proc` falhando se
   obrigado. Teste de demo: loop + simulated ok (280→280, `simulated`),
   `once` sem órfãos.
+- MCP read-only (`mcp/omnimind_state_mcp.py`, `docs/MCP_STATE_READONLY.md`):
+  kernel/SQLite/GGUF/NPZ sem escrita; SQLite em `mode=ro` com whitelist de
+  statements; NPZ só resumo. 6 testes. Modelo real: qwen35, 65 camadas,
+  5120/17408, 24/4, rope 64, ctx 262144, ~27.321B params, 16,81 GB Q4_K_M.
 - Lab: `WITH_DAEMON=1 scripts/qemu_ternary_lab.sh full` exige edge OK e desliga
   o guest com `poweroff -f` (sem panic). O log do daemon in-guest ainda não é
   capturado (INFO não bloqueante); o caminho daemon→proc→SQLite é validado

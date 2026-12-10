@@ -25,6 +25,7 @@ __pycache__/
 logs/
 runtime_config/pids/
 runtime_config/kernel_ternary/
+runtime_config/*.json
 
 # Secrets, keys, environment files
 .env
