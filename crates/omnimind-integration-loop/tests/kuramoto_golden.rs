@@ -80,3 +80,18 @@ fn golden_triad_order_parameter_handles_empty_and_bounded() {
         assert!((0.0..TAU).contains(&p));
     }
 }
+
+#[test]
+fn golden_run_seed_zero_is_deterministic() {
+    // Auditoria da revisão Erika: run(0) deve desabilitar ruído e ser
+    // determinístico (step(0) também). run(seed!=0) usa seed+step_idx.
+    let omega = vec![1.0, 1.2, 0.9, 1.1];
+    let coupling = vec![0.5; 16];
+    let init = vec![0.1, 1.2, 2.3, 3.4];
+    let mut s1 = SovereignKuramotoSolver::new(omega.clone(), coupling.clone(), init.clone(), 0.15);
+    let mut s2 = SovereignKuramotoSolver::new(omega, coupling, init, 0.15);
+    let r1 = s1.run(20, 0.01, 0);
+    let r2 = s2.run(20, 0.01, 0);
+    assert_eq!(r1, r2);
+    assert_eq!(s1.get_phases(), s2.get_phases());
+}

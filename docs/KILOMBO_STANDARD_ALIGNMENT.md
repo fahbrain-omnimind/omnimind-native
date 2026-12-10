@@ -103,7 +103,7 @@ afirme que o main é certificado por aquele `.sha256`.
   26.800 e casa com o `.sha256` antigo (mais antigo, não corrompido).
 
 Status: M0 read-only concluído (mapping/parity). M1a: docs corrigidas e
-`docs/PARITY_DIVERGENCES.md` criado. M1b: golden tests concluídos (Kuramoto 5/5,
+`docs/PARITY_DIVERGENCES.md` criado. M1b: golden tests concluídos (Kuramoto 6/6,
 freud10d 6/6, kernel_compute 3 golden + 4 kernel_shadow; integração
 hopf/LIF ok). Não é cópia: mesmo sistema, repos com modificações locais;
 Gemma para dual-brain com modelos menores, aqui só Erika 27B na GPU; control

@@ -70,7 +70,18 @@ desenvolvimento paralelo de princípio.
 - Wrappers PyO3 (`omnimind-py/src/kernel_kuramoto.rs`) cobrem solver, LIF,
   LIF batch, Hopf e `register`. Extra nativo: `ExpectationNet`.
 - Não há divergência semântica conhecida no código; o risco é regressão por
-  perda dos testes inline. M1b: golden tests.
+  perda dos testes inline. M1b: 6/6 golden (incl. `run(0)` determinístico).
+- Notas de auditoria (revisão Erika, auditadas):
+  - `step(0)` e `run(0)` desabilitam ruído e são determinísticos;
+    `run(seed!=0)` usa `seed+step_idx`. A alegação de que `run(0)` não seria
+    determinístico não se aplica ao código atual; teste golden adicionado.
+  - `set_phases` não normaliza fases; `order_parameter_pair` usa cos/sin, logo
+    R é invariante a 2π. Comportamento documentado, não alterado (paridade).
+  - `order_parameter_triad` não normaliza `phase_sum`; cos/sin são corretos;
+    documentado.
+  - `hyper_coupling` sem normalização por densidade é escolha semântica
+    herdada do Kilombo; spec pendente (não alterado sem decisão).
+  - As 3 pyfunctions do kernel_compute estão listadas acima; golden delas é M1c.
 
 ## `kernel_compute` — detalhe
 
@@ -118,8 +129,9 @@ desenvolvimento paralelo de princípio.
 
 - **M1a (docs)**: feito — correção do header “bit-a-bit”, este registro, atualização
   do `KILOMBO_STANDARD_ALIGNMENT.md`.
-- **M1b (golden tests)**: concluído — 5/5 Kuramoto (`kuramoto_golden.rs`,
-  incluindo os 5 casos inline do Kilombo e o triad empty/bounded), 6/6 freud10d
+- **M1b (golden tests)**: concluído — 6/6 Kuramoto (`kuramoto_golden.rs`,
+  incluindo os 5 casos inline do Kilombo, triad empty/bounded e `run(0)`
+  determinístico), 6/6 freud10d
   (forward de 3 passos, divergência de neutrosophic, build_perception v1/v2,
   to_x1000/format + 2 existentes) e 3 golden de kernel_compute no módulo
   existente (mais 4 de kernel_shadow; `cargo test -p omnimind-py --lib
