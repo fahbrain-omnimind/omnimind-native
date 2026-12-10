@@ -17,7 +17,9 @@ Erika-compatible surface (mirrors omni_worker's methods, adapted):
 - `/daemon/tick` (one Rust daemon tick + kernel bridge result),
 - `/production/state` (WAL tables + machine ternary history),
 - `/erika/activations` (NPZ capture listing/extraction),
-- `/erika/affect`, `/erika/motor`, `/erika/steer/status` (read-only views).
+- `/erika/affect`, `/erika/motor`, `/erika/steer/status` (read-only views),
+- `/knowledge/catalog`, `/knowledge/schema`, `/knowledge/search`,
+  `/knowledge/cross` (read-only HF parquet + local text/archives/DBs).
 
 Run:
     uvicorn server.erika_server:app --host 0.0.0.0 --port 8081
@@ -71,6 +73,23 @@ class _TickReq(BaseModel):
     model_config = {"extra": "ignore"}
     bridge: bool = True
     mode: str = "observer"
+
+
+class KnowledgeSearchReq(BaseModel):
+    model_config = {"extra": "ignore"}
+    query: str
+    mode: str = "cross"  # hf | local | cross
+    repo: str | None = None
+    repos: list[str] | None = None
+    k: int = 5
+    roots: list[str] | None = None
+    archives: list[str] | None = None
+    dbs: list[str] | None = None
+    include_private: bool = False
+    max_files: int = 20000
+    max_bytes: int = 2_000_000
+    max_members: int = 2000
+    max_parquet_files: int = 20
 
 
 def _tail(text: str, n: int = 4000) -> str:
@@ -527,6 +546,117 @@ def steer_status() -> dict[str, Any]:
         except json.JSONDecodeError:
             pass
     return {"ok": True, "active": False, "source": "none"}
+
+
+@app.post("/knowledge/search")
+def knowledge_search(req: KnowledgeSearchReq) -> dict[str, Any]:
+    """Read-only HF/local/cross knowledge search.
+
+    Policy: SELECT-only over HF resolve URLs, local files read in memory,
+    SQLite opened with mode=ro + query_only, archives streamed without
+    extraction. No credentials or source contents are written.
+    """
+    from knowledge import cross as knowledge_cross
+    from knowledge import hf as knowledge_hf
+    from knowledge import local as knowledge_local
+
+    query = (req.query or "").strip()
+    if not query:
+        raise HTTPException(400, "query is required")
+    mode = (req.mode or "cross").lower()
+    if mode not in {"hf", "local", "cross"}:
+        raise HTTPException(400, "mode must be hf, local or cross")
+    k = max(1, min(int(req.k), 50))
+
+    for label, values in (
+        ("roots", req.roots),
+        ("archives", req.archives),
+        ("dbs", req.dbs),
+    ):
+        if values:
+            missing = [v for v in values if not Path(v).exists()]
+            if missing:
+                raise HTTPException(400, f"{label} not found: {missing[:3]}")
+
+    if mode == "hf":
+        repo = req.repo or (req.repos[0] if req.repos else None)
+        if not repo:
+            raise HTTPException(400, "repo (or repos[0]) is required for mode hf")
+        if req.repos and len(req.repos) > 1 and not req.repo:
+            raise HTTPException(400, "mode hf accepts one repo")
+        result = knowledge_hf.search_dataset(repo, query, k=k)
+        if result.get("error") and not result.get("hits"):
+            raise HTTPException(502, result["error"])
+    elif mode == "local":
+        result = knowledge_local.search_local(
+            query,
+            roots=req.roots,
+            archives=req.archives,
+            dbs=req.dbs,
+            k=k,
+            max_files=req.max_files,
+            max_bytes=req.max_bytes,
+            max_members=req.max_members,
+            max_parquet_files=req.max_parquet_files,
+        )
+    else:
+        repos = req.repos or ([req.repo] if req.repo else None)
+        result = knowledge_cross.cross_search(
+            query,
+            repos=repos,
+            roots=req.roots,
+            archives=req.archives,
+            dbs=req.dbs,
+            k_hf=k,
+            k_local=k,
+            include_private=req.include_private,
+        )
+
+    return {"read_only": True, "mode": mode, **result}
+
+
+@app.post("/knowledge/cross")
+def knowledge_cross(req: KnowledgeSearchReq) -> dict[str, Any]:
+    req.mode = "cross"
+    return knowledge_search(req)
+
+
+@app.get("/knowledge/catalog")
+def knowledge_catalog(
+    author: str = "fabricioslv",
+    search: str | None = None,
+    include_private: bool = False,
+    limit: int = 100,
+) -> dict[str, Any]:
+    from knowledge import hf as knowledge_hf
+
+    try:
+        result = knowledge_hf.catalog(
+            author=author,
+            search=search,
+            include_private=include_private,
+            limit=max(1, min(int(limit), 500)),
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"HF catalog failed: {exc}") from exc
+    return {"read_only": True, "mode": "catalog", **result}
+
+
+@app.get("/knowledge/schema")
+def knowledge_schema(
+    repo: str,
+    file: str | None = None,
+    revision: str = "main",
+) -> dict[str, Any]:
+    from knowledge import hf as knowledge_hf
+
+    try:
+        result = knowledge_hf.schema(repo=repo, file=file, revision=revision)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"HF schema failed: {exc}") from exc
+    if result.get("error"):
+        raise HTTPException(502, result["error"])
+    return {"read_only": True, "mode": "schema", **result}
 
 
 @app.post("/v1/chat/completions")

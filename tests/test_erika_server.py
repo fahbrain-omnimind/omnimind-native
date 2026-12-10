@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -339,3 +340,125 @@ def test_chat_completions_without_upstream_is_actionable() -> None:
     )
     assert resp.status_code == 502
     assert "ERIKA_UPSTREAM_URL" in resp.json()["detail"]
+
+
+def test_knowledge_search_local_endpoint(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "note.md").write_text("psi e sigma\n", encoding="utf-8")
+    with tarfile.open(tmp_path / "docs.tar.gz", "w:gz") as tf:
+        tf.add(docs / "note.md", arcname="notes/note.md")
+    db = tmp_path / "test.sqlite"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE notes(id INTEGER PRIMARY KEY, text TEXT)")
+    con.execute("INSERT INTO notes(text) VALUES ('psi sigma repression')")
+    con.commit()
+    con.close()
+
+    client = TestClient(srv.app)
+    resp = client.post(
+        "/knowledge/search",
+        json={
+            "query": "psi sigma",
+            "mode": "local",
+            "roots": [str(docs)],
+            "archives": [str(tmp_path / "docs.tar.gz")],
+            "dbs": [str(db)],
+            "k": 5,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["read_only"] is True
+    assert body["mode"] == "local"
+    assert body["lanes"]["local_text"]["hit_count"] >= 1
+    assert body["lanes"]["local_archive"]["hit_count"] >= 1
+    assert body["lanes"]["local_sqlite"]["hit_count"] >= 1
+
+    assert client.post(
+        "/knowledge/search", json={"query": "psi", "mode": "local", "roots": [str(tmp_path / "missing")]}
+    ).status_code == 400
+    assert client.post("/knowledge/search", json={"query": "  ", "mode": "local"}).status_code == 400
+    assert client.post("/knowledge/search", json={"query": "psi", "mode": "hf"}).status_code == 400
+
+
+def test_knowledge_catalog_schema_cross_with_mocks(monkeypatch, tmp_path: Path) -> None:
+    configure(tmp_path, monkeypatch)
+    from knowledge import cross as knowledge_cross
+    from knowledge import hf as knowledge_hf
+
+    monkeypatch.setattr(
+        knowledge_hf,
+        "catalog",
+        lambda **kwargs: {
+            "author": "fabricioslv",
+            "total": 1,
+            "datasets": [{"id": "org/ds", "private": False}],
+            "truncated": False,
+        },
+    )
+    monkeypatch.setattr(
+        knowledge_hf,
+        "schema",
+        lambda **kwargs: {"repo": "org/ds", "revision": "main", "file": "a.parquet", "columns": []},
+    )
+    monkeypatch.setattr(
+        knowledge_cross,
+        "cross_search",
+        lambda query, **kwargs: {"query": query, "hits": [], "hit_count": 0, "sources": {}},
+    )
+
+    client = TestClient(srv.app)
+    catalog = client.get("/knowledge/catalog").json()
+    assert catalog["read_only"] is True and catalog["mode"] == "catalog"
+    assert catalog["total"] == 1
+
+    schema = client.get("/knowledge/schema", params={"repo": "org/ds"}).json()
+    assert schema["read_only"] is True and schema["mode"] == "schema"
+    assert schema["repo"] == "org/ds"
+
+    cross = client.post("/knowledge/cross", json={"query": "q", "repos": ["org/ds"]}).json()
+    assert cross["read_only"] is True and cross["mode"] == "cross"
+    assert cross["hit_count"] == 0
+
+
+def test_knowledge_hf_endpoint_with_mock(monkeypatch) -> None:
+    from knowledge import hf as knowledge_hf
+
+    monkeypatch.setattr(
+        knowledge_hf,
+        "search_dataset",
+        lambda repo, query, k=5, **kwargs: {
+            "repo": repo,
+            "hits": [
+                {
+                    "_file": "part.parquet",
+                    "_row": 0,
+                    "_score": 2,
+                    "text": "psi sigma",
+                    "url": "https://huggingface.co/datasets/org/ds/resolve/main/part.parquet",
+                }
+            ],
+            "hit_count": 1,
+        },
+    )
+    client = TestClient(srv.app)
+    resp = client.post(
+        "/knowledge/search",
+        json={"query": "psi sigma", "mode": "hf", "repo": "org/ds", "k": 3},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["read_only"] is True and body["mode"] == "hf"
+    assert body["hit_count"] == 1
+    assert body["hits"][0]["_file"] == "part.parquet"
+
+    monkeypatch.setattr(
+        knowledge_hf,
+        "search_dataset",
+        lambda *args, **kwargs: {"repo": "org/ds", "error": "boom", "hits": []},
+    )
+    assert client.post(
+        "/knowledge/search", json={"query": "psi", "mode": "hf", "repo": "org/ds"}
+    ).status_code == 502

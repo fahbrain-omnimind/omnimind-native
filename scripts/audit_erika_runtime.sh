@@ -174,6 +174,40 @@ else
 fi
 rm -f /tmp/opencode/.audit_machine_json
 
+# Read-only knowledge API: catalog (HF) + local search smoke (no network needed)
+kcode="$(curl -s -m 10 -o /tmp/opencode/.audit_knowledge_json -w '%{http_code}' "http://127.0.0.1:$CONTROL_PORT/knowledge/catalog?limit=1" 2>/dev/null || echo 000)"
+if [ "$kcode" = "200" ]; then
+  kotot="$(python3 -c "import json; d=json.load(open('/tmp/opencode/.audit_knowledge_json')); print(d.get('total','?'))" 2>/dev/null || echo '?')"
+  kro="$(python3 -c "import json; d=json.load(open('/tmp/opencode/.audit_knowledge_json')); print(d.get('read_only'))" 2>/dev/null || echo '?')"
+  if [ "$kro" = "True" ]; then
+    add OK "knowledge catalog" "total=$kotot read_only=true"
+  else
+    add WARN "knowledge catalog" "read_only=$kro total=$kotot"
+  fi
+elif [ "$kcode" = "000" ] || [ "$kcode" = "502" ] || [ "$kcode" = "504" ]; then
+  add WARN "knowledge catalog" "HTTP $kcode (HF/network/token indisponível; modo local continua)"
+else
+  add FAIL "knowledge catalog" "HTTP $kcode"
+fi
+rm -f /tmp/opencode/.audit_knowledge_json
+
+klocal_code="$(curl -s -m 20 -o /tmp/opencode/.audit_knowledge_local_json -w '%{http_code}' \
+  -X POST -H 'content-type: application/json' \
+  --data '{"query":"M1c","mode":"local","roots":["/content/omnimind-native/docs"],"k":3}' \
+  http://127.0.0.1:$CONTROL_PORT/knowledge/search 2>/dev/null || echo 000)"
+if [ "$klocal_code" = "200" ]; then
+  khits="$(python3 -c "import json; d=json.load(open('/tmp/opencode/.audit_knowledge_local_json')); print(d.get('hit_count','?'))" 2>/dev/null || echo '?')"
+  kro2="$(python3 -c "import json; d=json.load(open('/tmp/opencode/.audit_knowledge_local_json')); print(d.get('read_only'))" 2>/dev/null || echo '?')"
+  if [ "$khits" != "0" ] && [ "$kro2" = "True" ]; then
+    add OK "knowledge local search" "hits=$khits read_only=true"
+  else
+    add WARN "knowledge local search" "hits=$khits read_only=$kro2"
+  fi
+else
+  add WARN "knowledge local search" "HTTP $klocal_code"
+fi
+rm -f /tmp/opencode/.audit_knowledge_local_json
+
 {
   echo "# Runtime audit Erika — $TS"
   echo
