@@ -1,0 +1,42 @@
+plan=core batches=40 todo=34 workers=4
+[REL_07] 2 files 72.7s usage=1699 chars=3709
+[REP_01] 12 files 136.2s usage=7902 chars=19216
+[EST_01] 12 files 136.6s usage=7509 chars=18820
+[REP_02] 9 files 142.4s usage=6382 chars=14575
+[EST_02] 12 files 129.6s usage=8151 chars=19171
+progress 5/34
+[EST_03] 12 files 123.7s usage=6316 chars=16280
+[EST_04] 12 files 123.6s usage=5332 chars=13524
+[EST_05] 12 files 121.2s usage=4672 chars=10449
+[EST_06] 12 files 123.1s usage=4479 chars=9753
+[EST_07] 12 files 127.8s usage=4262 chars=9023
+progress 10/34
+[EST_08] 12 files 127.9s usage=4075 chars=8356
+[ANI_01] 12 files 127.7s usage=7775 chars=19003
+[ANI_02] 12 files 138.9s usage=7575 chars=19307
+[ANI_03] 12 files 140.0s usage=7928 chars=19308
+[ANI_04] 12 files 140.1s usage=7883 chars=19227
+progress 15/34
+[ANI_05] 12 files 142.8s usage=7958 chars=19167
+[ANI_06] 12 files 144.8s usage=7608 chars=19332
+[ANI_07] 12 files 155.7s usage=8041 chars=19190
+[ANI_08] 12 files 161.2s usage=7915 chars=19099
+[RUN_01] 12 files 166.5s usage=11011 chars=19276
+progress 20/34
+[RUN_02] 12 files 185.4s usage=14449 chars=19034
+[RUN_03] 12 files 190.9s usage=16195 chars=19316
+[RUN_04] 12 files 196.6s usage=16212 chars=19219
+[RUN_05] 12 files 202.2s usage=14298 chars=18779
+[RUN_06] 12 files 181.2s usage=16155 chars=19336
+progress 25/34
+[RUN_07] 12 files 176.2s usage=14109 chars=18863
+[RUN_08] 12 files 170.7s usage=11259 chars=19194
+[CFG_01] 39 files 170.7s usage=14062 chars=33838
+[CFG_02] 39 files 158.5s usage=13644 chars=33482
+[CFG_03] 39 files 146.1s usage=14016 chars=33335
+progress 30/34
+[CFG_04] 23 files 140.5s usage=7521 chars=18025
+[TXT_01] 12 files 124.0s usage=6111 chars=19450
+[TXT_02] 12 files 113.0s usage=6284 chars=19661
+[TXT_03] 12 files 94.0s usage=5970 chars=19262
+done=34 failures=0

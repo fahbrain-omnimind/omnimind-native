@@ -1,0 +1,39 @@
+plan=obra batches=13 todo=13 workers=4
+[OBRA_04] 12 files 130.4s usage=6616 chars=19205
+[OBRA_02] 12 files 130.8s usage=6368 chars=19212
+[OBRA_03] 12 files 139.3s usage=6645 chars=19193
+[OBRA_01] 12 files 145.3s usage=6688 chars=19147
+[OBRA_05] 12 files 134.3s usage=7888 chars=19170
+progress 5/13
+[OBRA_06] 12 files 137.1s usage=8358 chars=19370
+[OBRA_07] 12 files 137.0s usage=7603 chars=19312
+[OBRA_08] 5 files 136.8s usage=4033 chars=8431
+[CHK_01] 12 files 136.6s usage=7529 chars=19116
+[CHK_02] 12 files 136.6s usage=7079 chars=19213
+progress 10/13
+[CHK_03] 12 files 133.7s usage=7480 chars=19221
+[CHK_04] 12 files 128.5s usage=7625 chars=19219
+[CHK_05] 12 files 91.6s usage=7337 chars=19217
+done=13 failures=0
+plan=rnt batches=8 todo=8 workers=4
+[RNT_04] 12 files 139.7s usage=7554 chars=18868
+[RNT_02] 12 files 140.1s usage=8435 chars=18042
+[RNT_01] 12 files 149.5s usage=8363 chars=18919
+[RNT_03] 12 files 157.9s usage=7621 chars=19056
+[RNT_05] 12 files 138.0s usage=7780 chars=18840
+progress 5/8
+[RNT_06] 12 files 137.8s usage=7297 chars=18973
+[RNT_07] 12 files 128.8s usage=7700 chars=18966
+[RNT_08] 12 files 120.6s usage=7655 chars=18808
+done=8 failures=0
+plan=prq batches=8 todo=8 workers=4
+[PRQ_01] 12 files 139.2s usage=7851 chars=19428
+[PRQ_04] 12 files 145.0s usage=7494 chars=20171
+[PRQ_02] 12 files 153.4s usage=8503 chars=19527
+[PRQ_03] 12 files 162.1s usage=7895 chars=20270
+[PRQ_05] 12 files 141.1s usage=7978 chars=19894
+progress 5/8
+[PRQ_06] 12 files 135.5s usage=7990 chars=20009
+[PRQ_07] 12 files 127.4s usage=8408 chars=19775
+[PRQ_08] 12 files 119.0s usage=7935 chars=19516
+done=8 failures=0

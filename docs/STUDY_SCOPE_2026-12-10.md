@@ -47,6 +47,15 @@ estudos desenvolvidos.
 - O mapa afet/systemd são referência de estudo; não são correções a aplicar
   no live sem decisão.
 
+## Revisão Erika concluída (2026-12-10)
+
+- Corpus: 8.014 arquivos em 5 raízes; 72 lotes Erika (`erika-27b`, Q4_K_M), 0 falhas, 925 ocorrências / 875 arquivos únicos (10,9%); 187/187 high cobertos; 585.125 tokens; ~2h41 acumuladas, 4 workers.
+- Achados: 278 `.md` são Parquet (31.831 linhas); 4.884 JSON de runtime (174,2 MB; 3.234 eventos Ogum, 574 com summary, 1 erro de parse); 78 configs / 18 unit systemd; 6 DOCX + múltiplas versões do livro-mãe; 25 grupos de MD idênticos (50 arquivos); 10 referências de síntese inexistentes (⚠️); 7.139 arquivos só no índice; 8 `.md` binários e 1 JSON com erro de parse não lidos.
+- Governança: autonomia `FULL` + privileged commands/DLP é crítico; revisar manualmente antes de qualquer execução.
+- Limitações: cobertura por excerto (1.400 chars; configs 700), não leitura integral; sínteses automáticas podem imprecisar; nenhum código/número científico foi verificado independentemente.
+- Entrega: `docs/LIVE_REVIEWS_2026-12-10/` (`REPORT.md`, `coverage.md`, índices, lotes, sínteses, findings, tools). Live intacto; sem segredos/PHI no repo nativo.
+- Próximos: revisão manual de autonomia/DLP/privileged; manifesto canônico/hash do livro-mãe; ler os 182 Parquet não lidos/8 binários/1 JSON; aprofundar 106 análises/192 estudos se for auditoria exaustiva; validar sínteses Erika nas fontes.
+
 ## Status
 
 Documento de escopo; a implementação/port fica no native. O inventário do live

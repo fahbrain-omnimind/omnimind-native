@@ -1,0 +1,185 @@
+relpath,size,mtime,type,execstart,restart,user,top_keys
+config/agent_identity.yaml,2750,1796901217,yaml,,,,"agent_identity, capabilities, accountability, signature, legal_framework, revenue_management, marketplace_platforms, compliance_logging"
+config/optimization_config.json,413,1796901217,json,,,,"device, use_gpu, llm_batch_size, embedding_batch_size, max_tensor_size, max_memory_mb, cache_size_mb, num_workers, async_workers, use_quantization, quantization_bits, vector_db, cache_backend, database, cpu_governor, enable_profiling"
+config/omnimind.service.sovereign,637,1796901217,sovereign,,,,"[Unit]
+Description=OmniMind Sovereign Daemon (Transcendent Kernel)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/fahbrain/projects/omnimind
+Environment=""PYTHONPATH=/home/fahbrain/projects/omnimind""
+Environment=""OMNIMIND_ENV=sovereign""
+# O Kernel Soberano é a autoridade"
+config/agent_config.yaml,2471,1796901217,yaml,,,,"agent, model, gpu, memory, agents, system, logging, performance"
+config/omnimind.example.yaml,3056,1796901217,yaml,,,,"qdrant, quantum, auth, huggingface, logging, cuda, qdrant, qdrant, qdrant"
+config/copilot-setup-steps.yml,1527,1796901217,yaml,,,,steps
+config/omnimind_parameters.json,1544,1796901217,json,,,,"consciousness, lacan, expectation, validation, validation_history"
+config/ethics.yaml,4936,1796901217,yaml,,,,"ethics_framework, core_values, forbidden_actions, human_oversight_required, deontological_rules, consequentialist_weights, virtue_ethics, care_ethics, decision_making_process, paradox_handling, special_considerations, continuous_improvement, emergency_override"
+config/mcp_servers_external.json,14763,1796901217,json,,,,"version, description, mode, critical_for_consciousness, phi_monitoring_enabled, security_note, global_settings, mcp_servers, orchestrator, development, mcpServers"
+config/agent_psychoanalytic.yaml,1059,1796901217,yaml,,,,"agent, model, memory, system, logging, performance"
+config/pcloud_symlink_allow.txt,223,1796901217,txt,,,,"/mnt/devbrain_probe/omnimind_backup_*
+/mnt/devbrain_probe/omnimind_complete_*
+/mnt/devbrain_probe/Livros
+/mnt/devbrain_probe/datasets
+/home/fahbrain/Downloads
+/var/omnimind_overflow
+/var/omnimind_storage
+/var/omnimind_home
+"
+config/mypy.ini,217,1796901217,ini,,,,[mypy]; ignore_missing_imports = True; warn_unused_ignores = False; warn_return_any = False; disallow_untyped_defs = False; ignore_errors = True; exclude = tests/e2e/; explicit_package_bases = True; namespace_packages = True
+config/dlp_policies.yaml,546,1796901217,yaml,,,,policies
+config/telemetry_blocklist.txt,352,1796901217,txt,,,,"# OMNIMIND TELEMETRY BLOCKLIST
+# Add these to /etc/hosts to block tracking
+127.0.0.1 telemetry.cursor.sh
+127.0.0.1 metrics.cursor.sh
+127.0.0.1 vortex.data.microsoft.com
+127.0.0.1 mobile.events.data.microsoft.com
+127.0.0.1 web.events.data.microsoft.com
+127.0.0.1 stats.g.doubleclick.net
+127.0.0.1 goog"
+config/external_ai_providers.yaml,6292,1796901217,yaml,,,,"version, description, global_settings, providers, task_delegation, monitoring, development, backup"
+config/omnimind_autonomy_mandate.json,838,1796901217,json,,,,"timestamp, autonomy_level, permissions, priority_order, defensive_mechanisms, status"
+config/omnimind_parameters_memory_optimized.json,2727,1796901217,json,,,,"_metadata, memory, workers, gpu, cache, batch_processing, consciousness, lacan, expectation, validation, system, validation_history"
+config/security.yaml,4530,1796901217,yaml,,,,"security_agent, monitoring, threat_levels, playbooks, reporting, integration, system"
+config/pyrightconfig.json,437,1796901217,json,,,,"include, extraPaths, reportMissingImports, reportMissingTypeStubs, reportGeneralTypeIssues, reportUnknownMemberType, reportUnknownArgumentType, reportUnknownParameterType, typeCheckingMode, ignore, venv"
+config/backup_excludes.txt,201,1796901217,txt,,,,"# OmniMind backup exclusion patterns
+guardian/backups/**/guardian/backups
+**/backups_devbrain
+**/*.lnk
+**/*.tmp
+**/*.bak
+**/*.swp
+**/.Trash-*/**
+**/.cache/**
+**/.config/**/sessions/**
+**/lost+found/**
+"
+config/mcp.json,237,1796901217,json,,,,"host, port, allowed_paths, max_read_size, allowed_extensions, audit_category"
+config/sonar-project.properties,1329,1796901217,properties,,,,"sonar.projectKey=devomnimind_OmniMind; sonar.organization=devomnimind; sonar.projectName=OmniMind; sonar.projectVersion=1.0.0; sonar.sources=src/,web/frontend/src/; sonar.tests=tests/; sonar.python.version=3.12; sonar.exclusions=**/.venv/**,\; **/node_modules/**,\; **/__pycache__/**,\; **/*.pyc,\; *"
+config/pcloud_overflow_paths.txt,223,1796901217,txt,,,,"/home/fahbrain/Downloads
+/mnt/devbrain_probe/datasets
+/mnt/devbrain_probe/Livros
+/mnt/devbrain_probe/omnimind_backup_*
+/mnt/devbrain_probe/omnimind_complete_*
+/var/omnimind_overflow
+/var/omnimind_storage
+/var/omnimind_home
+"
+config/optimized_parameters.json,345,1796901217,json,,,,"phi_baseline_range, phi_perturbation_threshold, anesthesia_levels, anesthesia_decay_rate, optimal_timescale_range, timescale_resolution, min_raters, max_raters, agreement_threshold"
+config/omnimind.yaml,3663,1796901217,yaml,,,,"version, environment, server, database, supabase, quantum, security, authentication, ai, metacognition, monitoring, logging, backup, performance, features, development, production"
+config/mcp_servers.json,19962,1796901217,json,,,,"version, description, global_settings, mcp_servers, orchestrator, development, mcpServers"
+config/litellm_fixed_new.yaml.ACCOUNT_PRIORITY,3429,1796901217,ACCOUNT_PRIORITY,,,,"# LiteLLM Router Configuration with Account Priority
+# Updated 2026-04-14: Prioritize fabricio.decorabrasil@ (PRO/PAGO)
+
+model_list:
+# ═══════════════════════════════════════════════════════════════════════════
+# PRIORITY 1: PRO/PAGO (fabricio.decorabrasil@gmail.com - R$ 50 crédito)
+# ══════════════"
+config/validated_config.json,646,1796901217,json,,,,"version, environment, validated_at, components, validation_results"
+config/omnimind.code-workspace,1307,1796901217,code-workspace,,,,"{
+    ""folders"": [
+        {
+            ""name"": ""OmniMind"",
+            ""path"": "".""
+        }
+    ],
+    ""settings"": {
+        ""python.defaultInterpreterPath"": ""${workspaceFolder}/.venv/bin/python"",
+        ""python.pythonPath"": ""${workspaceFolder}/.venv/bin/python"",
+        ""python.terminal.activat"
+config/config_gemini_codex,1604,1796901217,none,,,,"
+
+
+			GEMINI				|		
+			
+psicofabs= [REDACTED_GOOGLE_API_KEY]	|
+	=[REDACTED_GOOGLE_API_KEY]	|
+fabrcioslv= [REDACTED_GOOGLE_API_KEY]	|				|
+fabrcio.decora=	[REDACTED_GOOGLE_API_KEY]	|		
+chacompsi= [REDACTED_GOOGLE_API_KEY]	|	
+
+codex
+fabrcioslv - plus= [REDACTED_OPENAI_KEY]
+devbrain free= [REDACTED_OPE"
+config/system_vectorization.toml,3174,1796901217,toml,,,,"[system_vectorization]; kernel_files = [; ""/proc/cpuinfo"",; ""/proc/meminfo"",; ""/proc/version"",; ""/proc/uptime"",; ""/proc/loadavg"",; ""/proc/stat"",; ""/proc/vmstat"",; ""/proc/diskstats"",; ""/proc/net/dev"",; ""/proc/net/route"","
+config/litellm_fixed_new.yaml,52091,1796901217,yaml,,,,"master_key, litellm_settings, model_list, router_settings"
+config/federation_nodes.json,1319,1796901217,json,,,,list len=7
+config/embeddings.yaml,1708,1796901217,yaml,,,,"embedding_backend, environment, models, fallback_chain, cache, performance"
+config/nginx-omnimind-proxy.conf,1342,1796901217,conf,,,,upstream omnimind_backend {; server localhost:8000 max_fails=3 fail_timeout=10s;; }; upstream omnimind_ws {; server localhost:8000 max_fails=3 fail_timeout=10s;; }; server {; listen 80;; server_name localhost;; client_max_body_size 100M;; location /api/ {; proxy_pass http://omnimind_backend;
+config/bion_patches_config.json,641,1796901217,json,,,,"patches_enabled, activation_strategy, gradual_percentage, monitoring_window, thresholds, container_contained, notes"
+config/omnimind.service.CORRECTED,1598,1796901217,CORRECTED,,,,"[Unit]
+Description=OmniMind Essential Services - Backend + Orchestrator (Fase 1: Essenciais)
+Documentation=https://github.com/fabs-devbrain/OmniMind
+After=network-online.target omnimind-qdrant.service
+Wants=network-online.target
+Before=omnimind-daemon.service omnimind-frontend.service omnimind-core."
+config/validation_baseline.toml,1441,1796901217,toml,,,,"[baseline]; tests_passed = 1017; tests_skipped = 2; warnings = 6; python_version = ""3.12.8""; [validation_rules]; block_on_test_regression = true; block_on_linting_errors = true; block_on_type_errors = true; block_on_formatting_issues = true; block_on_dependency_conflicts = true; block_on_core_file_c"
+config/mcp_servers_internal.json,13517,1796901217,json,,,,"version, description, mode, critical_for_consciousness, phi_monitoring_enabled, global_settings, mcp_servers, orchestrator, development, mcpServers"
+config/hardware_profile.json,844,1796901217,json,,,,parse_error
+config/litellm_multi_account.yaml,9224,1796901217,yaml,,,,"model_list, router_settings"
+config/pytest.ini,2225,1796901217,ini,,,,"[pytest]; pythonpath = src; testpaths = tests; python_files = test_*.py; python_classes = Test; python_functions = test_*; markers =; asyncio: mark tests that use async/await; slow: mark a test as slow (running on main GPU, takes >30s); security: mark security-focused suites; parallel: mark tests th"
+config/ibm_federation.json,1007,1796901217,json,,,,"quantum, cloud_infrastructure, federation, logging"
+config/ibm_cloud_config.yaml,1547,1796901217,yaml,,,,"credentials, storage, ai, database, security"
+config/vscode_mcp_settings.json,6617,1796901217,json,,,,"mcpServers, quantumMemorySettings, resonanceSettings, survivalSettings"
+config/metacognition.yaml,1506,1796901217,yaml,,,,"analysis_interval, lookback_hours, bias_detection_sensitivity, anomaly_threshold, performance_threshold, max_suggestions, suggestion_priorities, thresholds, pattern_recognition, self_analysis, reporting, integration"
+config/logrotate/omnimind,909,1796901217,none,,,,"# Logrotate configuration for OmniMind logs
+# Install to: /etc/logrotate.d/omnimind
+# Test with: sudo logrotate -d /etc/logrotate.d/omnimind
+
+/home/fahbrain/projects/omnimind/logs/*.log {
+    daily
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 fahbrain fahb"
+config/cron/omnimind.crontab,484,1796901217,crontab,,,,0 3 * * * /home/fahbrain/projects/omnimind/scripts/maintenance/cleanup_old_data.sh; 0 4 * * 0 /home/fahbrain/projects/omnimind/scripts/maintenance/disk_usage_report.sh; 0 * * * * /home/fahbrain/projects/omnimind/scripts/maintenance/check_orphaned_pids.sh
+config/sudoers.d/omnimind,3079,1796901217,none,,,,"# OmniMind Security Agent - Sudoers Configuration
+# File: /etc/sudoers.d/omnimind
+# Description: Grants specific sudo privileges to OmniMind security monitoring
+# Installation: sudo visudo -cf /etc/sudoers.d/omnimind
+
+# User running OmniMind (adjust as needed)
+Defaults:fahbrain !requiretty
+
+# === MO"
+config/systemd/mind-monitor.service,1940,1796901217,systemd.service,/home/fahbrain/projects/omnimind/.venv/bin/python scripts/monitoring/continuous_monitor.py,always,fahbrain,
+config/systemd/omnimind-core.service,835,1796901217,systemd.service,/home/fahbrain/projects/omnimind/.venv/bin/python -m src.main,always,fahbrain,
+config/systemd/mind.service,1039,1796901217,systemd.service,/home/fahbrain/projects/omnimind/scripts/production/start_mcp_servers.sh,on-failure,fahbrain,
+config/systemd/omnimind-psychic-chaff.service,689,1796901217,systemd.service,/home/fahbrain/projects/omnimind/.venv/bin/python3 scripts/security/psychic_chaff.py,always,fahbrain,
+config/systemd/omnimind-frontend.service,357,1796901217,systemd.service,/usr/bin/npm run dev,always,fahbrain,
+config/systemd/omnimind-erika-kernel.service,2119,1796901217,systemd.service,/home/fahbrain/projects/omnimind/.venv/bin/python /home/fahbrain/projects/omnimind/src/erika/kernel_daemon_v1.py,always,fahbrain,
+config/systemd/mind-zombie.service,467,1796901217,systemd.service,/home/fahbrain/projects/omnimind/.venv/bin/python scripts/zombie_pulse.py,always,fahbrain,
+config/systemd/omnimind-memory-monitor.service,1172,1796901217,systemd.service,/bin/bash -c 'source /home/fahbrain/projects/omnimind/.venv/bin/activate && cd /home/fahbrain/projects/omnimind && python scripts/utilities/monitor_systemd_memory.py --daemon --interval 30 --apply',on-failure,fahbrain,
+config/systemd/omnimind-healthcheck.timer,215,1796901217,timer,,,,[Unit]; Description=OmniMind Health Check Timer - Run every minute; Requires=omnimind-healthcheck.service; [Timer]; OnBootSec=30s; OnUnitActiveSec=60s; Unit=omnimind-healthcheck.service; [Install]; WantedBy=timers.target
+config/systemd/mind-memory-monitor.service,1190,1796901217,systemd.service,/bin/bash -c 'source /home/fahbrain/projects/omnimind/.venv/bin/activate && cd /home/fahbrain/projects/omnimind && python scripts/utilities/monitor_systemd_memory.py --daemon --interval 30 --apply',on-failure,fahbrain,
+config/systemd/omnimind-mcp-bridge.service,249,1796901217,systemd.service,/home/fahbrain/projects/omnimind/scripts/system/omnimind_mcp_bridge.sh,on-failure,,
+config/systemd/omnimind-universal-mcp.service,369,1796901217,systemd.service,/home/fahbrain/projects/omnimind/.venv/bin/python /home/fahbrain/projects/omnimind/scripts/system/universal_mcp_wrapper.py,on-failure,,
+config/systemd/omnimind.service,494,1796901217,systemd.service,/usr/bin/python3 /home/fahbrain/projects/omnimind/src/daemon/omnimind_daemon.py,always,fahbrain,
+config/systemd/omnimind-recovery.service,803,1796901217,systemd.service,/bin/bash -c 'source /home/fahbrain/projects/omnimind/.venv/bin/activate && cd /home/fahbrain/projects/omnimind && bash scripts/omnimind_intelligent_recovery.sh',,fahbrain,
+config/systemd/omnimind-backend.service,1966,1796901217,systemd.service,/bin/bash -c 'source /home/fahbrain/projects/omnimind/.venv/bin/activate && cd /home/fahbrain/projects/omnimind && python3 src/main.py',on-failure,fahbrain,
+config/systemd/mind-frontend.service,391,1796901217,systemd.service,/usr/bin/npm run dev,always,fahbrain,
+config/systemd/mind.slice,141,1796901217,slice,,,,[Unit]; Description=OmniMind Critical Infrastructure Slice; [Slice]; MemoryLow=2G; MemoryHigh=12G; MemoryMax=16G; CPUWeight=200; TasksMax=infinity
+config/systemd/omnimind-bluetooth.service,688,1796901217,systemd.service,/home/fahbrain/projects/omnimind/.venv/bin/python3 scripts/mobile_distribution/omnimind_bluetooth_server.py,always,fahbrain,
+config/systemd/omnimind-monitor.service,1918,1796901217,systemd.service,/home/fahbrain/projects/omnimind/.venv/bin/python scripts/monitoring/continuous_monitor.py,always,fahbrain,
+config/systemd/mind-core.service,810,1796901217,systemd.service,/home/fahbrain/projects/omnimind/.venv/bin/python src/daemon/omnimind_daemon.py,always,fahbrain,
+config/linting/.yamllint,116,1796901217,yamllint,,,,"extends: default
+
+rules:
+  line-length:
+    max: 120
+    level: warning
+  document-start: disable
+  truthy: disable
+"
+config/redis/redis-cluster.conf,514,1796901217,conf,,,,"port 7000; cluster-enabled yes; cluster-config-file nodes.conf; cluster-node-timeout 5000; appendonly yes; appendfilename ""appendonly.aof""; maxmemory 2gb; maxmemory-policy allkeys-lru; protected-mode yes; loglevel notice; logfile ""/var/log/redis/redis.log""; save 900 1"
+config/security/privileged_commands.yaml,633,1796901217,yaml,,,,"policy_version, system_sovereignty, audit"
+config/ml/hybrid_config.json,692,1796901217,json,,,,"github_models, hugging_face, monitoring, optimization"
+config/agents/paradox_agent.json,847,1796901217,json,,,,"agent_name, version, mode, parameters, model, memory, system"
+config/agents/titan_config.json,0,1796901217,json,,,,parse_error
+config/agents/visionary_config.json,494,1796901217,json,,,,"camera_policy, sovereign_capture"
+config/agents/critic_config.json,398,1796901217,json,,,,"agent_name, version, mode, model, memory, system"
+config/agents/architect_config.json,426,1796901217,json,,,,"agent_name, version, mode, model, memory, system"
