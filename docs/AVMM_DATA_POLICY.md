@@ -24,8 +24,10 @@ hipergrafo de repos e uploads públicos/privados.
 
 - `/tmp/omnimind`: runtime — control plane, Erika 27B (`RUN_DIR`), shim
   ternário simulado, auditorias, revisor Erika, extracts/validações.
-- `/tmp/data`: backup privado — tarballs Kilombo, exports Parquet/JSON,
-  legado/artefatos agente, archives.
+- `/tmp/data`: backup privado (tarballs Kilombo, exports Parquet/JSON,
+  legado/artefatos agente, archives) e também áreas públicas verificadas
+  (`hg-public`, `corpus-redacted`). `hg-private`/`hg-private-redacted`
+  permanecem privados e não são publicados.
 - `/content/...` (ou caminhos do sistema): repos/fontes centrais; não podar.
 - `/tmp/opencode`: apenas scratch do agente/harness, não padrão de sistema.
   O que era persistente foi migrado para `/tmp/omnimind` e `/tmp/data`
@@ -102,15 +104,44 @@ hipergrafo de repos e uploads públicos/privados.
 - Caminhos migrados; control plane/27B/revisor/auditoria up; audit
   15 OK / 1 WARN / 0 FAIL; fila do revisor processada (13 válidas; reviews
   em `/tmp/omnimind/erika_review/reviews/`).
-- Hipergrafo público gerado: 60 repos HF, 16.876 arquivos, 16.936 nodes,
-  16.876 edges, 0 findings de sanitização; JSON+Parquet em
-  `/tmp/omnimind/avmm/hypergraph-public.*` e backup em `/tmp/data/avmm/`
-  (sha256: JSON `dbd5b83f6f70bce756901256680f30dfa2cfd0482a74f6e76bd8f8efe75db03e`,
-  Parquet `60207d46f78d233ccb944b267539343888e6eb7a4b8cd4bd353aedc3208a8ab4`,
-  edges `91a6d30f14efb4cb527124212aeea120a377d6b893b842628f1c4483669b4e90`).
-  Publicado em `fabricioslv/omnimind-avmm-hypergraph-public` (dataset, 8
-  arquivos, hashes conferem). Scaffold privado `fabricioslv/omnimind-avmm-private`
-  (5 arquivos: README/POLICY/SCHEMA/manifest, sem dados, aguardando aprovação).
+- Hipergrafo público gerado: 90 repos HF (17 model/63 dataset/10 space),
+  47.488 arquivos, 47.578 nodes, 47.489 edges (47.488 `contains` + 1
+  `same_repo_id`), 89 IDs únicos, 1 grupo duplicado
+  (`fabricioslv/gems-prize-geodawn` model+dataset), 0 erros de listagem e
+  0 findings de sanitização. JSON+Parquet em `/tmp/data/avmm/hg-public/`
+  (manifesto `publishable=true`, `publish_from=redacted`) com sha256:
+  JSON `90bc3496f7123c1b1201dec116988736307462123798cfdc61a6deed526efd0a`,
+  Parquet `d0a987ef7fae938789b4e1362f7d6060ed9340edaaca7bf5c5bc9ad073d7125b`,
+  edges `509f80678fcd9e91b0c39559d6a2387862ce807355d1b39d1b728b94c2c89bcb`.
+  Publicado em `fabricioslv/omnimind-avmm-hypergraph-public` (hashes conferem).
+  Scaffold privado `fabricioslv/omnimind-avmm-private` (README/POLICY/SCHEMA/
+  manifest, sem dados, aguardando aprovação).
+- Download sandbox de corpus: 6 arquivos (2 Parquet privados do Acervo, 1 OCR
+  `.txt.gz` privado, 2 manifests JSON privados, 1 `.py` público de engines).
+  O sanitizador encontrou 547 findings (539 ipv4, 5 internal_path, 3 ipv6),
+  todos redigidos; 3 cópias redigidas + 3 cópias limpas; re-scan das cópias
+  redigidas = 0 findings. Manifesto/`SHA256SUMS` em
+  `/tmp/data/avmm/corpus-manifest.json` e `corpus-SHA256SUMS` (0600); raw
+  preservado em `/tmp/omnimind/avmm/downloads` (0700/0600). Nenhum upload
+  público foi feito.
+- MCP read-only do hipergrafo: `mcp/omnimind_hypergraph_mcp.py` (tools
+  summary/search/neighbors/repo/file/check), verifica SHA-256 do manifesto,
+  recusa grafos privados/locais/fora das raízes/hash divergente e reporta
+  cobertura de `sha256`/`oid`/`last_modified` (o snapshot público tem hashes
+  de nó vazios; isso é reportado, não disfarçado). 14 testes; docs em
+  `docs/HYPERGRAPH_MCP.md`.
+- Prontidão/atividades Erika: `/erika/status` (read-only), `/machine/state`
+  (read-only) e `/machine/ternary?persist=false` (read-only); o default de
+  `/machine/ternary` ainda persiste por compatibilidade. O script
+  `scripts/audit_activity_readiness.py` / wrapper `audit_erika_activity.sh`
+  reporta bancos, ids/NULL/erros/skipped, staleness, constantes/cycles,
+  ativações (incl. bank live 27B vs nativa), steer e probes HTTP; saídas
+  JSON/MD 0600, exit 0/1/2/3. Estado real atual: **degraded** com
+  `kernel_sync_historical_errors`, `kernel_sync_seq_columns_full_null`,
+  `gemelo_snapshots_stale`, `shadow_telemetry_stale` e
+  `activation_bank_empty_but_live_bank_present`; warnings de
+  `machine_threshold_provenance_missing`, `machine_negative_health_rows` e
+  `observer_standby`. Não tratar como ready/pronto até corrigir/validar.
 - Exports de ciclo: `bell_phi` (6 linhas; 16 findings, todos caminhos
   internos em `telemetry_json`/`report_path`, redigidos em `redacted/`;
   manifesto `publishable=true`, `publish_from=redacted`), `wukong` (4 linhas,
