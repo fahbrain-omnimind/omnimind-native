@@ -239,3 +239,18 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   o guest com `poweroff -f` (sem panic). O log do daemon in-guest ainda não é
   capturado (INFO não bloqueante); o caminho daemon→proc→SQLite é validado
   via servidor HTTP (`ok=1`).
+
+## 13. Terminal, scrollback e interface (ALSA)
+
+- Terminal/headless: tmux 3.4 (`/root/.tmux.conf`, `history-limit 100000`,
+  mouse/vi), screen 4.09 (`defscrollback 10000`), less 590. Capture:
+  `tmux capture-pane -p -S -2000`, `screen -X hardcopy -h ...`, `tee`/`script`.
+  Guia: `docs/TERMINAL_SCROLLBACK.md`. O cliente/TUI real não foi confirmado
+  (headless/`DISPLAY` unset); use sessão tmux/screen externa ou redirect de log.
+- ALSA: relatado erro `cannot get card index 0` após respostas. Neste VM não
+  há `/dev/snd` nem pipewire/pulseaudio, e não há logs do erro; servidor/LLM
+  não usam áudio. Provável cliente/TUI/plug-in; runtime audit 15 OK / 1 WARN
+  (ALSA headless) / 0 FAIL. Mitigações (desativar áudio no cliente, backend
+  dummy/null, `--device /dev/snd` só se houver áudio real) e o que enviar
+  (stderr completo, versão, `ps`/`pstree`, `env`): 
+  `docs/ALSA_INTERFACE_DIAGNOSIS.md`. Não confirmado/fixado aqui.
