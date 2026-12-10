@@ -40,6 +40,9 @@ repositório.
   `nvidia/nemotron-3.5-super-vl-120b-a12b`).
 - Conta com crédito: `upstage/solar-mini-4-5` via OpenRouter.
 
+Ver `docs/MODEL_ROUTING.md` para a matriz de testes e as pendências do
+acervo vetorizado/livros.
+
 O caminho é o provedor direto (OpenRouter/NVIDIA); o opencode é o CLI client.
 Não há um proxy próprio no meio.
 
