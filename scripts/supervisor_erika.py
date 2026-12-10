@@ -198,7 +198,7 @@ def http_health(port: int, host: str = "127.0.0.1", timeout: float = 2.0) -> tup
     host_part = f"[{host}]" if host == "::1" else host
     url = f"http://{host_part}:{port}/health"  # noqa: S5332 - loopback-only, no credentials (NOSONAR)
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as resp:
+        with urllib.request.urlopen(url, timeout=timeout) as resp:  # NOSONAR - loopback-only health probe
             payload = json.loads(resp.read())
         return resp.status == 200 and payload.get("status") == "ok", f"status={payload.get('status')}"
     except Exception as exc:  # noqa: BLE001
