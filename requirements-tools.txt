@@ -1,0 +1,13 @@
+# Toolchain for Python/Rust pre-code verification.
+# Install with:
+#   scripts/bootstrap_env.sh --install --requirements requirements-tools.txt \
+#       --venv .venv-tools --report /tmp/omnimind/runtime_tools.json
+# The full runtime lock remains requirements-runtime.txt; this file is only the
+# formatter/linter/test/build toolset used before accepting code.
+
+black==26.10.1
+ruff==0.17.3
+pytest==9.2.0
+maturin==1.16.0
+numpy==2.4.6
+psutil==5.9.5

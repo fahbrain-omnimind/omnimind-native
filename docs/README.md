@@ -23,6 +23,10 @@
   `../QEMU_KERNEL_MODULE.md`, `../GIT_SYNC.md`.
 - `STATUS_2026-12-10.md`, `ACOMPANHAMENTO_SESSAO_20261209.md`,
   `BACKUP_SUPERVISOR.md`, `SUPERVISOR_DUAL_MODE.md`, `OPERATIONAL_FLOW_BENCHMARK.md`.
+- `ENV_AUDIT_2026-12-10.md` — PyPhi/native/daemons/Rust: referência
+  `omnimind-kilombo-sovereign-live` (não `omni_worker`), lock de 26 pacotes,
+  status instalado, instalador `bootstrap_env.sh`/`runtime_doctor.py` e política
+  falha-fechada (BASE).
 - `ERIKA_90K_L4_VERIFICATION.md` — carga 75k–90k na L4, visão (não testada),
   pensamento/max tokens, MPS/NPZ, concorrência e limites (BASE).
 - `OPS_BACKUP_TELEMETRY.md` — backup a 30 min, NPZ ativos/arquivados,
@@ -51,13 +55,20 @@
 - `HERMES_ARCHITECTURE_DIRECT_INTERACTION.md` / `HERMES_ROUTING_FALLBACKS.md` —
   arquitetura/interação direta e valores de roteamento/fallback/auxiliary/
   contexto/turnos; `prompts/hermes_architecture_read_agent.md`.
+- `HERMES_CONTEXT_COMPACTION.md` — Solar Mini 524k, compaction 0.90 (10%
+  restante), target 0.20, backup/config e ressalva 1M/520k (BASE).
 - `MODEL_ROUTING.md` — matriz de testes, descoberta dinâmica (438/14/33), 550B e Solar Mini.
 - `PSYCHODIAGNOSTIC_BATTERIES_VALIDATION.md` + `batteries/psychodiagnostic_v10/manifest.json`
   — inventário/validação das baterias; scaffold, sem execução/clinical/PHI.
 - `LONG_90K_BENCHMARKS.md` + `batteries/coding_long_90k/manifest.json` — turno
   90k coding proxy Erika e scaffold Gemma/série.
 - `RUST_PAYLOAD_AUDIT.md` + `scripts/audit_rust_payloads.py` — 449 core Rust,
-  link PyO3 separado, varredura JSON/CSV de zeros/vazios.
+  link PyO3 corrigido via maturin (12/12; `OMNIMIND_PY_BUILD.md`),
+  varredura JSON/CSV de zeros/vazios.
+- `HERMES_CONTEXT_COMPACTION.md` — Hermes context/compaction (524k, 0.90)
+  e ressalvas de 1M/520k (BASE).
+- `requirements-tools.txt` + `scripts/build_omnimind_py.sh` — toolchain
+  black/ruff/maturin/pytest/numpy/psutil e build/instalação do PyO3.
 - `scripts/audit_ops.py`, `scripts/list_free_models.py`, `scripts/fetch_hf_math_subset.py`,
   `scripts/analyze_npz_archive.py`, `scripts/ops_telemetry.py`, `scripts/ops_cycle.sh`
   — implementação.

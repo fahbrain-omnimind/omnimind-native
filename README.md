@@ -40,6 +40,18 @@ reduzir Python no caminho crítico e manter contratos verificáveis.
 - `docs/OMNI_WORKER_READONLY_AUDIT.md` + `prompts/omni_worker_readonly_agent.md`
   — leitura do omni_worker, processos/portas, baterias e fronteira de
   aprovação; sem copiar/alterar.
+- `docs/ENV_AUDIT_2026-12-10.md` + `requirements-runtime.txt`,
+  `scripts/runtime_doctor.py`, `scripts/bootstrap_env.sh` — PyPhi/native/
+  daemons/Rust são do repo vivo (não do omni_worker), lock de 26 pacotes,
+  status instalado e instalador de venv fail-closed (teste 4/4; CI smoke ok).
+- `docs/HERMES_CONTEXT_COMPACTION.md` — Solar Mini 524k, compaction 0.90
+  (10% restante), target 0.20, backup/config e ressalva de 1M/520k (BASE).
+- `docs/OMNIMIND_PY_BUILD.md` + `requirements-tools.txt` +
+  `scripts/build_omnimind_py.sh` — build PyO3 com maturin (não `cargo build`),
+  wheel cp314, import OK e 12/12 testes PyO3; core 449/0; clippy sem
+  warnings.
+- `batteries/coding_large/` — bateria grande com Erika (10 cases × rodadas,
+  max_tokens explícito, isolamento, ledger fora do repo); sem download de Gemma.
 
 ## Licença
 
@@ -128,10 +140,10 @@ escalar.
 ## Testes
 
 CI: `cargo test --workspace --exclude omnimind-py` (449 nesta rodada),
-teste PyO3 separado (link/libPython pendente) e gates de
-segurança/licença. Rode `bash scripts/security_check.sh` antes de commitar.
-Python: `pytest -q` (255 passados nesta rodada), incluindo manifestos de
-psicodiagnóstico/coding e a varredura de payloads.
+teste PyO3 separado via `maturin develop` (12/12; link/libPython corrigido)
+e gates de segurança/licença. Rode `bash scripts/security_check.sh` antes de
+commitar. Python: `pytest -q` (255 passados nesta rodada), incluindo
+manifestos de psicodiagnóstico/coding e a varredura de payloads.
 
 ## Segredos e dados
 

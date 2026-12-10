@@ -1,0 +1,62 @@
+{
+  "manifest_version": "coding-large-2026-12-10",
+  "status": "run_pending",
+  "execution": "erika_27b_local",
+  "scope": {
+    "clinical": false,
+    "phi": false,
+    "model_weights_copied": false,
+    "gemma_downloaded": false,
+    "omni_worker_modified": false,
+    "fixes_applied_to_repo": false
+  },
+  "source_cases": "/content/omni_worker/scripts/coding_battery/cases.json",
+  "source_victims": "/content/omni_worker/scripts/coding_battery/victim/",
+  "cases": 10,
+  "rounds": 3,
+  "runs_expected": 30,
+  "model": {
+    "name": "erika-27b",
+    "local": true,
+    "endpoint": "http://127.0.0.1:8098",
+    "context_tokens": 90000,
+    "note": "sujeito-processo; respostas longas permitidas; sem Gemma"
+  },
+  "protocol": {
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "max_tokens": 2048,
+    "isolation": "uma execução/case/rodada; sem estado compartilhado",
+    "concurrency": "sequencial",
+    "analyst": "revisão JSON de bugs, sem ver plantados",
+    "executor": "patch mínimo, somente conteúdo de código",
+    "mechanical": "ast.parse; black/ruff se disponíveis; compile",
+    "truncation": "max_tokens/finish != stop é falha/truncado, não sucesso",
+    "ledger": "/tmp/omnimind/coding_large/ledger.jsonl",
+    "summary": "/tmp/omnimind/coding_large/summary.json"
+  },
+  "metrics": [
+    "case/round/phase",
+    "prompt/completion/thinking tokens",
+    "finish_reason",
+    "latency",
+    "analyst recall/hallucinated",
+    "executor compiles/black",
+    "truncated",
+    "VRAM/RSS antes/depois",
+    "backup/telemetria"
+  ],
+  "acceptance": {
+    "control_c10": "zero falsos positivos",
+    "fixes": "compilam; black quando disponível",
+    "truncation": "nenhum max_tokens tratado como completo",
+    "summary": "contagens medidas, não esperadas"
+  },
+  "not_run": [
+    "aplicar patches no repo",
+    "Gemma local",
+    "série longa/repetição além de 3 rodadas",
+    "concorrente 1 grande + 1 pequena",
+    "bateria psicodiagnóstica"
+  ]
+}
