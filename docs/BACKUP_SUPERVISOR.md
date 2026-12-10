@@ -38,9 +38,9 @@ exemplo comente/ajuste em `config/backup_supervisor.example.json`):
 
 ### Evidência 2026-12-10
 
-Run `20261210T125749Z-e84e1df5`: status `valid`, 344 arquivos,
-121.966.605 bytes, remoto no GDrive privado, sem erros/avisos; inclui 132
-NPZ (64 ativos + 68 arquivados), `activations.jsonl`, 11 probes/respostas,
+Run `20261210T130225Z-278acf79`: status `valid`, 344 arquivos,
+122.191.160 bytes, remoto no GDrive privado, sem erros/avisos; inclui 133
+NPZ (64 ativos + 69 arquivados), `activations.jsonl`, 11 probes/respostas,
 análise JSONL/summary e telemetria. Retenção 2 válidos; o run anterior foi
 descartado após este novo válido. O drill de restore completo ainda não foi
 executado.

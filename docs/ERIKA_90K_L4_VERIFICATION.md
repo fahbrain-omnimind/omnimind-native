@@ -59,8 +59,8 @@ grande; não se prometeu 90k concorrente.
 - O servidor calcula MPS/SVD por turno, salva o trajectory NPZ, mantém 64
   ativos e arquiva os antigos; a análise reúne ativos + arquivados.
 - Depois de 10 probes curtos: **64 ativos + 65 arquivados = 129 NPZ**, 0
-  erros de análise; nos ciclos seguintes a contagem cresceu para **64 + 68 =
-  132** (os novos probes/telemetria adicionam NPZ e o servidor arquiva). Métricas agregadas do modelo: norma ~101,6, IPR ~7,58,
+  erros de análise; nos ciclos seguintes a contagem cresceu para **64 + 69 =
+  133** (os novos probes/telemetria adicionam NPZ e o servidor arquiva). Métricas agregadas do modelo: norma ~101,6, IPR ~7,58,
   `bond_dim_max_mean` no teto de 64 (MPS cap), `chi_eff` ~12–15 nos últimos
   eventos. Isso é proxy informacional, não Φ causal de IIT.
 - O NPZ é gravado e arquivado; a análise não altera os arquivos. O backup

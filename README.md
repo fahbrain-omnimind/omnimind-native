@@ -82,7 +82,7 @@ selecionado em `docs/HF_DATA_SELECTION.md` (39 arquivos/~0,33 GB), e o
 - `docs/ERIKA_90K_L4_VERIFICATION.md` — carga 75k–90k na L4, visão (não testada),
   pensamento/max tokens, MPS/NPZ, concorrência e limites (BASE).
 - `docs/OPS_BACKUP_TELEMETRY.md` — backup a cada 30 min com NPZ ativos/arquivados,
-  análise de 132 arquivos, telemetria de PID/RSS/VSZ/GPU/backup/probe e evidências.
+  análise de 133 arquivos, telemetria de PID/RSS/VSZ/GPU/backup/probe e evidências.
 - `scripts/analyze_npz_archive.py` — analisa ativos + arquivados sem alterar NPZ.
 - `scripts/ops_telemetry.py` — coleta read-only de processos, memória/GPU, NPZ,
   backup e feedback; `--probe` mede latência/tokens.

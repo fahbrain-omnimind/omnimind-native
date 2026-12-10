@@ -56,13 +56,13 @@ do acervo.
 
 ## Evidência do 2026-12-10
 
-- Análise: **64 ativos + 68 arquivados = 132 NPZ**, 0 erros; saída em
+- Análise: **64 ativos + 69 arquivados = 133 NPZ**, 0 erros; saída em
   `/tmp/omnimind/npz_analysis/npz_archive_analysis.jsonl` e
   `npz_archive_summary.json`.
-- Telemetria: snapshot `2026-12-10T12:57:48Z`, NPZ 64/68, feedback 132
+- Telemetria: snapshot `2026-12-10T13:03:25Z`, NPZ 64/70, feedback 134
   registros, backup válido, probe OK (16/2 tokens, ~0,5 s).
-- Backup: `20261210T125749Z-e84e1df5`, status `valid`, 344 arquivos,
-  **121.966.605 bytes**, remoto `20261210T125749Z-e84e1df5`, sem erros/avisos.
+- Backup: `20261210T130225Z-278acf79`, status `valid`, 344 arquivos,
+  **122.191.160 bytes**, remoto `20261210T130225Z-278acf79`, sem erros/avisos.
   O ponto de restauração tem `manifest_sha256` e status `valid`.
 - O backup anterior foi descartado pela retenção de 2; o próximo ciclo do
   supervisor deve repetir o ciclo de 30 min. Se o processo cair, o último

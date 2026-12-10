@@ -48,8 +48,8 @@ atenção a OOM/acúmulo. A VM pode cair em até ~24 h.
 
 ## Validação executada
 
-- 132 NPZ (64/68), 0 erros de análise.
-- Backup `20261210T125749Z-e84e1df5`: valid, 344 arquivos, 121.966.605 bytes,
+- 133 NPZ (64/69), 0 erros de análise.
+- Backup `20261210T130225Z-278acf79`: valid, 344 arquivos, 122.191.160 bytes,
   remoto, sem erros/avisos; `_RESTORATION_POINT.json` com manifest SHA.
 - 14 testes novos/operacionais passam; `bash -n`/py_compile OK.
 - 10 probes curtos: VRAM 19.490 MiB antes/depois; RSS llama-server +~308 MB;
