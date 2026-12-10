@@ -25,10 +25,25 @@ exemplo comente/ajuste em `config/backup_supervisor.example.json`):
 - `runtime`: `runtime_config/steer_state.json` (se existir; é opcional no
   exemplo).
 - `activations`: `/tmp/omnimind/erika27b/vectors` (NPZ).
+- `erika90k_activations`: `/tmp/omnimind/erika27b_90k/vectors` e
+  `/tmp/omnimind/erika27b_90k/archive_npz/activation_vectors` (ativos e
+  arquivados; sempre incluídos).
+- `erika90k_runtime`: `/tmp/omnimind/erika27b_90k/logs` (inclui
+  `logs/probes/*.json`), `activations.jsonl`, `/tmp/omnimind/npz_analysis`
+  e `/tmp/omnimind/ops_telemetry` (análise e telemetria).
 - `inventory_roots`: diretórios onde novos bancos/relatórios devem ser
   detectados automaticamente (`data/monitor` e `erika_live` no exemplo).
   Se um arquivo não salvo aparecer, ele entra como candidato e, com
   `auto_include_candidates: true`, é incluído na próxima execução.
+
+### Evidência 2026-12-10
+
+Run `20261210T125749Z-e84e1df5`: status `valid`, 344 arquivos,
+121.966.605 bytes, remoto no GDrive privado, sem erros/avisos; inclui 132
+NPZ (64 ativos + 68 arquivados), `activations.jsonl`, 11 probes/respostas,
+análise JSONL/summary e telemetria. Retenção 2 válidos; o run anterior foi
+descartado após este novo válido. O drill de restore completo ainda não foi
+executado.
 
 Padrões de exclusão: `.git`, `target`, `node_modules`, `__pycache__`, `.venv`,
 `*.log`, nomes com `token`/`secret`, `*.key`/`*.pem`, arquivos temporários.

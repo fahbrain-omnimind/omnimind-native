@@ -29,7 +29,8 @@
     "*.txt",
     "*.parquet",
     "*.npz",
-    "*.csv"
+    "*.csv",
+    "*.log"
   ],
   "sources": [
     {
@@ -76,6 +77,28 @@
       "mode": "npz",
       "sanitize": false,
       "note": "NPZ: string arrays U/S redacted (same dtype/length); numeric arrays copied"
+    },
+    {
+      "name": "erika90k_activations",
+      "paths": [
+        "/tmp/omnimind/erika27b_90k/vectors",
+        "/tmp/omnimind/erika27b_90k/archive_npz/activation_vectors"
+      ],
+      "mode": "npz",
+      "sanitize": false,
+      "note": "active and archived 90k NPZ; always included"
+    },
+    {
+      "name": "erika90k_runtime",
+      "paths": [
+        "/tmp/omnimind/erika27b_90k/logs",
+        "/tmp/omnimind/erika27b_90k/activations.jsonl",
+        "/tmp/omnimind/npz_analysis",
+        "/tmp/omnimind/ops_telemetry"
+      ],
+      "mode": "text",
+      "sanitize": true,
+      "note": "logs, probe responses, NPZ analysis and telemetry"
     }
   ]
 }
