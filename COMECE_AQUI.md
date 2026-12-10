@@ -163,18 +163,31 @@ readback em `/proc/omnimind/ternary_state`. Guia completo:
 ## 11. Servidor Erika de controle (kernel + daemon + máquina ternária)
 
 `server/erika_server.py` (FastAPI) é a camada de controle: orquestra o daemon
-Rust, o shim ternário do kernel (`/proc/omnimind/ternary*`) e o modelo de máquina
-ternária (trits `-1/0/+1` com Kleene). Não é servidor de inferência GGUF — o
-modelo (ex.: Qwen3-8B) roda upstream via `ERIKA_UPSTREAM_URL`.
+Rust, o shim ternário do kernel (`/proc/omnimind/ternary*` ou shim simulado
+em `/tmp/opencode/omnimind/ternary*`) e o modelo de máquina ternária (trits
+`-1/0/+1` com Kleene). Não é servidor de inferência GGUF — o modelo Erika 27B
+qwen35 Q4_K_M roda upstream via `ERIKA_UPSTREAM_URL` (`:8098`).
 
 - Guia: `docs/ERIKA_SERVER_INTEGRATION.md`; análise de capacidade/métodos do
   Erika no `omni_worker`: `docs/ERIKA_GGUF_ANALYSIS.md` (sem copiar código Python
   e sem crate Rust no `omni_worker`).
 - Principais rotas: `/daemon/tick`, `/kernel/ternary` (write com readback),
   `/production/state`, `/machine/ternary`, `/erika/activations`,
-  `/erika/affect`, `/erika/motor`, `/health`, `/v1/models`.
-- Testes: `python3 -m pytest -q tests/test_erika_server.py` (8 passed; um
-  end-to-end roda o daemon com ponte e convergência do readback).
+  `/erika/affect`, `/erika/motor`, `/knowledge/catalog`, `/knowledge/schema`,
+  `/knowledge/search`, `/knowledge/cross`, `/health`, `/v1/models`.
+- Testes: `python3 -m pytest -q tests/test_erika_server.py` (18 passed; 3
+  deles knowledge; um end-to-end roda o daemon com ponte e convergência do
+  readback).
+- Knowledge search/cross read-only: `knowledge/` (DuckDB/httpfs para Parquet
+  público, textos/arquivos/SQLite/Parquet local), CLI
+  `scripts/erika_knowledge_search.py` e rotas `/knowledge/*`; 9 testes de
+  lanes/política/CLI + 3 de endpoint. Guia: `docs/KNOWLEDGE_SEARCH.md`;
+  smoke HF: `scripts/smoke_knowledge_hf.sh`. É lexical/read-only, sem
+  vector DB/semântica; hardening (auth/rate) e integração profunda continuam
+  pendentes.
+- O control plane foi reiniciado com `ERIKA_CTX_SIZE=65536` e shim simulado
+  (`/tmp/opencode/omnimind/ternary*`); `/v1/models` reporta 65536. A
+  auditoria de runtime agora checa catalog e local search read-only.
 
 ## 12. Base kernel/sistema: auditoria, bancos e bugs
 
