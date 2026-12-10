@@ -552,7 +552,7 @@ Regras:
    e política read-only. Isso mantém `docs/KNOWLEDGE_SEARCH.md`,
    `docs/HYPERGRAPH_MCP.md` e `docs/MCP_STATE_READONLY.md` alinhados ao código.
 5. **Testes/lint:** `ruff` com `D100/D101/D102/D103` (ou equivalente) + teste
-   hermético que falhe se símbolo público público sem docstring; em Rust,
+   hermético que falhe se símbolo público sem docstring; em Rust,
    `cargo doc` com warnings de item público tratados como erro. O gate roda antes
    de publicar e no CI.
 6. **Sanitização:** o próprio sanitizer roda sobre `.py`/`.md`/JSON gerados; se
