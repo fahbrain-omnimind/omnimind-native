@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import gzip
 import sqlite3
 import subprocess
 import sys
@@ -93,6 +94,49 @@ def test_sanitize_gate_and_redaction(tmp_path: Path) -> None:
     assert "192.168.1.42" not in red_text
     assert "/tmp/omnimind/x" not in red_text
     assert "<REDACTED:HF_TOKEN>" in red_text
+
+
+def test_key_used_and_qanda_redaction() -> None:
+    text = '{"key_used": "ABC123DEF", "note": "QPANDA/xyz 192.168.1.42"}'
+    out = sanitize.make_redactor()(text)
+    assert "ABC123DEF" not in out
+    assert "QPANDA/xyz" not in out
+    assert "192.168.1.42" not in out
+    assert "<REDACTED:KEY_ID>" in out
+    assert "<REDACTED:QPANDA>" in out
+    assert json.loads(out)["key_used"] == "<REDACTED:KEY_ID>"
+
+
+def test_qanda_placeholder_is_idempotent() -> None:
+    redact = sanitize.make_redactor()
+    assert redact("<QPANDA>") == "<REDACTED:QPANDA>"
+    assert redact("<REDACTED:QPANDA>") == "<REDACTED:QPANDA>"
+    assert redact('{"key_used": "<QPANDA>"}') == '{"key_used": "<REDACTED:KEY_ID>"}'
+    assert redact("QPANDA/ABC") == "<REDACTED:QPANDA>"
+    assert "<REDACTED:<QPANDA>>" not in redact("<QPANDA>")
+
+
+def test_gzip_redaction(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    payload = f"token {FAKE_HF}\nip 192.168.1.42 path /tmp/omnimind/x\n"
+    with gzip.open(src / "secret.txt.gz", "wt", encoding="utf-8") as fh:
+        fh.write(payload)
+    with gzip.open(src / "clean.txt.gz", "wt", encoding="utf-8") as fh:
+        fh.write("clean\n")
+    out = tmp_path / "report.json"
+    redacted = tmp_path / "redacted"
+
+    proc = _run([src, "--out", out, "--redact-dir", redacted])
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["redacted"] is True
+    red = gzip.open(redacted / "secret.txt.gz", "rt", encoding="utf-8").read()
+    assert FAKE_HF not in red
+    assert "192.168.1.42" not in red
+    assert "/tmp/omnimind/x" not in red
+    assert "<REDACTED:HF_TOKEN>" in red
+    assert gzip.open(redacted / "clean.txt.gz", "rt", encoding="utf-8").read() == "clean\n"
 
 
 def test_export_sqlite_redacted(tmp_path: Path) -> None:

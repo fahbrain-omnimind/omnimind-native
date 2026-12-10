@@ -9,6 +9,7 @@ Exit 2 on risky findings unless --allow-risky (explicit review override).
 from __future__ import annotations
 
 import argparse
+import gzip
 import ipaddress
 import json
 import os
@@ -16,7 +17,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 try:
     import pyarrow.parquet as pq
@@ -45,7 +46,10 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
         ),
     ),
     ("windows_path", re.compile(r"\b[A-Za-z]:\\[^\s]*")),
+    ("qanda", re.compile(r"(?<![\w<])QPANDA[A-Za-z0-9_/-]*(?![>\w])")),
 ]
+
+GZIP_SUFFIXES = {".gz", ".gzip"}
 
 PLACEHOLDERS = {
     "hf_token": "<REDACTED:HF_TOKEN>",
@@ -59,7 +63,24 @@ PLACEHOLDERS = {
     "ipv6": "<REDACTED:IP>",
     "internal_path": "<REDACTED:PATH>",
     "windows_path": "<REDACTED:PATH>",
+    "qanda": "<REDACTED:QPANDA>",
 }
+
+
+def _key_used_replacement(match: re.Match[str]) -> str:
+    value = match.group("value")
+    if value.startswith('"'):
+        return match.group("key") + '"<REDACTED:KEY_ID>"'
+    return match.group("key") + "<REDACTED:KEY_ID>"
+
+
+EXTRA_PATTERNS: list[tuple[str, re.Pattern[str], Callable[[re.Match[str]], str]]] = [
+    (
+        "key_used_value",
+        re.compile(r'(?P<key>"?key_used"?\s*[=:]\s*)(?P<value>"[^"]*"|[^\s,;}"]+)'),
+        _key_used_replacement,
+    ),
+]
 
 IPV6_CANDIDATE = re.compile(
     r"(?<![0-9A-Za-z_.:-])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![0-9A-Za-z_.:-])"
@@ -88,8 +109,13 @@ def make_redactor(pids: Iterable[int] | None = None):
     pid_re = _compile_pids(pids or [])
 
     def redact(text: str) -> str:
+        # Normalize an already-redacted bare placeholder before scanning, and
+        # keep the QPANDA pattern from nesting inside existing placeholders.
+        text = text.replace("<QPANDA>", PLACEHOLDERS["qanda"])
         for name, pattern in PATTERNS:
             text = pattern.sub(PLACEHOLDERS[name], text)
+        for _name, pattern, replacement in EXTRA_PATTERNS:
+            text = pattern.sub(replacement, text)
         text = IPV6_CANDIDATE.sub(
             lambda m: PLACEHOLDERS["ipv6"] if _is_ipv6(m.group(0)) else m.group(0),
             text,
@@ -106,6 +132,16 @@ def scan_text(text: str, pids: Iterable[int] | None = None) -> list[dict[str, An
     findings: list[dict[str, Any]] = []
     for lineno, line in enumerate(text.splitlines(), 1):
         for name, pattern in PATTERNS:
+            for m in pattern.finditer(line):
+                findings.append(
+                    {
+                        "type": name,
+                        "line": lineno,
+                        "offset": m.start(),
+                        "snippet": line[max(0, m.start() - 40): m.end() + 40],
+                    }
+                )
+        for name, pattern, _replacement in EXTRA_PATTERNS:
             for m in pattern.finditer(line):
                 findings.append(
                     {
@@ -136,6 +172,16 @@ def scan_text(text: str, pids: Iterable[int] | None = None) -> list[dict[str, An
                     }
                 )
     return findings
+
+
+def _read_gzip_text(path: Path) -> str:
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
+def _write_gzip_text(path: Path, text: str) -> None:
+    with gzip.open(path, "wt", encoding="utf-8") as fh:
+        fh.write(text)
 
 
 def _is_text(path: Path) -> bool:
@@ -241,6 +287,27 @@ def process_file(
             result["action"] = "reported_parquet"
         return result
 
+    if path.suffix.lower() in GZIP_SUFFIXES:
+        try:
+            text = _read_gzip_text(path)
+        except (OSError, EOFError) as exc:
+            result["action"] = f"gzip_read_failed: {exc}"
+            return result
+        findings = scan_text(text, pids)
+        result["findings"] = findings
+        if redact_dir is not None:
+            target = redact_dir / path.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if findings:
+                _write_gzip_text(target, redact_text(text, pids))
+                result["action"] = "redacted_gzip"
+            else:
+                shutil.copy2(path, target)
+                result["action"] = "copied_clean_gzip"
+        else:
+            result["action"] = "reported_gzip"
+        return result
+
     if not _is_text(path):
         result["action"] = "binary_skipped"
         if allow_binary_copy:
@@ -336,6 +403,8 @@ def main() -> int:
                 "copied_clean_text",
                 "redacted_parquet",
                 "copied_clean_parquet",
+                "redacted_gzip",
+                "copied_clean_gzip",
             }
             for r in results
         )
