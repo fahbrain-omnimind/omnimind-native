@@ -18,27 +18,49 @@ Erika-compatible surface (mirrors omni_worker's methods, adapted):
 - `/production/state` (WAL tables + machine ternary history),
 - `/erika/activations` (NPZ capture listing/extraction),
 - `/erika/affect`, `/erika/motor`, `/erika/steer/status` (read-only views),
+- `/erika/status` (read-only bank/readiness report; no writes),
+- `/machine/state` (read-only machine bank history; does not persist),
+- `/machine/ternary` (compat endpoint; persists by default, `?persist=false`
+  is read-only and is what audits should use),
 - `/knowledge/catalog`, `/knowledge/schema`, `/knowledge/search`,
   `/knowledge/cross` (read-only HF parquet + local text/archives/DBs).
 
+Authentication / binding:
+    Default: bind 127.0.0.1 (loopback). Loopback requests are auto-authenticated
+    (local trust). Set OMNI_ERIKA_API_TOKEN or OMNI_ERIKA_API_TOKEN_FILE to
+    require a bearer token (or X-API-Key) for every endpoint except /health,
+    including loopback. OMNI_ERIKA_REQUIRE_AUTH=1 forces token auth even on
+    loopback and fails closed when no token is configured. A non-loopback client
+    without a usable token fails closed (503) unless
+    OMNI_ERIKA_ALLOW_INSECURE_NO_AUTH=1 is set explicitly. The launcher and
+    `__main__` default to loopback; non-loopback clients are still denied
+    without a token even if the socket is bound to a wildcard address.
+
 Run:
-    uvicorn server.erika_server:app --host 0.0.0.0 --port 8081
+    uvicorn server.erika_server:app --host 127.0.0.1 --port 8081
 """
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
+import secrets
 import sqlite3
 import subprocess
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+
+try:  # optional at import time; NPZ endpoints return 503 if unavailable
+    import numpy as np
+except ImportError:  # pragma: no cover
+    np = None  # type: ignore[assignment]
 
 try:  # package import (server.erika_server)
     from . import machine_ternary as mt
@@ -61,7 +83,178 @@ CTX_SIZE = int(os.getenv("ERIKA_CTX_SIZE", "8192"))
 NG_LAYERS = os.getenv("ERIKA_N_GPU_LAYERS", "99")
 DAEMON_TIMEOUT_S = float(os.getenv("OMNI_DAEMON_TIMEOUT_S", "60"))
 
+# ---------------------------------------------------------------------------
+# Control plane authentication / binding
+# ---------------------------------------------------------------------------
+# Default: loopback-only with local auto-auth. A token, when configured, is
+# mandatory for every non-health route (including loopback). There is no
+# "auth disabled on a wildcard bind" path unless explicitly opted into.
+TOKEN_ENV = "OMNI_ERIKA_API_TOKEN"
+TOKEN_FILE_ENV = "OMNI_ERIKA_API_TOKEN_FILE"
+REQUIRE_AUTH_ENV = "OMNI_ERIKA_REQUIRE_AUTH"
+ALLOW_INSECURE_NO_AUTH_ENV = "OMNI_ERIKA_ALLOW_INSECURE_NO_AUTH"
+PUBLIC_PATHS = frozenset({"/health"})
+
+_TRUTHY = {"1", "true", "yes", "on"}
+
+
+def _is_loopback_host(host: str) -> bool:
+    if not host:
+        return False
+    if host.lower() in {"localhost", "localhost.localdomain", "ip6-localhost"}:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _load_auth_secret() -> tuple[str | None, bool]:
+    """Return (secret, fail_closed_if_no_secret).
+
+    A configured token file that is missing/empty/unreadable fails closed.
+    """
+    env_token = os.environ.get(TOKEN_ENV, "").strip()
+    if env_token:
+        return env_token, False
+    token_file = os.environ.get(TOKEN_FILE_ENV, "").strip()
+    if token_file:
+        try:
+            value = Path(token_file).read_text(encoding="utf-8").strip()
+        except OSError:
+            return None, True
+        if not value:
+            return None, True
+        return value, False
+    return None, False
+
+
+def _scope_peer_host(scope: Any) -> str:
+    client = scope.get("client")
+    if isinstance(client, (tuple, list)) and client and client[0]:
+        return str(client[0])
+    return ""
+
+
+def _bearer_token(scope: Any) -> str:
+    values: dict[str, str] = {}
+    for key, value in scope.get("headers") or []:
+        try:
+            values[key.decode("latin-1").lower()] = value.decode("latin-1")
+        except UnicodeDecodeError:
+            continue
+    authorization = values.get("authorization", "")
+    if authorization.lower().startswith("bearer "):
+        return authorization[7:].strip()
+    return values.get("x-api-key", "")
+
+
+async def _send_json(send: Any, status_code: int, payload: dict[str, Any]) -> None:
+    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    await send(
+        {
+            "type": "http.response.start",
+            "status": status_code,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode("ascii")),
+                (b"cache-control", b"no-store"),
+                (b"www-authenticate", b'Bearer realm="omnimind-control"'),
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": body})
+
+
+def _validate_bind(host: str) -> None:
+    """Fail closed when a non-loopback bind has no usable token."""
+    if _is_loopback_host(host):
+        return
+    secret, _ = _load_auth_secret()
+    if secret is not None:
+        return
+    if os.environ.get(ALLOW_INSECURE_NO_AUTH_ENV, "").strip().lower() in _TRUTHY:
+        return
+    raise SystemExit(
+        f"refusing to bind {host}: the control plane defaults to loopback. "
+        f"Set {TOKEN_ENV} or {TOKEN_FILE_ENV} for non-loopback access, or "
+        f"{ALLOW_INSECURE_NO_AUTH_ENV}=1 for an explicitly insecure bind."
+    )
+
+
+class ControlPlaneAuthMiddleware:
+    """Fail-closed authentication for the Erika control plane.
+
+    * Token configured (env or file): mandatory Bearer/X-API-Key for every
+      route except /health, including loopback clients.
+    * No token: loopback peers use implicit local auto-auth; non-loopback
+      peers refuse traffic with 503 unless explicitly marked insecure. This
+      holds even if the socket is bound to a wildcard address, so remote
+      clients cannot bypass auth by connecting through loopback.
+    * OMNI_ERIKA_REQUIRE_AUTH=1: require a token even on loopback; without a
+      usable token, fail closed (503).
+    """
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+        if scope.get("path") in PUBLIC_PATHS:
+            await self.app(scope, receive, send)
+            return
+
+        secret, fail_closed = _load_auth_secret()
+        require_auth = os.environ.get(REQUIRE_AUTH_ENV, "").strip().lower() in _TRUTHY
+        if secret is not None:
+            provided = _bearer_token(scope)
+            if provided and secrets.compare_digest(provided.encode(), secret.encode()):
+                await self.app(scope, receive, send)
+            else:
+                await _send_json(send, 401, {"detail": "unauthorized"})
+            return
+
+        if fail_closed or require_auth:
+            await _send_json(
+                send,
+                503,
+                {
+                    "detail": (
+                        "control plane authentication is required but no valid "
+                        f"{TOKEN_ENV}/{TOKEN_FILE_ENV} is configured"
+                    )
+                },
+            )
+            return
+
+        peer_host = _scope_peer_host(scope)
+        if _is_loopback_host(peer_host):
+            # Local auto-auth: the request comes from loopback, so it shares
+            # the service's local trust boundary. This remains safe even when
+            # the socket is bound to a wildcard address, because remote peers are denied.
+            await self.app(scope, receive, send)
+            return
+
+        if os.environ.get(ALLOW_INSECURE_NO_AUTH_ENV, "").strip().lower() in _TRUTHY:
+            await self.app(scope, receive, send)
+            return
+
+        await _send_json(
+            send,
+            503,
+            {
+                "detail": (
+                    "refusing non-loopback client without authentication; "
+                    f"set {TOKEN_ENV} or {TOKEN_FILE_ENV}, or connect via loopback"
+                )
+            },
+        )
+
+
 app = FastAPI(title="OmniMind Erika Control Server", version="0.1.0")
+app.add_middleware(ControlPlaneAuthMiddleware)
 
 
 class WriteTernaryReq(BaseModel):
@@ -186,6 +379,7 @@ def _daemon_tick(bridge: bool) -> dict[str, Any]:
             text=True,
             timeout=DAEMON_TIMEOUT_S,
             env=_daemon_env(),
+            check=False,
         )
     except subprocess.TimeoutExpired:
         raise HTTPException(504, f"daemon tick timed out after {DAEMON_TIMEOUT_S}s")
@@ -201,7 +395,7 @@ def _daemon_tick(bridge: bool) -> dict[str, Any]:
     }
 
 
-def _last_sync() -> Optional[dict[str, Any]]:
+def _last_sync() -> dict[str, Any] | None:
     if not DB_PATH.exists():
         return None
     try:
@@ -250,14 +444,14 @@ def _count(table: str) -> int:
         return 0
 
 
-def _latest_npz() -> Optional[Path]:
+def _latest_npz() -> Path | None:
     if not ACT_DIR.exists():
         return None
     files = sorted(ACT_DIR.glob("*.npz"), key=lambda p: p.stat().st_mtime, reverse=True)
     return files[0] if files else None
 
 
-def _load_npz_vectors(path: Path) -> Optional["np.ndarray"]:  # type: ignore[name-defined]
+def _load_npz_vectors(path: Path) -> np.ndarray | None:  # type: ignore[name-defined]
     if np is None:
         return None
     try:
@@ -265,7 +459,7 @@ def _load_npz_vectors(path: Path) -> Optional["np.ndarray"]:  # type: ignore[nam
             if "vectors" not in data:
                 return None
             return data["vectors"]
-    except Exception:
+    except Exception:  # noqa: BLE001  # NPZ read errors are treated as no data
         return None
 
 
@@ -458,15 +652,59 @@ def production_state() -> dict[str, Any]:
 
 
 @app.get("/machine/ternary")
-def machine_ternary() -> dict[str, Any]:
-    state = mt.evaluate(MACHINE_DB)
+def machine_ternary(persist: bool = True) -> dict[str, Any]:
+    """Persisting compatibility endpoint.
+
+    GET /machine/ternary?persist=false is read-only (last stored row, or a
+    non-persisted live evaluation if the bank is empty). Audits should use
+    /machine/state or ?persist=false; the plain GET remains a writer for
+    compatibility with existing pollers.
+    """
+    if persist:
+        state = mt.evaluate(MACHINE_DB)
+    else:
+        history = mt.last(MACHINE_DB, 1)
+        state = history[0] if history else mt.evaluate()
     return {"ok": True, "state": state, "history": mt.last(MACHINE_DB, 5)}
+
+
+@app.get("/machine/state")
+def machine_state() -> dict[str, Any]:
+    """Read-only machine bank view (does not persist a new row)."""
+    history = mt.last(MACHINE_DB, 5)
+    return {"ok": True, "state": history[0] if history else None, "history": history}
+
+
+@app.get("/erika/status")
+def erika_status() -> dict[str, Any]:
+    """Read-only activity/readiness status for Erika's own banks."""
+    try:
+        from .erika_status import build_status
+    except ImportError:  # direct script/module import
+        from erika_status import build_status
+    live = Path(os.getenv("OMNI_ACT_VEC_LIVE_DIR", "/tmp/omnimind/erika27b/vectors"))
+    return build_status(
+        gemelo_db=DB_PATH,
+        machine_db=MACHINE_DB,
+        act_dir=ACT_DIR,
+        steer_path=ROOT / "runtime_config/steer_state.json",
+        live_act_dir=live,
+    )
 
 
 @app.get("/erika/activations")
 def activations(vectors: bool = False, limit: int = 20) -> dict[str, Any]:
     if not ACT_DIR.exists():
-        return {"status": "no_data", "reason": f"activation dir not found: {ACT_DIR}"}
+        return {
+            "status": "no_data",
+            "reason": f"activation dir not found: {ACT_DIR}",
+            "empty": False,
+        }
+    if vectors and np is None:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "error": "numpy unavailable"},
+        )
     files = sorted(
         ACT_DIR.glob("*.npz"), key=lambda p: p.stat().st_mtime, reverse=True
     )[: max(0, limit)]
@@ -475,7 +713,7 @@ def activations(vectors: bool = False, limit: int = 20) -> dict[str, Any]:
         item: dict[str, Any] = {
             "file": path.name,
             "size_bytes": path.stat().st_size,
-            "mtime": time.time(),
+            "mtime": path.stat().st_mtime,
         }
         if vectors and np is not None:
             try:
@@ -492,7 +730,12 @@ def activations(vectors: bool = False, limit: int = 20) -> dict[str, Any]:
             except Exception as exc:  # noqa: BLE001
                 item["error"] = str(exc)
         items.append(item)
-    return {"status": "ok", "count": len(items), "items": items}
+    return {
+        "status": "ok",
+        "count": len(items),
+        "empty": len(files) == 0,
+        "items": items,
+    }
 
 
 @app.get("/erika/affect")
@@ -500,6 +743,11 @@ def erika_affect() -> dict[str, Any]:
     path = _latest_npz()
     if path is None:
         return {"status": "no_data", "reason": "no NPZ captures"}
+    if np is None:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "error": "numpy unavailable"},
+        )
     arr = _load_npz_vectors(path)
     if arr is None or arr.ndim != 2:
         return {"status": "no_data", "file": path.name, "reason": "vectors is not 2D"}
@@ -520,6 +768,11 @@ def erika_motor() -> dict[str, Any]:
     path = _latest_npz()
     if path is None:
         return {"status": "no_data", "reason": "no NPZ captures"}
+    if np is None:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "error": "numpy unavailable"},
+        )
     arr = _load_npz_vectors(path)
     if arr is None or arr.ndim != 2:
         return {"status": "no_data", "file": path.name, "reason": "vectors is not 2D"}
@@ -542,9 +795,22 @@ def steer_status() -> dict[str, Any]:
     path = ROOT / "runtime_config/steer_state.json"
     if path.exists():
         try:
-            return {"ok": True, "active": True, "state": json.loads(path.read_text())}
-        except json.JSONDecodeError:
-            pass
+            state = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as exc:
+            return {
+                "ok": False,
+                "active": None,
+                "source": "corrupt",
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+        if not isinstance(state, dict):
+            return {
+                "ok": False,
+                "active": None,
+                "source": "invalid",
+                "error": "steer state is not a JSON object",
+            }
+        return {"ok": True, "active": True, "state": state}
     return {"ok": True, "active": False, "source": "none"}
 
 
@@ -637,7 +903,7 @@ def knowledge_catalog(
             include_private=include_private,
             limit=max(1, min(int(limit), 500)),
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise HTTPException(502, f"HF catalog failed: {exc}") from exc
     return {"read_only": True, "mode": "catalog", **result}
 
@@ -652,7 +918,7 @@ def knowledge_schema(
 
     try:
         result = knowledge_hf.schema(repo=repo, file=file, revision=revision)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise HTTPException(502, f"HF schema failed: {exc}") from exc
     if result.get("error"):
         raise HTTPException(502, result["error"])
@@ -683,4 +949,6 @@ async def chat_completions(req: Request) -> JSONResponse:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("OMNI_ERIKA_PORT", "8081")))
+    host = os.getenv("OMNI_ERIKA_HOST", "127.0.0.1")
+    _validate_bind(host)
+    uvicorn.run(app, host=host, port=int(os.getenv("OMNI_ERIKA_PORT", "8081")))

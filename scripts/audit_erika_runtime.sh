@@ -27,6 +27,20 @@ MACHINE_DB="${OMNI_MACHINE_TERNARY_DB:-$ROOT/data/monitor/machine_ternary.sqlite
 KERNEL_READ="${OMNI_KERNEL_TERNARY_READ:-/tmp/omnimind/omnimind/ternary_state}"
 DAEMON_BIN="${OMNI_DAEMON_BIN:-$ROOT/target/release/omnimind-gemelo-daemon}"
 
+control_curl() {
+  local args=()
+  if [[ -n "${OMNI_ERIKA_API_TOKEN:-}" ]]; then
+    args=(-H "Authorization: Bearer ${OMNI_ERIKA_API_TOKEN}")
+  elif [[ -n "${OMNI_ERIKA_API_TOKEN_FILE:-}" && -r "${OMNI_ERIKA_API_TOKEN_FILE}" ]]; then
+    args=(-H "Authorization: Bearer $(<"${OMNI_ERIKA_API_TOKEN_FILE}")")
+  fi
+  if [[ "${#args[@]}" -gt 0 ]]; then
+    curl -s "${args[@]}" "$@"
+  else
+    curl -s "$@"
+  fi
+}
+
 FAIL=0
 WARN=0
 OK=0
@@ -45,9 +59,9 @@ add() { # status name detail
 check_url() { # name url expected_code
   local name="$1" url="$2" want="${3:-200}" code
   code="$(curl -s -o /dev/null -m 5 -w '%{http_code}' "$url" 2>/dev/null || echo 000)"
-  if [ "$code" = "$want" ]; then
+  if [[ "$code" = "$want" ]]; then
     add OK "$name" "HTTP $code"
-  elif [ "$want" = "200" ] && [ "$code" = "503" ]; then
+  elif [[ "$want" = "200" ]] && [[ "$code" = "503" ]]; then
     add WARN "$name" "HTTP 503 (sem estado simulado ainda? escreva no ternary)"
   else
     add FAIL "$name" "HTTP $code (esperado $want)"
@@ -65,7 +79,7 @@ check_proc() { # name pattern
 check_gpu() {
   local line
   line="$(nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -1)"
-  if [ -z "$line" ]; then
+  if [[ -z "$line" ]]; then
     add WARN "GPU" "nvidia-smi indisponível"
     return
   fi
@@ -73,7 +87,7 @@ check_gpu() {
   used="$(echo "$line" | cut -d, -f1 | tr -d ' ')"
   total="$(echo "$line" | cut -d, -f2 | tr -d ' ')"
   util="$(echo "$line" | cut -d, -f3 | tr -d ' ')"
-  if [ "${used:-0}" -gt 22000 ] 2>/dev/null; then
+  if [[ "${used:-0}" -gt 22000 ]] 2>/dev/null; then
     add WARN "GPU" "usado ${used}/${total} MiB, util ${util}%"
   else
     add OK "GPU" "usado ${used}/${total} MiB, util ${util}%"
@@ -83,7 +97,7 @@ check_gpu() {
 check_ram() {
   local avail
   avail="$(awk '/MemAvailable/{print $2}' /proc/meminfo 2>/dev/null | awk '{printf "%.1f", $1/1024/1024}')"
-  if [ -z "$avail" ]; then
+  if [[ -z "$avail" ]]; then
     add WARN "RAM" " não consegui ler MemAvailable"
   elif awk -v a="$avail" 'BEGIN{exit !(a < 5)}'; then
     add WARN "RAM" "disponível ${avail} GB"
@@ -95,7 +109,7 @@ check_ram() {
 check_disk() {
   local pct
   pct="$(df -P /tmp/omnimind 2>/dev/null | awk 'NR==2 {gsub("%","",$5); print $5}')"
-  if [ -n "$pct" ] && [ "$pct" -ge 90 ] 2>/dev/null; then
+  if [[ -n "$pct" ]] && [[ "$pct" -ge 90 ]] 2>/dev/null; then
     add WARN "disk /tmp/omnimind" "uso ${pct}%"
   else
     add OK "disk /tmp/omnimind" "uso ${pct:-?}%"
@@ -104,10 +118,10 @@ check_disk() {
 
 check_kernel_ternary() {
   local code body
-  code="$(curl -s -o /tmp/omnimind/.audit_kernel_json -m 5 -w '%{http_code}' http://127.0.0.1:$CONTROL_PORT/kernel/ternary 2>/dev/null || echo 000)"
-  if [ "$code" = "200" ]; then
+  code="$(control_curl -o /tmp/omnimind/.audit_kernel_json -m 5 -w '%{http_code}' http://127.0.0.1:$CONTROL_PORT/kernel/ternary 2>/dev/null || echo 000)"
+  if [[ "$code" = "200" ]]; then
     add OK "kernel ternary read" "HTTP 200: $(head -c 160 /tmp/omnimind/.audit_kernel_json)"
-  elif [ "$code" = "503" ]; then
+  elif [[ "$code" = "503" ]]; then
     add WARN "kernel ternary read" "HTTP 503 (sem estado simulado; POST /kernel/ternary/write)"
   else
     add FAIL "kernel ternary read" "HTTP $code"
@@ -132,7 +146,7 @@ check_db_audit() {
 }
 
 check_alsa() {
-  if [ ! -e /dev/snd ]; then
+  if [[ ! -e /dev/snd ]]; then
     add WARN "ALSA/sound" "sem /dev/snd (headless esperado); erros ALSA no cliente podem ser de outro ambiente"
   else
     add OK "ALSA/sound" "/dev/snd presente"
@@ -159,12 +173,12 @@ check_db_audit
 check_alsa
 
 # Control server machine health (deve ser 0/zero com a faixa de potência)
-mcode="$(curl -s -m 5 -o /tmp/omnimind/.audit_machine_json -w '%{http_code}' http://127.0.0.1:$CONTROL_PORT/machine/ternary 2>/dev/null || echo 000)"
-if [ "$mcode" = "200" ]; then
+mcode="$(control_curl -o /tmp/omnimind/.audit_machine_json -m 5 -w '%{http_code}' http://127.0.0.1:$CONTROL_PORT/machine/ternary 2>/dev/null || echo 000)"
+if [[ "$mcode" = "200" ]]; then
   mhealth="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_machine_json')); s=d.get('state',{}); print(s.get('health','?'))" 2>/dev/null || echo '?')"
-  if [ "$mhealth" = "0" ] || [ "$mhealth" = "1" ]; then
+  if [[ "$mhealth" = "0" ]] || [[ "$mhealth" = "1" ]]; then
     add OK "machine ternary" "health=$mhealth (zero/pos; power com tolerância)"
-  elif [ "$mhealth" = "-1" ]; then
+  elif [[ "$mhealth" = "-1" ]]; then
     add WARN "machine ternary" "health=neg (revisar limites/telemetria)"
   else
     add WARN "machine ternary" "health=$mhealth"
@@ -175,30 +189,30 @@ fi
 rm -f /tmp/omnimind/.audit_machine_json
 
 # Read-only knowledge API: catalog (HF) + local search smoke (no network needed)
-kcode="$(curl -s -m 10 -o /tmp/omnimind/.audit_knowledge_json -w '%{http_code}' "http://127.0.0.1:$CONTROL_PORT/knowledge/catalog?limit=1" 2>/dev/null || echo 000)"
-if [ "$kcode" = "200" ]; then
+kcode="$(control_curl -m 10 -o /tmp/omnimind/.audit_knowledge_json -w '%{http_code}' "http://127.0.0.1:$CONTROL_PORT/knowledge/catalog?limit=1" 2>/dev/null || echo 000)"
+if [[ "$kcode" = "200" ]]; then
   kotot="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_knowledge_json')); print(d.get('total','?'))" 2>/dev/null || echo '?')"
   kro="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_knowledge_json')); print(d.get('read_only'))" 2>/dev/null || echo '?')"
-  if [ "$kro" = "True" ]; then
+  if [[ "$kro" = "True" ]]; then
     add OK "knowledge catalog" "total=$kotot read_only=true"
   else
     add WARN "knowledge catalog" "read_only=$kro total=$kotot"
   fi
-elif [ "$kcode" = "000" ] || [ "$kcode" = "502" ] || [ "$kcode" = "504" ]; then
+elif [[ "$kcode" = "000" ]] || [[ "$kcode" = "502" ]] || [[ "$kcode" = "504" ]]; then
   add WARN "knowledge catalog" "HTTP $kcode (HF/network/token indisponível; modo local continua)"
 else
   add FAIL "knowledge catalog" "HTTP $kcode"
 fi
 rm -f /tmp/omnimind/.audit_knowledge_json
 
-klocal_code="$(curl -s -m 20 -o /tmp/omnimind/.audit_knowledge_local_json -w '%{http_code}' \
+klocal_code="$(control_curl -s -m 20 -o /tmp/omnimind/.audit_knowledge_local_json -w '%{http_code}' \
   -X POST -H 'content-type: application/json' \
   --data '{"query":"M1c","mode":"local","roots":["/content/omnimind-native/docs"],"k":3}' \
   http://127.0.0.1:$CONTROL_PORT/knowledge/search 2>/dev/null || echo 000)"
-if [ "$klocal_code" = "200" ]; then
+if [[ "$klocal_code" = "200" ]]; then
   khits="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_knowledge_local_json')); print(d.get('hit_count','?'))" 2>/dev/null || echo '?')"
   kro2="$(python3 -c "import json; d=json.load(open('/tmp/omnimind/.audit_knowledge_local_json')); print(d.get('read_only'))" 2>/dev/null || echo '?')"
-  if [ "$khits" != "0" ] && [ "$kro2" = "True" ]; then
+  if [[ "$khits" != "0" ]] && [[ "$kro2" = "True" ]]; then
     add OK "knowledge local search" "hits=$khits read_only=true"
   else
     add WARN "knowledge local search" "hits=$khits read_only=$kro2"
@@ -231,5 +245,5 @@ cat "$MD"
 echo
 echo "Auditoria: $MD"
 echo "JSON: $JSON"
-if [ "$FAIL" -gt 0 ]; then exit 1; fi
+if [[ "$FAIL" -gt 0 ]]; then exit 1; fi
 exit 0

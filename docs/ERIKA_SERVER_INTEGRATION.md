@@ -17,9 +17,11 @@ erika_server.py (FastAPI, :8081)
    │                                 persiste gemelo_snapshots/shadow_telemetry/
    │                                 kernel_ternary_sync (SQLite WAL)
    ├─ /production/state      ◄── as mesmas tabelas + histórico da máquina
-   ├─ /machine/ternary       ──► trits {-1,0,+1} + Kleene (CPU/VRAM/thermal/power/RAM)
-   ├─ /erika/activations     ◄── data/monitor/activation_vectors/*.npz
-   └─ /v1/chat/completions   ──► ERIKA_UPSTREAM_URL (/v1/chat/completions)
+   ├─ /machine/ternary    ──► trits {-1,0,+1} + Kleene (CPU/VRAM/thermal/power/RAM)
+   ├─ /machine/state      ◄── histórico da máquina SOMENTE LEITURA
+   ├─ /erika/activations  ◄── data/monitor/activation_vectors/*.npz
+   ├─ /erika/status       ◄── prontidão/read-only dos bancos/atividades
+   └─ /v1/chat/completions ──► ERIKA_UPSTREAM_URL (/v1/chat/completions)
 ```
 
 O daemon Rust é o dono da escrita/leitura do tryte no kernel (ponte opt-in) e da
@@ -36,8 +38,10 @@ máquina ternária. Nada aqui executa kill/restart ou altera o veredito do gême
 | GET | `/kernel/ternary` | estado atual do shim (`tryte_6_value`, `seq`, `writes`, `trits`) |
 | POST | `/daemon/tick` | `{"bridge":true,"mode":"observer"}`; roda 1 tick e devolve `kernel_sync` |
 | GET | `/production/state` | contagens e últimas linhas das 3 tabelas + máquina/histórico |
-| GET | `/machine/ternary` | estado ternário da máquina (persiste) + últimas 5 |
-| GET | `/erika/activations?vectors=1&limit=20` | lista NPZ e, opcional, preview dos `vectors` |
+| GET | `/machine/ternary` | estado ternário da máquina; **persiste por padrão**; `?persist=false` é read-only |
+| GET | `/machine/state` | histórico da máquina **somente leitura** (não persiste) |
+| GET | `/erika/status` | prontidão/read-only: bancos, contagens/idades, NULL/erros/skipped, ativações, steer e flags; não escreve |
+| GET | `/erika/activations?vectors=1&limit=20` | lista NPZ e, opcional, preview dos `vectors` (carrega o array; uso consciente) |
 | GET | `/erika/affect`, `/erika/motor` | resumos das capturas NPZ mais recentes |
 | GET | `/erika/steer/status` | estado de steering se houver `runtime_config/steer_state.json` |
 | POST | `/v1/chat/completions` | proxy para `ERIKA_UPSTREAM_URL` (se configurado) |
@@ -103,7 +107,7 @@ cargo build -p omnimind-shadow --bin omnimind-gemelo-daemon
 # sem módulo, use paths simulados:
 # export OMNI_KERNEL_TERNARY_WRITE=/tmp/ternary OMNI_KERNEL_TERNARY_READ=/tmp/ternary_state
 
-uvicorn server.erika_server:app --host 0.0.0.0 --port 8081
+uvicorn server.erika_server:app --host 127.0.0.1 --port 8081
 # ou: bash scripts/run_erika_server.sh
 ```
 
@@ -111,12 +115,31 @@ Testes (sem GPU/kernel; usam arquivos temporários e o binário debug do daemon)
 
 ```bash
 python3 -m pytest -q tests/test_erika_server.py
-# 8 passed
+# 26 passed
 ```
 
 O teste end-to-end: um tick sem ponte descobre o `tryte` enviado, escreve o
 readback correspondente e repete ticks até a ponte convergir (`ok=1`), validando
 daemon + proc + auditoria SQLite.
+
+### Authentication and binding (default: fail-closed loopback)
+
+- Default bind is `127.0.0.1`. Loopback requests are auto-authenticated as
+  local clients; no token is required in this default mode.
+- Set `OMNI_ERIKA_API_TOKEN` (or `OMNI_ERIKA_API_TOKEN_FILE`, pointing to a
+  `0600` file) to require a bearer token (`Authorization: Bearer ...`) or
+  `X-API-Key` for every endpoint except `/health`, including loopback.
+- `OMNI_ERIKA_REQUIRE_AUTH=1` forces token auth even on loopback and fails
+  closed (503) if no usable token is configured. Use it when the control plane
+  is behind a reverse proxy or when implicit loopback trust is unacceptable.
+- A non-loopback client without a usable token fails closed (503) unless
+  `OMNI_ERIKA_ALLOW_INSECURE_NO_AUTH=1` is set explicitly (insecure; not for
+  production). The launcher/`__main__` default to `127.0.0.1`, and
+  `scripts/run_erika_server.sh` refuses to start a non-loopback bind without a
+  token. Remote clients are denied even if a wildcard bind is used directly.
+- Tokens belong in environment/secret managers or a `0600` token file; never
+  commit them. `scripts/audit_erika_runtime.sh` picks up
+  `OMNI_ERIKA_API_TOKEN(_FILE)` automatically.
 
 ## 6. Upstream Qwen3-8B (inferência)
 
@@ -148,7 +171,32 @@ rota responde 502 com instruções (falha explícita, não silenciosa).
   Erika). O leitor Rust `vendor/kernel/erika_host` (não commitado nesta etapa)
   lê `vectors.npy` dentro de NPZ; os dois formatos não são idênticos — padronize
   antes de misturar.
-- O modelo ternário é diagnóstico/advisory; não interrompe o daemon nem o kernel.
+- O servidor é control plane: não substitui o `llama-server`, não faz QC4/quant
+  e não assume 15 faces do Gemma. Para Qwen3-8B, dims/layers vêm do GGUF/upstream.
+
+## Correções/read-only (2026-12-10)
+
+- Corrigido o faltante de `numpy` em `server/erika_server.py`: `/erika/affect`,
+  `/erika/motor` e `/erika/activations?vectors=1` agora funcionam com NPZ
+  (antes 500 `NameError` quando existia captura). Sem numpy, retornam 503
+  explícito.
+- Corrigido `mtime` em `/erika/activations` para `stat().st_mtime` (antes
+  `time.time()`), permitindo ordenar/polling real.
+- `/erika/steer/status` agora distingue estado inválido/corrupt
+  (`ok:false`, `source:"corrupt"`, `active:null`) de ausente
+  (`ok:true`, `active:false`, `source:"none"`), em vez de engolir JSON
+  corrompido como "sem steering".
+- `/erika/activations` reporta `empty:true` quando o diretório existe e não
+  tem NPZ, e `no_data` quando o diretório não existe; contrato explícito.
+- Adicionados `/erika/status` (read-only) e `/machine/state` (read-only);
+  `/machine/ternary` mantém comportamento de compatibilidade persistindo por
+  padrão, com `?persist=false` read-only. O auditor usa
+  `/machine/state`/`?persist=false` e não chama o default que persiste.
+- `scripts/audit_activity_readiness.py` + `scripts/audit_erika_activity.sh`
+  reutilizam `server.erika_status.build_status`, checam bancos/NULL/erros/
+  skipped/staleness/constantes/cycles/ativações/steer e fazem probes HTTP
+  somente em endpoints read-only; saídas JSON/MD 0600 e exit 0/1/2/3. Ver
+  `docs/ERIKA_ACTIVITY_READINESS.md`.
 
 ## 8. Próximos passos sugeridos
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import sqlite3
@@ -13,6 +14,47 @@ from fastapi.testclient import TestClient
 
 from server import erika_server as srv
 from server import machine_ternary as mt
+
+
+class _LoopbackPeerASGI:
+    """ASGI wrapper that presents a loopback peer to the auth middleware.
+
+    TestClient otherwise reports the synthetic peer "testclient" (non-loopback),
+    which must not silently disable the fail-closed path in tests.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        scope = dict(scope)
+        scope["client"] = ("127.0.0.1", 12345)
+        await self.app(scope, receive, send)
+
+
+def _client() -> TestClient:
+    # Simulate a local client (the auth middleware keys off the peer, not the
+    # bind address) while keeping the loopback ASGI server address.
+    return TestClient(_LoopbackPeerASGI(srv.app), base_url="http://127.0.0.1")
+
+
+class _DummyApp:
+    async def __call__(self, scope, receive, send) -> None:
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+
+def _middleware_status(middleware, scope) -> int:
+    async def _run() -> int:
+        messages = []
+
+        async def send(message):
+            messages.append(message)
+
+        await middleware(scope, None, send)
+        return messages[0]["status"]
+
+    return asyncio.run(_run())
 
 
 def write_fixtures(root: Path) -> None:
@@ -67,6 +109,12 @@ def configure(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(srv, "UPSTREAM", "")
     monkeypatch.setenv("OMNI_GEMELO_SHM", str(tmp_path / "nsh.bin"))
     monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "0")
+    # Existing tests exercise the default safe mode: loopback, no token.
+    # Dedicated auth tests opt in explicitly below.
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN_FILE", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_REQUIRE_AUTH", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_ALLOW_INSECURE_NO_AUTH", raising=False)
 
 
 def test_machine_ternary_bands_and_kleene() -> None:
@@ -159,7 +207,7 @@ def test_kernel_write_read_ok_and_mismatch(tmp_path: Path, monkeypatch) -> None:
     write.parent.mkdir(parents=True, exist_ok=True)
     read.write_text(json.dumps({"tryte_6_value": 123, "seq": 1, "writes": 1}))
 
-    client = TestClient(srv.app)
+    client = _client()
     ok = client.post("/kernel/ternary/write", json={"value": 123}).json()
     assert ok["ok"] is True
     assert ok["sent"] == 123
@@ -183,7 +231,7 @@ def test_daemon_tick_kernel_bridge_end_to_end(tmp_path: Path, monkeypatch) -> No
     if not Path(os.getenv("OMNI_TEST_DAEMON_BIN", "target/debug/omnimind-gemelo-daemon")).exists():
         pytest.skip("daemon binary not built (cargo build -p omnimind-shadow --bin omnimind-gemelo-daemon)")
     configure(tmp_path, monkeypatch)
-    client = TestClient(srv.app)
+    client = _client()
 
     # 1) tick with bridge disabled to seed shadow_telemetry and learn the tryte.
     first = client.post("/daemon/tick", json={"bridge": False})
@@ -235,7 +283,7 @@ def test_daemon_tick_simulated_echo(tmp_path: Path, monkeypatch) -> None:
     configure(tmp_path, monkeypatch)
     monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1")
     srv.KERNEL_READ.unlink(missing_ok=True)
-    client = TestClient(srv.app)
+    client = _client()
     assert client.post("/daemon/tick", json={"bridge": False}).status_code == 200
     body = client.post("/daemon/tick", json={"bridge": True}).json()
     assert body["ok"] is True, body
@@ -247,7 +295,7 @@ def test_daemon_tick_simulated_echo(tmp_path: Path, monkeypatch) -> None:
 def test_kernel_write_simulated_echo(tmp_path: Path, monkeypatch) -> None:
     configure(tmp_path, monkeypatch)
     monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1")
-    client = TestClient(srv.app)
+    client = _client()
     resp = client.post("/kernel/ternary/write", json={"value": 280})
     assert resp.status_code == 200
     body = resp.json()
@@ -268,7 +316,7 @@ def test_daemon_tick_simulated_writes_readback_file(tmp_path: Path, monkeypatch)
     configure(tmp_path, monkeypatch)
     monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1")
     srv.KERNEL_READ.unlink(missing_ok=True)
-    client = TestClient(srv.app)
+    client = _client()
     assert client.post("/daemon/tick", json={"bridge": False}).status_code == 200
     body = client.post("/daemon/tick", json={"bridge": True}).json()
     assert body["ok"] is True, body
@@ -282,7 +330,7 @@ def test_production_state_reports_rows(tmp_path: Path, monkeypatch) -> None:
     if not Path(os.getenv("OMNI_TEST_DAEMON_BIN", "target/debug/omnimind-gemelo-daemon")).exists():
         pytest.skip("daemon binary not built")
     configure(tmp_path, monkeypatch)
-    client = TestClient(srv.app)
+    client = _client()
     client.post("/daemon/tick", json={"bridge": False})
     state = client.get("/production/state").json()
     assert state["counts"]["shadow_telemetry"] >= 1
@@ -295,7 +343,7 @@ def test_production_state_reports_rows(tmp_path: Path, monkeypatch) -> None:
 
 def test_machine_db_has_user_version_and_index(tmp_path: Path, monkeypatch) -> None:
     configure(tmp_path, monkeypatch)
-    client = TestClient(srv.app)
+    client = _client()
     assert client.get("/machine/ternary").status_code == 200
     conn = sqlite3.connect(srv.MACHINE_DB)
     try:
@@ -318,14 +366,14 @@ def test_machine_db_has_user_version_and_index(tmp_path: Path, monkeypatch) -> N
 
 def test_kernel_write_rejects_out_of_range(tmp_path: Path, monkeypatch) -> None:
     configure(tmp_path, monkeypatch)
-    client = TestClient(srv.app)
+    client = _client()
     for payload in ({"value": 1000}, {"value": 1000, "as_trits": True}, {"value": -1000, "as_trits": True}):
         resp = client.post("/kernel/ternary/write", json=payload)
         assert resp.status_code == 422, resp.text
 
 
 def test_v1_models_is_model_agnostic() -> None:
-    client = TestClient(srv.app)
+    client = _client()
     data = client.get("/v1/models").json()["data"][0]
     assert data["id"] == srv.MODEL_ID
     assert "gemma" not in data["id"].lower()
@@ -333,7 +381,7 @@ def test_v1_models_is_model_agnostic() -> None:
 
 
 def test_chat_completions_without_upstream_is_actionable() -> None:
-    client = TestClient(srv.app)
+    client = _client()
     resp = client.post(
         "/v1/chat/completions",
         json={"model": srv.MODEL_ID, "messages": [{"role": "user", "content": "oi"}]},
@@ -356,7 +404,7 @@ def test_knowledge_search_local_endpoint(tmp_path: Path, monkeypatch) -> None:
     con.commit()
     con.close()
 
-    client = TestClient(srv.app)
+    client = _client()
     resp = client.post(
         "/knowledge/search",
         json={
@@ -409,7 +457,7 @@ def test_knowledge_catalog_schema_cross_with_mocks(monkeypatch, tmp_path: Path) 
         lambda query, **kwargs: {"query": query, "hits": [], "hit_count": 0, "sources": {}},
     )
 
-    client = TestClient(srv.app)
+    client = _client()
     catalog = client.get("/knowledge/catalog").json()
     assert catalog["read_only"] is True and catalog["mode"] == "catalog"
     assert catalog["total"] == 1
@@ -443,7 +491,7 @@ def test_knowledge_hf_endpoint_with_mock(monkeypatch) -> None:
             "hit_count": 1,
         },
     )
-    client = TestClient(srv.app)
+    client = _client()
     resp = client.post(
         "/knowledge/search",
         json={"query": "psi sigma", "mode": "hf", "repo": "org/ds", "k": 3},
@@ -462,3 +510,121 @@ def test_knowledge_hf_endpoint_with_mock(monkeypatch) -> None:
     assert client.post(
         "/knowledge/search", json={"query": "psi", "mode": "hf", "repo": "org/ds"}
     ).status_code == 502
+
+
+def test_validate_bind_non_loopback_requires_usable_token(monkeypatch) -> None:
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN_FILE", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_ALLOW_INSECURE_NO_AUTH", raising=False)
+    with pytest.raises(SystemExit):
+        srv._validate_bind("0.0.0.0")
+    monkeypatch.setenv("OMNI_ERIKA_API_TOKEN", "test-token")
+    srv._validate_bind("0.0.0.0")
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN")
+    monkeypatch.setenv("OMNI_ERIKA_API_TOKEN_FILE", "/nonexistent/token")
+    with pytest.raises(SystemExit):
+        srv._validate_bind("0.0.0.0")
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN_FILE")
+    monkeypatch.setenv("OMNI_ERIKA_ALLOW_INSECURE_NO_AUTH", "1")
+    srv._validate_bind("0.0.0.0")
+
+
+def test_loopback_auto_auth_for_mutating_endpoint(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "1")
+    client = _client()
+    assert client.get("/v1/models").status_code == 200
+    resp = client.post("/kernel/ternary/write", json={"value": 7})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["ok"] is True
+
+
+def test_token_required_even_on_loopback(monkeypatch) -> None:
+    monkeypatch.setenv("OMNI_ERIKA_API_TOKEN", "test-token-123")
+    client = _client()
+    assert client.get("/v1/models").status_code == 401
+    assert (
+        client.get(
+            "/v1/models", headers={"Authorization": "Bearer test-token-123"}
+        ).status_code
+        == 200
+    )
+    assert client.get("/v1/models", headers={"X-API-Key": "test-token-123"}).status_code == 200
+    assert client.get(
+        "/v1/models", headers={"Authorization": "Bearer wrong-token"}
+    ).status_code == 401
+    # /health is the public liveness endpoint.
+    assert client.get("/health").status_code == 200
+
+
+def test_non_loopback_without_token_fails_closed(monkeypatch) -> None:
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN_FILE", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_REQUIRE_AUTH", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_ALLOW_INSECURE_NO_AUTH", raising=False)
+    client = TestClient(srv.app, base_url="http://0.0.0.0")
+    assert client.get("/health").status_code == 200
+    assert client.get("/v1/models").status_code == 503
+    assert client.post("/kernel/ternary/write", json={"value": 1}).status_code == 503
+
+
+def test_require_auth_fails_closed_without_token(monkeypatch) -> None:
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN_FILE", raising=False)
+    monkeypatch.setenv("OMNI_ERIKA_REQUIRE_AUTH", "1")
+    client = _client()
+    assert client.get("/v1/models").status_code == 503
+    assert client.get("/health").status_code == 200
+
+
+def test_token_file_is_supported_and_missing_file_fails_closed(
+    monkeypatch, tmp_path: Path
+) -> None:
+    token_file = tmp_path / "control-token"
+    token_file.write_text("file-token-456\n", encoding="utf-8")
+    monkeypatch.setenv("OMNI_ERIKA_API_TOKEN_FILE", str(token_file))
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN", raising=False)
+    client = _client()
+    assert client.get("/v1/models").status_code == 401
+    assert (
+        client.get(
+            "/v1/models", headers={"Authorization": "Bearer file-token-456"}
+        ).status_code
+        == 200
+    )
+
+    monkeypatch.setenv("OMNI_ERIKA_API_TOKEN_FILE", str(tmp_path / "missing"))
+    assert client.get("/v1/models").status_code == 503
+
+
+def test_insecure_non_loopback_opt_in(monkeypatch) -> None:
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN_FILE", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_REQUIRE_AUTH", raising=False)
+    monkeypatch.setenv("OMNI_ERIKA_ALLOW_INSECURE_NO_AUTH", "1")
+    client = TestClient(srv.app, base_url="http://0.0.0.0")
+    assert client.get("/v1/models").status_code == 200
+
+
+def test_auth_uses_client_peer_not_bind_address(monkeypatch) -> None:
+    """Regression: uvicorn's scope['server'] is the per-connection local address.
+
+    A loopback peer is auto-authenticated even when the socket is bound to a
+    wildcard address; a non-loopback peer must be denied in that same setup.
+    """
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_API_TOKEN_FILE", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_REQUIRE_AUTH", raising=False)
+    monkeypatch.delenv("OMNI_ERIKA_ALLOW_INSECURE_NO_AUTH", raising=False)
+    middleware = srv.ControlPlaneAuthMiddleware(_DummyApp())
+    scope = {
+        "type": "http",
+        "path": "/v1/models",
+        "method": "GET",
+        "headers": [],
+        "server": ["0.0.0.0", 8080],
+        "client": ["127.0.0.1", 12345],
+    }
+    assert _middleware_status(middleware, scope) == 200
+    scope["client"] = ["203.0.113.5", 12345]
+    assert _middleware_status(middleware, scope) == 503
