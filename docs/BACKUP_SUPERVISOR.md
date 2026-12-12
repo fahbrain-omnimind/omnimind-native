@@ -16,19 +16,28 @@ como sucesso remoto).
 Configure em `config/backup_supervisor.local.json` (0600, fora do Git; o
 exemplo comente/ajuste em `config/backup_supervisor.example.json`):
 
+- `runtime_*` (obrigatórias, ver `docs/BACKUP_RUNTIME_DBS.md`):
+  `/tmp/omnimind/run/{integration-loop,workspace,kernel-core,mesh}` inteiros —
+  `state.sqlite` de cada serviço, `federation/dodecatiad_live.{json,jsonl,sqlite}`,
+  lakes Parquet (`federation/parquet/...` e `mesh/parquet/...`) e
+  `metrics.json`. São capturados com SQLite backup API (WAL dobrado no
+  snapshot; `-wal`/`-shm` nunca vão para o backup) e com `restore_path` no
+  manifesto, o que permite restaurar no layout de runtime.
 - `native_dbs`: `/content/omnimind-native/data/monitor/*.sqlite` (bancos
   principais; snapshot consistente via SQLite backup API, não cópia de
   arquivo durante escrita).
 - `erika_live_dbs`: `/tmp/omnimind/erika_live/**/*.sqlite`.
 - `reports`: `/tmp/omnimind/audits`, `/tmp/omnimind/erika_review/reviews` e
   `summary.md` do audit Sonar.
-- `runtime`: `runtime_config/steer_state.json` (se existir; é opcional no
+- `steer_state`: `runtime_config/steer_state.json` (se existir; é opcional no
   exemplo).
 - `activations`: `/tmp/omnimind/erika27b/vectors` (NPZ).
 - `inventory_roots`: diretórios onde novos bancos/relatórios devem ser
-  detectados automaticamente (`data/monitor` e `erika_live` no exemplo).
-  Se um arquivo não salvo aparecer, ele entra como candidato e, com
-  `auto_include_candidates: true`, é incluído na próxima execução.
+  detectados automaticamente. No config de runtime o valor é `[]`: a
+  descoberta implícita foi desligada para não varrer `/tmp/omnimind` nem
+  `/content/drive` em loop; a cobertura é declarada nas `sources`. Se um
+  arquivo não salvo aparecer numa `inventory_root`, ele entra como candidato e,
+  com `auto_include_candidates: true`, é incluído na próxima execução.
 
 Padrões de exclusão: `.git`, `target`, `node_modules`, `__pycache__`, `.venv`,
 `*.log`, nomes com `token`/`secret`, `*.key`/`*.pem`, arquivos temporários.
@@ -125,28 +134,35 @@ obrigatória; 2 erro de configuração/infraestrutura; 3 lock em uso.
 
 ## Restauração
 
+O fluxo completo de restore de runtime (layout `restore_path`, integridade
+SQLite/Parquet, boot e VM × máquina real) está em
+`docs/BACKUP_RUNTIME_DBS.md`. Resumo:
+
 ```bash
 python3 scripts/omnimind_backup_restore.py --list \
   --local-root /tmp/omnimind/omnimind_backups \
   --gdrive-root /content/drive/MyDrive/omnimind_native_backups
 
-# dry-run: verifica marcador, manifesto, hashes e árvore sem escrever
-python3 scripts/omnimind_backup_restore.py --run-id <RUN_ID> \
-  --local-root /tmp/omnimind/omnimind_backups \
-  --gdrive-root /content/drive/MyDrive/omnimind_native_backups \
-  --target /tmp/omnimind/restore-check --dry-run
+# verifica o run válido mais novo (GDrive primeiro) sem escrever
+python3 scripts/omnimind_backup_restore.py --latest --source gdrive --dry-run \
+  --gdrive-root /content/drive/MyDrive/omnimind_native_backups/runtime
 
 # restore para um target vazio/privado 0700 (ninguém está escrevendo lá)
-python3 scripts/omnimind_backup_restore.py --run-id <RUN_ID> \
-  --local-root /tmp/omnimind/omnimind_backups \
-  --gdrive-root /content/drive/MyDrive/omnimind_native_backups \
+python3 scripts/omnimind_backup_restore.py --latest --source gdrive \
+  --gdrive-root /content/drive/MyDrive/omnimind_native_backups/runtime \
   --target /tmp/omnimind/restore-<RUN_ID>
+
+# boot da VM: restaura o último run válido em /tmp/omnimind/run (ou pula se há dado vivo)
+./scripts/omnimind_boot_restore.sh --dry-run
+./scripts/omnimind_boot_restore.sh
 ```
 
 O restore verifica o status `valid`, o hash do manifesto, o hash de cada arquivo,
-ausência de symlinks e ausência de arquivos não listados. Só então copia para
-um staging privado e move para o target. O target precisa existir vazio/privado
-0700 ou não existir (pai existente); não sobrescreve. O relatório
+a segurança de cada `restore_path`, ausência de symlinks e ausência de arquivos
+não listados. Só então copia para um staging privado e move para o target. O
+target precisa existir vazio/privado 0700 ou não existir (pai existente); não
+sobrescreve. Depois do move, roda `PRAGMA integrity_check` em cada SQLite e lê
+os metadados de cada Parquet; falha de integridade aborta o restore. O relatório
 `_RESTORE_REPORT.json` é escrito dentro do target. Para restaurar sobre o
 sistema em operação: pare o daemon/servidor, restaure para um diretório novo,
 valide e troque o caminho de dados por symlink/rename, iniciando depois. Guarde
@@ -177,6 +193,10 @@ o acesso a datasets privados usa o helper no fluxo de conhecimento.
   local_only, binário sensível.
 - `tests/test_omnimind_backup_restore.py`: restore verificado, tamper, target
   ocupado, marcador inválido, restore remoto/`--list`.
+- `tests/test_omnimind_backup_runtime_dbs.py`: DB vivo com WAL, layout
+  `tree_root`/`restore_path`, lakes Parquet, restore com SHA+integridade,
+  `restore_path` inseguro, boot restore (skip live/restore/replace), pyarrow
+  ausente e parse dos configs de runtime.
 - `tests/test_hf_auth_hermetic.py`: env/cache, permissão 0600, symlink, sem
   vazamento no CLI.
 - `tests/test_path_safety_hermetic.py` (quando presente): path traversal,

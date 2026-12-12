@@ -30,12 +30,25 @@ runtime_config/*.json
 # Secrets, keys, environment files
 .env
 .env.*
+load_secrets.sh
+**/load_secrets.sh
+secrets/
 *.pem
 *.key
 *.p12
 *credentials*.json
 *secret*.json
 hosts.yml
+
+# Bancos e backups privados (nunca versionar)
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+backups/
+**/backups/
 
 # Local large datasets (HuggingFace / BICAN / BHA2)
 data/
@@ -49,3 +62,10 @@ datasets/
 # Local/per-user backup configuration (paths and source layout)
 config/backup_supervisor.local.json
 config/backup_supervisor.json
+config/backup_supervisor.runtime.json
+
+# Generated vendored kernel tree (use scripts/vendor_doxihewu.sh)
+vendor/
+
+# Root logs / diagnostic dumps
+*.log

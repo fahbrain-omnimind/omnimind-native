@@ -2,23 +2,21 @@
   "schema": "omnimind-backup-supervisor-v1",
   "interval_seconds": 1800,
   "retention_valid": 2,
-  "local_backup_root": "/tmp/omnimind/omnimind_backups",
-  "gdrive_root": "/content/drive/MyDrive/omnimind_native_backups",
+  "local_backup_root": "/tmp/omnimind/omnimind_backups_runtime",
+  "gdrive_root": "/path/to/private/backup/runtime",
   "upload": true,
-  "auto_include_candidates": true,
+  "auto_include_candidates": false,
   "allow_missing_sources": false,
   "allow_unredacted_binary": false,
+  "allow_parquet_copy_without_pyarrow": false,
   "max_file_bytes": 268435456,
   "allow_read_roots": [
     "/content/omnimind-native",
     "/tmp/omnimind",
     "/tmp/data",
-    "/content/drive/MyDrive"
+    "/path/to/private/backup"
   ],
-  "inventory_roots": [
-    "/content/omnimind-native/data/monitor",
-    "/tmp/omnimind/erika_live"
-  ],
+  "inventory_roots": [],
   "include_patterns": [
     "*.sqlite",
     "*.sqlite3",
@@ -33,12 +31,69 @@
   ],
   "sources": [
     {
+      "name": "runtime_integration_loop",
+      "paths": [
+        "/tmp/omnimind/run/integration-loop"
+      ],
+      "tree_root": "/tmp/omnimind/run/integration-loop",
+      "restore_root": "integration-loop",
+      "mode": "auto",
+      "required": true,
+      "recursive": true,
+      "note": "live run DB + federation json/sqlite + federation Parquet lake; jsonl mirror excluded (duplicates dodecatiad_snapshots + 1 part/ciclo, grows unbounded); WAL/SHM excluded (SQLite backup API snapshot)",
+      "exclude": [
+        "federation/dodecatiad_live.jsonl",
+        "dodecatiad_live.jsonl",
+        "projection_*.f32"
+      ]
+    },
+    {
+      "name": "runtime_workspace",
+      "paths": [
+        "/tmp/omnimind/run/workspace"
+      ],
+      "tree_root": "/tmp/omnimind/run/workspace",
+      "restore_root": "workspace",
+      "mode": "auto",
+      "required": true,
+      "recursive": true,
+      "note": "live run DB + phi cache; projection_*.f32 excluded (derived, deterministic seed 0x0AA1, regenerated on start)",
+      "exclude": [
+        "projection_*.f32"
+      ]
+    },
+    {
+      "name": "runtime_kernel_core",
+      "paths": [
+        "/tmp/omnimind/run/kernel-core"
+      ],
+      "tree_root": "/tmp/omnimind/run/kernel-core",
+      "restore_root": "kernel-core",
+      "mode": "auto",
+      "required": true,
+      "recursive": true,
+      "note": "live run DB + engine_metrics history"
+    },
+    {
+      "name": "runtime_mesh",
+      "paths": [
+        "/tmp/omnimind/run/mesh"
+      ],
+      "tree_root": "/tmp/omnimind/run/mesh",
+      "restore_root": "mesh",
+      "mode": "auto",
+      "required": true,
+      "recursive": true,
+      "note": "live run DB + 464D Parquet lake (run= partitions)"
+    },
+    {
       "name": "native_dbs",
       "paths": [
         "/content/omnimind-native/data/monitor/*.sqlite"
       ],
       "mode": "auto",
-      "note": "main twin banks; SQLite consistent snapshot + text-column redaction"
+      "required": false,
+      "note": "optional: main twin banks when present"
     },
     {
       "name": "erika_live_dbs",
@@ -47,7 +102,8 @@
         "/tmp/omnimind/erika_live/data/monitor/*.sqlite"
       ],
       "mode": "auto",
-      "note": "live Erika/machine banks"
+      "required": false,
+      "note": "optional: live Erika/machine banks"
     },
     {
       "name": "reports",
@@ -58,15 +114,17 @@
       ],
       "mode": "text",
       "sanitize": true,
-      "note": "internal reports, audit summaries, reviewer markdown"
+      "required": false,
+      "note": "optional: internal reports, audit summaries, reviewer markdown"
     },
     {
-      "name": "runtime",
+      "name": "steer_state",
       "paths": [
         "/content/omnimind-native/runtime_config/steer_state.json"
       ],
       "mode": "text",
-      "sanitize": true
+      "sanitize": true,
+      "required": false
     },
     {
       "name": "activations",
@@ -75,7 +133,19 @@
       ],
       "mode": "npz",
       "sanitize": false,
-      "note": "NPZ: string arrays U/S redacted (same dtype/length); numeric arrays copied"
+      "required": false,
+      "note": "optional NPZ: string arrays U/S redacted (same dtype/length); numeric arrays copied"
+    },
+    {
+      "name": "erika_activation_archive",
+      "paths": [
+        "/tmp/omnimind/erika27b/archive_npz/activation_vectors"
+      ],
+      "mode": "npz",
+      "sanitize": false,
+      "required": false,
+      "note": "cold NPZ archive: older than OMNI_ACT_VEC_KEEP (default 64); must also reach the private backup"
     }
-  ]
+  ],
+  "note": "Template: runtime DBs + Parquet lakes with boot restorable layout. Copy to backup_supervisor.local.json (0600) and adjust paths; see docs/BACKUP_RUNTIME_DBS.md. This file is the VM operator config."
 }

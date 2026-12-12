@@ -62,7 +62,10 @@ MANIFEST_SCHEMA = "omnimind-backup-manifest-v1"
 RESTORATION_SCHEMA = "omnimind-backup-restoration-v1"
 RUN_ID_RE = re.compile(r"^\d{8}T\d{6}Z-[0-9a-f]{8}$")
 DEFAULT_LOCAL_ROOT = temp_root() / "omnimind_backups"
-DEFAULT_GDRIVE_ROOT = Path("/content/drive/MyDrive/omnimind_native_backups")
+# Nunca fixar um caminho privado da VM no código público. O root de backup
+# (GDrive, NAS ou disco local) vem de OMNI_BACKUP_ROOT; sem ele, usa o diretório
+# temporário privado do processo.
+DEFAULT_GDRIVE_ROOT = Path(os.environ.get("OMNI_BACKUP_ROOT", str(DEFAULT_LOCAL_ROOT)))
 DEFAULT_INTERVAL_S = 1800
 MAX_KEEP = 2
 TEXT_SUFFIXES = {
@@ -81,7 +84,15 @@ EXCLUDE_DEFAULTS = (
     "**/__pycache__/**", ".venv/**", "**/.venv/**", "venv/**", "**/venv/**",
     "*.log", "**/*.log", "*token*", "**/*token*", "*secret*", "**/*secret*",
     "*.key", "**/*.key", "*.pem", "**/*.pem", "*.p12", "**/*.p12",
+    # SQLite WAL/SHM/journal are transient writer state, never a restoration
+    # point: the SQLite backup API already folds committed WAL pages into the
+    # consistent snapshot. Copying them separately would be a torn snapshot.
+    "*.sqlite-wal", "**/*.sqlite-wal", "*.sqlite-shm", "**/*.sqlite-shm",
+    "*.sqlite-journal", "**/*.sqlite-journal",
+    "*.db-wal", "**/*.db-wal", "*.db-shm", "**/*.db-shm",
+    "*.db-journal", "**/*.db-journal",
 )
+RESTORE_PATH_MAX_LEN = 240
 
 
 class BackupError(RuntimeError):
@@ -98,6 +109,11 @@ class SourceSpec:
     recursive: bool = True
     exclude: list[str] = field(default_factory=list)
     note: str = ""
+    # When set, files are stored under ``data/<name>/<path relative to tree_root>``
+    # and the manifest records a ``restore_path`` (``restore_root`` + relative
+    # path) so a restore can rebuild the runtime layout instead of a flat copy.
+    tree_root: str | None = None
+    restore_root: str | None = None
 
 
 @dataclass
@@ -114,12 +130,16 @@ class FileResult:
     findings: int = 0
     skipped: bool = False
     note: str = ""
+    # Destination path relative to the restore target (None = legacy layout:
+    # the backup path minus the ``data/`` prefix).
+    restore_path: str | None = None
 
 
 @dataclass
 class PlannedFile:
     src: Path
     spec: SourceSpec
+    index: int = 0
 
 
 @dataclass
@@ -185,6 +205,24 @@ def _config_from(data: dict[str, Any], config_path: Path) -> dict[str, Any]:
         exclude = item.get("exclude", [])
         if not isinstance(exclude, list) or not all(isinstance(p, str) for p in exclude):
             raise BackupError(f"sources[{index}].exclude must be a string array")
+        tree_root = item.get("tree_root")
+        restore_root = item.get("restore_root")
+        if (tree_root is None) != (restore_root is None):
+            raise BackupError(
+                f"sources[{index}]: tree_root and restore_root must be set together"
+            )
+        if tree_root is not None:
+            if not isinstance(tree_root, str) or not tree_root.strip():
+                raise BackupError(f"sources[{index}].tree_root must be a non-empty string")
+            if not isinstance(restore_root, str):
+                raise BackupError(f"sources[{index}].restore_root must be a string")
+            if restore_root.startswith("/") or "\\" in restore_root:
+                raise BackupError(
+                    f"sources[{index}].restore_root must be a relative POSIX path"
+                )
+            if ".." in Path(restore_root).parts:
+                raise BackupError(f"sources[{index}].restore_root must not contain '..'")
+            restore_root = restore_root.strip("/")
         sources.append(
             SourceSpec(
                 name=str(item.get("name") or f"source_{index}"),
@@ -195,6 +233,8 @@ def _config_from(data: dict[str, Any], config_path: Path) -> dict[str, Any]:
                 recursive=bool(item.get("recursive", True)),
                 exclude=exclude,
                 note=str(item.get("note", "")),
+                tree_root=tree_root,
+                restore_root=restore_root,
             )
         )
     allow_read = data.get("allow_read_roots", [])
@@ -209,6 +249,9 @@ def _config_from(data: dict[str, Any], config_path: Path) -> dict[str, Any]:
     auto_include = bool(data.get("auto_include_candidates", True))
     allow_unredacted_binary = bool(data.get("allow_unredacted_binary", False))
     allow_missing_sources = bool(data.get("allow_missing_sources", False))
+    allow_parquet_copy_without_pyarrow = bool(
+        data.get("allow_parquet_copy_without_pyarrow", False)
+    )
     try:
         max_file_bytes = int(data.get("max_file_bytes", 256 * 1024 * 1024))
     except (TypeError, ValueError) as exc:
@@ -229,6 +272,7 @@ def _config_from(data: dict[str, Any], config_path: Path) -> dict[str, Any]:
         "auto_include_candidates": auto_include,
         "allow_unredacted_binary": allow_unredacted_binary,
         "allow_missing_sources": allow_missing_sources,
+        "allow_parquet_copy_without_pyarrow": allow_parquet_copy_without_pyarrow,
         "max_file_bytes": max_file_bytes,
         "config_path": config_path,
         "config_sha256": _sha256_file(config_path),
@@ -241,6 +285,18 @@ def _sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _machine_id() -> str | None:
+    """Stable machine identity for cross-machine restore refusal."""
+    for path in (Path("/etc/machine-id"), Path("/var/lib/dbus/machine-id")):
+        try:
+            value = path.read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        if value:
+            return value
+    return None
 
 
 def _read_roots(config: dict[str, Any]) -> tuple[Path, ...]:
@@ -664,14 +720,42 @@ def _verify_sqlite_redacted(conn: sqlite3.Connection, redactor) -> None:
         )
 
 
-def _redact_parquet(src: Path, dst: Path, redactor) -> FileResult:
+def _redact_parquet(
+    src: Path,
+    dst: Path,
+    redactor,
+    *,
+    allow_copy_without_pyarrow: bool = False,
+) -> FileResult:
     try:
         import pyarrow as pa
         import pyarrow.parquet as pq
-    except ImportError as exc:  # pragma: no cover - pyarrow is available in the repo env
-        raise BackupError(f"pyarrow required for parquet redaction: {exc}") from exc
+    except ImportError as exc:
+        if not allow_copy_without_pyarrow:
+            raise BackupError(
+                "pyarrow is required for parquet column redaction; install "
+                "pyarrow or set allow_parquet_copy_without_pyarrow=true to copy "
+                f"parquet bytes without column redaction ({exc})"
+            ) from exc
+        # Explicit operator opt-in: copy the bytes, scan them, and label the
+        # weaker guarantee in the manifest instead of pretending it was redacted.
+        result = _copy_binary(src, dst, redactor, allow_unredacted=True)
+        result.mode = "parquet"
+        result.action = "copied_parquet_no_column_redaction"
+        result.note = "pyarrow unavailable; parquet copied byte-scanned without column redaction"
+        return result
+    last_error: Exception | None = None
+    table = None
+    for _attempt in range(3):
+        try:
+            table = pq.read_table(src)
+            break
+        except Exception as exc:  # noqa: BLE001 - live writer may be replacing a part
+            last_error = exc
+            time.sleep(0.2)
+    if table is None:
+        raise BackupError(f"cannot read parquet {src}: {last_error}")
     try:
-        table = pq.read_table(src)
         for index, name in enumerate(table.column_names):
             field = table.schema.field(name)
             if pa.types.is_string(field.type) or pa.types.is_large_string(field.type):
@@ -845,13 +929,19 @@ def _process_file(
     sanitize: bool,
     redactor,
     allow_unredacted_binary: bool,
+    allow_parquet_copy_without_pyarrow: bool = False,
 ) -> FileResult:
     if mode == "sqlite":
         result = _redact_sqlite(src, dst, redactor, [])
         result.source = source_name
         return result
     if mode == "parquet":
-        result = _redact_parquet(src, dst, redactor)
+        result = _redact_parquet(
+            src,
+            dst,
+            redactor,
+            allow_copy_without_pyarrow=allow_parquet_copy_without_pyarrow,
+        )
         result.source = source_name
         return result
     if mode == "npz":
@@ -912,11 +1002,32 @@ def _build_manifest(
     warnings: list[str],
     upload_enabled: bool,
 ) -> dict[str, Any]:
+    entry_list: list[dict[str, Any]] = []
+    for item in sorted(files, key=lambda entry: entry.path):
+        entry: dict[str, Any] = {
+            "path": item.path,
+            "source": item.source,
+            "mode": item.mode,
+            "action": item.action,
+            "bytes": item.bytes,
+            "sha256": item.sha256,
+            "source_sha256": item.source_sha256,
+            "redacted": item.redacted,
+            "scanned": item.scanned,
+            "findings": item.findings,
+            "skipped": item.skipped,
+        }
+        if item.restore_path:
+            entry["restore_path"] = item.restore_path
+        if item.note:
+            entry["note"] = item.note
+        entry_list.append(entry)
     return {
         "schema": MANIFEST_SCHEMA,
         "run_id": run_id,
         "created_at": created_at,
         "host": os.uname().nodename,
+        "machine_id": _machine_id(),
         "config_sha256": config["config_sha256"],
         "retention_valid": config["retention_valid"],
         "upload_enabled": upload_enabled,
@@ -926,24 +1037,13 @@ def _build_manifest(
             "candidates": len(candidates),
             "missing": len(missing),
             "errors": len(errors),
+            "restore_files": len(files),
         },
+        "restore_roots": sorted(
+            {spec.restore_root for spec in config["sources"] if spec.restore_root is not None}
+        ),
         "sources": sorted({item.source for item in files if item.source}),
-        "files": [
-            {
-                "path": item.path,
-                "source": item.source,
-                "mode": item.mode,
-                "action": item.action,
-                "bytes": item.bytes,
-                "sha256": item.sha256,
-                "source_sha256": item.source_sha256,
-                "redacted": item.redacted,
-                "scanned": item.scanned,
-                "findings": item.findings,
-                "skipped": item.skipped,
-            }
-            for item in sorted(files, key=lambda entry: entry.path)
-        ],
+        "files": entry_list,
         "inventory_candidates": _public_candidates(candidates),
         "missing": missing,
         "errors": errors,
@@ -1071,21 +1171,71 @@ def _prune_root(root: Path, keep: int, *, dry_run: bool) -> list[str]:
 # Backup execution
 # ---------------------------------------------------------------------------
 
+def _tree_relative(spec: SourceSpec, src: Path) -> str | None:
+    """POSIX path of *src* relative to ``spec.tree_root`` (None for flat specs)."""
+    if spec.tree_root is None:
+        return None
+    root = Path(spec.tree_root).expanduser().resolve()
+    try:
+        relative = src.resolve().relative_to(root)
+    except ValueError as exc:
+        raise BackupError(f"source outside tree_root {root}: {src}") from exc
+    rel_posix = relative.as_posix()
+    if not rel_posix or rel_posix in {".", ""} or ".." in relative.parts:
+        raise BackupError(f"unsafe relative path under tree_root: {rel_posix!r}")
+    return rel_posix
+
+
+def _restore_path_for(spec: SourceSpec, rel_posix: str) -> str:
+    """Target-relative restore path: ``restore_root`` + tree-relative path."""
+    prefix = (spec.restore_root or "").strip("/")
+    out = f"{prefix}/{rel_posix}" if prefix else rel_posix
+    if len(out) > RESTORE_PATH_MAX_LEN:
+        raise BackupError(f"restore_path too long ({len(out)}): {out[:80]}...")
+    if out.startswith("/") or "\\" in out or ".." in Path(out).parts:
+        raise BackupError(f"unsafe restore_path: {out!r}")
+    return out
+
+
 def _process_planned(
     config: dict[str, Any],
     planned: list[PlannedFile],
     staging: Path,
     *,
     allow_unredacted_binary: bool,
-) -> tuple[list[FileResult], list[str]]:
+) -> tuple[list[FileResult], list[str], list[str]]:
     redactor = make_redactor()
     results: list[FileResult] = []
     errors: list[str] = []
+    warnings: list[str] = []
+    restore_seen: dict[str, str] = {}
     for index, item in enumerate(planned):
         safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", item.src.name)[:120] or "file"
-        destination_dir = staging / "data" / item.spec.name
-        destination_dir.mkdir(parents=True, exist_ok=True)
-        dst = destination_dir / f"{index:06d}_{safe_name}"
+        try:
+            tree_rel = _tree_relative(item.spec, item.src)
+        except BackupError as exc:
+            errors.append(f"{item.spec.name}: {exc}")
+            continue
+        restore_path: str | None = None
+        if tree_rel is not None:
+            try:
+                restore_path = _restore_path_for(item.spec, tree_rel)
+            except BackupError as exc:
+                errors.append(f"{item.spec.name}: {exc}")
+                continue
+            if restore_path in restore_seen:
+                errors.append(
+                    "restore_path collision: "
+                    f"{restore_path!r} from {item.spec.name} and {restore_seen[restore_path]}"
+                )
+                continue
+            restore_seen[restore_path] = item.spec.name
+            dst = staging / "data" / item.spec.name / tree_rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            destination_dir = staging / "data" / item.spec.name
+            destination_dir.mkdir(parents=True, exist_ok=True)
+            dst = destination_dir / f"{index:06d}_{safe_name}"
         mode = _mode_for(item.src, item.spec.mode)
         sanitize = (
             item.spec.sanitize
@@ -1095,13 +1245,21 @@ def _process_planned(
         try:
             size = item.src.stat().st_size
         except OSError as exc:
-            errors.append(f"{item.spec.name}:{item.src}: {type(exc).__name__}: {exc}")
+            message = f"{item.spec.name}:{item.src}: {type(exc).__name__}: {exc}"
+            if item.spec.required:
+                errors.append(message)
+            else:
+                warnings.append("fonte opcional desapareceu durante o backup: " + message)
             continue
         if size > config["max_file_bytes"]:
-            errors.append(
+            message = (
                 f"{item.spec.name}:{item.src}: file too large "
                 f"({size} > {config['max_file_bytes']} bytes)"
             )
+            if item.spec.required:
+                errors.append(message)
+            else:
+                warnings.append("fonte opcional ignorada: " + message)
             continue
         try:
             result = _process_file(
@@ -1112,15 +1270,29 @@ def _process_planned(
                 sanitize=sanitize,
                 redactor=redactor,
                 allow_unredacted_binary=allow_unredacted_binary,
+                allow_parquet_copy_without_pyarrow=config.get(
+                    "allow_parquet_copy_without_pyarrow", False
+                ),
             )
+        except (FileNotFoundError, OSError) as exc:
+            # Fontes de runtime (ex.: vetores de ativação) podem ser rotacionadas
+            # enquanto o backup corre. Fonte opcional que desapareceu é warning,
+            # não motivo para invalidar o run inteiro.
+            message = f"{item.spec.name}:{item.src}: {type(exc).__name__}: {exc}"
+            if item.spec.required:
+                errors.append(message)
+            else:
+                warnings.append("fonte opcional desapareceu durante o backup: " + message)
+            continue
         except Exception as exc:  # noqa: BLE001 - fail closed, never silently skip
             # A source that cannot be safely copied must not silently
             # disappear; record it and fail the run.
             errors.append(f"{item.spec.name}:{item.src}: {type(exc).__name__}: {exc}")
             continue
-        result.path = (destination_dir / dst.name).relative_to(staging).as_posix()
+        result.path = dst.relative_to(staging).as_posix()
+        result.restore_path = restore_path
         results.append(result)
-    return results, errors
+    return results, errors, warnings
 
 
 def build_plan(config: dict[str, Any], *, inventory_only: bool = False) -> Plan:
@@ -1264,6 +1436,53 @@ def _upload_run(
     return remote.name
 
 
+def _plan_summary(plan: Plan) -> list[dict[str, Any]]:
+    """Per-source coverage for dry-run/inventory evidence."""
+    by_spec: dict[str, dict[str, Any]] = {}
+    for item in plan.files:
+        entry = by_spec.setdefault(
+            item.spec.name,
+            {
+                "name": item.spec.name,
+                "mode": item.spec.mode,
+                "tree": item.spec.tree_root is not None,
+                "restore_root": item.spec.restore_root,
+                "files": 0,
+                "bytes": 0,
+                "sqlite": 0,
+                "parquet": 0,
+            },
+        )
+        entry["files"] += 1
+        try:
+            entry["bytes"] += item.src.stat().st_size
+        except OSError:
+            pass
+        mode = _mode_for(item.src, item.spec.mode)
+        if mode == "sqlite":
+            entry["sqlite"] += 1
+        elif mode == "parquet":
+            entry["parquet"] += 1
+    return [by_spec[name] for name in sorted(by_spec)]
+
+
+def _restore_samples(plan: Plan, limit: int = 12) -> list[str]:
+    samples: list[str] = []
+    for item in plan.files:
+        if item.spec.tree_root is None:
+            continue
+        try:
+            rel = _tree_relative(item.spec, item.src)
+            if rel is None:
+                continue
+            samples.append(_restore_path_for(item.spec, rel))
+        except BackupError:
+            continue
+        if len(samples) >= limit:
+            break
+    return samples
+
+
 def execute(config: dict[str, Any], *, dry_run: bool = False, upload_override: bool | None = None) -> int:
     upload = config["upload"] if upload_override is None else upload_override
     if upload and config["gdrive_root"] is None:
@@ -1276,6 +1495,9 @@ def execute(config: dict[str, Any], *, dry_run: bool = False, upload_override: b
                 {
                     "ok": not plan.errors,
                     "files": len(plan.files),
+                    "restore_files": len(plan.files),
+                    "specs": _plan_summary(plan),
+                    "restore_samples": _restore_samples(plan),
                     "candidates": _public_candidates(plan.candidates),
                     "missing": plan.missing,
                     "errors": plan.errors,
@@ -1315,15 +1537,23 @@ def execute(config: dict[str, Any], *, dry_run: bool = False, upload_override: b
                 print("ERROR: backup plan errors: " + "; ".join(plan.errors[:5]), file=sys.stderr)
                 return 1
 
-            results, errors = _process_planned(
+            results, errors, warnings = _process_planned(
                 config,
                 plan.files,
                 staging,
                 allow_unredacted_binary=config["allow_unredacted_binary"],
             )
+            if warnings:
+                plan.warnings.extend(warnings)
             if any("unredacted" in result.action for result in results):
                 plan.warnings.append(
                     "unredacted/sensitive binary content included only via explicit override"
+                )
+            if any(
+                result.action == "copied_parquet_no_column_redaction" for result in results
+            ):
+                plan.warnings.append(
+                    "pyarrow unavailable: parquet copied byte-scanned without column redaction"
                 )
             if errors:
                 plan.errors.extend(errors)
@@ -1421,6 +1651,7 @@ def execute(config: dict[str, Any], *, dry_run: bool = False, upload_override: b
                 "upload_enabled": upload,
                 "remote": remote_name,
                 "counts": manifest["counts"],
+                "restore_roots": manifest.get("restore_roots", []),
                 "errors": plan.errors,
                 "warnings": plan.warnings,
                 "missing": plan.missing,
@@ -1439,6 +1670,7 @@ def execute(config: dict[str, Any], *, dry_run: bool = False, upload_override: b
                         "run_id": run_id,
                         "status": "valid",
                         "files": len(results),
+                        "restore_files": manifest["counts"]["restore_files"],
                         "bytes": manifest["counts"]["bytes"],
                         "candidates": len(plan.candidates),
                         "remote": remote_name,
