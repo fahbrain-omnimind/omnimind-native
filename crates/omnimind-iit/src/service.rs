@@ -1962,7 +1962,9 @@ mod tests {
             assert!(phi["ceiling"].is_null());
             assert!(phi["ceiling_reason"].is_string());
             assert!(phi["exact"].is_null());
-            assert!(phi["ceiling_hit"].is_null());
+            // Sem Φ do ciclo, o teto pode ser `null` (sem outcome) ou `false`
+            // (outcome presente mas amostra insuficiente). Não pode ser hit.
+            assert!(phi["ceiling_hit"].is_null() || phi["ceiling_hit"] == false);
         } else {
             assert!(phi["metric_id"].is_string());
             assert!(phi["value"].is_number());
