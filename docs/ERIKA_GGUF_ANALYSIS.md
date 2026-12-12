@@ -1,5 +1,9 @@
 # Análise do servidor Erika/GGUF (`omni_worker`) — capacidade e métodos
 
+> **Documento de referência externa.** Descreve o serviço de outro repositório,
+> para contextualização. Não é dependência de execução do `omnimind-native`,
+> que não importa esse código.
+
 > **Escopo:** apenas estudo/ análise. **Não** foi copiado código Python para
 > `omnimind-native` e **não** foi criado crate Rust no `omni_worker`. O servidor
 > implementado em `omnimind-native/server/` é uma camada de controle/orquestração,

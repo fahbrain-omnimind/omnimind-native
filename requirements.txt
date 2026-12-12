@@ -1,0 +1,17 @@
+# Runtime Python dependencies for the OmniMind system venv.
+# IMPORTANT: this is NOT the Hermes CLI venv. Hermes has its own venv under
+# ~/.hermes/installs/...; the system must not share it.
+# Create/update with: scripts/omnimind_python_env.sh
+# Default system venv: /content/venvs/omnimind (Python 3.12, /usr/bin/python3.12).
+# Install with: uv pip install --python <venv>/bin/python -r requirements.txt
+
+numpy==2.4.6
+pandas==2.2.3
+pyarrow==23.0.1
+duckdb==1.3.2
+fastapi==0.165.0
+uvicorn==0.55.0
+httpx==0.29.0
+pydantic==2.14.4
+huggingface_hub==1.33.0
+scipy==1.16.3

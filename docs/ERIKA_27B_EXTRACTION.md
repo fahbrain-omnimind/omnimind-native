@@ -1,5 +1,10 @@
 # Extração do Erika 27B Q4_K_M (`qwen35`) com `llama-server` patchado
 
+> **Documento de referência do serviço externo.** O servidor e o patch pertencem
+> ao repositório que os produz; o `omnimind-native` não os importa nem os usa no
+> próprio build. O nativo consome só o contrato HTTP/arquivo em
+> `docs/ERIKA_UPSTREAM_CONTRACT.md`.
+
 ## Artefato real
 
 - Arquivo: `/content/models/erika-qwen38-q4_k_m/erika-qwen38-27b-uncensored-agentic-Q4_K_M.gguf`

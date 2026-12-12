@@ -1,0 +1,162 @@
+# OmniMind Native — runtime da VM e da máquina real
+
+Este repositório é o **runtime nativo** do OmniMind. O “modelo” não é o LLM:
+é o sistema — estado psicanalítico, kernel, máquina não binária e rede. O
+LLM/GGUF é interface/atuação, não o núcleo.
+
+Este repositório prepara o mesmo software para instalação em máquina real do
+usuário (systemd/supervisord/script); a VM é o ambiente de desenvolvimento e
+validação operacional.
+
+## 1. Regra de ouro: cada máquina tem seu banco
+
+- A Dodecatíade **lê a máquina** (CPU, GPU/VRAM, RAM, thermal, power) e grava
+  o estado **desta** máquina.
+- Não se importa baseline de Dodecatíade de outra máquina. O i5 é **apenas
+  referência de estudo/código**, não alvo de validação nem fonte de dados; a
+  máquina de registro é esta VM (ou o guest QEMU preparado).
+- `data/` local + Parquet lake são a verdade operacional; HF é upstream de
+  consulta/restore, não substitui o banco local.
+
+## 2. Onde cada coisa roda
+
+| Camada | VM (L4) | Máquina real (usuário) |
+|---|---|---|
+| Serviços Rust user-space | sim | sim |
+| Dodecatíade/malha/workspace | sim | sim |
+| Inferência GGUF (GPU) | sim | sem GPU |
+| Módulo `.ko` / `/proc/omnimind` | não (container) | sim |
+| eBPF | não (container) | sim |
+| QEMU guest p/ validar kernel | sim (TCG) | opcional |
+
+O que não roda na VM por limite de container (sem `CAP_SYS_MODULE`, sem
+headers do kernel em execução, sem `/dev/kvm`, sem systemd) vai para guest
+QEMU TCG ou para a máquina real. Ver `docs/QEMU_TCG_NO_KVM.md` e
+`docs/RUNTIME_VM.md`.
+
+## 3. Persistência: SQLite + Parquet, não Qdrant
+
+- Cada serviço grava `state.sqlite` (WAL, `synchronous=NORMAL`) com
+  `service_runs`, `service_metrics` e tabelas de domínio.
+- O lake de troca é **Parquet** (leitura e escrita). Qdrant não é caminho
+  nativo; o código legado que usa Qdrant é referência, não destino.
+- O frame vivo OMNIHOT1 (`/dev/shm/omnimind_workspace.bin`) é o canal quente
+  entre workspace e consumidores.
+- Restore: backup privado no GDrive (estado/bancos) é restaurado no boot da
+  VM; o runtime recria os diretórios e continua do banco restaurado, sem
+  sobrescrever dado vivo.
+
+## 4. Fluxo do sistema
+
+```
+sensores da máquina (/proc, nvidia-smi, cgroup)
+  → Dodecatíade (12 casas, Freud 10D, malha)
+  → SharedWorkspace (módulos, histórico, OMNIHOT1)
+  → IntegrationLoop (Φ/Ψ/σ/ε, ciclos, federação)
+  → SQLite + Parquet + métricas
+  → LLM/GGUF (inferência, extração MPS) — última camada
+```
+
+## 5. Serviços implementados (14)
+
+- `omnimind-integration-loop-service` — loop contínuo + federação
+  Dodecatíade (`dodecatiad_live.json/.jsonl/.sqlite` + Parquet) + SQLite.
+- `omnimind-workspace-service` — SharedWorkspace + 12 casas `dodeca.*` +
+  frame OMNIHOT1 + SQLite.
+- `omnimind-kernel-core-service` — engines (TranscendentKernel,
+  DodecatiadDefender, Freud10D, Desire, quantum bridge, multi-lattice).
+- `omnimind-mesh-service` — malha psicanalítica 464D (15 sub-redes, INRC) +
+  SQLite + Parquet.
+- `omnimind-ternary-service`, `omnimind-septenary-service`,
+  `omnimind-vector-service`, `omnimind-admissibility-service`,
+  `omnimind-shm-service`, `omnimind-affect-service`,
+  `omnimind-bayesian-service`, `omnimind-consciousness-service`,
+  `omnimind-iit-service`, `omnimind-shadow-service` — onda 2, cada um com DB
+  WAL, métricas, Parquet e testes.
+
+Supervisor na VM (systemd só em máquina real):
+
+```bash
+supervisord -c /etc/supervisor/supervisord.conf
+supervisorctl status
+scripts/omnimind_dual_mode.sh status
+scripts/omnimind_runtime_doctor.py --interval 3
+```
+
+O doctor é o gate operacional: PID/frescor/ciclos/DB crescendo/frame vivo e
+honestidade (`operational` com fonte ausente = falha). Teste unitário não
+substitui liveness; ver `docs/RUNTIME_LIVENESS_TESTS.md`.
+
+### Ambientes Python (não misturar)
+
+- **Hermes CLI**: venv próprio (`~/.hermes/installs/.../venv`), Python 3.14.
+  Nunca é o venv do sistema.
+- **Sistema OmniMind**: `/content/venvs/omnimind` (Python 3.12,
+  `scripts/omnimind_python_env.sh`), com `requirements.txt` (FastAPI, uvicorn,
+  httpx, duckdb, pyarrow, pandas, numpy, huggingface_hub).
+- **Quantum/PyPhi**: `/content/venvs/quantum3` (Python 3.11), com
+  `requirements-quantum.txt` e shim de `collections` para PyPhi 1.2.
+- Serviços Rust não usam Python; o control plane/knowledge/backup usam o venv
+  do sistema, nunca o do Hermes.
+
+## 6. Estado de implementação (não confundir com “pronto”)
+
+Implementado e verificado:
+- **Malha 464D em Rust**: crate `omnimind-mesh` (15 sub-redes, INRC,
+  projeções 464↔64, SQLite+Parquet, 65 testes).
+- **Parquet de saída** da federação Dodecatíade: 1 partição por ciclo,
+  schema versionado, round-trip (105 testes no integration-loop).
+- **Ingestão da Dodecatíade no SharedWorkspace**: 12 casas como módulos
+  `dodeca.*`, frame OMNIHOT1 com 14 módulos, DB e métricas (56 testes).
+- **Doctor de liveness** e supervisor sem systemd.
+
+Ainda ausente ou em correção (P0):
+- **104D**: só em documentação; sem módulo/DB/endpoint.
+- **Kernel-space real (`/proc/omnimind`, `.ko`, eBPF)**: não roda no
+  container. Na VM a **função** de proc é suprida pelo `/proc` nativo
+  (`mode=vm_native_proc`, contagem de processos, load, memória, cgroups), e
+  isso **não degrada** o runtime; para kernel-space real, guest QEMU TCG ou
+  máquina real do usuário. Ver `docs/VM_REALITY_QEMU.md`.
+- **Separação público/privado e multi-tenant**: código no repo; DBs, Parquet,
+  backups e segredos no state root/backup root por tenant. Ver
+  `docs/PUBLIC_PRIVATE_SEPARATION.md`.
+- **Tutela de interação humano-modelo**: módulo sensível, opt-in e default
+  desligado; verificação do hook/preloader do Kilombo e plano de port nativo em
+  `docs/INTERACTION_TUTELAGE_NATIVE_PORT.md` e `config/sensitive_modules.json`.
+- **Política de conteúdo terminal/Erika**: estudo/pesquisa não é bloqueado por
+  palavra-chave; ver `docs/CONTENT_POLICY.md` e `config/content_policy.json`.
+- **constantes de hardware de outra máquina** não devem calibrar a VM (TDP/Tjmax
+  devem vir da máquina, não de `unwrap_or(45.0)`).
+- **supervisor**: `supervisord` instalado; a config com os 14 serviços precisa
+  ser instalada em `/etc/supervisor/conf.d/` num turno privilegiado. Até lá,
+  4 rodam no supervisord e 10 no script dual-mode.
+
+Já fechados nesta rodada: machine_id estável em JSON/Parquet/SQLite, Qdrant
+gateado (sem vetor de 4 zeros), writers deduplicados, Φ com `ceiling_hit`/
+`metric_id`/precedência, backup+restore dos DBs/lakes Parquet no boot.
+
+Regra: ausência vira implementação ou `absent/degraded` explícito; nunca
+`operational` sem fonte real.
+
+## 7. Fronteiras entre repositórios
+
+Mapas: `docs/PSYCHOANALYTIC_NETWORK_MAP.md` (malha 464D) e
+`docs/PSYCHOANALYTIC_SYSTEM_MAP.md` (sistema total: 4 planos, 40 linhas,
+módulos fora do mesh e interfaces neuro/brain).
+
+- `omnimind-native`: runtime, serviços, contratos, DBs, Parquet.
+- `Doxihewu-OmniMind-Kernel`: engines/kernel e módulo; referência de cálculo.
+- `omni_worker` / `omnimind-kilombo`: **referência de código e operação**.
+  Não são dependência de runtime do nativo; não copiar dados/baseline de
+  outra máquina.
+- HF: upstream de consulta/restore. O banco público real é
+  `omnimind-dodecatiad-v3-evidence`; `doxihewu-omnimind` é privado e contém
+  docs, não DB.
+
+## 8. Regras para agentes
+
+- Não misturar sistemas: código do kilombo serve para saber o que faz e como
+  converte; não para trazer Qdrant/DBs de outra máquina.
+- Não declarar operational sem fonte real; `degraded` com motivo é correto.
+- Não commitar/pushar sem decisão do operador.
+- Toda ausência deve virar implementação ou `not_localized` explícito.

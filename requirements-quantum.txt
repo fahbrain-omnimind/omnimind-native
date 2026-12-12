@@ -1,0 +1,9 @@
+# Optional quantum/IIT runtime dependencies (kilombo/omni_worker, Python).
+# Install in a dedicated venv. Python 3.11 is recommended: PyPhi 1.2.0 fails
+# on Python 3.12 (`cannot import name 'Iterable' from 'collections'`).
+# Verified install: pyphi 1.2.0, quimb 1.16.0, pyqpanda3 0.5.1, qiskit 2.6.3.
+
+pyphi==1.2.0
+quimb==1.16.0
+pyqpanda3==0.5.1
+qiskit==2.6.3

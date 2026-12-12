@@ -1,5 +1,9 @@
 # COMECE AQUI — OmniMind Native (passo a passo)
 
+> **Política do i5:** o i5 é apenas referência de estudo/código. Não valide
+> este runtime contra o i5, não importe bancos/baseline dele. A máquina de
+> registro é esta VM (ou guest QEMU preparado). Ver `docs/I5_POLICY.md`.
+
 > Guia rápido construído a partir das dificuldades **reais** encontradas na instalação
 > em VM Google Colab (2026-12-08). Leia antes de qualquer build.
 > Documentos complementares: `ARCHITECTURE.md`, `DEPLOYMENT.md`, `QEMU_KERNEL_MODULE.md`.
@@ -99,7 +103,9 @@ Limitações observadas nesta VM (2026-12-09), sem alterar o projeto:
    kernel Rust-enabled; não confundir isso com "módulo inválido" — no i5 ele opera.
 4. A presença das funções kernel/QEMU é mantida (dual mode); nada foi removido do código.
 
-**Recomendação:** para buildar/carregar o módulo use o host i5 (Linux + headers) ou um guest
+**Recomendação:** para buildar/carregar o módulo use um guest QEMU preparado
+(Linux + headers). O i5 é apenas referência de estudo, não alvo de validação
+deste runtime.
 QEMU com kernel `CONFIG_RUST=y` e toolchain Rust-for-Linux; na VM use os crates de usuário
 para testes. Ver `QEMU_KERNEL_MODULE.md` e `PORTING_LOG.md` (fase 3) para o fluxo original.
 
@@ -254,3 +260,37 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   dummy/null, `--device /dev/snd` só se houver áudio real) e o que enviar
   (stderr completo, versão, `ps`/`pstree`, `env`): 
   `docs/ALSA_INTERFACE_DIAGNOSIS.md`. Não confirmado/fixado aqui.
+
+## 14. Runtime VM 2026-12-12 — serviços, supervisor e malha
+
+- **14 serviços completos**: `omnimind-integration-loop-service`,
+  `omnimind-workspace-service`, `omnimind-kernel-core-service`,
+  `omnimind-mesh-service`, `omnimind-ternary-service`,
+  `omnimind-septenary-service`, `omnimind-vector-service`,
+  `omnimind-admissibility-service`, `omnimind-shm-service`,
+  `omnimind-affect-service`, `omnimind-bayesian-service`,
+  `omnimind-consciousness-service`, `omnimind-iit-service`,
+  `omnimind-shadow-service`.
+- Dodecatíade na malha: 12 casas publicadas como `dodeca.*` no
+  SharedWorkspace/frame OMNIHOT1, junto de `mesh.464d` (z_464 real do mesh),
+  host e workspace (15 módulos).
+- Federação Dodecatíade grava JSON/JSONL/SQLite **e Parquet** por ciclo;
+  malha 464D grava SQLite + Parquet. O caminho nativo é Parquet, **não Qdrant**.
+- Supervisor na VM: `supervisord` (`/etc/supervisor/conf.d/omnimind.conf`);
+  máquina real: systemd (`deploy/systemd`); fallback: script. Ver
+  `docs/RUNTIME_DUAL_MODE.md` e `scripts/omnimind_dual_mode.sh`.
+- Doctor de liveness: `scripts/omnimind_runtime_doctor.py` (PID, ciclos, DB
+  crescendo, integridade, frame/malha, honestidade). Estado atual:
+  `OVERALL operational`.
+- `/proc/omnimind` ausente no container **não é degradação**: a função é
+  suprida por `/proc` nativo (`mode=vm_native_proc`); kernel-space real fica
+  para guest QEMU TCG ou máquina real futura (`docs/VM_REALITY_QEMU.md`).
+- Dependências Python: `requirements.txt` (runtime) e `requirements-ci.txt`
+  (CI), com numpy/pandas/pyarrow/duckdb/fastapi/uvicorn/httpx/pydantic/
+  huggingface_hub/scipy.
+- Mapa conceito→operador→dado bio/neuro→módulo: `docs/PSYCHOANALYTIC_NETWORK_MAP.md`
+  (malha 464D) e `docs/PSYCHOANALYTIC_SYSTEM_MAP.md` (sistema total, 4 planos,
+  40 linhas, módulos fora do mesh e interfaces neuro/brain).
+- Documentos de referência: `README.md`, `docs/RUNTIME_CONTRACT.md`,
+  `docs/RUNTIME_LIVENESS_TESTS.md`, `docs/RUNTIME_DODECATIAD_WORKSPACE.md`,
+  `docs/RUNTIME_DODECATIAD_PARQUET.md`, `docs/RUNTIME_MESH.md`.

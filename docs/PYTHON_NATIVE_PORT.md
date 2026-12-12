@@ -1,5 +1,9 @@
 # Port Python → Rust/C++ no caminho LLM/extracao
 
+> Inventário de portação, não dependencia de execucao. O nativo nao importa o
+> codigo de `omni_worker`; este documento apenas lista o que ainda e Python no
+> caminho e o que ja foi portado.
+
 ## Inventario
 
 Ja nativo (crates/PyO3): `omnimind-kernel-core`, `workspace-core`,
