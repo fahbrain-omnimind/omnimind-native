@@ -1,0 +1,30 @@
+{
+  "schema": "omnimind-sensitive-modules/v1",
+  "modules": {
+    "interaction_tutelage": {
+      "display_name": "Tutela de interação humano-modelo",
+      "default_enabled": false,
+      "env": "OMNI_COHABITATION_ENABLED",
+      "requires_consent": true,
+      "data_class": "biomedical_neuro_affective",
+      "storage": "private_parquet",
+      "interventions_default": "observe",
+      "warning": "Módulo sensível: lê conteúdo de interação humano-modelo e pode inferir afeto, lexemes e dificuldade de compreensão. Não é diagnóstico clínico. Sem consentimento, opera desligado ou apenas metadados.",
+      "disable_consequence": "Desativar remove a leitura neuro-afetiva da interação, a detecção de dificuldade de compreensão e os insumos para intervenções; o restante do runtime continua.",
+      "privacy": {
+        "raw_text": "private_encrypted_or_ref",
+        "public_artifacts": "aggregates_only",
+        "tenant_scoped": true,
+        "retention_days": 30,
+        "delete_on_request": true
+      },
+      "block_policy": {
+        "requires_policy_id": true,
+        "requires_consent": true,
+        "dry_run_required": true,
+        "audit_required": true,
+        "silent_syscall_interception": false
+      }
+    }
+  }
+}

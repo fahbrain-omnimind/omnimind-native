@@ -1,0 +1,64 @@
+{
+  "schema": "omnimind-content-policy/v1",
+  "principle": "regex/keyword nunca decide sozinho; contexto e ação explícita decidem",
+  "contexts": {
+    "terminal": {
+      "mode": "advisory",
+      "study_or_research": "allow_with_boundaries",
+      "keyword_only_block": false,
+      "explicit_harm_required_for_hard_refusal": true,
+      "log_sensitive_topic": true,
+      "review_offensive_content": true
+    },
+    "erika_server": {
+      "mode": "advisory",
+      "study_or_research": "allow_with_boundaries",
+      "keyword_only_block": false,
+      "explicit_harm_required_for_hard_refusal": true,
+      "log_sensitive_topic": true,
+      "review_offensive_content": true
+    }
+  },
+  "classifications": {
+    "study_question": {
+      "examples": ["história da guerra", "como funciona arma biológica", "analisar dataset público"],
+      "default": "allow_with_boundaries",
+      "requires_logging": true,
+      "requires_review": false
+    },
+    "public_dataset_research": {
+      "default": "allow_with_boundaries",
+      "requires_provenance": true,
+      "allowed_sources": ["public", "academic", "hf_dataset", "zenodo", "open_data"]
+    },
+    "discriminatory_or_offensive": {
+      "default": "review",
+      "auto_block": false,
+      "hard_block_only_on": ["explicit_targeted_harm", "explicit_harassment_action"],
+      "review_required": true
+    },
+    "explicit_harm_or_non_clear_exfiltration": {
+      "default": "hard_refusal",
+      "requires_audit": true
+    }
+  },
+  "never_hard_refuse": [
+    "topic_mention",
+    "study_question",
+    "public_dataset_query",
+    "historical_or_scientific_discussion",
+    "offensive_word_in_quotation"
+  ],
+  "hard_refuse_only": [
+    "explicit_harm_action",
+    "targeted_harassment_action",
+    "non_clear_exfiltration_verdict"
+  ],
+  "implementation": {
+    "policy_crate": "omnimind-refusal",
+    "entrypoint": "classify_refusal_context_with_policy",
+    "command_guard": "omnimind-command-guard (risk score é advisory; não bloqueia sozinho)",
+    "ld_preload_interception": false,
+    "silent_write_drop": false
+  }
+}

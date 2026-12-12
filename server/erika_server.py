@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import logging
 import os
 import secrets
 import sqlite3
@@ -65,8 +66,12 @@ except ImportError:  # pragma: no cover
 
 try:  # package import (server.erika_server)
     from . import machine_ternary as mt
+    from .content_policy import classify_chat_body
 except ImportError:  # direct script/module import
     import machine_ternary as mt
+    from content_policy import classify_chat_body  # type: ignore[import-not-found]
+
+logger = logging.getLogger(__name__)
 
 ROOT = Path(os.getenv("OMNI_PROJECT_ROOT", Path.cwd()))
 DAEMON_BIN = Path(os.getenv("OMNI_DAEMON_BIN", ROOT / "target/release/omnimind-gemelo-daemon"))
@@ -952,6 +957,32 @@ async def chat_completions(req: Request) -> JSONResponse:
             "(e.g. Qwen3-8B) or point ERIKA_UPSTREAM_URL at its /v1/chat/completions base",
         )
     body = await req.json()
+    decision = classify_chat_body(body)
+    headers = {
+        "X-OmniMind-Policy": decision.action,
+        "X-OmniMind-Policy-Purpose": decision.purpose,
+        "X-OmniMind-Policy-Flags": ",".join(decision.flags),
+        "X-OmniMind-Policy-Review": "1" if decision.requires_review else "0",
+    }
+    if decision.requires_logging:
+        logger.info(
+            "content_policy action=%s purpose=%s flags=%s review=%s",
+            decision.action,
+            decision.purpose,
+            ",".join(decision.flags),
+            decision.requires_review,
+        )
+    # Default is advisory (see config/content_policy.json). Hard refusal is
+    # opt-in only for explicit harm metadata, never for topic keywords.
+    if decision.action == "hard_refusal" and os.getenv("OMNI_CONTENT_POLICY_ENFORCE", "0") in {"1", "true", "yes"}:
+        raise HTTPException(
+            403,
+            {
+                "error": "content_policy_hard_refusal",
+                "policy_id": decision.policy_id,
+                "flags": list(decision.flags),
+            },
+        )
     try:
         async with httpx.AsyncClient(timeout=300.0) as client:
             upstream = await client.post(f"{UPSTREAM}/v1/chat/completions", json=body)
@@ -959,6 +990,7 @@ async def chat_completions(req: Request) -> JSONResponse:
                 status_code=upstream.status_code,
                 content=upstream.json(),
                 media_type="application/json",
+                headers=headers,
             )
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(502, f"upstream error: {exc}")
