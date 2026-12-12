@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: CC-BY-NC-ND-4.0
 //! `omnimind-septenary`: Pure-Rust `SeptenaryNavigator` (3+4=7 qutrit RSI + ququart Thermo)
 //! with `SharedWorkspace` membrane projection and ternary shadow encoding.
+//!
+//! Módulos de runtime (onda 2):
+//! - [`telemetry`]: leitura real da máquina (`/proc`, `nvidia-smi`).
+//! - [`snapshot`]: partições Parquet por ciclo.
+//! - [`service`]: `omnimind-septenary-service` (CLI, SQLite WAL, métricas).
+
+pub mod service;
+pub mod snapshot;
+pub mod telemetry;
 
 use omnimind_ternary::{encode_trits_to_f32, Trit};
 

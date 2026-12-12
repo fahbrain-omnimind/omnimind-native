@@ -1280,39 +1280,76 @@ dependencies = [
 name = "omnimind-admissibility"
 version = "0.1.0"
 dependencies = [
+ "arrow",
+ "omnimind-shm",
+ "parquet",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
 name = "omnimind-affect"
 version = "0.1.0"
 dependencies = [
+ "arrow",
+ "chrono",
+ "libc",
  "omnimind-ternary",
+ "parquet",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
 name = "omnimind-bayesian"
 version = "0.1.0"
 dependencies = [
+ "arrow",
+ "chrono",
+ "libc",
  "nalgebra",
+ "parquet",
+ "rusqlite",
+ "serde_json",
  "statrs",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
 name = "omnimind-consciousness"
 version = "0.1.0"
 dependencies = [
+ "arrow",
+ "chrono",
+ "libc",
  "omnimind-ternary",
+ "parquet",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
 name = "omnimind-iit"
 version = "0.1.0"
 dependencies = [
+ "arrow",
+ "chrono",
+ "libc",
  "nalgebra",
+ "parquet",
+ "rusqlite",
  "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
@@ -1320,8 +1357,10 @@ name = "omnimind-integration-loop"
 version = "0.1.0"
 dependencies = [
  "approx",
+ "arrow",
  "chrono",
  "hashbrown 0.14.5",
+ "libc",
  "nalgebra",
  "ndarray",
  "omnimind-admissibility",
@@ -1335,6 +1374,7 @@ dependencies = [
  "omnimind-vector",
  "omnimind-workspace-core",
  "parking_lot",
+ "parquet",
  "proptest",
  "rand 0.8.8",
  "rand_chacha",
@@ -1351,11 +1391,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnimind-ipc"
+version = "0.1.0"
+
+[[package]]
 name = "omnimind-kernel-core"
 version = "0.1.0"
 dependencies = [
  "approx",
  "chrono",
+ "libc",
  "nalgebra",
  "omnimind-consciousness",
  "omnimind-ternary",
@@ -1366,6 +1411,25 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
+]
+
+[[package]]
+name = "omnimind-mesh"
+version = "0.1.0"
+dependencies = [
+ "arrow",
+ "chrono",
+ "libc",
+ "parquet",
+ "rand 0.8.8",
+ "rand_chacha",
+ "rayon",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
@@ -1394,19 +1458,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnimind-refusal"
+version = "0.1.0"
+
+[[package]]
 name = "omnimind-septenary"
 version = "0.1.0"
 dependencies = [
+ "arrow",
+ "chrono",
+ "libc",
  "omnimind-ternary",
+ "parquet",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
 name = "omnimind-shadow"
 version = "0.1.0"
 dependencies = [
+ "arrow",
  "chrono",
  "flate2",
  "half",
+ "libc",
  "nalgebra",
  "omnimind-consciousness",
  "omnimind-integration-loop",
@@ -1416,11 +1494,13 @@ dependencies = [
  "omnimind-ternary",
  "omnimind-workspace-core",
  "parking_lot",
+ "parquet",
  "rusqlite",
  "serde",
  "serde_json",
  "sha2",
  "tempfile",
+ "thiserror",
  "tokio",
  "zip",
 ]
@@ -1431,14 +1511,27 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "memmap2",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
 name = "omnimind-ternary"
 version = "0.1.0"
+dependencies = [
+ "arrow",
+ "chrono",
+ "libc",
+ "parquet",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
 
 [[package]]
 name = "omnimind-vector"
@@ -1446,6 +1539,7 @@ version = "0.1.0"
 dependencies = [
  "arrow",
  "chrono",
+ "libc",
  "omnimind-ternary",
  "parquet",
  "rusqlite",

@@ -26,6 +26,8 @@ pub mod kernel_ternary;
 pub mod observer;
 pub mod ontology;
 pub mod sensors;
+pub mod service;
+pub mod snapshot;
 
 pub use daemon::{DaemonTickKind, DaemonTickOutcome, GemeloStorage, SovereignGemelo54Daemon};
 pub use kernel_ternary::{
@@ -42,6 +44,10 @@ pub use ontology::{
     OntologicalAnchor, QuadrupleFederative, SovereignTriadVinculation,
 };
 pub use sensors::SystemSensorsSnapshot;
+pub use service::{
+    read_status, run, ModeArg, ServiceCommand, ServiceConfig, ServiceError, TickOutcome,
+};
+pub use snapshot::ShadowSnapshot;
 
 use omnimind_ternary::{
     decode_hamming_7_4, diagnose_7_channels, encode_hamming_7_4, Trit, Tryte,

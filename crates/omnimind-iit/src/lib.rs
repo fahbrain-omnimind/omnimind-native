@@ -5,6 +5,9 @@
 //! - **Módulo C (implementado): `gaussian_phi`** — Φ*/Φ_G gaussianos contínuos
 //!   (Oizumi-Amari 2016) com MIP exaustiva e espectral (Fiedler). Port de
 //!   `scripts/mesh/mesh_continuous_phi.py`, com paridade verificada em teste.
+//! - **Serviço (implementado): [`service`]** — `omnimind-iit-service` amostra a
+//!   máquina, calcula Φ* real por ciclo, publica `metric_id`/`ceiling`/limites
+//!   declarados, persiste em SQLite WAL + Parquet e serve `--status`.
 //! - **Módulo A (planejado): IIT-3.0 exato** — port de `kittoku/rust-phi`
 //!   (TPM, bipartições, EMD via LP, conceitos, constelação, complexo).
 //! - **Módulo B (planejado): MIP escalável** — port de `Jotarlo/QNodes`
@@ -14,10 +17,17 @@
 //! consciência; fixture de paridade não é evidência empírica.
 
 pub mod gaussian_phi;
+pub mod service;
+pub mod snapshot;
+pub mod telemetry;
 
 pub use gaussian_phi::{
     cholesky_logdet, compute_gaussian_phi_star, GaussianPhiStarConfig, GaussianPhiStarResult,
     PartitionInfo, PhiStarMethod,
+};
+pub use service::{
+    phi_from_series, read_status, run, CycleOutcome, MethodArg, PhiCeiling, PhiMetricIdentity,
+    ServiceCommand, ServiceConfig, ServiceError,
 };
 
 #[cfg(test)]
@@ -108,9 +118,6 @@ mod tests {
         }
         let x = from_rows((0..t).map(|i| z[i].to_vec()).collect());
         let res = compute_gaussian_phi_star(&x, &GaussianPhiStarConfig::default()).unwrap();
-        // 2^3 - 1 = 3 candidatos para D=4 (r=1: 3 singletons; r=2: 0, pois
-        // combinations(indices[1:], 1) → 3, total 3+3=6? conferido no fixture:
-        // o Python reporta partitions_evaluated nos casos D=2/D=4/D=6.)
         // A MIP deve isolar o nó periférico (índice 3) do laço integrado.
         let isolates_peripheral =
             res.mip.m1_indices.contains(&3) || res.mip.m2_indices.contains(&3);

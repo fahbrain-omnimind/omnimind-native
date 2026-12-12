@@ -7,3 +7,14 @@ authors.workspace = true
 description = "Native balanced-ternary substrate, Kleene TUF/TRMU logic, Hamming [7,4,3]/[15,11,3] syndrome decoders, and SharedWorkspace membrane encoders."
 
 [dependencies]
+arrow = "53"
+chrono = { version = "0.4", features = ["serde"] }
+libc = "0.2"
+parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde_json = "1.0"
+thiserror = "1.0"
+
+[dev-dependencies]
+serde_json = "1.0"
+tempfile = "3.8"

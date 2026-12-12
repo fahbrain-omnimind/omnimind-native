@@ -16,6 +16,8 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub mod service;
+
 pub const OMNIHOT1_MAGIC: &[u8; 8] = b"OMNIHOT1";
 pub const DEFAULT_HOT_OFFSET: usize = 8 * 1024 * 1024;
 pub const DEFAULT_HOT_MAX_BYTES: usize = 8 * 1024 * 1024;
@@ -75,6 +77,8 @@ impl core::fmt::Display for ShmReadError {
         }
     }
 }
+
+impl std::error::Error for ShmReadError {}
 
 /// Byte-level check: JSON identifier characters that would fuse with a
 /// `NaN`/`Infinity` literal (so `xNaN`/`Infinityy` are never rewritten).
@@ -470,5 +474,68 @@ mod tests {
             parse_omnihot1_slice(&frame),
             Err(ShmReadError::Json(_))
         ));
+    }
+
+    #[test]
+    fn test_write_read_roundtrip_overwrite_returns_newest_cycle() {
+        let shm_path = std::env::temp_dir().join(format!(
+            "omnihot1_overwrite_test_{}.shm",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&shm_path);
+        let offset = 8192usize;
+        let max = 1 << 20;
+
+        for cycle in 1u64..=3 {
+            let payload = serde_json::json!({
+                "cycle": cycle,
+                "producer": "overwrite_test",
+                "modules": {"m": [cycle as f64 / 10.0]},
+            });
+            let written = write_omnihot1_file(&shm_path, offset, max, cycle, 1, &payload).unwrap();
+            assert!(written > 16);
+            let snap = read_omnihot1_file(&shm_path, offset, max).unwrap();
+            assert_eq!(snap.header.cycle, Some(cycle));
+            assert_eq!(snap.header.module_count, Some(1));
+            assert_eq!(snap.payload_json["cycle"], cycle);
+            assert_eq!(snap.payload_json["producer"], "overwrite_test");
+            // The header carries the SHA-256 that the reader recomputed.
+            assert_eq!(snap.header.payload_sha256.as_deref(), Some(snap.payload_sha256.as_str()));
+            assert_eq!(snap.header.encoding.as_deref(), Some("gzip+json"));
+        }
+
+        // Region grows to offset + max, zeros before the frame.
+        let len = std::fs::metadata(&shm_path).unwrap().len() as usize;
+        assert_eq!(len, offset + max);
+        assert!(read_omnihot1_file(&shm_path, 0, max).is_err());
+
+        let _ = std::fs::remove_file(&shm_path);
+    }
+
+    #[test]
+    fn test_read_omnihot1_file_rejects_missing_and_short_regions() {
+        let missing = std::env::temp_dir().join(format!(
+            "omnihot1_missing_test_{}.shm",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&missing);
+        assert!(read_omnihot1_file(&missing, 0, 4096).is_err());
+
+        let short = std::env::temp_dir().join(format!(
+            "omnihot1_short_test_{}.shm",
+            std::process::id()
+        ));
+        std::fs::write(&short, b"OMNIHOT1").unwrap();
+        assert!(matches!(
+            read_omnihot1_file(&short, 0, 4096),
+            Err(ShmReadError::TooShort)
+        ));
+        // Valid magic but a bogus header length must be rejected, not parsed.
+        std::fs::write(&short, b"OMNIHOT1-too-short").unwrap();
+        assert!(matches!(
+            read_omnihot1_file(&short, 0, 4096),
+            Err(ShmReadError::InvalidLength)
+        ));
+        let _ = std::fs::remove_file(&short);
     }
 }

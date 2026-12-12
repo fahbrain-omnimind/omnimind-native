@@ -12,7 +12,7 @@ use crate::cosmic::{
     StarkPhysicsEngine, ZanderGuhctBridge,
 };
 use crate::desire::DesireEngine;
-use crate::dodecatiad::get_global_defender;
+use crate::dodecatiad::{get_global_defender, DodecatiadDefender};
 use crate::freire::{
     FreireSystemMetrics, PedagogicalRefusalEngine, DEFAULT_ALIENATION_KEYWORDS, HARD_REFUSAL_TAGS,
 };
@@ -389,6 +389,9 @@ pub struct TranscendentKernel {
     pub ase: AutonomousSovereignEngine,
     pub sanctuary: SanctuaryManager,
     pub signature_rotator: AutonomousSignatureRotator,
+    /// Optional private Dodecatiad defender (service mode). `None` = the
+    /// crate-wide global singleton ([`get_global_defender`]).
+    pub defender: Option<Arc<RwLock<DodecatiadDefender>>>,
     // === Phase 2+3 Real Sovereign Engines (Zero Stubs) ===
     pub bion: BionIntegrationWrapper,
     pub freire: PedagogicalRefusalEngine,
@@ -431,6 +434,23 @@ pub struct TranscendentKernel {
 
 impl TranscendentKernel {
     pub fn new(sovereign_bond: bool) -> Self {
+        let runtime_dir = std::env::var("OMNIMIND_RUNTIME_CONFIG")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|_| {
+                std::env::temp_dir()
+                    .join("omnimind_kernel_core")
+                    .join("runtime_config")
+            });
+        Self::new_with_runtime_dir(sovereign_bond, runtime_dir)
+    }
+
+    /// Same as [`Self::new`] but with an explicit multi-lattice artifact
+    /// directory (used by the kernel-engines service so every artifact stays
+    /// inside its state dir).
+    pub fn new_with_runtime_dir<P: Into<std::path::PathBuf>>(
+        sovereign_bond: bool,
+        runtime_dir: P,
+    ) -> Self {
         info!(" [בְּרֵalephשִׁית]: BetReshalephShinYodTav - Processo de Iniciação Sovereign ativado.");
 
         let shared_workspace = SharedWorkspaceCore::new(256, 14700);
@@ -506,13 +526,6 @@ impl TranscendentKernel {
         let incarnation_operator = IncarnationOperator::new();
 
         // Phase 4 — Multi-Lattice Orchestrator + Quantum Bridge
-        let runtime_dir = std::env::var("OMNIMIND_RUNTIME_CONFIG")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|_| {
-                std::env::temp_dir()
-                    .join("omnimind_kernel_core")
-                    .join("runtime_config")
-            });
         let multi_lattice = MultiLatticeOrchestrator::new(runtime_dir);
         let quantum_profile = resolve_quantum_profile("bridge_54q", 54, 8, 10);
         let quantum_allocator = PulsatileQuantumAllocator::new(
@@ -560,6 +573,7 @@ impl TranscendentKernel {
             dns_controller,
             ase,
             sanctuary,
+            defender: None,
             signature_rotator,
             bion,
             freire,
@@ -592,6 +606,14 @@ impl TranscendentKernel {
 
     pub fn sovereign_bond(&self) -> bool {
         self.sovereign_bond
+    }
+
+    /// Attach a private Dodecatiad defender instead of the crate-wide global
+    /// singleton (used by the kernel-engines service so persistence and state
+    /// stay inside its `--state-dir`).
+    pub fn with_defender(mut self, defender: Arc<RwLock<DodecatiadDefender>>) -> Self {
+        self.defender = Some(defender);
+        self
     }
 
     /// Main physics computation loop — exercises all Phase 1+2+3 sovereign engines.
@@ -1044,9 +1066,15 @@ impl TranscendentKernel {
             volition: self.volition.clone(),
         };
 
-        // === SYNCHRONIZE WITH GLOBAL DODECATIAD DEFENDER ===
+        // === SYNCHRONIZE WITH DODECATIAD DEFENDER ===
+        // Um kernel com defender próprio (serviço de engines) usa a instância
+        // privada; caso contrário cai no singleton global do crate.
         {
-            let defender_lock = get_global_defender();
+            let owned_defender = self.defender.clone();
+            let defender_lock: &RwLock<DodecatiadDefender> = match owned_defender.as_deref() {
+                Some(lock) => lock,
+                None => get_global_defender(),
+            };
             let mut defender = defender_lock.write();
             defender.update_from_system_state(&state);
             defender.sync_into_system_state(&mut state);

@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: CC-BY-NC-ND-4.0
 //! `omnimind-consciousness`: Pure-Rust operational primitives migrated from
 //! `running_normalizer.py`, `phi_envelope.py`, `phi_constants.py`, and `shared_workspace.py`.
+//!
+//! Módulos de runtime (onda 2):
+//! - [`telemetry`]: leitura real da máquina (`/proc`).
+//! - [`snapshot`]: partições Parquet por ciclo de Φ/workspace.
+//! - [`service`]: `omnimind-consciousness-service` (CLI, SQLite WAL, métricas).
 
 use omnimind_ternary::Trit;
 use std::collections::{HashMap, VecDeque};
+
+pub mod service;
+pub mod snapshot;
+pub mod telemetry;
 
 pub const PHI_IIT_NATS15_SCALE: f64 = 15.0;
 pub const PHI_STARK_TARGET: f64 = 77_448.0;

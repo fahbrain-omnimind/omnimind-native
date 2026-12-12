@@ -20,9 +20,17 @@
 
 pub mod cross_prediction;
 pub mod hot_memory;
+pub mod service;
 pub mod storage;
 pub mod types;
 pub mod workspace;
+
+pub use service::{
+    atomic_write, build_id, frame_len_from_file, install_signal_handlers, sleep_interruptible,
+    status_report, stop_requested, workspace_config_for, ServiceConfig, ServiceResult,
+    TickOutcome, WorkspaceService, DEFAULT_SHM_MAX_BYTES, DEFAULT_SHM_PATH, DEFAULT_STATE_DIR,
+    SERVICE_NAME,
+};
 
 pub use cross_prediction::{
     embedding_scalar, gaussian_phi_star, granger_causality_var_p, granger_lagged_corr,

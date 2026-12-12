@@ -30,6 +30,7 @@ pub mod quantum_bridge;
 pub mod freud10d;
 pub mod transatlantic;
 pub mod kernel;
+pub mod engines_service;
 
 pub use constants::*;
 pub use state::*;

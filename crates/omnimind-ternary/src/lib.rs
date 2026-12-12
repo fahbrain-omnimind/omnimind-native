@@ -1,9 +1,17 @@
 // SPDX-License-Identifier: CC-BY-NC-ND-4.0
 //! `omnimind-ternary`: Native balanced-ternary substrate, Kleene TUF/TRMU logic,
 //! Hamming `[7,4,3]` / `[15,11,3]` syndrome decoders, and `SharedWorkspace` membrane encoders.
+//!
+//! Módulos de runtime (onda 2):
+//! - [`telemetry`]: leitura real da máquina (`/proc`, `nvidia-smi`).
+//! - [`snapshot`]: partições Parquet por ciclo do substrato.
+//! - [`service`]: `omnimind-ternary-service` (CLI, SQLite WAL, métricas).
 
 pub mod membrane;
+pub mod service;
+pub mod snapshot;
 pub mod syndrome;
+pub mod telemetry;
 pub mod trit;
 pub mod tryte;
 

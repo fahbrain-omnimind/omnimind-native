@@ -17,6 +17,10 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 chrono = { version = "0.4", features = ["serde"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
+arrow = "53"
+parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
+libc = "0.2"
+thiserror = "1.0"
 sha2 = "0.10"
 flate2 = "1.0"
 half = "2"

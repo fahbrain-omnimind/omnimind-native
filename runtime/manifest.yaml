@@ -1,0 +1,358 @@
+# omnimind-native VM runtime manifest
+#
+# Fonte de verdade da camada de orquestração da VM (onda 1 + onda 2).
+# Cada crate do workspace aparece exatamente uma vez. O supervisor e o
+# agregador de métricas leem este arquivo; o validador o cruza com
+# `cargo metadata --no-deps`.
+#
+# Campos:
+#   crate          nome do package Cargo (== workspace member)
+#   path           diretório do crate, relativo à raiz do workspace
+#   kind           library | service | binding (natureza do crate)
+#   wave           1 = onda atual (A/B/C/D) ; 2 = onda seguinte
+#   owner          agente responsável (unassigned-wave2 quando não atribuído)
+#   service        nome canônico do serviço/systemd-less unit (null se não se aplica)
+#   run_id         chave de /tmp/omnimind/run/<run_id> (null se não se aplica)
+#   binary         target binário esperado (nome do executável)
+#   binary_source  caminho do src/bin/<bin>.rs seguindo o contrato de runtime
+#   service_args   argumentos padrão para modo contínuo (contrato: --ticks 0)
+#   db_engine      sqlite (contrato de runtime)
+#   db_path        caminho do SQLite de estado (null se não se aplica)
+#   db_wal         true = journal_mode=WAL + synchronous=NORMAL
+#   metrics_path   caminho do metrics.json atômico (null se não se aplica)
+#   metrics_schema schema mínimo exigido pelo RUNTIME_CONTRACT
+#   aux_binaries   binários auxiliares já existentes no crate (não são o serviço)
+#   status         present | absent | not_applicable
+#   status_reason  justificativa verificável do status
+
+schema: omnimind-runtime-manifest/v1
+generated_at: "2026-12-12T00:00:00Z"
+runtime_root: /tmp/omnimind/run
+metrics_aggregate: /tmp/omnimind/run/metrics_aggregate.json
+build_target_dir: /content/omnimind-native/target
+supervisor: scripts/omnimind_vm_supervisor.sh
+service_source_convention: crates/<crate>/src/bin/omnimind-<module>-service.rs
+
+crates:
+  - crate: omnimind-integration-loop
+    path: crates/omnimind-integration-loop
+    kind: service
+    wave: 1
+    owner: agent-A
+    service: omnimind-integration-loop-service
+    run_id: integration-loop
+    binary: omnimind-integration-loop-service
+    binary_source: crates/omnimind-integration-loop/src/bin/omnimind-integration-loop-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/integration-loop/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/integration-loop/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: binário de serviço presente em src/bin; DB canônico state.sqlite confirmado no crate
+
+  - crate: omnimind-workspace-core
+    path: crates/omnimind-workspace-core
+    kind: service
+    wave: 1
+    owner: agent-B
+    service: omnimind-workspace-service
+    run_id: workspace
+    binary: omnimind-workspace-service
+    binary_source: crates/omnimind-workspace-core/src/bin/omnimind-workspace-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/workspace/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/workspace/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: binário de serviço presente em src/bin; run_id canônico workspace (DEFAULT_STATE_DIR /tmp/omnimind/run/workspace)
+
+  - crate: omnimind-shm
+    path: crates/omnimind-shm
+    kind: library
+    wave: 1
+    owner: agent-B
+    service: omnimind-shm-service
+    run_id: shm
+    binary: omnimind-shm-service
+    binary_source: crates/omnimind-shm/src/bin/omnimind-shm-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/shm/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/shm/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: omnimind-shm-service implementado (canal OMNIHOT1 próprio, SQLite WAL, metrics, 15 testes)
+
+  - crate: omnimind-kernel-core
+    path: crates/omnimind-kernel-core
+    kind: service
+    wave: 1
+    owner: agent-C
+    service: omnimind-kernel-core-service
+    run_id: kernel-core
+    binary: omnimind-kernel-core-service
+    binary_source: crates/omnimind-kernel-core/src/bin/omnimind-kernel-core-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/kernel-core/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/kernel-core/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: [omnimind-kernel-engines-service, omnimind-freud10d-loader]
+    status: present
+    status_reason: alias canônico presente; implementação em omnimind-kernel-engines-service, mesmo state_dir /tmp/omnimind/run/kernel-core; loader procfs depende de guest/i5
+
+  - crate: omnimind-mesh
+    path: crates/omnimind-mesh
+    kind: service
+    wave: 1
+    owner: agent-G
+    service: omnimind-mesh-service
+    run_id: mesh
+    binary: omnimind-mesh-service
+    binary_source: crates/omnimind-mesh/src/bin/omnimind-mesh-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/mesh/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/mesh/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: porte Rust da malha 464D (kilombo), banco próprio da máquina e Parquet; 65 testes e 3 ciclos verificados
+
+  - crate: omnimind-admissibility
+    path: crates/omnimind-admissibility
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: omnimind-admissibility-service
+    run_id: admissibility
+    binary: omnimind-admissibility-service
+    binary_source: crates/omnimind-admissibility/src/bin/omnimind-admissibility-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/admissibility/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/admissibility/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: omnimind-admissibility-service implementado (registry/observer read-only, frame OMNIHOT1, Parquet, 40 testes)
+
+  - crate: omnimind-affect
+    path: crates/omnimind-affect
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: omnimind-affect-service
+    run_id: affect
+    binary: omnimind-affect-service
+    binary_source: crates/omnimind-affect/src/bin/omnimind-affect-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/affect/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/affect/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: omnimind-affect-service implementado (20 canais, 18 afecções, Panksepp, frame 28D, 23 testes)
+
+  - crate: omnimind-bayesian
+    path: crates/omnimind-bayesian
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: omnimind-bayesian-service
+    run_id: bayesian
+    binary: omnimind-bayesian-service
+    binary_source: crates/omnimind-bayesian/src/bin/omnimind-bayesian-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/bayesian/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/bayesian/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: omnimind-bayesian-service implementado (PCA/SVD, ELBO/Laplace, Phi*, Granger/TE, 41 testes)
+
+  - crate: omnimind-consciousness
+    path: crates/omnimind-consciousness
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: omnimind-consciousness-service
+    run_id: consciousness
+    binary: omnimind-consciousness-service
+    binary_source: crates/omnimind-consciousness/src/bin/omnimind-consciousness-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/consciousness/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/consciousness/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: omnimind-consciousness-service implementado (Welford, Phi multi-informação, envelope/Kleene, 28 testes)
+
+  - crate: omnimind-iit
+    path: crates/omnimind-iit
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: omnimind-iit-service
+    run_id: iit
+    binary: omnimind-iit-service
+    binary_source: crates/omnimind-iit/src/bin/omnimind-iit-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/iit/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/iit/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: omnimind-iit-service implementado (Phi* Oizumi-Amari, ceiling/search_bound, 27 testes)
+
+  - crate: omnimind-ipc
+    path: crates/omnimind-ipc
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: codec de frame OMNI3; biblioteca pura, sem serviço de longa duração
+
+  - crate: omnimind-refusal
+    path: crates/omnimind-refusal
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: política de recusa/estudo (biblioteca pura); sem DB/métricas/serviço
+
+  - crate: omnimind-py
+    path: crates/omnimind-py
+    kind: binding
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: omnimind_native
+    binary_source: crates/omnimind-py/src/lib.rs
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: cdylib PyO3 (omnimind_native); binding de biblioteca, não é serviço de longa duração
+
+  - crate: omnimind-septenary
+    path: crates/omnimind-septenary
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: omnimind-septenary-service
+    run_id: septenary
+    binary: omnimind-septenary-service
+    binary_source: crates/omnimind-septenary/src/bin/omnimind-septenary-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/septenary/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/septenary/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: omnimind-septenary-service implementado (7 passos RSI/ququart, MESO/MACRO, Parquet, 19 testes)
+
+  - crate: omnimind-shadow
+    path: crates/omnimind-shadow
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: omnimind-shadow-service
+    run_id: shadow
+    binary: omnimind-shadow-service
+    binary_source: crates/omnimind-shadow/src/bin/omnimind-shadow-service.rs
+    service_args: --ticks 0 --interval-ms 1000 --project-root /tmp/omnimind/run/gemelo
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/shadow/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/shadow/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: [omnimind-gemelo-daemon, omnimind-mps-export]
+    status: present
+    status_reason: omnimind-shadow-service implementado (wrapper do gêmeo, gates/NSH/Parquet, 43 testes); daemon separado
+
+  - crate: omnimind-ternary
+    path: crates/omnimind-ternary
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: omnimind-ternary-service
+    run_id: ternary
+    binary: omnimind-ternary-service
+    binary_source: crates/omnimind-ternary/src/bin/omnimind-ternary-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/ternary/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/ternary/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: omnimind-ternary-service implementado (15 canais, Trit/Tryte, Kleene, ECC, Parquet, 29 testes)
+
+  - crate: omnimind-vector
+    path: crates/omnimind-vector
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: omnimind-vector-service
+    run_id: vector
+    binary: omnimind-vector-service
+    binary_source: crates/omnimind-vector/src/bin/omnimind-vector-service.rs
+    service_args: --ticks 0 --interval-ms 1000
+    db_engine: sqlite
+    db_path: /tmp/omnimind/run/vector/state.sqlite
+    db_wal: true
+    metrics_path: /tmp/omnimind/run/vector/metrics.json
+    metrics_schema: omnimind-runtime-metrics/v1
+    aux_binaries: []
+    status: present
+    status_reason: omnimind-vector-service implementado (embedding, corpus Parquet, search cosine/ternary, 31 testes)

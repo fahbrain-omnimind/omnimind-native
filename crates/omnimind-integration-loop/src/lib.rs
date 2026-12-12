@@ -27,6 +27,7 @@ pub mod federation;
 pub mod kuramoto;
 pub mod loop_engine;
 pub mod os_feedback;
+pub mod service;
 
 pub use executors::{
     read_real_sensory_signals, standard_specs, DendriticQualiaLayer,

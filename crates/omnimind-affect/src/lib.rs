@@ -7,8 +7,17 @@
 //!   - `Pos (+1)` = active (`score > threshold`)
 //!   - `Neg (-1)` = present & suppressed (`0 <= score <= threshold`)
 //!   - `Zero (0)` = `TRMU` / absent from payload (never collapsed to `0.0` ambiguity)
+//!
+//! Módulos de runtime (onda 2):
+//! - [`telemetry`]: leitura real da máquina (`/proc`, cgroup, `nvidia-smi`).
+//! - [`snapshot`]: partições Parquet por ciclo do substrato afetivo.
+//! - [`service`]: `omnimind-affect-service` (CLI, SQLite WAL, métricas).
 
 use omnimind_ternary::{diagnose_7_channels, encode_trits_to_f32, Trit, Tryte};
+
+pub mod service;
+pub mod snapshot;
+pub mod telemetry;
 
 /// Classifies an optional affect score into Kleene `Trit`:
 /// `None` -> `Trit::Zero` (TRMU), `> threshold` -> `Trit::Pos`, else `Trit::Neg`.

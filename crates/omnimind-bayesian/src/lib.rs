@@ -5,6 +5,11 @@
 //! - VAR(p) Granger causality, Transfer Entropy (Gaussian & discrete), Cross-prediction.
 //! - PCA projector via nalgebra SVD.
 //! - Optional native BLAS/LAPACK FFI (feature `system-blas`) with pure-Rust fallback.
+//!
+//! Módulos de runtime (onda 2):
+//! - [`telemetry`]: leitura real da máquina (`/proc`).
+//! - [`snapshot`]: partições Parquet por ciclo das estimativas.
+//! - [`service`]: `omnimind-bayesian-service` (CLI, SQLite WAL, métricas).
 
 use core::f64::consts::TAU;
 use statrs::function::beta::beta_reg;
@@ -12,6 +17,9 @@ use statrs::function::beta::beta_reg;
 pub mod causality;
 pub mod pca;
 pub mod blas_ffi;
+pub mod service;
+pub mod snapshot;
+pub mod telemetry;
 
 pub use causality::{
     compute_granger_var_p, GrangerVarPResult,

@@ -19,6 +19,10 @@ pub mod registry;
 pub mod observer;
 pub mod federation;
 pub mod hook;
+pub mod sources;
+pub mod store;
+pub mod parquet_lake;
+pub mod service;
 
 pub use state::AdmissibilityState;
 pub use registry::{
