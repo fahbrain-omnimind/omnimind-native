@@ -1,0 +1,12 @@
+[package]
+name = "omnimind-command-guard"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Pure security core for shell guard mediation: command input cap, prompt-injection, secret and shell-pattern detection with a clamped risk score — port of assess_command_text in src/security/sovereign_command_intelligence.py (no Qdrant/SQLite/cache)."
+
+[dependencies]
+regex = "1"
+
+[dev-dependencies]

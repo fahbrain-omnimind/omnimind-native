@@ -1301,6 +1301,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnimind-command-guard"
+version = "0.1.0"
+dependencies = [
+ "regex",
+]
+
+[[package]]
 name = "omnimind-consciousness"
 version = "0.1.0"
 dependencies = [
@@ -1351,6 +1358,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnimind-ipc"
+version = "0.1.0"
+
+[[package]]
 name = "omnimind-kernel-core"
 version = "0.1.0"
 dependencies = [
@@ -1366,6 +1377,13 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
+]
+
+[[package]]
+name = "omnimind-orchestration"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

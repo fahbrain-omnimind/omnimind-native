@@ -12,6 +12,9 @@ members = [
     "crates/omnimind-iit",
     "crates/omnimind-py", "crates/omnimind-kernel-core", "crates/omnimind-workspace-core", "crates/omnimind-integration-loop",
     "crates/omnimind-admissibility",
+    "crates/omnimind-orchestration",
+    "crates/omnimind-ipc",
+    "crates/omnimind-command-guard",
 ]
 exclude = ["qemu_kernel_module"]
 

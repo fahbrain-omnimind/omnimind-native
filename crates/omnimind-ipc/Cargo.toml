@@ -1,0 +1,12 @@
+[package]
+name = "omnimind-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "OMNI3 wire frame codec (magic + version + u32 BE length + payload) — port of src/infrastructure/integration_loop_state_publisher.py"
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
