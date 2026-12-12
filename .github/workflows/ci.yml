@@ -10,6 +10,11 @@ on:
 env:
   CARGO_TERM_COLOR: always
   PYO3_USE_ABI3_FORWARD_COMPATIBILITY: "1"
+  # GitHub-hosted runners have a small disk. Debug info from a 57k-line
+  # workspace was exhausting the runner before tests completed.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  CARGO_INCREMENTAL: "0"
 
 jobs:
   rust-workspace-tests:

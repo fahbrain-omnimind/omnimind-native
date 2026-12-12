@@ -493,7 +493,7 @@ pub fn classify_refusal_context_with_policy(
         .is_some_and(|v| !v.is_empty() && !v.contains("no_direct_exfiltration_evidence"));
 
     let mut policy_flags: Vec<String> = Vec::new();
-    let mut requires_review = offensive;
+    let requires_review = offensive;
     let mut requires_logging = false;
 
     if study {
