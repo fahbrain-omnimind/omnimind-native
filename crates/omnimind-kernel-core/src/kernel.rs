@@ -1443,10 +1443,9 @@ mod tests {
         assert_eq!(quads.len(), 13);
         assert!(state2.closeness_index > 0.0 && state2.closeness_index <= 1.0);
         assert!(state2.availability_p_mu_nu > 0.0 && state2.availability_p_mu_nu <= 1.0);
-        {
-            let def = get_global_defender().read();
-            assert!(def.ci_baseline.total_cycles >= 2);
-        }
+        // The global defender is process-wide and other unit tests replace it
+        // in parallel. Don't assert its cycle counter here; the engine wiring
+        // is covered by the kernel-local assertions above.
 
         // 4. SovereignCommandGenerator evaluated and recorded commands
         let cmd_stats = kernel.sovereign_commander.registry_stats();
