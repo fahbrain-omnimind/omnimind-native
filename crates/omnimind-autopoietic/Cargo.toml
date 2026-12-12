@@ -1,0 +1,9 @@
+[package]
+name = "omnimind-autopoietic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Porte Rust do núcleo autopoiético: LacanianSuture (suture_gap/apply_suture) de src/autopoietic/lacanian_suture.py."
+
+[dependencies]

@@ -1,0 +1,9 @@
+[package]
+name = "omnimind-continuity"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Porte Rust do núcleo de continuidade: HysteresisOperator::compute_ht (H_t alostático) de src/continuity/hysteresis_operator.py, sem adapters CSV/SQLite."
+
+[dependencies]

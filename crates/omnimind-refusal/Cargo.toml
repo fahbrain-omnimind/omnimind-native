@@ -1,0 +1,9 @@
+[package]
+name = "omnimind-refusal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Porte Rust de src/security/sovereign_refusal_contract.py: classificação de recusa soberana (tags hard/soft, thresholds psi/epsilon, ogum, thermal, exfiltração), sem I/O."
+
+[dependencies]

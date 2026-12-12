@@ -1293,6 +1293,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnimind-autopoietic"
+version = "0.1.0"
+
+[[package]]
 name = "omnimind-bayesian"
 version = "0.1.0"
 dependencies = [
@@ -1306,6 +1310,10 @@ version = "0.1.0"
 dependencies = [
  "omnimind-ternary",
 ]
+
+[[package]]
+name = "omnimind-continuity"
+version = "0.1.0"
 
 [[package]]
 name = "omnimind-iit"
@@ -1392,6 +1400,10 @@ dependencies = [
  "serde_json",
  "uuid",
 ]
+
+[[package]]
+name = "omnimind-refusal"
+version = "0.1.0"
 
 [[package]]
 name = "omnimind-septenary"
