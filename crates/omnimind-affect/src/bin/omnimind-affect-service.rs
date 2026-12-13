@@ -14,30 +14,25 @@
 use std::process::ExitCode;
 
 use omnimind_affect::service::{self, ServiceCommand};
+use omnimind_service_cli::{
+    env_args, parse_error_exit, print_help, print_serialized_or_failure, report_run,
+};
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    match service::parse_args(args) {
-        Ok(ServiceCommand::Help) => {
-            println!("{}", service::usage_text());
-            ExitCode::SUCCESS
-        }
-        Ok(ServiceCommand::Status { state_dir }) => {
-            let status = service::read_status(&state_dir);
-            match serde_json::to_string_pretty(&status) {
-                Ok(body) => println!("{body}"),
-                Err(err) => {
-                    eprintln!("[{}] erro ao serializar status: {err}", service::SERVICE_NAME);
-                    return ExitCode::FAILURE;
-                }
-            }
-            ExitCode::SUCCESS
-        }
-        Ok(ServiceCommand::Run(cfg)) => match service::run(&cfg) {
-            Ok(summary) => {
-                println!(
-                    "[{}] exit run={} status={} cycles={} ok={} failed={} stopped_by_signal={} parquet_partitions={} parquet_rows={}",
-                    service::SERVICE_NAME,
+    match service::parse_args(env_args()) {
+        Ok(ServiceCommand::Help) => print_help(service::usage_text()),
+        Ok(ServiceCommand::Status { state_dir }) => print_serialized_or_failure(
+            service::SERVICE_NAME,
+            "status",
+            serde_json::to_string_pretty(&service::read_status(&state_dir))
+                .map_err(|err| err.to_string()),
+        ),
+        Ok(ServiceCommand::Run(cfg)) => report_run(
+            service::SERVICE_NAME,
+            service::run(&cfg),
+            |summary| {
+                format!(
+                    "exit run={} status={} cycles={} ok={} failed={} stopped_by_signal={} parquet_partitions={} parquet_rows={}",
                     summary.run_id,
                     summary.run_status,
                     summary.cycles_total,
@@ -46,23 +41,11 @@ fn main() -> ExitCode {
                     summary.stopped_by_signal,
                     summary.parquet.partitions,
                     summary.parquet.rows
-                );
-                if let Some(err) = &summary.last_error {
-                    eprintln!(
-                        "[{}] último ciclo degradado: {err}",
-                        service::SERVICE_NAME
-                    );
-                }
-                ExitCode::SUCCESS
-            }
-            Err(err) => {
-                eprintln!("[{}] erro fatal: {err}", service::SERVICE_NAME);
-                ExitCode::FAILURE
-            }
-        },
-        Err(err) => {
-            eprintln!("[{}] {err}\n\n{}", service::SERVICE_NAME, service::usage_text());
-            ExitCode::from(2)
-        }
+                )
+            },
+            |summary| summary.last_error.clone(),
+            "último ciclo degradado",
+        ),
+        Err(err) => parse_error_exit(service::SERVICE_NAME, &err, service::usage_text()),
     }
 }

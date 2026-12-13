@@ -11,6 +11,7 @@ default = []
 system-blas = []
 
 [dependencies]
+omnimind-service-cli = { path = "../omnimind-service-cli" }
 nalgebra = "0.33"
 statrs = "0.18"
 arrow = "53"

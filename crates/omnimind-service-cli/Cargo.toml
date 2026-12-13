@@ -1,0 +1,10 @@
+[package]
+name = "omnimind-service-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Parser CLI comum dos serviços de runtime OmniMind (--ticks/--interval-ms/--state-dir/--once/--help/--status) e helpers de ExitCode para os binários *-service."
+publish = false
+
+[dependencies]

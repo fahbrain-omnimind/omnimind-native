@@ -7,6 +7,7 @@ authors.workspace = true
 description = "Crate IIT/Φ do OmniMind: Φ* e Φ_G gaussianos contínuos (Oizumi-Amari 2016) com MIP exaustiva e espectral (Fiedler), mais o serviço de runtime `omnimind-iit-service` (série real da máquina → Φ* → SQLite WAL + Parquet + metrics.json)."
 
 [dependencies]
+omnimind-service-cli = { path = "../omnimind-service-cli" }
 nalgebra = "0.33"
 arrow = "53"
 chrono = { version = "0.4", features = ["serde"] }

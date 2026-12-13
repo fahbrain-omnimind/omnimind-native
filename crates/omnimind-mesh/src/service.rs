@@ -33,6 +33,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Once;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use omnimind_service_cli::{ArgScanner, CommonArgs};
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{json, Map, Value};
 
@@ -252,83 +253,59 @@ where
     I: IntoIterator<Item = S>,
     S: Into<String>,
 {
-    let args: Vec<String> = args.into_iter().map(Into::into).collect();
-    if args.iter().any(|a| a == "-h" || a == "--help") {
+    let mut scanner = ArgScanner::new(args);
+    if scanner.is_help_requested() {
         return Ok(ServiceCommand::Help);
     }
 
     let mut cfg = ServiceConfig::default();
-    let mut status_mode = false;
-    let mut once = false;
+    let mut common = CommonArgs::with_defaults(DEFAULT_STATE_DIR);
+    let mut tuning_seen = false;
     let mut vector_sha: Option<PathBuf> = None;
-    let (mut ticks_seen, mut interval_seen, mut seed_seen, mut anchor_seen) =
-        (false, false, false, false);
 
-    let mut i = 0;
-    while i < args.len() {
-        let arg = args[i].as_str();
-        let take_value = |i: &mut usize, flag: &str| -> Result<String, ServiceError> {
-            *i += 1;
-            args.get(*i)
-                .cloned()
-                .ok_or_else(|| ServiceError::Usage(format!("{flag} exige um valor")))
-        };
-        match arg {
-            "--ticks" => {
-                let v = take_value(&mut i, "--ticks")?;
-                cfg.ticks = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--ticks inválido: {v}")))?;
-                ticks_seen = true;
-            }
-            "--interval-ms" => {
-                let v = take_value(&mut i, "--interval-ms")?;
-                cfg.interval_ms = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--interval-ms inválido: {v}")))?;
-                interval_seen = true;
-            }
-            "--state-dir" => {
-                let v = take_value(&mut i, "--state-dir")?;
-                if v.is_empty() {
-                    return Err(ServiceError::Usage("--state-dir vazio".into()));
-                }
-                cfg.state_dir = PathBuf::from(v);
-            }
+    while let Some(arg) = scanner.next_arg() {
+        if common
+            .handle(&arg, &mut scanner)
+            .map_err(ServiceError::Usage)?
+        {
+            continue;
+        }
+        let mut take_value = |flag: &str| scanner.take_value(flag).map_err(ServiceError::Usage);
+        match arg.as_str() {
             "--seed" => {
-                let v = take_value(&mut i, "--seed")?;
+                let v = take_value("--seed")?;
                 cfg.seed_w = parse_u64_any(&v)
                     .ok_or_else(|| ServiceError::Usage(format!("--seed inválido: {v}")))?;
-                seed_seen = true;
+                tuning_seen = true;
             }
             "--anchor-db" => {
-                let v = take_value(&mut i, "--anchor-db")?;
+                let v = take_value("--anchor-db")?;
                 if v.is_empty() {
                     return Err(ServiceError::Usage("--anchor-db vazio".into()));
                 }
                 cfg.anchor_db = Some(PathBuf::from(v));
-                anchor_seen = true;
+                tuning_seen = true;
             }
-            "--once" => once = true,
-            "--status" => status_mode = true,
             "--vector-sha" => {
-                let v = take_value(&mut i, "--vector-sha")?;
+                let v = take_value("--vector-sha")?;
                 if v.is_empty() {
                     return Err(ServiceError::Usage("--vector-sha vazio".into()));
                 }
                 vector_sha = Some(PathBuf::from(v));
             }
             other => {
-                return Err(ServiceError::Usage(format!(
-                    "argumento desconhecido: {other}"
-                )));
+                return Err(ServiceError::Usage(ArgScanner::unknown_argument(other)));
             }
         }
-        i += 1;
     }
 
     if let Some(path) = vector_sha {
-        if ticks_seen || interval_seen || seed_seen || anchor_seen || once || status_mode {
+        if common.ticks_seen()
+            || common.interval_seen()
+            || tuning_seen
+            || common.once()
+            || common.status_mode()
+        {
             return Err(ServiceError::Usage(
                 "--vector-sha é somente leitura e não combina com \
                  --ticks/--interval-ms/--seed/--anchor-db/--once/--status"
@@ -338,25 +315,19 @@ where
         return Ok(ServiceCommand::VectorHash { path });
     }
 
-    if status_mode {
-        if ticks_seen || interval_seen || seed_seen || anchor_seen || once {
-            return Err(ServiceError::Usage(
-                "--status é somente leitura e só aceita --state-dir".into(),
-            ));
-        }
+    if common.status_mode() {
+        common
+            .check_status_exclusivity(tuning_seen)
+            .map_err(ServiceError::Usage)?;
         return Ok(ServiceCommand::Status {
-            state_dir: cfg.state_dir,
+            state_dir: common.state_dir().to_path_buf(),
         });
     }
 
-    if once {
-        if ticks_seen {
-            return Err(ServiceError::Usage(
-                "--once e --ticks são mutuamente exclusivos".into(),
-            ));
-        }
-        cfg.ticks = 1;
-    }
+    common.resolve_once().map_err(ServiceError::Usage)?;
+    cfg.ticks = common.ticks();
+    cfg.interval_ms = common.interval_ms();
+    cfg.state_dir = common.state_dir().to_path_buf();
 
     cfg.validate()?;
     Ok(ServiceCommand::Run(cfg))

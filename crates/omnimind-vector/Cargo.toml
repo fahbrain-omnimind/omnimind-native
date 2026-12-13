@@ -7,6 +7,7 @@ authors.workspace = true
 description = "Parquet-first + Dual Qdrant + SQLite + JSONL + Postgres vector storage and search primitives (f32 cosine/L2 and ternary quantized similarity)."
 
 [dependencies]
+omnimind-service-cli = { path = "../omnimind-service-cli" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }
 arrow = "53"
