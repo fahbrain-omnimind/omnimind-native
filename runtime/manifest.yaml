@@ -243,6 +243,25 @@ crates:
     status: not_applicable
     status_reason: codec de frame OMNI3; biblioteca pura, sem serviço de longa duração
 
+  - crate: omnimind-negentropy
+    path: crates/omnimind-negentropy
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: port determinístico do núcleo de negentropia (src/autopoietic/negentropy_engine.py) sem torch/numpy; biblioteca pura, sem DB/métricas/serviço; 16 testes
+
   - crate: omnimind-telemetry
     path: crates/omnimind-telemetry
     kind: library

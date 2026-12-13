@@ -1393,6 +1393,9 @@ dependencies = [
 [[package]]
 name = "omnimind-ipc"
 version = "0.1.0"
+dependencies = [
+ "tempfile",
+]
 
 [[package]]
 name = "omnimind-kernel-core"
@@ -1431,6 +1434,10 @@ dependencies = [
  "tempfile",
  "thiserror",
 ]
+
+[[package]]
+name = "omnimind-negentropy"
+version = "0.1.0"
 
 [[package]]
 name = "omnimind-py"

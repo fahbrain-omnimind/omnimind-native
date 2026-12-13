@@ -16,9 +16,9 @@
 //! truncated input, wrong magic/version or malformed length via `FrameError`.
 //!
 //! Server socket handling (accept loop, threading, heartbeat, push-on-connect)
-//! is explicitly out of scope.
-
-#![deny(missing_docs)]
+//! lives in [`socket`] and is explicitly out of scope of this module.
 
 pub mod omni3;
+pub mod socket;
+
 pub use omni3::*;
