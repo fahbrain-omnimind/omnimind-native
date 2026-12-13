@@ -86,51 +86,54 @@ def main() -> int:
     state_path.write_text(json.dumps(state) + "\n")
 
     last_sig = None
-    while True:
-        try:
-            st = write_path.stat()
-            sig = (st.st_mtime_ns, st.st_size)
-        except FileNotFoundError:
-            sig = None
-        if sig != last_sig:
-            last_sig = sig
-            # debounce curto: garante que o fs.write do daemon já landingou
-            time.sleep(0.002)
-            # S8707: abre/le o arquivo já validado e resolvido (O_NOFOLLOW),
-            # sem janela entre validação e acesso.
+    try:
+        while True:
             try:
-                fd, _resolved = open_regular_file(
-                    write_path, DEFAULT_WRITE_ROOTS
-                )
+                st = write_path.stat()
+                sig = (st.st_mtime_ns, st.st_size)
             except FileNotFoundError:
-                fd = None
-            except (UnsafePathError, OSError):
-                # S8707: caminho passou a ser symlink/fora das raízes entre
-                # a validação inicial e este ciclo: não ler.
-                fd = None
-            if fd is None:
-                raw = b""
-            else:
+                sig = None
+            if sig != last_sig:
+                last_sig = sig
+                # debounce curto: garante que o fs.write do daemon já landingou
+                time.sleep(0.002)
+                # S8707: abre/le o arquivo já validado e resolvido (O_NOFOLLOW),
+                # sem janela entre validação e acesso.
                 try:
-                    chunks = []
-                    while True:
-                        chunk = os.read(fd, 65536)
-                        if not chunk:
-                            break
-                        chunks.append(chunk)
-                    raw = b"".join(chunks)
-                finally:
-                    os.close(fd)
-            value = parse_payload(raw)
-            if value is not None:
-                # mesma recomposição continua contando como nova escrita
-                state["seq"] += 1
-                state["writes"] += 1
-                state["tryte_6_value"] = value
-                tmp = state_path.with_name(state_path.name + ".tmp")
-                tmp.write_text(json.dumps(state) + "\n")
-                os.replace(tmp, state_path)
-        time.sleep(0.002)
+                    fd, _resolved = open_regular_file(
+                        write_path, DEFAULT_WRITE_ROOTS
+                    )
+                except FileNotFoundError:
+                    fd = None
+                except (UnsafePathError, OSError):
+                    # S8707: caminho passou a ser symlink/fora das raízes entre
+                    # a validação inicial e este ciclo: não ler.
+                    fd = None
+                if fd is None:
+                    raw = b""
+                else:
+                    try:
+                        chunks = []
+                        while True:
+                            chunk = os.read(fd, 65536)
+                            if not chunk:
+                                break
+                            chunks.append(chunk)
+                        raw = b"".join(chunks)
+                    finally:
+                        os.close(fd)
+                value = parse_payload(raw)
+                if value is not None:
+                    # mesma recomposição continua contando como nova escrita
+                    state["seq"] += 1
+                    state["writes"] += 1
+                    state["tryte_6_value"] = value
+                    tmp = state_path.with_name(state_path.name + ".tmp")
+                    tmp.write_text(json.dumps(state) + "\n")
+                    os.replace(tmp, state_path)
+            time.sleep(0.002)
+    except KeyboardInterrupt:
+        return 0
 
 
 if __name__ == "__main__":

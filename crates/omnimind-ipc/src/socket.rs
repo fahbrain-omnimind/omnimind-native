@@ -147,6 +147,7 @@ pub struct Omni3SocketServer {
     path: PathBuf,
     listener: UnixListener,
     payload: Vec<u8>,
+    unlink_on_drop: bool,
 }
 
 impl Omni3SocketServer {
@@ -175,6 +176,7 @@ impl Omni3SocketServer {
             path,
             listener,
             payload: Vec::new(),
+            unlink_on_drop: true,
         })
     }
 
@@ -226,22 +228,21 @@ impl Omni3SocketServer {
     ///
     /// Intended to run on a dedicated thread; the loop re-reads the published
     /// payload on every connection so `publish` is picked up live.
-    pub fn serve_forever<F>(self, stop: F) -> ServeHandle
+    pub fn serve_forever<F>(mut self, stop: F) -> ServeHandle
     where
         F: Fn() -> bool + Send + Sync + 'static,
     {
-        // The loop owns its own listener/payload/path; the original `self`
-        // is forgotten so its Drop does not unlink the socket while the loop
-        // is running. The loop removes the socket file when the stop
-        // predicate fires (and `ServeHandle` detaches the thread).
+        // The loop owns its own listener/payload/path; disable unlink_on_drop
+        // before dropping `self` so the socket stays bound while the loop
+        // runs and is removed when the stop predicate fires.
+        self.unlink_on_drop = false;
         let path = std::sync::Arc::new(self.path.clone());
         let listener = std::sync::Arc::new(self.listener.try_clone().expect("dup listener"));
         let payload = std::sync::Arc::new(self.payload.clone());
-        std::mem::forget(self);
+        drop(self);
         let handle = std::thread::spawn(move || {
             let result = loop {
                 if stop() {
-                    eprintln!("STOP OBSERVED");
                     break;
                 }
                 let listener = listener.clone();
@@ -279,7 +280,9 @@ impl Omni3SocketServer {
 
 impl Drop for Omni3SocketServer {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.path);
+        if self.unlink_on_drop {
+            let _ = std::fs::remove_file(&self.path);
+        }
     }
 }
 

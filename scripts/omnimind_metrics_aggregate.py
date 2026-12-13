@@ -51,7 +51,7 @@ AGGREGATE_WRITE_ROOTS: tuple[Path, ...] = (
     DATA_ROOT,
     *DEFAULT_WRITE_ROOTS,
 )
-DEFAULT_RUN_ROOT = Path("/tmp/omnimind/run")
+DEFAULT_RUN_ROOT = temp_root() / "run"
 
 SCHEMA = "omnimind-runtime-aggregate/v1"
 VALID_METRICS_STATUS = {"operational", "degraded", "simulated"}
