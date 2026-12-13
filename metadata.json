@@ -3,11 +3,17 @@
   "checkpoint_id": "01M9PGSCV6PDPAGFCQHAPN49ED",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 23,
+  "checkpoints_count": 42,
   "files_touched": [
+    "src/continuity/canonical/state_observer.py",
     "src/infrastructure/db_rotation_resolver.py",
+    "src/infrastructure/federation_memory_budgets.py",
     "src/infrastructure/parquet_lake.py",
-    "src/senses/host_somatic_plumbing.py"
+    "src/memory/memory_access_log.py",
+    "src/memory/sql_state_manager.py",
+    "src/orchestration/task_executor.py",
+    "src/senses/host_somatic_plumbing.py",
+    "src/services/life_kernel.py"
   ],
   "sessions": [
     {
@@ -41,17 +47,23 @@
       "transcript": "/4/full.jsonl",
       "content_hash": "/4/content_hash.txt",
       "prompt": "/4/prompt.txt"
+    },
+    {
+      "metadata": "/5/metadata.json",
+      "transcript": "/5/full.jsonl",
+      "content_hash": "/5/content_hash.txt",
+      "prompt": "/5/prompt.txt"
     }
   ],
   "redaction": {
-    "replacements": 191,
+    "replacements": 198,
     "layers": {
       "betterleaks": 30,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 40,
+      "credential_value": 46,
       "credentialed_uri": 0,
-      "entropy": 165,
+      "entropy": 166,
       "key_context": 0,
       "provider_token": 16,
       "shell_stdin": 0
