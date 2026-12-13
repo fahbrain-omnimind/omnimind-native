@@ -218,18 +218,18 @@ fn serve_forever_answers_connections() {
     }
 
     let mut client = Omni3SocketClient::connect_default(&path).expect("connect");
-    let reply = client.roundtrip(b"first").expect("first roundtrip");
+    let reply = client.recv().expect("first recv");
     assert_eq!(reply, b"live-state");
 
     // A second connection on a fresh stream is answered by the loop too
     // (push-on-connect, no request frame consumed).
     let mut client2 = Omni3SocketClient::connect_default(&path).expect("connect2");
-    let reply = client2.roundtrip(b"second").expect("second roundtrip");
+    let reply = client2.recv().expect("second recv");
     assert_eq!(reply, b"live-state");
 
     // A third connection proves the loop keeps serving after a reply.
     let mut client3 = Omni3SocketClient::connect_default(&path).expect("connect3");
-    let reply = client3.roundtrip(b"third").expect("third roundtrip");
+    let reply = client3.recv().expect("third recv");
     assert_eq!(reply, b"live-state");
 
     stop.store(true, Ordering::SeqCst);
