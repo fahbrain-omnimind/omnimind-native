@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9R1EYNMDAS7PCZ44VB5HAWB",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 10,
+  "checkpoints_count": 11,
   "files_touched": [
     "src/integrations/mcp/omnimind_hw_triad_mcp.py"
   ],
@@ -67,15 +67,21 @@
       "transcript": "/9/full.jsonl",
       "content_hash": "/9/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/10/metadata.json",
+      "transcript": "/10/full.jsonl",
+      "content_hash": "/10/content_hash.txt",
+      "prompt": ""
     }
   ],
   "redaction": {
-    "replacements": 20,
+    "replacements": 22,
     "layers": {
       "betterleaks": 0,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 20,
+      "credential_value": 22,
       "credentialed_uri": 0,
       "entropy": 0,
       "key_context": 0,
