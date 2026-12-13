@@ -31,6 +31,7 @@ pub mod freud10d;
 pub mod transatlantic;
 pub mod kernel;
 pub mod engines_service;
+pub mod contraction;
 
 pub use constants::*;
 pub use state::*;
@@ -60,6 +61,12 @@ pub use transatlantic::{
     EXPANDED_MATRICES, EXPANDED_ROOTS, TUPI_PARTICLES,
 };
 pub use kernel::TranscendentKernel;
+pub use contraction::{
+    classify, finite_time_exponent_constant, finite_time_lyapunov_exponent, log_spectral_norm,
+    max_abs_row_sum, spectral_norm, spectral_radius_estimate, ContractionLyapunovCertificate,
+    LyapunovCertificate, StabilityClass, DEFAULT_NEUTRAL_TOL, DEFAULT_POWER_ITERS,
+    DEFAULT_TRAJECTORY_STEPS,
+};
 pub use bio_neuro::{
     parse_quantum_zz_correlation, BioNeuroSnapshot, BioNeuroTelemetry, BioNeuroWeightResolver,
     SchmittHysteresisGate,
