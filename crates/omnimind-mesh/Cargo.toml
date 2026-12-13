@@ -18,7 +18,7 @@ thiserror = "1.0"
 omnimind-telemetry = { path = "../omnimind-telemetry" }
 libc = "0.2"
 rand = "0.8"
-rand_chacha = "0.3"
+rand_chacha = "0.10"
 rayon = "1.10"
 chrono = "0.4"
 
