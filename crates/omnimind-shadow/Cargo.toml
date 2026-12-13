@@ -7,6 +7,7 @@ authors.workspace = true
 description = "Read-only ShadowVerdict engine (Kleene TUF/TRMU + Hamming [7,4,3]) and native Rust port of Daemon 54 Gêmeo (observer + full-twin/auto-failover modes) for sovereign_daemon."
 
 [dependencies]
+omnimind-service-cli = { path = "../omnimind-service-cli" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-snapshot = { path = "../omnimind-snapshot" }
 omnimind-septenary = { path = "../omnimind-septenary" }

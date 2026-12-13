@@ -413,3 +413,22 @@ crates:
     aux_binaries: []
     status: present
     status_reason: omnimind-vector-service implementado (embedding, corpus Parquet, search cosine/ternary, 31 testes)
+
+  - crate: omnimind-service-cli
+    path: crates/omnimind-service-cli
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: parser CLI comum dos serviços *-service (--ticks/--interval-ms/--state-dir/--once/--help/--status) e helpers de ExitCode; biblioteca pura, sem DB/métricas/serviço

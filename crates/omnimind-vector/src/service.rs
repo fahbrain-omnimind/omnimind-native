@@ -35,6 +35,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{json, Value};
 
+use omnimind_service_cli::{ArgScanner, CommonArgs};
 use omnimind_ternary::{decode_f32_to_trits, Trit};
 
 use crate::parquet_store::{ParquetVectorStore, SearchHit, VectorRecord};
@@ -274,110 +275,76 @@ where
     I: IntoIterator<Item = S>,
     S: Into<String>,
 {
-    let args: Vec<String> = args.into_iter().map(Into::into).collect();
-    if args.iter().any(|a| a == "-h" || a == "--help") {
+    let mut scanner = ArgScanner::new(args);
+    if scanner.is_help_requested() {
         return Ok(ServiceCommand::Help);
     }
 
     let mut cfg = ServiceConfig::default();
-    let mut status_mode = false;
-    let mut once = false;
-    let (mut ticks_seen, mut interval_seen, mut tuning_seen) = (false, false, false);
+    let mut common = CommonArgs::with_defaults(DEFAULT_STATE_DIR);
+    let mut tuning_seen = false;
 
-    let mut i = 0;
-    while i < args.len() {
-        let arg = args[i].as_str();
-        let take_value = |i: &mut usize, flag: &str| -> Result<String, ServiceError> {
-            *i += 1;
-            args.get(*i)
-                .cloned()
-                .ok_or_else(|| ServiceError::Usage(format!("{flag} exige um valor")))
-        };
-        match arg {
-            "--ticks" => {
-                let v = take_value(&mut i, "--ticks")?;
-                cfg.ticks = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--ticks inválido: {v}")))?;
-                ticks_seen = true;
-            }
-            "--interval-ms" => {
-                let v = take_value(&mut i, "--interval-ms")?;
-                cfg.interval_ms = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--interval-ms inválido: {v}")))?;
-                interval_seen = true;
-            }
-            "--state-dir" => {
-                let v = take_value(&mut i, "--state-dir")?;
-                if v.is_empty() {
-                    return Err(ServiceError::Usage("--state-dir vazio".into()));
-                }
-                cfg.state_dir = PathBuf::from(v);
-            }
+    while let Some(arg) = scanner.next_arg() {
+        if common
+            .handle(&arg, &mut scanner)
+            .map_err(ServiceError::Usage)?
+        {
+            continue;
+        }
+        let mut take_value = |flag: &str| scanner.take_value(flag).map_err(ServiceError::Usage);
+        match arg.as_str() {
             "--collection" => {
-                let v = take_value(&mut i, "--collection")?;
+                let v = take_value("--collection")?;
                 cfg.collection = v;
                 tuning_seen = true;
             }
             "--dim" => {
-                let v = take_value(&mut i, "--dim")?;
+                let v = take_value("--dim")?;
                 cfg.dim = v
                     .parse()
                     .map_err(|_| ServiceError::Usage(format!("--dim inválido: {v}")))?;
                 tuning_seen = true;
             }
             "--topk" => {
-                let v = take_value(&mut i, "--topk")?;
+                let v = take_value("--topk")?;
                 cfg.topk = v
                     .parse()
                     .map_err(|_| ServiceError::Usage(format!("--topk inválido: {v}")))?;
                 tuning_seen = true;
             }
             "--trmu-threshold" => {
-                let v = take_value(&mut i, "--trmu-threshold")?;
+                let v = take_value("--trmu-threshold")?;
                 cfg.trmu_threshold = v
                     .parse()
                     .map_err(|_| ServiceError::Usage(format!("--trmu-threshold inválido: {v}")))?;
                 tuning_seen = true;
             }
             "--ema-alpha" => {
-                let v = take_value(&mut i, "--ema-alpha")?;
+                let v = take_value("--ema-alpha")?;
                 cfg.ema_alpha = v
                     .parse()
                     .map_err(|_| ServiceError::Usage(format!("--ema-alpha inválido: {v}")))?;
                 tuning_seen = true;
             }
-            "--once" => once = true,
-            "--status" => status_mode = true,
             other => {
-                return Err(ServiceError::Usage(format!(
-                    "argumento desconhecido: {other}"
-                )))
+                return Err(ServiceError::Usage(ArgScanner::unknown_argument(other)));
             }
         }
-        i += 1;
     }
 
-    if status_mode {
-        if ticks_seen || interval_seen || tuning_seen || once {
-            return Err(ServiceError::Usage(
-                "--status é somente leitura e só aceita --state-dir".into(),
-            ));
-        }
+    if common.status_mode() {
+        common
+            .check_status_exclusivity(tuning_seen)
+            .map_err(ServiceError::Usage)?;
         return Ok(ServiceCommand::Status {
-            state_dir: cfg.state_dir,
+            state_dir: common.state_dir().to_path_buf(),
         });
     }
 
-    if once {
-        if ticks_seen {
-            return Err(ServiceError::Usage(
-                "--once e --ticks são mutuamente exclusivos".into(),
-            ));
-        }
-        cfg.ticks = 1;
-    }
+    common.resolve_once().map_err(ServiceError::Usage)?;
+    cfg.ticks = common.ticks();
+    cfg.interval_ms = common.interval_ms();
+    cfg.state_dir = common.state_dir().to_path_buf();
 
     cfg.validate()?;
     Ok(ServiceCommand::Run(cfg))

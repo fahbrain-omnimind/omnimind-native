@@ -7,6 +7,7 @@ authors.workspace = true
 description = "Malha psicanalítica 464D (Klein-4 I/N/R/C) em Rust nativo: álgebra, projeção 64/464, âncora local, SQLite WAL + Parquet e serviço de runtime."
 
 [dependencies]
+omnimind-service-cli = { path = "../omnimind-service-cli" }
 arrow = "53"
 parquet = { version = "53", default-features = false, features = ["arrow", "snap"] }
 rusqlite = { version = "0.32", features = ["bundled"] }

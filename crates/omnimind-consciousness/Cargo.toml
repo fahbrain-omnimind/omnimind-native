@@ -7,6 +7,7 @@ authors.workspace = true
 description = "Pure-Rust consciousness primitives: Welford RunningStats, PhiEnvelope (Kleene TRMU), unit-aware phi normalization, and ComplexityAnalyzer."
 
 [dependencies]
+omnimind-service-cli = { path = "../omnimind-service-cli" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }
 arrow = "53"
