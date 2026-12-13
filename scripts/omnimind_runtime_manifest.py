@@ -33,6 +33,18 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_ROOT = SCRIPT_DIR.parent
 MANIFEST_REL = Path("runtime/manifest.yaml")
 
+# path_safety lives next to this script; make it importable when the module is
+# imported from the repo root as well as when it is executed as a CLI.
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from path_safety import temp_root  # noqa: E402  (script dir must be importable)
+
+# Canonical runtime root is declared once by runtime/manifest.yaml
+# (runtime_root). The private temp root from path_safety is the fallback when
+# it is not declared, so no shared temporary directory is hardcoded here.
+DEFAULT_RUN_ROOT = temp_root() / "run"
+
 REQUIRED_FIELDS = (
     "crate",
     "path",
@@ -261,6 +273,7 @@ def validate(manifest: dict, root: Path) -> dict:
     meta = json.loads(proc.stdout)
     members = {p["name"]: p for p in meta["packages"] if p["id"] in set(meta["workspace_members"])}
     entries = {c["crate"]: c for c in manifest["crates"]}
+    run_root = Path(manifest.get("runtime_root") or DEFAULT_RUN_ROOT).expanduser()
 
     for name in sorted(set(members) - set(entries)):
         add(errors, "crate_missing_from_manifest", name, "package é workspace member mas não está no manifesto")
@@ -321,14 +334,14 @@ def validate(manifest: dict, root: Path) -> dict:
             if not db_path or not metrics_path:
                 add(errors, "missing_observability_paths", name, "db_path/metrics_path ausentes")
             if db_path:
-                want_dir = Path("/tmp/omnimind/run") / str(run_id)
+                want_dir = run_root / str(run_id)
                 if Path(db_path).parent != want_dir:
                     add(errors, "db_path_outside_run_dir", name, f"{db_path} != {want_dir}/...")
                 if Path(db_path).name != "state.sqlite":
                     add(warnings, "db_filename_contract", name,
                         f"contrato pede state.sqlite; manifesto usa {Path(db_path).name}")
             if metrics_path:
-                want = Path("/tmp/omnimind/run") / str(run_id) / "metrics.json"
+                want = run_root / str(run_id) / "metrics.json"
                 if Path(metrics_path) != want:
                     add(errors, "metrics_path_mismatch", name, f"{metrics_path} != {want}")
             if entry.get("db_engine") != "sqlite":

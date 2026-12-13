@@ -34,12 +34,12 @@ RUN_ROOT="${OMNIMIND_RUN_ROOT:-/tmp/omnimind/run}"
 GDRIVE_ROOT="${OMNIMIND_GDRIVE_BACKUP_ROOT:-/content/drive/MyDrive/omnimind_native_backups/runtime}"
 LOCAL_ROOT="${OMNIMIND_LOCAL_BACKUP_ROOT:-/tmp/omnimind/omnimind_backups_runtime}"
 PYTHON="${OMNIMIND_PYTHON:-}"
-if [ -z "$PYTHON" ]; then
+if [[ -z "$PYTHON" ]]; then
   # Prefer an interpreter that can read Parquet metadata (integrity check);
   # fall back to the PATH python3 when pyarrow is unavailable everywhere.
   PYTHON="python3"
   if ! "$PYTHON" -c 'import pyarrow.parquet' >/dev/null 2>&1; then
-    if [ -x /usr/bin/python3 ] && /usr/bin/python3 -c 'import pyarrow.parquet' >/dev/null 2>&1; then
+    if [[ -x /usr/bin/python3 ]] && /usr/bin/python3 -c 'import pyarrow.parquet' >/dev/null 2>&1; then
       PYTHON=/usr/bin/python3
     fi
   fi
@@ -58,16 +58,16 @@ usage() {
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit "${EXIT_CODE:-2}"; }
 
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=1 ;;
     --replace) REPLACE=1 ;;
     --force) FORCE=1 ;;
-    --run-id) shift; [ $# -gt 0 ] || die "--run-id needs a value"; RUN_ID="$1" ;;
-    --run-root) shift; [ $# -gt 0 ] || die "--run-root needs a value"; RUN_ROOT="$1" ;;
-    --gdrive-root) shift; [ $# -gt 0 ] || die "--gdrive-root needs a value"; GDRIVE_ROOT="$1" ;;
-    --local-root) shift; [ $# -gt 0 ] || die "--local-root needs a value"; LOCAL_ROOT="$1" ;;
-    --journal) shift; [ $# -gt 0 ] || die "--journal needs a value"; JOURNAL="$1" ;;
+    --run-id) shift; [[ $# -gt 0 ]] || die "--run-id needs a value"; RUN_ID="$1" ;;
+    --run-root) shift; [[ $# -gt 0 ]] || die "--run-root needs a value"; RUN_ROOT="$1" ;;
+    --gdrive-root) shift; [[ $# -gt 0 ]] || die "--gdrive-root needs a value"; GDRIVE_ROOT="$1" ;;
+    --local-root) shift; [[ $# -gt 0 ]] || die "--local-root needs a value"; LOCAL_ROOT="$1" ;;
+    --journal) shift; [[ $# -gt 0 ]] || die "--journal needs a value"; JOURNAL="$1" ;;
     --print-systemd-unit) PRINT_UNIT=1 ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown argument: $1" ;;
@@ -75,7 +75,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-if [ "$PRINT_UNIT" = "1" ]; then
+if [[ "$PRINT_UNIT" = "1" ]]; then
   cat <<UNIT
 # /etc/systemd/system/omnimind-boot-restore.service  (real machine, not the VM)
 # Install only where systemd is PID1 and the run root is persistent.
@@ -101,17 +101,17 @@ UNIT
 fi
 
 # --- preconditions -----------------------------------------------------------
-[ -f "$RESTORE_PY" ] || { EXIT_CODE=2 die "restore helper not found: $RESTORE_PY"; }
+[[ -f "$RESTORE_PY" ]] || { EXIT_CODE=2 die "restore helper not found: $RESTORE_PY"; }
 command -v "$PYTHON" >/dev/null 2>&1 || { EXIT_CODE=2 die "python not found: $PYTHON"; }
 "$PYTHON" -c 'import sqlite3, json, hashlib' >/dev/null 2>&1 \
   || { EXIT_CODE=2 die "python lacks sqlite3/json: $PYTHON"; }
-[ -d "$GDRIVE_ROOT" ] || { EXIT_CODE=2 die "private backup root unavailable: $GDRIVE_ROOT"; }
+[[ -d "$GDRIVE_ROOT" ]] || { EXIT_CODE=2 die "private backup root unavailable: $GDRIVE_ROOT"; }
 
 mkdir -p "$(dirname -- "$JOURNAL")"
 chmod 0700 "$(dirname -- "$JOURNAL")" 2>/dev/null || true
 
 # --- pick the run ------------------------------------------------------------
-if [ -z "$RUN_ID" ]; then
+if [[ -z "$RUN_ID" ]]; then
   LIST_JSON="$("$PYTHON" "$RESTORE_PY" --list \
     --gdrive-root "$GDRIVE_ROOT" --local-root "$LOCAL_ROOT")" || {
     EXIT_CODE=3 die "cannot list backups under $GDRIVE_ROOT";
@@ -124,14 +124,14 @@ runs.sort(key=lambda r: r["run_id"], reverse=True)
 runs.sort(key=lambda r: 0 if r.get("location") == "gdrive" else 1)
 print(runs[0]["run_id"] if runs else "")
 ' <<<"$LIST_JSON")" || { EXIT_CODE=3 die "cannot parse backup list"; }
-  if [ -z "$RUN_ID" ]; then
+  if [[ -z "$RUN_ID" ]]; then
     EXIT_CODE=3 die "no valid backup run in $GDRIVE_ROOT or $LOCAL_ROOT"
   fi
 fi
 
 # --- live-data guard ---------------------------------------------------------
 live_dirs=()
-if [ -d "$RUN_ROOT" ]; then
+if [[ -d "$RUN_ROOT" ]]; then
   while IFS= read -r state_db; do
     live_dirs+=("$(dirname -- "$state_db")")
   done < <(find "$RUN_ROOT" -mindepth 2 -maxdepth 2 -type f -name 'state.sqlite' 2>/dev/null || true)
@@ -166,14 +166,14 @@ print(json.dumps(payload, ensure_ascii=False))
 PY
 }
 
-if [ "$DRY_RUN" = "0" ] && [ "${#live_dirs[@]}" -gt 0 ] && [ "$REPLACE" = "0" ]; then
+if [[ "$DRY_RUN" = "0" && ${#live_dirs[@]} -gt 0 && "$REPLACE" = "0" ]]; then
   # A boot on a fresh /tmp has no live data. Data present means someone is
   # already running here: keep it and report, never overwrite silently.
   report_skipped
   exit 0
 fi
 
-if [ -n "$running_services" ] && [ "$FORCE" = "0" ] && [ "$DRY_RUN" = "0" ]; then
+if [[ -n "$running_services" && "$FORCE" = "0" && "$DRY_RUN" = "0" ]]; then
   printf '%s\n' "$running_services" >&2
   EXIT_CODE=2 die "services are running against $RUN_ROOT; stop them or pass --force"
 fi
@@ -184,7 +184,7 @@ DRY_JSON="$("$PYTHON" "$RESTORE_PY" --run-id "$RUN_ID" \
   EXIT_CODE=1 die "backup verification failed for run $RUN_ID";
 }
 
-if [ "$DRY_RUN" = "1" ]; then
+if [[ "$DRY_RUN" = "1" ]]; then
   "$PYTHON" - "$DRY_JSON" "$RUN_ROOT" "$REPLACE" "${#live_dirs[@]}" "$running_services" <<'PY'
 import json, sys
 dry = json.loads(sys.argv[1])
@@ -214,20 +214,20 @@ MOVED_ASIDE=""
 
 cleanup_on_error() {
   status=$?
-  if [ "$status" -ne 0 ]; then
+  if [[ "$status" -ne 0 ]]; then
     rm -rf -- "$STAGING" 2>/dev/null || true
-    if [ -n "$MOVED_ASIDE" ] && [ -d "$MOVED_ASIDE" ] && [ ! -d "$RUN_ROOT" ]; then
+    if [[ -n "$MOVED_ASIDE" && -d "$MOVED_ASIDE" && ! -d "$RUN_ROOT" ]]; then
       mv -- "$MOVED_ASIDE" "$RUN_ROOT" 2>/dev/null || true
     fi
   fi
 }
 trap cleanup_on_error EXIT
 
-if [ -d "$RUN_ROOT" ]; then
-  if [ "${#live_dirs[@]}" -gt 0 ]; then
+if [[ -d "$RUN_ROOT" ]]; then
+  if [[ ${#live_dirs[@]} -gt 0 ]]; then
     MOVED_ASIDE="${RUN_ROOT}.pre-restore-${STAMP}"
     mv -- "$RUN_ROOT" "$MOVED_ASIDE"
-  elif [ -z "$(ls -A "$RUN_ROOT" 2>/dev/null || true)" ]; then
+  elif [[ -z "$(ls -A "$RUN_ROOT" 2>/dev/null || true)" ]]; then
     rmdir -- "$RUN_ROOT"
   else
     EXIT_CODE=2 die "run root $RUN_ROOT is non-empty but has no state.sqlite; inspect it"

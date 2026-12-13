@@ -40,7 +40,7 @@ from path_safety import (
 STATUS_READ_ROOTS: tuple[Path, ...] = (
     ROOT,
     temp_root(),
-    Path("/tmp/omnimind/run"),
+    temp_root() / "run",
     DATA_ROOT,
     Path("/proc/omnimind"),
     *DEFAULT_READ_ROOTS,

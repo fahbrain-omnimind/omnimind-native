@@ -13,6 +13,29 @@ import subprocess
 import sys
 from pathlib import Path
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from path_safety import temp_root  # noqa: E402  (script dir must be importable)
+
+
+def manifest_run_root(root: Path) -> Path:
+    """Canonical runtime root declared by runtime/manifest.yaml.
+
+    Falls back to the private temp root from path_safety when the manifest
+    does not declare one, so no shared temporary directory is hardcoded here.
+    """
+    try:
+        text = (root / "runtime" / "manifest.yaml").read_text(encoding="utf-8")
+    except OSError:
+        return temp_root() / "run"
+    for line in text.splitlines():
+        key, sep, value = line.partition(":")
+        if sep and key.strip() == "runtime_root" and value.strip():
+            return Path(value.strip().strip('"').strip("'")).expanduser()
+    return temp_root() / "run"
+
 
 def manifest_rows(root: Path) -> list[list[str]]:
     script = root / "scripts" / "omnimind_runtime_manifest.py"
@@ -40,7 +63,7 @@ def unit_for(row: list[str], root: Path, run_root: Path, target_dir: Path) -> st
     service = (service or run_id).strip()
     run_dir = run_root / run_id
     args = re.sub(r"--state-dir\s+\S+", f"--state-dir {run_dir}", args)
-    args = args.replace("/tmp/omnimind/run", str(run_root))
+    args = args.replace(str(manifest_run_root(root)), str(run_root))
     if "--state-dir" not in args:
         args = (args + f" --state-dir {run_dir}").strip()
     exec_start = f"{target_dir}/release/{binary} {args}".strip()
