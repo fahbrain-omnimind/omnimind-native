@@ -17,6 +17,7 @@ import random
 import re
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -135,6 +136,14 @@ def _extract_thinking_and_answer(msg: dict[str, Any]) -> tuple[str, str, bool]:
     return thinking, answer, unclosed_think
 
 
+def _safe_chat_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError(f"Refusing non-local chat URL: {url}")
+    base_path = parsed.path.rstrip("/")
+    return f"{parsed.scheme}://{parsed.netloc}{base_path}/v1/chat/completions"
+
+
 def _post_chat(
     url: str,
     model_id: str,
@@ -155,7 +164,7 @@ def _post_chat(
         payload["chat_template_kwargs"] = {"enable_thinking": True}
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
-        f"{url.rstrip('/')}/v1/chat/completions",
+        _safe_chat_url(url),
         data=body,
         headers={"Content-Type": "application/json"},
         method="POST",

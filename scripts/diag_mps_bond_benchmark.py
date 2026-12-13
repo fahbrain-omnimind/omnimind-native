@@ -19,6 +19,7 @@ import os
 import re
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -139,6 +140,14 @@ def _extract_thinking_and_answer(msg: dict[str, Any]) -> tuple[str, str, bool]:
     return thinking, answer, unclosed_think
 
 
+def _safe_chat_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError(f"Refusing non-local chat URL: {url}")
+    base_path = parsed.path.rstrip("/")
+    return f"{parsed.scheme}://{parsed.netloc}{base_path}/v1/chat/completions"
+
+
 def _post_chat(url: str, model_id: str, prompt: str, max_tokens: int = 4096, temperature: float = 0.2) -> dict[str, Any]:
     body = json.dumps({
         "model": model_id,
@@ -147,7 +156,7 @@ def _post_chat(url: str, model_id: str, prompt: str, max_tokens: int = 4096, tem
         "temperature": temperature,
     }).encode("utf-8")
     req = urllib.request.Request(
-        f"{url.rstrip('/')}/v1/chat/completions",
+        _safe_chat_url(url),
         data=body,
         headers={"Content-Type": "application/json"},
         method="POST",
@@ -182,9 +191,14 @@ def main() -> int:
 
     mod = _load_battery(args.battery)
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    args.audit_dir.mkdir(parents=True, exist_ok=True)
-    os.chmod(args.audit_dir, 0o700)
-    snap_dir = args.audit_dir / "snapshots" / f"{args.model_id}_{ts}"
+    safe_model = re.sub(r"[^A-Za-z0-9._-]+", "_", args.model_id).strip("._") or "model"
+    allowed_roots = (Path(tempfile.gettempdir()).resolve(), Path.cwd().resolve())
+    audit_dir = args.audit_dir.resolve()
+    if not any(audit_dir == r or audit_dir.is_relative_to(r) for r in allowed_roots):
+        raise ValueError(f"audit_dir outside allowed roots: {audit_dir}")
+    audit_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(audit_dir, 0o700)
+    snap_dir = audit_dir / "snapshots" / f"{safe_model}_{ts}"
     snap_dir.mkdir(parents=True, exist_ok=True)
 
     all_runs: list[dict[str, Any]] = []
@@ -292,8 +306,8 @@ def main() -> int:
             "thinking_count": think_cnt,
         })
 
-    json_path = args.audit_dir / f"diag_mps_{args.model_id}_{args.runs}x_{ts}.json"
-    md_path = args.audit_dir / f"diag_mps_{args.model_id}_{args.runs}x_{ts}.md"
+    json_path = audit_dir / f"diag_mps_{safe_model}_{args.runs}x_{ts}.json"
+    md_path = audit_dir / f"diag_mps_{safe_model}_{args.runs}x_{ts}.md"
     payload = {
         "timestamp_utc": ts,
         "model_id": args.model_id,

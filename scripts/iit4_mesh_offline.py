@@ -163,11 +163,15 @@ def run_offline_analysis(run_root: Path, audit_dir: Path) -> dict[str, Any]:
         ),
     }
 
-    audit_dir.mkdir(parents=True, exist_ok=True)
-    os.chmod(audit_dir, 0o700)
+    allowed_roots = (Path(tempfile.gettempdir()).resolve(), Path.cwd().resolve())
+    safe_audit = audit_dir.resolve()
+    if not any(safe_audit == r or safe_audit.is_relative_to(r) for r in allowed_roots):
+        raise ValueError(f"audit_dir outside allowed roots: {safe_audit}")
+    safe_audit.mkdir(parents=True, exist_ok=True)
+    os.chmod(safe_audit, 0o700)
 
-    json_path = audit_dir / f"iit4_mesh_{ts}.json"
-    md_path = audit_dir / f"iit4_mesh_{ts}.md"
+    json_path = safe_audit / f"iit4_mesh_{ts}.json"
+    md_path = safe_audit / f"iit4_mesh_{ts}.md"
     json_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
     os.chmod(json_path, 0o600)
 

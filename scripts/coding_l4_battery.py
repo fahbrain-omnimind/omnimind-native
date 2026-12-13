@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -97,12 +98,14 @@ def _extract_thinking_and_answer(msg: dict[str, Any]) -> tuple[str, str, bool]:
 
 
 def _extract_python_code(answer_text: str) -> str:
-    m = re.search(r"```(?:python|py)?\s*\n(.*?)```", answer_text, flags=re.DOTALL | re.IGNORECASE)
-    if m:
-        return m.group(1).strip()
-    m_open = re.search(r"```(?:python|py)?\s*\n(.*)$", answer_text, flags=re.DOTALL | re.IGNORECASE)
-    if m_open:
-        return m_open.group(1).strip()
+    start = answer_text.find("```")
+    if start != -1:
+        nl = answer_text.find("\n", start)
+        if nl != -1:
+            end = answer_text.find("```", nl + 1)
+            if end != -1:
+                return answer_text[nl + 1 : end].strip()
+            return answer_text[nl + 1 :].strip()
     return answer_text.strip()
 
 
@@ -171,38 +174,50 @@ def _verify_behavior(case_id: str, code: str) -> tuple[bool, str]:
             if fn is None:
                 return False, "No callable found"
         elif case_id == "c02":
-            assert "json" in ns or any(callable(v) for v in ns.values())
+            if not ("json" in ns or any(callable(v) for v in ns.values())):
+                return False, "Missing json or callable"
         elif case_id == "c03":
-            if "paginate" in ns:
-                assert ns["paginate"]([1, 2, 3, 4], 2) == [[1, 2], [3, 4]]
-            if "last_n" in ns:
-                assert ns["last_n"]([1, 2, 3], 2) == [2, 3]
+            if "paginate" in ns and ns["paginate"]([1, 2, 3, 4], 2) != [[1, 2], [3, 4]]:
+                return False, "paginate failed"
+            if "last_n" in ns and ns["last_n"]([1, 2, 3], 2) != [2, 3]:
+                return False, "last_n failed"
         elif case_id == "c04":
-            if "is_adult" in ns:
-                assert ns["is_adult"](18) is True
-                assert ns["is_adult"](17) is False
+            if "is_adult" in ns and (ns["is_adult"](18) is not True or ns["is_adult"](17) is not False):
+                return False, "is_adult boundary failed"
         elif case_id == "c05":
             for k, v in ns.items():
                 if callable(v) and not k.startswith("_"):
                     r1 = v("a")
                     r2 = v("b")
-                    assert r1 is not r2
+                    if r1 is r2:
+                        return False, "Shared mutable default"
                     break
         elif case_id == "c06":
-            assert "with " in code or "close(" in code
+            if "with " not in code and "close(" not in code:
+                return False, "Missing context manager or close()"
         elif case_id == "c07":
-            assert "%s" not in code or "?" in code or "execute(" in code
-            assert "f\"SELECT" not in code and "f'SELECT" not in code
+            if ("%s" in code and "?" not in code and "execute(" not in code) or "f\"SELECT" in code or "f'SELECT" in code:
+                return False, "Unsafe SQL formatting"
         elif case_id == "c08":
-            assert not re.search(r"except\s*:", code)
+            if re.search(r"except\s*:", code):
+                return False, "Bare except still present"
         elif case_id == "c09":
-            if "merge_sorted" in ns:
-                assert ns["merge_sorted"]([1, 3], [2, 4, 5]) == [1, 2, 3, 4, 5]
+            if "merge_sorted" in ns and ns["merge_sorted"]([1, 3], [2, 4, 5]) != [1, 2, 3, 4, 5]:
+                return False, "merge_sorted failed"
         elif case_id == "c10":
-            assert any(callable(v) for v in ns.values())
+            if not any(callable(v) for v in ns.values()):
+                return False, "No callable in control"
         return True, "ok"
     except Exception as e:  # noqa: BLE001
-        return False, f"AssertionFailed: {e}"
+        return False, f"ExecCheckFailed: {e}"
+
+
+def _safe_chat_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError(f"Refusing non-local chat URL: {url}")
+    base_path = parsed.path.rstrip("/")
+    return f"{parsed.scheme}://{parsed.netloc}{base_path}/v1/chat/completions"
 
 
 def _post_chat(url: str, model_id: str, prompt: str, task_label: str, max_tokens: int, temperature: float) -> dict[str, Any]:
@@ -214,7 +229,7 @@ def _post_chat(url: str, model_id: str, prompt: str, task_label: str, max_tokens
         "task": task_label,
     }).encode("utf-8")
     req = urllib.request.Request(
-        f"{url.rstrip('/')}/v1/chat/completions",
+        _safe_chat_url(url),
         data=body,
         headers={"Content-Type": "application/json"},
         method="POST",
