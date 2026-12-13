@@ -8,6 +8,7 @@ description = "Parquet-first + Dual Qdrant + SQLite + JSONL + Postgres vector st
 
 [dependencies]
 omnimind-ternary = { path = "../omnimind-ternary" }
+omnimind-telemetry = { path = "../omnimind-telemetry" }
 arrow = "53"
 parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
 rusqlite = { version = "0.32", features = ["bundled"] }

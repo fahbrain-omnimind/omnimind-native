@@ -10,8 +10,11 @@ Não basta `cargo test` passar. Este probe verifica o sistema VIVO:
   - `degraded` com motivo explícito é aceito, mas o veredito global não é verde.
 
 Uso:
-  scripts/omnimind_runtime_doctor.py [--run-root /tmp/omnimind/run]
+  scripts/omnimind_runtime_doctor.py [--run-root <run-root>]
       [--interval 3] [--json] [--require-operational]
+
+O run-root padrão vem de $OMNIMIND_RUN_ROOT ou de $TMPDIR/omnimind/run
+(sem diretório público hardcoded).
 
 Exit: 0 = tudo operational e vivo; 2 = degraded/absent honesto; 1 = falso verde/inconsistência.
 """
@@ -21,11 +24,35 @@ import argparse
 import gzip
 import json
 import os
+import re
 import sqlite3
 import struct
 import sys
+import tempfile
 import time
 from pathlib import Path
+
+
+def default_run_root() -> Path:
+    """Run root from the environment or the system temp directory.
+
+    Avoids hardcoding a publicly-writable directory (S5443): the temp base
+    comes from ``tempfile.gettempdir()`` (honoring ``$TMPDIR``) and can be
+    overridden with ``$OMNIMIND_RUN_ROOT``/``$OMNIMIND_RUNTIME_ROOT``.
+    """
+    env = os.environ.get("OMNIMIND_RUN_ROOT") or os.environ.get("OMNIMIND_RUNTIME_ROOT")
+    if env:
+        return Path(env).expanduser()
+    return Path(tempfile.gettempdir()) / "omnimind" / "run"
+
+
+# The workspace frame lives in shared memory by design (service contract);
+# the path is overridable via $OMNIMIND_WORKSPACE_FRAME and only read here.
+WORKSPACE_FRAME = Path(
+    os.environ.get("OMNIMIND_WORKSPACE_FRAME", "/dev/shm/omnimind_workspace.bin")  # NOSONAR - shared-memory frame path is the service contract, env-overridable
+)
+
+_TABLE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
 SERVICES = {
     "integration-loop": {
@@ -35,7 +62,7 @@ SERVICES = {
     "workspace": {
         "tables": ["service_runs", "service_metrics", "workspace_snapshots"],
         "grow": ["workspace_snapshots", "service_metrics"],
-        "frame": "/dev/shm/omnimind_workspace.bin",
+        "frame": str(WORKSPACE_FRAME),
         "frame_table": "workspace_snapshots",
     },
     "kernel-core": {
@@ -106,13 +133,34 @@ def metrics_age(m: dict, path: Path) -> float:
         return 1e9
 
 
+def _connect_ro(db: Path) -> sqlite3.Connection:
+    """Open *db* read-only without connection-string injection (S8706).
+
+    The path is resolved first and rejected if it is missing, not a regular
+    file, or carries URI syntax (``?``, ``#``, ``file:``, control chars) that
+    could smuggle extra SQLite parameters. The connection itself is built
+    from ``Path.as_uri()``, which percent-encodes those characters, with the
+    fixed ``mode=ro`` parameter appended by us — never by the caller.
+    """
+    raw = str(db)
+    if not raw or any(c in raw for c in ("?", "#", "\n", "\r", "\x00")) or raw.startswith("file:"):
+        raise ValueError(f"db path com URI/caractere inválido: {raw!r}")
+    resolved = db.resolve()
+    if not resolved.is_file():
+        raise ValueError(f"db não é arquivo regular: {resolved}")
+    return sqlite3.connect(resolved.as_uri() + "?mode=ro", uri=True)
+
+
 def db_counts(db: Path, tables: list[str]) -> tuple[dict[str, int], str, str | None]:
     counts: dict[str, int] = {}
     try:
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _connect_ro(db)
         integrity = con.execute("PRAGMA integrity_check").fetchone()[0]
         journal = con.execute("PRAGMA journal_mode").fetchone()[0]
         for t in tables:
+            if not _TABLE_NAME.fullmatch(t):
+                counts[t] = -1
+                continue
             try:
                 counts[t] = con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
             except sqlite3.Error:
@@ -125,7 +173,7 @@ def db_counts(db: Path, tables: list[str]) -> tuple[dict[str, int], str, str | N
 
 def latest_frame(db: Path) -> dict | None:
     try:
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _connect_ro(db)
         cur = con.execute(
             "SELECT cycle, frame_cycle, frame_modules, frame_verified "
             "FROM workspace_snapshots ORDER BY rowid DESC LIMIT 1"
@@ -302,9 +350,10 @@ def assess(name: str, spec: dict, run_root: Path, interval: float) -> dict:
     return out
 
 
-def system_report() -> dict:
+def system_report(run_root: Path | None = None) -> dict:
     """O que o runtime realmente expõe do sistema (malha/kernel/estado)."""
-    frame_path = Path("/dev/shm/omnimind_workspace.bin")
+    run_root = (run_root or default_run_root()).resolve()
+    frame_path = WORKSPACE_FRAME
     frame = None
     if frame_path.is_file():
         try:
@@ -312,7 +361,7 @@ def system_report() -> dict:
             frame = {"cycle": f["cycle"], "modules": f["modules"], "module_names": f["module_names"]}
         except Exception as exc:  # noqa: BLE001
             frame = {"error": str(exc)}
-    mesh_metrics = Path("/tmp/omnimind/run/mesh/metrics.json")
+    mesh_metrics = run_root / "mesh" / "metrics.json"
     mesh_status = "absent"
     mesh_detail = {}
     if mesh_metrics.is_file():
@@ -326,7 +375,7 @@ def system_report() -> dict:
     elif Path("/content/omnimind-native/crates/omnimind-mesh").is_dir():
         mesh_status = "implemented_not_running"
 
-    dodeca_path = Path("/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json")
+    dodeca_path = run_root / "integration-loop" / "federation" / "dodecatiad_live.json"
     dodeca = {"status": "not_localized", "path": str(dodeca_path), "exists": dodeca_path.is_file()}
     if dodeca_path.is_file():
         try:
@@ -361,7 +410,7 @@ def system_report() -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run-root", default="/tmp/omnimind/run")
+    ap.add_argument("--run-root", default=str(default_run_root()))
     ap.add_argument("--interval", type=float, default=DEFAULT_INTERVAL)
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--require-operational", action="store_true")
@@ -377,7 +426,7 @@ def main() -> int:
     if args.require_operational and overall != "operational":
         overall = "failed"
 
-    report = {"ts": now(), "overall": overall, "system": system_report(), "services": results}
+    report = {"ts": now(), "overall": overall, "system": system_report(run_root), "services": results}
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:

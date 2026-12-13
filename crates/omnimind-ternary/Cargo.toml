@@ -10,6 +10,7 @@ description = "Native balanced-ternary substrate, Kleene TUF/TRMU logic, Hamming
 arrow = "53"
 chrono = { version = "0.4", features = ["serde"] }
 libc = "0.2"
+omnimind-telemetry = { path = "../omnimind-telemetry" }
 parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde_json = "1.0"

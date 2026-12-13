@@ -1,0 +1,7 @@
+[package]
+name = "omnimind-telemetry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Telemetria compartilhada da máquina (/proc + nvidia-smi) para os substratos da onda 2."
