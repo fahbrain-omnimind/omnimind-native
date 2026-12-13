@@ -1,0 +1,1 @@
+tbm esss  modelos do cline não existem mais, então seira bom trocar pelos modelos openrouter,nvdia,isso é no ocdex na extensão do vscode, no cli já aparece meio diferente,acho que são configruaçẽos separadas,em parte
