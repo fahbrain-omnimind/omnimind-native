@@ -24,7 +24,7 @@ use crate::federation::{
 use omnimind_consciousness::{SharedWorkspaceCore, PHI_IIT_NATS15_SCALE};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -33,6 +33,45 @@ fn now_epoch() -> f64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs_f64())
         .unwrap_or(0.0)
+}
+
+/// Fallback plitogenic contradiction degree when neither an explicit
+/// contradiction metric nor a neutrosophic falsity is available. This is the
+/// historical hard-coded default; it must stay the last resort only.
+const PLITOGENIC_FALLBACK: f64 = 0.1;
+
+/// Workspace module carrying the kernel basal standby state.
+const KERNEL_BASAL_STANDBY_MODULE: &str = "kernel_basal_standby";
+
+/// (key, provenance) pairs consulted when deriving C_plit from complexity
+/// metrics. Explicit contradiction keys win over the neutrosophic falsity.
+const PLITOGENIC_METRIC_KEYS: &[(&str, &str)] = &[
+    ("plitogenic_contradiction", "plitogenic_contradiction"),
+    ("plit_contradiction", "plit_contradiction"),
+    ("cplit", "cplit"),
+    ("falsity", "neutrosophic_falsity"),
+    ("neutrosophic_falsity", "neutrosophic_falsity"),
+    ("f_neutro", "neutrosophic_falsity"),
+];
+
+/// Derives the plitogenic contradiction degree (C_plit) from the neutrosophic
+/// falsity (or an explicit contradiction metric) present in the cycle's
+/// complexity metrics, falling back to 0.1 only when nothing is available.
+///
+/// Returns the value plus the provenance key (`None` when the fallback was
+/// used), so the triad metadata and the service metrics can record where the
+/// number came from instead of silently hard-coding it.
+pub(crate) fn derive_plitogenic_contradiction(
+    complexity_metrics: &Map<String, Value>,
+) -> (f64, Option<&'static str>) {
+    for (key, source) in PLITOGENIC_METRIC_KEYS {
+        if let Some(v) = complexity_metrics.get(*key).and_then(|v| v.as_f64()) {
+            if v.is_finite() {
+                return (v.clamp(0.0, 1.0), Some(source));
+            }
+        }
+    }
+    (PLITOGENIC_FALLBACK, None)
 }
 
 // ---------------------------------------------------------------------------
@@ -860,6 +899,91 @@ impl IntegrationLoop {
         })
     }
 
+    /// Publishes the kernel basal standby state to the shared workspace so the
+    /// workspace stays warm during productive standby (no module execution).
+    ///
+    /// The 5D embedding is `[phi, recovery, 1.0-collapse, psi, sigma]` built
+    /// from the last triad and the standby directive; the metadata carries
+    /// `standby`, `reason` and `freshness` (plus the individual indices so
+    /// consumers can audit the decision without re-reading the pulse file).
+    fn publish_kernel_basal_standby(&mut self, directive: &KernelBasalStandbyDirective) {
+        let (phi, psi, sigma) = match &self.last_triad {
+            Some(t) => (t.phi, t.psi, t.sigma),
+            None => (0.0, 0.0, 0.0),
+        };
+        let recovery = directive.recovery_capacity_index.clamp(0.0, 1.0);
+        let collapse = directive.collapse_risk_index.clamp(0.0, 1.0);
+        let embedding_5d = vec![phi, recovery, 1.0 - collapse, psi, sigma];
+
+        let mut meta = Map::new();
+        meta.insert("standby".into(), json!(true));
+        meta.insert("standby_mode".into(), json!(directive.mode));
+        meta.insert("mode".into(), json!(directive.mode));
+        meta.insert("reason".into(), json!(directive.reason));
+        meta.insert("freshness".into(), json!(directive.pulse_freshness_s));
+        meta.insert("pulse_freshness_s".into(), json!(directive.pulse_freshness_s));
+        meta.insert("freshness_s".into(), json!(directive.pulse_freshness_s));
+        meta.insert("collapse_risk_index".into(), json!(collapse));
+        meta.insert("recovery_capacity_index".into(), json!(recovery));
+        meta.insert("cycle".into(), json!(self.cycle_count));
+        meta.insert("embedding_dim".into(), json!(5));
+        meta.insert("embedding_5d".into(), json!(embedding_5d.clone()));
+        meta.insert(
+            "components".into(),
+            json!(["phi", "recovery", "1.0-collapse", "psi", "sigma"]),
+        );
+        self.workspace
+            .write_module_state(KERNEL_BASAL_STANDBY_MODULE, &embedding_5d, meta);
+    }
+
+    /// Builds the per-module precision weights for a cycle result: 1.0 for
+    /// executed modules and the deactivation floor for failed ones.
+    fn precision_weights(result: &LoopCycleResult) -> BTreeMap<String, f64> {
+        let mut weights = BTreeMap::new();
+        for module in &result.modules_executed {
+            weights.insert(module.clone(), 1.0);
+        }
+        for err in &result.errors {
+            if let Some(name) = err
+                .strip_prefix("module ")
+                .and_then(|rest| rest.strip_suffix(" failed"))
+            {
+                weights.insert(name.to_string(), 0.0009);
+            }
+        }
+        weights
+    }
+
+    /// Last full cycle's weights, used as the standby carry-forward so modules
+    /// that were merely not executed are not deactivated.
+    fn last_full_cycle_weights(&self) -> BTreeMap<String, f64> {
+        self.cycle_history
+            .iter()
+            .rev()
+            .find(|r| !r.productive_standby)
+            .map(Self::precision_weights)
+            .unwrap_or_default()
+    }
+
+    /// Records/updates the READ-ONLY admissibility observer for one cycle.
+    ///
+    /// Productive standby must not skip this: the observer advances
+    /// `A_h -> A_{h+1}` and appends the history/ledger record every cycle. In
+    /// standby no module executes, so the last full cycle's weights are
+    /// carried forward instead of an empty map (which would leave the
+    /// deactivation counters stale without new evidence).
+    fn update_admissibility(&mut self, result: &LoopCycleResult) {
+        let weights = if result.productive_standby {
+            self.last_full_cycle_weights()
+        } else {
+            Self::precision_weights(result)
+        };
+        let Some(hook) = self.admissibility.as_mut() else {
+            return;
+        };
+        let _ = hook.cycle(&weights);
+    }
+
     /// Productive standby path: light-weight cycle that keeps history warm
     /// without full module execution (parity with `_productive_standby_cycle`).
     fn productive_standby_cycle(&mut self, directive: &KernelBasalStandbyDirective) -> LoopCycleResult {
@@ -884,6 +1008,14 @@ impl IntegrationLoop {
                 .complexity_metrics
                 .insert("os_feedback".to_string(), rep.summary_json());
         }
+        // Keep the shared workspace warm: publish the 5D kernel basal state
+        // (phi, recovery, 1-collapse, psi, sigma) with standby/reason/
+        // freshness metadata. This is the only module write in a standby
+        // cycle — the seven modules are deliberately not executed.
+        self.publish_kernel_basal_standby(directive);
+        // The READ-ONLY admissibility observer keeps advancing in standby
+        // (carry-forward weights) so A_h -> A_{h+1} is never skipped.
+        self.update_admissibility(&result);
         self.push_history(result.clone());
         self.consecutive_standby += 1;
         result
@@ -1017,6 +1149,35 @@ impl IntegrationLoop {
         }
         self.previous_embeddings = ws_embeddings.clone();
 
+        // --- Neutrosophic falsity → plitogenic contradiction -------------------
+        // The sovereign_logic module emits the T/I/F quadruple; expose its
+        // falsity in complexity_metrics and derive C_plit from it (fallback
+        // 0.1 only when no falsity/contradiction metric exists), so the triad,
+        // the workspace metadata and the service metrics agree by construction.
+        if let Some(sol) = outputs
+            .iter()
+            .find(|o| o.module_name == "sovereign_logic" && o.success)
+        {
+            for key in ["falsity", "neutrosophic_falsity"] {
+                if let Some(v) = sol.metrics.get(key) {
+                    result
+                        .complexity_metrics
+                        .entry(key.to_string())
+                        .or_insert_with(|| v.clone());
+                }
+            }
+        }
+        let (plitogenic_contradiction, plitogenic_source) =
+            derive_plitogenic_contradiction(&result.complexity_metrics);
+        let plitogenic_source = plitogenic_source.unwrap_or("fallback_0_1");
+        result.complexity_metrics.insert(
+            "plitogenic_contradiction".into(),
+            json!(plitogenic_contradiction),
+        );
+        result
+            .complexity_metrics
+            .insert("plitogenic_source".into(), json!(plitogenic_source));
+
         // --- Subjective integration: aggregate module embeddings --------
         let pool: Vec<Vec<f64>> = outputs
             .iter()
@@ -1048,7 +1209,7 @@ impl IntegrationLoop {
         let lambda_val = kernel_res.clamp(0.0, 1.0);
         let prev = self.last_triad.clone().unwrap_or(ConsciousnessTriad {
             phi: 0.0, psi: 0.5, sigma: 0.5, epsilon: 0.5, lambda_vibration: 0.5,
-            blit_axe: 50.0, plitogenic_contradiction: 0.1, aleph_resonance: 0.0,
+            blit_axe: 50.0, plitogenic_contradiction, aleph_resonance: 0.0,
             maat_balance: 0.5, omega_teleology: 0.5, gamma_flow: 0.5, zeta_void: 0.0,
             hnos_resonance: 0.0, step_id: "init".to_string(), metadata: Map::new(),
         });
@@ -1179,6 +1340,11 @@ impl IntegrationLoop {
             "phi_provenance".into(),
             json!("energy_continuity_proxy_not_iit"),
         );
+        triad_meta.insert(
+            "plitogenic_contradiction".into(),
+            json!(plitogenic_contradiction),
+        );
+        triad_meta.insert("plitogenic_source".into(), json!(plitogenic_source));
         let triad = ConsciousnessTriad {
             phi: phi_iit_raw_unbounded,
             psi: psi_val,
@@ -1186,7 +1352,7 @@ impl IntegrationLoop {
             epsilon: epsilon_val,
             lambda_vibration: lambda_val,
             blit_axe,
-            plitogenic_contradiction: 0.1,
+            plitogenic_contradiction,
             aleph_resonance,
             maat_balance,
             omega_teleology: omega_val,
@@ -1281,22 +1447,8 @@ impl IntegrationLoop {
         // Admissibility observer (READ-ONLY, Phase 2a): feed per-module
         // precision weights, commit A_h→A_{h+1} and ledger the shadow
         // transition when the admissible space changes. No runtime effect.
-        if let Some(hook) = self.admissibility.as_mut() {
-            let mut weights = std::collections::BTreeMap::new();
-            for module in &result.modules_executed {
-                weights.insert(module.clone(), 1.0);
-            }
-            for err in &result.errors {
-                if let Some(name) = err
-                    .strip_prefix("module ")
-                    .and_then(|rest| rest.strip_suffix(" failed"))
-                {
-                    // Below the default weight_floor (0.001) → deactivation evidence.
-                    weights.insert(name.to_string(), 0.0009);
-                }
-            }
-            let _ = hook.cycle(&weights);
-        }
+        // Shared with the productive-standby path so standby never skips it.
+        self.update_admissibility(&result);
 
         self.push_history(result.clone());
         self.consecutive_standby = 0;
