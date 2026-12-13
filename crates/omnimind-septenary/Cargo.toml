@@ -8,6 +8,7 @@ description = "Rust port & non-binary shadow substrate for SeptenaryNavigator (3
 
 [dependencies]
 omnimind-ternary = { path = "../omnimind-ternary" }
+omnimind-snapshot = { path = "../omnimind-snapshot" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }
 arrow = "53"
 chrono = { version = "0.4", features = ["serde"] }

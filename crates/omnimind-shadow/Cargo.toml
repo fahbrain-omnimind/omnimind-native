@@ -8,6 +8,7 @@ description = "Read-only ShadowVerdict engine (Kleene TUF/TRMU + Hamming [7,4,3]
 
 [dependencies]
 omnimind-ternary = { path = "../omnimind-ternary" }
+omnimind-snapshot = { path = "../omnimind-snapshot" }
 omnimind-septenary = { path = "../omnimind-septenary" }
 omnimind-consciousness = { path = "../omnimind-consciousness" }
 omnimind-kernel-core = { path = "../omnimind-kernel-core" }

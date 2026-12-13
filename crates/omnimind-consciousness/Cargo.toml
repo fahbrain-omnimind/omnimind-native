@@ -16,6 +16,7 @@ parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde_json = "1.0"
 thiserror = "1.0"
+omnimind-snapshot = { path = "../omnimind-snapshot" }
 
 [dev-dependencies]
 serde_json = "1.0"

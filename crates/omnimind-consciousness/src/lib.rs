@@ -12,6 +12,7 @@ use std::collections::{HashMap, VecDeque};
 
 pub mod service;
 pub mod snapshot;
+pub mod snapshot_impl;
 pub mod telemetry;
 
 pub const PHI_IIT_NATS15_SCALE: f64 = 15.0;

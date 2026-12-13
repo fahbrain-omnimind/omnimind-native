@@ -17,6 +17,7 @@ members = [
     "crates/omnimind-ipc",
     "crates/omnimind-negentropy",
     "crates/omnimind-refusal",
+    "crates/omnimind-snapshot",
 ]
 exclude = ["qemu_kernel_module"]
 

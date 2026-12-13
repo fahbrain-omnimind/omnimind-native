@@ -1,0 +1,16 @@
+[package]
+name = "omnimind-snapshot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Biblioteca pura com a lógica comum das partições Parquet/JSON/SQLite por ciclo compartilhada pelos 7 snapshot.rs (afeto, bayesiano, consciência, IIT, septenário, sombra e ternário)."
+
+[dependencies]
+arrow = "53"
+chrono = { version = "0.4", features = ["serde"] }
+parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+[dev-dependencies]
+tempfile = "3.8"

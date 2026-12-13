@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+//! Helpers comuns para implementar os 7 `snapshot.rs`.
+//!
+//! Cada crate define:
+//! - `SnapshotRow` para seu tipo de domínio (`CycleSnapshot`, `IitSnapshot`,
+//!   `ShadowSnapshot`), com `schema`, `columns` e `from_batches`;
+//! - `SnapshotLocation` com `run_id`/`ts`/`cycle` (campos de caminho);
+//! - `SCHEMA_VERSION`, `partition_path`, `write_cycle_partition`, `read_rows`,
+//!   `scan`, `LakeSummary` e os testes, que delegam para `omnimind_snapshot`.
+//!
+//! O schema Parquet (tipos/nulos) é definido no crate de domínio; o comum é
+//! escrita atômica, leitura de round-trip e varredura do lake.
+
+use std::path::{Path, PathBuf};
+
+use arrow::array::{
+    Array, Float64Array, Int32Array, Int64Array, Int8Array, StringArray, UInt32Array,
+};
+use arrow::datatypes::{DataType, Field, Schema};
+use arrow::record_batch::RecordBatch;
+
+/// Cria um campo obrigatório (`nullable=false`).
+pub fn field(name: &str, data_type: DataType) -> Field {
+    Field::new(name, data_type, false)
+}
+
+/// Cria um campo opcional (`nullable=true`).
+pub fn opt_field(name: &str, data_type: DataType) -> Field {
+    Field::new(name, data_type, true)
+}
+
+/// Cria um campo de string obrigatório.
+pub fn string_field(name: &str) -> Field {
+    field(name, DataType::Utf8)
+}
+
+/// Cria um campo de string opcional.
+pub fn opt_string_field(name: &str) -> Field {
+    opt_field(name, DataType::Utf8)
+}
+
+/// Cria um campo `u32` obrigatório.
+pub fn u32_field(name: &str) -> Field {
+    field(name, DataType::UInt32)
+}
+
+/// Cria um campo `u32` opcional.
+pub fn opt_u32_field(name: &str) -> Field {
+    opt_field(name, DataType::UInt32)
+}
+
+/// Cria um campo `i64` obrigatório.
+pub fn i64_field(name: &str) -> Field {
+    field(name, DataType::Int64)
+}
+
+/// Cria um campo `i64` opcional.
+pub fn opt_i64_field(name: &str) -> Field {
+    opt_field(name, DataType::Int64)
+}
+
+/// Cria um campo `f64` obrigatório.
+pub fn f64_field(name: &str) -> Field {
+    field(name, DataType::Float64)
+}
+
+/// Cria um campo `f64` opcional.
+pub fn opt_f64_field(name: &str) -> Field {
+    opt_field(name, DataType::Float64)
+}
+
+/// Cria um campo `i8` obrigatório.
+pub fn i8_field(name: &str) -> Field {
+    field(name, DataType::Int8)
+}
+
+/// Cria um campo `i32` obrigatório.
+pub fn i32_field(name: &str) -> Field {
+    field(name, DataType::Int32)
+}
+
+/// Linha de snapshot com acesso uniforme às colunas Arrow.
+/// Reexport do trait de domínio (ver `types`).
+pub trait SnapshotRow {
+    /// Nome dos campos na ordem do schema.
+    fn column_names() -> Vec<String>;
+    /// Arrays Arrow de uma linha, na ordem do schema.
+    fn columns(&self) -> Vec<std::sync::Arc<dyn Array>>;
+    /// Schema Parquet (tipos + nulos) desta linha.
+    fn schema() -> std::sync::Arc<Schema>;
+    /// Converte batches em linhas (round-trip).
+    fn from_batches(batches: &[RecordBatch]) -> Result<Vec<Self>, String>
+    where
+        Self: Sized;
+}
+
+/// Campos de localização de uma linha (caminho da partição).
+pub trait SnapshotLocation {
+    fn run_id(&self) -> &str;
+    fn ts(&self) -> f64;
+    fn cycle(&self) -> u32;
+}
+
+/// Caminho determinístico da partição:
+/// `<root>/parquet/<lake>/dt=YYYY-MM-DD/run=<run>/part-<cycle:06>.parquet`.
+pub fn partition_path(root: &Path, lake: &str, run_id: &str, ts: f64, cycle: u32) -> PathBuf {
+    crate::cycle::partition_path(root, lake, run_id, ts, cycle)
+}
+
+/// Sanitiza um identificador para componente de caminho.
+pub fn sanitize(s: &str) -> String {
+    crate::cycle::sanitize(s)
+}
+
+/// Escreve uma partição Parquet atômica (`.tmp` + rename) e devolve o caminho.
+pub fn write_cycle_partition<T: SnapshotRow + SnapshotLocation>(
+    root: &Path,
+    lake: &str,
+    created_by: &str,
+    row: &T,
+) -> Result<PathBuf, String> {
+    let path = partition_path(root, lake, row.run_id(), row.ts(), row.cycle());
+    let batch = RecordBatch::try_new(T::schema(), row.columns())
+        .map_err(|e| format!("parquet batch: {e}"))?;
+    let mut sink = crate::parquet::ParquetSink::new(path.clone(), created_by)?;
+    sink.write(&batch)?;
+    Ok(path)
+}
+
+/// Lê as linhas de uma partição Parquet (round-trip).
+pub fn read_rows<T: SnapshotRow>(path: &Path) -> Result<Vec<T>, String> {
+    crate::lake::read_rows::<T>(path)
+}
+
+/// Resumo do lake de um serviço.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LakeSummary {
+    /// Raiz do lake (`<root>/parquet/<lake>`).
+    pub root: PathBuf,
+    /// Número de partições.
+    pub partitions: u64,
+    /// Total de linhas.
+    pub rows: u64,
+    /// Último arquivo.
+    pub last_file: Option<PathBuf>,
+}
+
+/// Varre as partições de um lake somando linhas pelos footers.
+pub fn scan<T: SnapshotRow>(root: &Path, lake: &str) -> LakeSummary {
+    let summary = crate::lake::scan::<T>(root, lake);
+    LakeSummary {
+        root: summary.root,
+        partitions: summary.partitions,
+        rows: summary.rows,
+        last_file: summary.last_file,
+    }
+}
+
+// --- helpers de coluna Arrow (escrita) ---
+
+/// Monta `UInt32Array` de um valor opcional.
+pub fn opt_u32(v: Option<u32>) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(UInt32Array::from(vec![v]))
+}
+
+/// Monta `Float64Array` de um valor opcional.
+pub fn opt_f64(v: Option<f64>) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(Float64Array::from(vec![v]))
+}
+
+/// Monta `Int64Array` de um valor opcional.
+pub fn opt_i64(v: Option<i64>) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(Int64Array::from(vec![v]))
+}
+
+/// Monta `Int8Array` de um valor opcional.
+pub fn opt_i8(v: Option<i8>) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(Int8Array::from(vec![v]))
+}
+
+/// Monta `StringArray` de um valor opcional.
+pub fn opt_str(v: Option<&str>) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(StringArray::from(vec![v]))
+}
+
+/// Monta `UInt32Array` de um valor (obrigatório).
+pub fn u32_arr(v: u32) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(UInt32Array::from(vec![v]))
+}
+
+/// Monta `Float64Array` de um valor (obrigatório).
+pub fn f64_arr(v: f64) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(Float64Array::from(vec![v]))
+}
+
+/// Monta `Int64Array` de um valor (obrigatório).
+pub fn i64_arr(v: i64) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(Int64Array::from(vec![v]))
+}
+
+/// Monta `Int32Array` de um valor (obrigatório).
+pub fn i32_arr(v: i32) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(Int32Array::from(vec![v]))
+}
+
+/// Monta `StringArray` de um valor (obrigatório).
+pub fn str_arr(v: &str) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(StringArray::from(vec![v]))
+}
+
+/// Monta `Int8Array` de um valor (obrigatório).
+pub fn i8_arr(v: i8) -> std::sync::Arc<dyn Array> {
+    std::sync::Arc::new(Int8Array::from(vec![v]))
+}
+
+// --- helpers de leitura de coluna (Arrow) ---
+
+/// Coluna `f64` opcional.
+pub fn col_f64(b: &RecordBatch, name: &str) -> Result<Vec<Option<f64>>, String> {
+    crate::lake_files::col_f64(b, name)
+}
+
+/// Coluna `u32` opcional.
+pub fn col_u32(b: &RecordBatch, name: &str) -> Result<Vec<Option<u32>>, String> {
+    crate::lake_files::col_u32(b, name)
+}
+
+/// Coluna `i64` opcional.
+pub fn col_i64(b: &RecordBatch, name: &str) -> Result<Vec<Option<i64>>, String> {
+    crate::lake_files::col_i64(b, name)
+}
+
+/// Coluna `i8`.
+pub fn col_i8(b: &RecordBatch, name: &str) -> Result<Vec<i8>, String> {
+    crate::lake_files::col_i8(b, name)
+}
+
+/// Coluna `String` opcional.
+pub fn col_str(b: &RecordBatch, name: &str) -> Result<Vec<Option<String>>, String> {
+    crate::lake_files::col_str(b, name)
+}

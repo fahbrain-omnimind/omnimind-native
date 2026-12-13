@@ -10,6 +10,10 @@
 pub mod membrane;
 pub mod service;
 pub mod snapshot;
+
+/// Implementação do snapshot ternário (par tipo/schema + API delegada para
+/// `omnimind_snapshot`), reexportada por `snapshot::shared`.
+pub mod snapshot_impl;
 pub mod syndrome;
 pub use omnimind_telemetry::telemetry;
 pub mod trit;

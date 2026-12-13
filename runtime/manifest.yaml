@@ -376,6 +376,25 @@ crates:
     status: present
     status_reason: omnimind-ternary-service implementado (15 canais, Trit/Tryte, Kleene, ECC, Parquet, 29 testes)
 
+  - crate: omnimind-snapshot
+    path: crates/omnimind-snapshot
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: biblioteca pura com a lógica comum das partições Parquet/JSON/SQLite por ciclo usada pelos 7 snapshot.rs (afeto, bayesiano, consciência, IIT, septenário, sombra, ternário); sem binário/DB/métricas/serviço; 12 testes
+
   - crate: omnimind-vector
     path: crates/omnimind-vector
     kind: library

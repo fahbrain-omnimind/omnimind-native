@@ -9,6 +9,7 @@
 
 pub mod service;
 pub mod snapshot;
+pub mod snapshot_impl;
 pub use omnimind_telemetry::telemetry;
 
 use omnimind_ternary::{encode_trits_to_f32, Trit};
