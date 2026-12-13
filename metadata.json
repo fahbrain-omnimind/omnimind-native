@@ -1,0 +1,43 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M9PGMQP9GDKDZ7QKQR33WMS9",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/kernel/sovereign_daemon/src/cmd.rs",
+    "src/kernel/sovereign_daemon/src/main.rs",
+    "src/kernel/sovereign_daemon/src/sensors.rs",
+    "src/kernel/sovereign_daemon/src/state_builder.rs"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 886290,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 10571776,
+    "output_tokens": 121625,
+    "api_call_count": 53
+  },
+  "redaction": {
+    "replacements": 24,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 22,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
