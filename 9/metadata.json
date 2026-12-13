@@ -1,0 +1,29 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M9QM5NJ32VG2CVWDYDE8JCHW",
+  "session_id": "01a26f24-7cb3-76b0-a45a-025d77c51b67",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-13T11:56:58.568165873Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/consciousness/integration_loop.py"
+  ],
+  "agent": "Codex",
+  "model": "solar-mini",
+  "turn_id": "b8eb3ec6ba09",
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
