@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9PH1RBEFREQY10V7ABQG84F",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 22,
+  "checkpoints_count": 23,
   "files_touched": [
     "config/litellm_fixed_new.yaml",
     "scripts/experiments/silicon_cn_qubit_validation.py",
@@ -36,6 +36,12 @@
       "transcript": "/3/full.jsonl",
       "content_hash": "/3/content_hash.txt",
       "prompt": "/3/prompt.txt"
+    },
+    {
+      "metadata": "/4/metadata.json",
+      "transcript": "/4/full.jsonl",
+      "content_hash": "/4/content_hash.txt",
+      "prompt": "/4/prompt.txt"
     }
   ],
   "redaction": {
