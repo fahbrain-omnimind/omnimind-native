@@ -1,35 +1,18 @@
 // SPDX-License-Identifier: CC-BY-NC-ND-4.0
-//! Telemetria **da máquina** para o substrato psicoafetivo.
+//! Telemetria **da máquina** para o substrato psicoafetivo (20 canais).
 //!
-//! Regra do repositório: cada máquina tem seu banco e a calibração vem da
-//! própria máquina. Nada aqui lê `data/` do i5 nem baseline importado: só
-//! fontes locais verificáveis.
-//!
-//! Fontes:
-//! - CPU: `/proc/stat` (delta entre ciclos) → frações por campo.
-//! - RAM: `/proc/meminfo` (`MemTotal`, `MemAvailable`, `Cached`, `Dirty`).
-//! - Carga: `/proc/loadavg` (1/5 min por núcleo, running/total).
-//! - PSI: `/proc/pressure/cpu` e `/proc/pressure/memory` (`some avg10`).
-//! - Bloqueio: `/proc/stat` (`procs_blocked`).
-//! - cgroup: `/sys/fs/cgroup/memory.current` / `memory.max` (v2; fallback v1).
-//! - GPU: `nvidia-smi` (opcional; ausência vira `None` + motivo, nunca zero).
+//! A leitura física (`/proc/stat`, `/proc/meminfo`, `/proc/loadavg`,
+//! `/proc/pressure/*`, cgroup v2/v1 e `nvidia-smi`) é única e vive em
+//! `omnimind_telemetry`; este módulo fixa o esquema de 20 canais do afeto e
+//! projeta a máquina neles, sem duplicar leitores.
 
-use std::fs;
-use std::process::Command;
+pub use omnimind_telemetry::{
+    ChannelSpec, CpuDelta, CpuMeter, CpuTimes, GpuSample, LoadAvg, MemInfo,
+    Telemetry as MachineTelemetry, now_epoch,
+};
 
 /// Quantidade de canais de máquina que alimentam as 18 afecções basais.
 pub const CHANNEL_COUNT: usize = 20;
-
-/// Especificação de um canal de máquina.
-#[derive(Debug, Clone, Copy)]
-pub struct ChannelSpec {
-    /// Nome canônico (usado em `metrics.json` e no DB).
-    pub name: &'static str,
-    /// Unidade física publicada.
-    pub unit: &'static str,
-    /// Origem verificável do valor.
-    pub source: &'static str,
-}
 
 /// Os 20 canais de máquina lidos por ciclo.
 pub const CHANNELS: [ChannelSpec; CHANNEL_COUNT] = [
@@ -55,475 +38,38 @@ pub const CHANNELS: [ChannelSpec; CHANNEL_COUNT] = [
     ChannelSpec { name: "cgroup_mem_fraction", unit: "fraction_0_1", source: "/sys/fs/cgroup/memory.current/memory.max" },
 ];
 
-/// Amostra bruta de CPU (jiffies acumulados da linha `cpu` de `/proc/stat`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct CpuTimes {
-    /// Tempo em modo usuário (inclui `nice`).
-    pub user: u64,
-    /// Tempo em modo sistema.
-    pub system: u64,
-    /// Ocioso.
-    pub idle: u64,
-    /// Espera de I/O.
-    pub iowait: u64,
-    /// Interrupções de hardware.
-    pub irq: u64,
-    /// Interrupções de software.
-    pub softirq: u64,
-    /// Tempo roubado pelo hipervisor.
-    pub steal: u64,
-}
-
-impl CpuTimes {
-    fn parse(line: &str) -> Option<Self> {
-        let mut fields = line.split_whitespace();
-        if fields.next()? != "cpu" {
-            return None;
-        }
-        let vals: Vec<u64> = fields.filter_map(|v| v.parse::<u64>().ok()).collect();
-        if vals.len() < 4 {
-            return None;
-        }
-        let at = |i: usize| vals.get(i).copied().unwrap_or(0);
-        Some(Self {
-            user: at(0) + at(1),
-            system: at(2),
-            idle: at(3),
-            iowait: at(4),
-            irq: at(5),
-            softirq: at(6),
-            steal: at(7),
-        })
-    }
-
-    /// Total de jiffies contabilizados.
-    pub fn total(&self) -> u64 {
-        self.user + self.system + self.idle + self.iowait + self.irq + self.softirq + self.steal
-    }
-}
-
-/// Delta de CPU entre duas amostras, já em frações de `[0,1]`.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct CpuDelta {
-    /// Fração ocupada (1 - idle/total).
-    pub busy: f64,
-    /// Fração em modo usuário.
-    pub user: f64,
-    /// Fração em modo sistema.
-    pub system: f64,
-    /// Fração em espera de I/O.
-    pub iowait: f64,
-    /// Fração em interrupções de hardware.
-    pub irq: f64,
-    /// Fração em interrupções de software.
-    pub softirq: f64,
-    /// Fração roubada pelo hipervisor.
-    pub steal: f64,
-    /// Fração ociosa.
-    pub idle: f64,
-    /// Janela medida em jiffies.
-    pub window_jiffies: u64,
-}
-
-impl CpuDelta {
-    fn between(prev: CpuTimes, cur: CpuTimes) -> Option<Self> {
-        let dt = cur.total().saturating_sub(prev.total());
-        if dt == 0 {
-            return None;
-        }
-        let frac = |a: u64, b: u64| (b.saturating_sub(a) as f64 / dt as f64).clamp(0.0, 1.0);
-        let idle = frac(prev.idle, cur.idle);
-        Some(Self {
-            busy: (1.0 - idle).clamp(0.0, 1.0),
-            user: frac(prev.user, cur.user),
-            system: frac(prev.system, cur.system),
-            iowait: frac(prev.iowait, cur.iowait),
-            irq: frac(prev.irq, cur.irq),
-            softirq: frac(prev.softirq, cur.softirq),
-            steal: frac(prev.steal, cur.steal),
-            idle,
-            window_jiffies: dt,
-        })
-    }
-}
-
-/// Medidor de CPU com estado entre ciclos (a primeira amostra não tem delta).
-#[derive(Debug, Default)]
-pub struct CpuMeter {
-    prev: Option<CpuTimes>,
-}
-
-impl CpuMeter {
-    /// Lê `/proc/stat`; devolve `None` na primeira chamada (sem janela).
-    ///
-    /// Se os jiffies não avançaram desde a amostra anterior (intervalo muito
-    /// curto), mantém a amostra antiga como referência para que o próximo
-    /// delta cubra uma janela real, em vez de zerar a medição.
-    pub fn sample(&mut self) -> Option<CpuDelta> {
-        let text = fs::read_to_string("/proc/stat").ok()?;
-        let cur = CpuTimes::parse(text.lines().next()?)?;
-        match self.prev {
-            Some(prev) if cur.total() > prev.total() => {
-                self.prev = Some(cur);
-                CpuDelta::between(prev, cur)
-            }
-            Some(_) => None,
-            None => {
-                self.prev = Some(cur);
-                None
-            }
-        }
-    }
-
-    /// Descarta a amostra anterior (reinício de janela).
-    pub fn reset(&mut self) {
-        self.prev = None;
-    }
-}
-
-/// Memória da máquina.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct MemInfo {
-    /// RAM total (MB).
-    pub total_mb: f64,
-    /// RAM disponível (MB).
-    pub available_mb: f64,
-    /// RAM livre (MB).
-    pub free_mb: f64,
-    /// Page cache (MB).
-    pub cached_mb: f64,
-    /// Páginas sujas (MB).
-    pub dirty_mb: f64,
-}
-
-impl MemInfo {
-    /// Fração usada em `[0,1]`.
-    pub fn used_fraction(&self) -> f64 {
-        if self.total_mb <= 0.0 {
-            return 0.0;
-        }
-        ((self.total_mb - self.available_mb) / self.total_mb).clamp(0.0, 1.0)
-    }
-    /// Fração disponível em `[0,1]`.
-    pub fn available_fraction(&self) -> f64 {
-        if self.total_mb <= 0.0 {
-            return 0.0;
-        }
-        (self.available_mb / self.total_mb).clamp(0.0, 1.0)
-    }
-    /// Fração em cache em `[0,1]`.
-    pub fn cached_fraction(&self) -> f64 {
-        if self.total_mb <= 0.0 {
-            return 0.0;
-        }
-        (self.cached_mb / self.total_mb).clamp(0.0, 1.0)
-    }
-    /// Fração suja em `[0,1]`.
-    pub fn dirty_fraction(&self) -> f64 {
-        if self.total_mb <= 0.0 {
-            return 0.0;
-        }
-        (self.dirty_mb / self.total_mb).clamp(0.0, 1.0)
-    }
-}
-
-/// Carga do sistema (`/proc/loadavg`).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct LoadAvg {
-    /// Carga de 1 minuto.
-    pub one: f64,
-    /// Carga de 5 minutos.
-    pub five: f64,
-    /// Carga de 15 minutos.
-    pub fifteen: f64,
-    /// Processos em execução.
-    pub running: u64,
-    /// Total de processos/threads.
-    pub total: u64,
-}
-
-/// Amostra de GPU (primeira GPU reportada pelo `nvidia-smi`).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct GpuSample {
-    /// Utilização do SM em `%`.
-    pub utilization_pct: f64,
-    /// VRAM usada (MB).
-    pub memory_used_mb: f64,
-    /// VRAM total (MB).
-    pub memory_total_mb: f64,
-    /// Temperatura (°C).
-    pub temperature_c: f64,
-}
-
-impl GpuSample {
-    /// Fração de VRAM usada em `[0,1]`.
-    pub fn memory_fraction(&self) -> f64 {
-        if self.memory_total_mb <= 0.0 {
-            return 0.0;
-        }
-        (self.memory_used_mb / self.memory_total_mb).clamp(0.0, 1.0)
-    }
-}
-
-/// Telemetria consolidada de um ciclo.
+/// Telemetria do ciclo: a máquina lida compartilhada, projetada nos 20 canais.
 #[derive(Debug, Clone)]
-pub struct Telemetry {
-    /// Instante da coleta (epoch seconds).
-    pub ts: f64,
-    /// Delta de CPU (None na primeira amostra).
-    pub cpu: Option<CpuDelta>,
-    /// Núcleos lógicos.
-    pub cores: usize,
-    /// Memória.
-    pub mem: Option<MemInfo>,
-    /// Carga.
-    pub load: Option<LoadAvg>,
-    /// PSI de CPU (`some avg10`, fração 0..1).
-    pub pressure_cpu: Option<f64>,
-    /// PSI de memória (`some avg10`, fração 0..1).
-    pub pressure_mem: Option<f64>,
-    /// Processos bloqueados (`/proc/stat: procs_blocked`).
-    pub procs_blocked: Option<u64>,
-    /// Fração de memória do cgroup.
-    pub cgroup_mem_fraction: Option<f64>,
-    /// GPU (quando `nvidia-smi` responde).
-    pub gpu: Option<GpuSample>,
-    /// Motivo explícito quando a GPU não foi lida.
-    pub gpu_error: Option<String>,
+pub struct Telemetry(MachineTelemetry);
+
+impl std::ops::Deref for Telemetry {
+    type Target = MachineTelemetry;
+
+    fn deref(&self) -> &MachineTelemetry {
+        &self.0
+    }
 }
 
 impl Telemetry {
     /// `true` quando há pelo menos uma medida real da máquina.
     pub fn has_machine_data(&self) -> bool {
-        self.cpu.is_some() || self.mem.is_some()
+        self.0.has_machine_data()
     }
 
-    /// Valores dos canais, `None` quando a fonte não existe nesta máquina.
+    /// Valores dos 20 canais, `None` quando a fonte não existe nesta máquina.
     pub fn channel_values(&self) -> [Option<f64>; CHANNEL_COUNT] {
-        let cores = self.cores.max(1) as f64;
-        let mut v: [Option<f64>; CHANNEL_COUNT] = [None; CHANNEL_COUNT];
-        if let Some(c) = self.cpu {
-            v[0] = Some(c.busy);
-            v[1] = Some(c.user);
-            v[2] = Some(c.system);
-            v[3] = Some(c.iowait);
-            v[4] = Some(c.irq);
-            v[5] = Some(c.softirq);
-            v[6] = Some(c.steal);
-        }
-        if let Some(m) = self.mem {
-            v[7] = Some(m.used_fraction());
-            v[8] = Some(m.available_fraction());
-            v[9] = Some(m.cached_fraction());
-            v[10] = Some(m.dirty_fraction());
-        }
-        if let Some(l) = self.load {
-            v[11] = Some((l.one / cores).clamp(0.0, 64.0));
-            v[12] = Some((l.five / cores).clamp(0.0, 64.0));
-        }
-        v[13] = self.pressure_cpu;
-        v[14] = self.pressure_mem;
-        v[15] = self.procs_blocked.map(|b| b as f64);
-        if let Some(g) = self.gpu {
-            v[16] = Some(g.utilization_pct.clamp(0.0, 100.0));
-            v[17] = Some(g.memory_fraction());
-            v[18] = Some(g.temperature_c.clamp(0.0, 150.0));
-        }
-        v[19] = self.cgroup_mem_fraction;
-        v
+        self.0.project(&CHANNELS)
     }
 
     /// Nome dos canais indisponíveis neste ciclo.
     pub fn missing_channels(&self) -> Vec<&'static str> {
-        let values = self.channel_values();
-        CHANNELS
-            .iter()
-            .zip(values.iter())
-            .filter_map(|(spec, value)| if value.is_none() { Some(spec.name) } else { None })
-            .collect()
+        self.0.missing_channels_with(&CHANNELS)
     }
 }
 
 /// Coleta a telemetria da máquina; CPU usa o delta do [`CpuMeter`].
 pub fn collect(meter: &mut CpuMeter) -> Telemetry {
-    let cpu = meter.sample();
-    let cores = std::thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(1);
-    let mem = read_meminfo();
-    let load = read_loadavg();
-    let pressure_cpu = read_pressure("cpu");
-    let pressure_mem = read_pressure("memory");
-    let procs_blocked = read_procs_blocked();
-    let cgroup_mem_fraction = read_cgroup_mem();
-    let (gpu, gpu_error) = read_gpu();
-    Telemetry {
-        ts: now_epoch(),
-        cpu,
-        cores,
-        mem,
-        load,
-        pressure_cpu,
-        pressure_mem,
-        procs_blocked,
-        cgroup_mem_fraction,
-        gpu,
-        gpu_error,
-    }
-}
-
-fn read_meminfo() -> Option<MemInfo> {
-    let text = fs::read_to_string("/proc/meminfo").ok()?;
-    let mut total_kb = None;
-    let mut avail_kb = None;
-    let mut free_kb = 0.0;
-    let mut cached_kb = 0.0;
-    let mut dirty_kb = 0.0;
-    for line in text.lines() {
-        let mut it = line.split_whitespace();
-        let key = it.next().unwrap_or_default();
-        let val = it.next().and_then(|v| v.parse::<f64>().ok());
-        match key {
-            "MemTotal:" => total_kb = val,
-            "MemAvailable:" => avail_kb = val,
-            "MemFree:" => free_kb = val.unwrap_or(0.0),
-            "Cached:" => cached_kb = val.unwrap_or(0.0),
-            "Dirty:" => dirty_kb = val.unwrap_or(0.0),
-            _ => {}
-        }
-    }
-    let total_kb = total_kb?;
-    if total_kb <= 0.0 {
-        return None;
-    }
-    let avail = avail_kb.unwrap_or(total_kb);
-    Some(MemInfo {
-        total_mb: total_kb / 1024.0,
-        available_mb: avail / 1024.0,
-        free_mb: free_kb / 1024.0,
-        cached_mb: cached_kb / 1024.0,
-        dirty_mb: dirty_kb / 1024.0,
-    })
-}
-
-fn read_loadavg() -> Option<LoadAvg> {
-    let text = fs::read_to_string("/proc/loadavg").ok()?;
-    let parts: Vec<&str> = text.split_whitespace().collect();
-    if parts.len() < 5 {
-        return None;
-    }
-    let proc_field: Vec<&str> = parts[3].split('/').collect();
-    if proc_field.len() != 2 {
-        return None;
-    }
-    Some(LoadAvg {
-        one: parts[0].parse().ok()?,
-        five: parts[1].parse().ok()?,
-        fifteen: parts[2].parse().ok()?,
-        running: proc_field[0].parse().ok()?,
-        total: proc_field[1].parse().ok()?,
-    })
-}
-
-fn read_procs_blocked() -> Option<u64> {
-    let text = fs::read_to_string("/proc/stat").ok()?;
-    text.lines()
-        .find_map(|line| line.strip_prefix("procs_blocked "))
-        .and_then(|v| v.trim().parse::<u64>().ok())
-}
-
-fn read_pressure(kind: &str) -> Option<f64> {
-    let text = fs::read_to_string(format!("/proc/pressure/{kind}")).ok()?;
-    let line = text.lines().next()?;
-    let avg10 = line
-        .split_whitespace()
-        .find_map(|f| f.strip_prefix("avg10="))?;
-    let pct: f64 = avg10.parse().ok()?;
-    Some((pct / 100.0).clamp(0.0, 1.0))
-}
-
-fn read_cgroup_mem() -> Option<f64> {
-    let candidates = [
-        ("/sys/fs/cgroup/memory.current", "/sys/fs/cgroup/memory.max"),
-        (
-            "/sys/fs/cgroup/memory/memory.usage_in_bytes",
-            "/sys/fs/cgroup/memory/memory.limit_in_bytes",
-        ),
-    ];
-    for (cur_path, max_path) in candidates {
-        let cur = fs::read_to_string(cur_path)
-            .ok()
-            .and_then(|s| s.trim().parse::<f64>().ok());
-        let max = fs::read_to_string(max_path)
-            .ok()
-            .map(|s| s.trim().to_string())
-            .and_then(|s| s.parse::<f64>().ok());
-        if let (Some(cur), Some(max)) = (cur, max) {
-            if max > 0.0 && max < 1e18 {
-                return Some((cur / max).clamp(0.0, 1.0));
-            }
-        }
-    }
-    None
-}
-
-fn read_gpu() -> (Option<GpuSample>, Option<String>) {
-    let output = Command::new("nvidia-smi")
-        .args([
-            "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
-            "--format=csv,noheader,nounits",
-        ])
-        .output();
-    match output {
-        Ok(out) if out.status.success() => {
-            let text = String::from_utf8_lossy(&out.stdout);
-            let Some(line) = text.lines().next() else {
-                return (None, Some("nvidia-smi: saída vazia".into()));
-            };
-            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
-            if parts.len() < 4 {
-                return (None, Some(format!("nvidia-smi: linha inesperada {line:?}")));
-            }
-            let parse = |s: &str| s.parse::<f64>().ok();
-            match (
-                parse(parts[0]),
-                parse(parts[1]),
-                parse(parts[2]),
-                parse(parts[3]),
-            ) {
-                (Some(u), Some(used), Some(total), Some(temp)) => (
-                    Some(GpuSample {
-                        utilization_pct: u,
-                        memory_used_mb: used,
-                        memory_total_mb: total,
-                        temperature_c: temp,
-                    }),
-                    None,
-                ),
-                _ => (
-                    None,
-                    Some(format!("nvidia-smi: valores não numéricos {line:?}")),
-                ),
-            }
-        }
-        Ok(out) => (
-            None,
-            Some(format!(
-                "nvidia-smi exit {}: {}",
-                out.status.code().unwrap_or(-1),
-                String::from_utf8_lossy(&out.stderr).trim()
-            )),
-        ),
-        Err(err) => (None, Some(format!("nvidia-smi indisponível: {err}"))),
-    }
-}
-
-/// Epoch seconds.
-pub fn now_epoch() -> f64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
+    Telemetry(omnimind_telemetry::collect(meter))
 }
 
 #[cfg(test)]
@@ -542,7 +88,6 @@ mod tests {
         let second = collect(&mut meter);
         let cpu = second.cpu.expect("delta de CPU");
         assert!((0.0..=1.0).contains(&cpu.busy));
-        assert!((0.0..=1.0).contains(&cpu.user));
         assert!(second.has_machine_data());
 
         let values = second.channel_values();
@@ -550,18 +95,28 @@ mod tests {
         assert!(values[0].is_some(), "cpu_busy deveria ter valor");
         assert!(values[7].is_some(), "mem_used deveria ter valor");
         assert!(values[15].is_some(), "procs_blocked deveria ter valor");
-    }
-
-    #[test]
-    fn cpu_delta_is_normalized() {
-        let prev = CpuTimes { user: 100, system: 50, idle: 850, iowait: 20, irq: 0, softirq: 0, steal: 0 };
-        let cur = CpuTimes { user: 150, system: 60, idle: 900, iowait: 30, irq: 5, softirq: 5, steal: 0 };
-        let d = CpuDelta::between(prev, cur).expect("delta");
-        assert!((d.user - 50.0 / 130.0).abs() < 1e-12);
-        assert!((d.idle - 50.0 / 130.0).abs() < 1e-12);
-        assert!((d.busy - 80.0 / 130.0).abs() < 1e-12);
-        assert!((d.irq - 5.0 / 130.0).abs() < 1e-12);
-        assert_eq!(d.window_jiffies, 130);
+        // GPU e cgroup são opcionais: espelham a presença da fonte, nunca zero.
+        let gpu = second.gpu.is_some();
+        for (index, name) in [16, 17, 18]
+            .into_iter()
+            .zip(["gpu_util_pct", "gpu_mem_fraction", "gpu_temp_c"])
+        {
+            assert_eq!(values[index].is_some(), gpu, "{name} deve espelhar a GPU");
+        }
+        if second.cgroup_mem_fraction.is_none() {
+            assert!(values[19].is_none(), "cgroup ausente não pode virar 0");
+        }
+        // missing_channels é o complemento exato dos canais não medidos.
+        let missing = second.missing_channels();
+        assert!(missing.iter().all(|name| CHANNELS.iter().any(|c| c.name == *name)));
+        for (index, spec) in CHANNELS.iter().enumerate() {
+            assert_eq!(
+                values[index].is_none(),
+                missing.contains(&spec.name),
+                "canal {} inconsistente entre channel_values e missing_channels",
+                spec.name
+            );
+        }
     }
 
     #[test]

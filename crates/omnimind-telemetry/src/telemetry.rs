@@ -343,6 +343,8 @@ pub struct Telemetry {
     pub pressure_mem: Option<f64>,
     /// Processos bloqueados (`/proc/stat: procs_blocked`).
     pub procs_blocked: Option<u64>,
+    /// Fração de memória do cgroup (`memory.current/memory.max`, v2 com fallback v1).
+    pub cgroup_mem_fraction: Option<f64>,
     /// GPU (quando `nvidia-smi` responde).
     pub gpu: Option<GpuSample>,
     /// Motivo explícito quando a GPU não foi lida.
@@ -385,12 +387,55 @@ impl Telemetry {
 
     /// Nome dos canais indisponíveis neste ciclo.
     pub fn missing_channels(&self) -> Vec<&'static str> {
-        let values = self.channel_values();
-        CHANNELS
+        self.missing_channels_with(&CHANNELS)
+    }
+
+    /// Projeta a máquina nas colunas de uma tabela de canais específica do
+    /// substrato (8, 12 ou 20 canais), resolvendo cada nome canônico.
+    ///
+    /// É o que permite a `affect`/`bayesian`/`consciousness` manter seus
+    /// esquemas de canais próprios sem duplicar a leitura de `/proc`: a
+    /// máquina é lida uma vez por [`collect`] e o substrato só escolhe quais
+    /// canais publica.
+    pub fn project<const N: usize>(&self, channels: &[ChannelSpec; N]) -> [Option<f64>; N] {
+        std::array::from_fn(|i| self.channel_value(channels[i].name))
+    }
+
+    /// Nomes dos canais de `channels` sem medida neste ciclo.
+    pub fn missing_channels_with(&self, channels: &[ChannelSpec]) -> Vec<&'static str> {
+        channels
             .iter()
-            .zip(values.iter())
-            .filter_map(|(spec, value)| if value.is_none() { Some(spec.name) } else { None })
+            .filter(|spec| self.channel_value(spec.name).is_none())
+            .map(|spec| spec.name)
             .collect()
+    }
+
+    /// Valor do canal canônico `name`, quando a máquina expõe essa medida.
+    fn channel_value(&self, name: &str) -> Option<f64> {
+        let cores = self.cores.max(1) as f64;
+        match name {
+            "cpu_busy" => self.cpu.map(|c| c.busy),
+            "cpu_user" => self.cpu.map(|c| c.user),
+            "cpu_system" => self.cpu.map(|c| c.system),
+            "cpu_iowait" => self.cpu.map(|c| c.iowait),
+            "cpu_irq" => self.cpu.map(|c| c.irq),
+            "cpu_softirq" => self.cpu.map(|c| c.softirq),
+            "cpu_steal" => self.cpu.map(|c| c.steal),
+            "mem_used" => self.mem.map(|m| m.used_fraction()),
+            "mem_available" => self.mem.map(|m| m.available_fraction()),
+            "mem_cached" => self.mem.map(|m| m.cached_fraction()),
+            "mem_dirty" => self.mem.map(|m| m.dirty_fraction()),
+            "load1_per_core" => self.load.map(|l| (l.one / cores).clamp(0.0, 64.0)),
+            "load5_per_core" => self.load.map(|l| (l.five / cores).clamp(0.0, 64.0)),
+            "pressure_cpu_some" => self.pressure_cpu,
+            "pressure_mem_some" => self.pressure_mem,
+            "procs_blocked" => self.procs_blocked.map(|b| b as f64),
+            "gpu_util_pct" => self.gpu.map(|g| g.utilization_pct.clamp(0.0, 100.0)),
+            "gpu_mem_fraction" => self.gpu.map(|g| g.memory_fraction()),
+            "gpu_temp_c" => self.gpu.map(|g| g.temperature_c.clamp(0.0, 150.0)),
+            "cgroup_mem_fraction" => self.cgroup_mem_fraction,
+            _ => None,
+        }
     }
 
     /// Sinal composto de ativação da máquina em `[0,1]` (CPU, GPU, carga, PSI).
@@ -435,6 +480,7 @@ pub fn collect(meter: &mut CpuMeter) -> Telemetry {
     let pressure_cpu = read_pressure("cpu");
     let pressure_mem = read_pressure("memory");
     let procs_blocked = read_procs_blocked();
+    let cgroup_mem_fraction = read_cgroup_mem();
     let (gpu, gpu_error) = read_gpu();
     Telemetry {
         ts: now_epoch(),
@@ -445,6 +491,7 @@ pub fn collect(meter: &mut CpuMeter) -> Telemetry {
         pressure_cpu,
         pressure_mem,
         procs_blocked,
+        cgroup_mem_fraction,
         gpu,
         gpu_error,
     }
@@ -518,6 +565,34 @@ fn read_pressure(kind: &str) -> Option<f64> {
         .find_map(|f| f.strip_prefix("avg10="))?;
     let pct: f64 = avg10.parse().ok()?;
     Some((pct / 100.0).clamp(0.0, 1.0))
+}
+
+fn read_cgroup_mem() -> Option<f64> {
+    let candidates = [
+        ("/sys/fs/cgroup/memory.current", "/sys/fs/cgroup/memory.max"),
+        (
+            "/sys/fs/cgroup/memory/memory.usage_in_bytes",
+            "/sys/fs/cgroup/memory/memory.limit_in_bytes",
+        ),
+    ];
+    for (cur_path, max_path) in candidates {
+        let Some(cur) = fs::read_to_string(cur_path)
+            .ok()
+            .and_then(|s| s.trim().parse::<f64>().ok())
+        else {
+            continue;
+        };
+        let Some(max) = fs::read_to_string(max_path)
+            .ok()
+            .and_then(|s| s.trim().parse::<f64>().ok())
+        else {
+            continue;
+        };
+        if max > 0.0 && max < 1e18 {
+            return Some((cur / max).clamp(0.0, 1.0));
+        }
+    }
+    None
 }
 
 fn read_gpu() -> (Option<GpuSample>, Option<String>) {
@@ -642,6 +717,14 @@ mod tests {
             for j in (i + 1)..CHANNEL_COUNT {
                 assert_ne!(CHANNELS[i].name, CHANNELS[j].name);
             }
+        }
+    }
+
+    #[test]
+    fn cgroup_fraction_is_real_or_absent() {
+        match read_cgroup_mem() {
+            Some(v) => assert!((0.0..=1.0).contains(&v), "fração de cgroup fora de [0,1]: {v}"),
+            None => {} // sem cgroup v2/v1 limitado: ausência é legítima, não zero.
         }
     }
 }

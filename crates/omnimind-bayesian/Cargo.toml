@@ -13,6 +13,7 @@ system-blas = []
 [dependencies]
 nalgebra = "0.33"
 statrs = "0.18"
+omnimind-telemetry = { path = "../omnimind-telemetry" }
 arrow = "53"
 chrono = { version = "0.4", features = ["serde"] }
 libc = "0.2"

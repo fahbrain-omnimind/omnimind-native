@@ -8,6 +8,7 @@ description = "Crate IIT/Φ do OmniMind: Φ* e Φ_G gaussianos contínuos (Oizum
 
 [dependencies]
 nalgebra = "0.33"
+omnimind-telemetry = { path = "../omnimind-telemetry" }
 arrow = "53"
 chrono = { version = "0.4", features = ["serde"] }
 libc = "0.2"
