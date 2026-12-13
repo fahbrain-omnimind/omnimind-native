@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9PH3QTSSWH1VJF0CZ4G0KB9",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 2,
+  "checkpoints_count": 3,
   "files_touched": [
     "src/continuity/canonical/unified_state_reader.py",
     "src/orchestration/system_task_contract.py"
@@ -20,15 +20,21 @@
       "transcript": "/1/full.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": "/1/prompt.txt"
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
   "redaction": {
-    "replacements": 4,
+    "replacements": 6,
     "layers": {
       "betterleaks": 0,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 4,
+      "credential_value": 6,
       "credentialed_uri": 0,
       "entropy": 0,
       "key_context": 0,
