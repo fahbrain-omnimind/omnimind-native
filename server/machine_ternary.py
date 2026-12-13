@@ -19,6 +19,7 @@ sibling of the gemelo DB, or an explicit path via OMNI_MACHINE_TERNARY_DB).
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import sqlite3
@@ -63,7 +64,9 @@ def kleene_min_all(values: list[int]) -> int:
 
 
 def band_trit(value: float, warn: float, crit: float, high_is_bad: bool = True) -> int:
-    """Hysteresis-free band: crit -> -1, warn -> 0, else +1."""
+    """Hysteresis-free band: non-finite -> 0, crit -> -1, warn -> 0, else +1."""
+    if not math.isfinite(value):
+        return ZERO
     if high_is_bad:
         if value >= crit:
             return NEG
@@ -75,6 +78,65 @@ def band_trit(value: float, warn: float, crit: float, high_is_bad: bool = True) 
     if value <= warn:
         return ZERO
     return POS
+
+
+_SCHMITT_STATE: dict[str, dict[str, Any]] = {}
+
+
+def schmitt_band_trit(
+    axis: str,
+    value: float,
+    warn_enter: float,
+    crit_enter: float,
+    warn_exit: Optional[float] = None,
+    crit_exit: Optional[float] = None,
+    dwell_up: int = 2,
+    dwell_down: int = 3,
+) -> int:
+    """Stateful Schmitt trigger + dwell for high-is-bad continuous sensors."""
+    if not math.isfinite(value):
+        return ZERO
+    w_exit = warn_exit if warn_exit is not None else warn_enter * 0.92
+    c_exit = crit_exit if crit_exit is not None else crit_enter * 0.94
+    st = _SCHMITT_STATE.get(axis)
+    if st is None:
+        raw = band_trit(value, warn_enter, crit_enter, high_is_bad=True)
+        _SCHMITT_STATE[axis] = {"trit": raw, "up": 0, "down": 0}
+        return raw
+
+    cur = st["trit"]
+    if cur == POS:
+        if value >= crit_enter:
+            st["trit"], st["up"], st["down"] = NEG, 0, 0
+        elif value >= warn_enter:
+            st["up"] += 1
+            if st["up"] >= dwell_up:
+                st["trit"], st["up"], st["down"] = ZERO, 0, 0
+        else:
+            st["up"] = 0
+    elif cur == ZERO:
+        if value >= crit_enter:
+            st["up"] += 1
+            if st["up"] >= dwell_up:
+                st["trit"], st["up"], st["down"] = NEG, 0, 0
+        elif value < w_exit:
+            st["down"] += 1
+            if st["down"] >= dwell_down:
+                st["trit"], st["up"], st["down"] = POS, 0, 0
+        else:
+            st["up"], st["down"] = 0, 0
+    else:  # cur == NEG
+        if value < w_exit:
+            st["down"] += 1
+            if st["down"] >= dwell_down:
+                st["trit"], st["up"], st["down"] = POS, 0, 0
+        elif value < c_exit:
+            st["down"] += 1
+            if st["down"] >= dwell_down:
+                st["trit"], st["up"], st["down"] = ZERO, 0, 0
+        else:
+            st["down"] = 0
+    return st["trit"]
 
 
 def tier_for_vram(vram_gb: Optional[float]) -> str:
@@ -162,7 +224,7 @@ def read_gpu() -> Optional[dict[str, Any]]:
         out = subprocess.check_output(
             [
                 "nvidia-smi",
-                "--query-gpu=name,memory.total,memory.used,temperature.gpu,power.draw",
+                "--query-gpu=name,memory.total,memory.used,temperature.gpu,power.draw,power.limit",
                 "--format=csv,noheader,nounits",
             ],
             text=True,
@@ -190,6 +252,7 @@ def read_gpu() -> Optional[dict[str, Any]]:
         "vram_used_gb": (num(2) or 0.0) / 1024.0,
         "temp_c": num(3),
         "power_w": num(4),
+        "power_limit_w": num(5),
     }
 
 
@@ -236,25 +299,87 @@ def evaluate(db_path: Optional[Path] = None) -> dict[str, Any]:
     vram_crit = float(os.getenv("OMNI_VRAM_CRIT", "0.95"))
     temp_warn = tjmax * float(os.getenv("OMNI_TEMP_WARN", "0.85"))
     temp_crit = tjmax * float(os.getenv("OMNI_TEMP_CRIT", "0.95"))
-    power_warn = tdp * float(os.getenv("OMNI_POWER_WARN", "0.85"))
-    power_crit = tdp * float(os.getenv("OMNI_POWER_CRIT", "0.95"))
+    power_limit = (gpu or {}).get("power_limit_w")
+    power_denom = power_limit if (power_limit and power_limit > 0) else tdp
+    power_src = "power.limit" if (power_limit and power_limit > 0) else env_src
+    default_pw = "1.00" if (power_limit and power_limit > 0) else "0.85"
+    default_pc = "1.10" if (power_limit and power_limit > 0) else "0.95"
+    power_warn = power_denom * float(os.getenv("OMNI_POWER_WARN", default_pw))
+    power_crit = power_denom * float(os.getenv("OMNI_POWER_CRIT", default_pc))
     ram_warn = float(os.getenv("OMNI_RAM_WARN", "0.85"))
     ram_crit = float(os.getenv("OMNI_RAM_CRIT", "0.95"))
 
-    def axis_or_unknown(
-        value: Optional[float], warn: float, crit: float, high_is_bad: bool = True
-    ) -> int:
-        return band_trit(value, warn, crit, high_is_bad) if value is not None else ZERO
+    substrate_axes: dict[str, dict[str, Any]] = {}
 
-    axes = {"cpu": axis_or_unknown(cpu["load_per_core"], cpu_warn, cpu_crit)}
+    def eval_axis(
+        name: str, value: Optional[float], warn: float, crit: float, applicable: bool = True
+    ) -> int:
+        if not applicable:
+            substrate_axes[name] = {
+                "trit": ZERO,
+                "observation": "NOT_APPLICABLE",
+                "zero_kind": "not_applicable",
+                "decision_eligible": False,
+                "warn": warn,
+                "crit": crit,
+            }
+            return ZERO
+        if value is None:
+            substrate_axes[name] = {
+                "trit": ZERO,
+                "observation": "MISSING",
+                "zero_kind": "unobserved",
+                "decision_eligible": False,
+                "warn": warn,
+                "crit": crit,
+            }
+            return ZERO
+        if not math.isfinite(value):
+            substrate_axes[name] = {
+                "trit": ZERO,
+                "observation": "INVALID",
+                "zero_kind": "invalid",
+                "decision_eligible": False,
+                "warn": warn,
+                "crit": crit,
+            }
+            return ZERO
+        trit = schmitt_band_trit(name, value, warn, crit)
+        substrate_axes[name] = {
+            "trit": trit,
+            "observation": "OBSERVED",
+            "zero_kind": "watch" if trit == ZERO else "none",
+            "decision_eligible": True,
+            "warn": warn,
+            "crit": crit,
+        }
+        return trit
+
+    axes = {"cpu": eval_axis("cpu", cpu["load_per_core"], cpu_warn, cpu_crit)}
     # VRAM/thermal/power only exist with a GPU; missing values are UNKNOWN (0),
     # never POSITIVE. Without a GPU those axes are not applicable and excluded.
     if gpu:
-        axes["vram"] = axis_or_unknown(vram_ratio, vram_warn, vram_crit)
-        axes["thermal"] = axis_or_unknown(temp, temp_warn, temp_crit)
-        axes["power"] = axis_or_unknown(power, power_warn, power_crit)
-    axes["ram"] = axis_or_unknown(ram_used_ratio, ram_warn, ram_crit)
+        axes["vram"] = eval_axis("vram", vram_ratio, vram_warn, vram_crit)
+        axes["thermal"] = eval_axis("thermal", temp, temp_warn, temp_crit)
+        axes["power"] = eval_axis("power", power, power_warn, power_crit)
+    else:
+        eval_axis("vram", None, vram_warn, vram_crit, applicable=False)
+        eval_axis("thermal", None, temp_warn, temp_crit, applicable=False)
+        eval_axis("power", None, power_warn, power_crit, applicable=False)
+    axes["ram"] = eval_axis("ram", ram_used_ratio, ram_warn, ram_crit)
     health = kleene_min_all(list(axes.values()))
+    in_scope = [v for v in substrate_axes.values() if v["observation"] != "NOT_APPLICABLE"]
+    obs_in_scope = sum(1 for v in in_scope if v["observation"] == "OBSERVED")
+    cov_scope = round(obs_in_scope / max(1, len(in_scope)), 4)
+    cov_global = round(obs_in_scope / max(1, len(substrate_axes)), 4)
+    if health == NEG:
+        claim = "critical"
+    elif obs_in_scope < len(in_scope) or cov_global < 0.6:
+        claim = "healthy_scope" if health == POS else "unknown"
+    elif health == ZERO:
+        claim = "watch"
+    else:
+        claim = "healthy"
     cycle_budget = float(os.getenv("OMNI_CYCLE_BUDGET_S", "10.0"))
 
     state = {
@@ -264,14 +389,29 @@ def evaluate(db_path: Optional[Path] = None) -> dict[str, Any]:
         "health_name": TRIT_NAMES[health],
         "axes": axes,
         "axis_names": {k: TRIT_NAMES[v] for k, v in axes.items()},
+        "substrate": {
+            "claim": claim,
+            "coverage_in_scope": cov_scope,
+            "coverage_global": cov_global,
+            "axes": substrate_axes,
+        },
         "cpu": cpu,
         "ram": mem,
         "gpu": gpu,
         "envelope": {
             "gpu_tdp_w": tdp,
+            "gpu_power_limit_w": power_limit,
             "gpu_tjmax_c": tjmax,
             "source": env_src,
+            "power_source": power_src,
             "cycle_budget_s": cycle_budget,
+            "thresholds": {
+                "cpu": {"warn": cpu_warn, "crit": cpu_crit},
+                "ram": {"warn": ram_warn, "crit": ram_crit},
+                "vram": {"warn": vram_warn, "crit": vram_crit},
+                "thermal": {"warn": temp_warn, "crit": temp_crit},
+                "power": {"warn": power_warn, "crit": power_crit},
+            },
         },
         "virtualization": virt_info(),
         "derived": {
