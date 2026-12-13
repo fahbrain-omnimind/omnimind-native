@@ -1,0 +1,37 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M9PGPM820AR933XS9AJFFM9M",
+  "session_id": "d260e558-7eb2-4a2f-8e14-a1dddf171e9f",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-13T01:37:20.40031544Z",
+  "branch": "master",
+  "checkpoints_count": 19,
+  "save_step_count": 1,
+  "files_touched": [
+    "src/erika/affect_engine_c/olmoe_affect.c",
+    "src/security/etcd_resync_orchestrator.py",
+    "src/security/glial_synthetic_wrapper.c",
+    "src/security/neural_cohabitation_hook.c",
+    "src/security/sovereign_glial_daemon.py"
+  ],
+  "agent": "Antigravity",
+  "model": "",
+  "turn_id": "2dbfc228f700",
+  "redaction": {
+    "replacements": 121,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 8,
+      "credentialed_uri": 0,
+      "entropy": 113,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 19
+  }
+}
