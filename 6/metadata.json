@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M9R1EYNMDAS7PCZ44VB5HAWB",
+  "session_id": "01a26e8d-2da8-7bf1-bf49-aff3ab9be2f9",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-13T15:49:45.167658616Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/integrations/mcp/omnimind_hw_triad_mcp.py"
+  ],
+  "agent": "Codex",
+  "model": "solar-mini",
+  "turn_id": "06811df444b7",
+  "checkpoint_transcript_start": 6,
+  "transcript_lines_at_start": 6,
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
