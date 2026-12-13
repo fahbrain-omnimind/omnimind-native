@@ -1,0 +1,32 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M9RSCFDR4TMHJ0CF8C7QM2H1",
+  "session_id": "01a26f24-7cb3-76b0-a45a-025d77c51b67",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-13T22:47:29.653534305Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "scripts/analysis/exp_gracilaria_sigmoid_sandbox.py",
+    "src/kernel/metrics/src/lib.rs"
+  ],
+  "agent": "Codex",
+  "model": "solar-mini",
+  "turn_id": "b8eb3ec6ba09",
+  "checkpoint_transcript_start": 6,
+  "transcript_lines_at_start": 6,
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
