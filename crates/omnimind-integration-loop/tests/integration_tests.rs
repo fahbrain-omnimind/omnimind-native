@@ -524,3 +524,83 @@ fn process_flow_is_attached_to_cycle_metrics() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Houses metadata: lambda aliases + null/None filtering (fix 173a4231df)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn houses_metadata_includes_lambda_and_drops_nulls() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut lp = IntegrationLoop::new(test_config(tmp.path()));
+    let r = lp.execute_cycle_sync(true);
+    assert!(r.success);
+
+    // O overlay de houses sempre expõe os dois aliases de lambda.
+    let lambda = lp.last_houses.get("lambda").and_then(Value::as_f64);
+    let lambda_vibration = lp.last_houses.get("lambda_vibration").and_then(Value::as_f64);
+    assert!(lambda.is_some(), "houses sem lambda: {:?}", lp.last_houses);
+    assert!(lambda_vibration.is_some(), "houses sem lambda_vibration");
+    assert!((lambda.unwrap() - lambda_vibration.unwrap()).abs() < 1e-12);
+
+    // sanitize remove null/None e não finitos e reconcilia o alias presente.
+    let mut houses = Map::new();
+    houses.insert("lambda".into(), Value::Null);
+    houses.insert("lambda_vibration".into(), json!(0.42));
+    houses.insert("maat".into(), json!(0.7));
+    houses.insert("betti_0".into(), json!(f64::NAN));
+    il::loop_engine::sanitize_houses_metadata(&mut houses);
+    assert!(houses.get("lambda").and_then(Value::as_f64).is_some());
+    assert!(houses.get("lambda_vibration").and_then(Value::as_f64).is_some());
+    assert!(houses.get("maat").is_some());
+    assert!(houses.get("betti_0").is_none(), "NaN não deve persistir");
+}
+
+#[test]
+fn restore_from_snapshot_filters_null_houses_and_repopulates_lambda() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut lp = IntegrationLoop::new(test_config(tmp.path()));
+    let r = lp.execute_cycle_sync(true);
+    assert!(r.success);
+    let id = lp.create_full_snapshot(Some("nulls"), None).unwrap();
+    let path = tmp.path().join("snapshots").join(format!("{id}.json"));
+    let mut doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    if let Some(houses) = doc.get_mut("last_houses").and_then(Value::as_object_mut) {
+        houses.insert("lambda".into(), Value::Null);
+        houses.insert("lambda_vibration".into(), Value::Null);
+        houses.insert("maat".into(), Value::Null);
+    }
+    std::fs::write(&path, serde_json::to_string(&doc).unwrap()).unwrap();
+
+    let mut lp2 = IntegrationLoop::new(test_config(tmp.path()));
+    assert!(lp2.restore_from_snapshot(&id));
+    let expected = lp.last_triad.as_ref().expect("triad original").lambda_vibration;
+    assert!(lp2.last_houses.get("lambda").and_then(Value::as_f64).is_some());
+    assert!((lp2.last_houses["lambda"].as_f64().unwrap() - expected).abs() < 1e-12);
+    assert!((lp2.last_houses["lambda_vibration"].as_f64().unwrap() - expected).abs() < 1e-12);
+    assert!(lp2.last_houses.get("maat").is_none(), "null deve ser descartado");
+}
+
+#[test]
+fn process_dodecatiad_sync_drops_null_houses() {
+    let tmp = tempfile::tempdir().unwrap();
+    let cfg = test_config(tmp.path());
+    let mut lp = IntegrationLoop::new(cfg.clone());
+    let r = lp.execute_cycle_sync(true);
+    assert!(r.success);
+    let triad = lp.last_triad.clone().expect("triad");
+    let mut houses = lp.last_houses.clone();
+    houses.insert("lambda".into(), Value::Null);
+    houses.insert("lambda_vibration".into(), json!(0.123));
+    houses.insert("maat".into(), Value::Null);
+
+    lp.process_dodecatiad_sync(&houses, &triad);
+
+    let live: Value =
+        serde_json::from_str(&std::fs::read_to_string(&cfg.federation.live_json_path).unwrap())
+            .unwrap();
+    let published = &live["houses"];
+    assert!(published.get("lambda_vibration").and_then(Value::as_f64).is_some());
+    assert!(published.get("lambda").and_then(Value::as_f64).is_some());
+    assert!(published.get("maat").is_none(), "null não deve ser publicado");
+}

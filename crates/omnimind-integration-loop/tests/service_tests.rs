@@ -14,6 +14,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use omnimind_integration_loop::service::{self, ServiceCommand, ServiceConfig, SERVICE_NAME};
+use rusqlite::{Connection, OpenFlags};
 use serde_json::Value;
 
 fn cfg(dir: &Path, ticks: u64) -> ServiceConfig {
@@ -418,4 +419,126 @@ fn binary_once_status_and_sigterm() {
     let run_status = status["domain"]["run"]["run_status"].as_str().unwrap_or("");
     assert_eq!(run_status, "stopped", "status={status}");
     assert!(status["cycles_total"].as_u64().unwrap_or(0) >= 1);
+}
+
+// ---------------------------------------------------------------------------
+// Resume pos-restart (P2)
+// ---------------------------------------------------------------------------
+
+/// Espera até o `state.sqlite` ter ao menos `minimum` ciclos e devolve o
+/// maior ciclo persistido (fonte da verdade, independente do metrics.json).
+fn wait_for_db_cycles(dir: &Path, minimum: i64) -> i64 {
+    let db = dir.join(service::DB_FILE);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        if let Ok(conn) = Connection::open_with_flags(&db, OpenFlags::SQLITE_OPEN_READ_ONLY) {
+            if let Ok(max) = conn.query_row::<i64, _, _>(
+                "SELECT COALESCE(MAX(cycle), 0) FROM loop_cycles",
+                [],
+                |row| row.get(0),
+            ) {
+                if max >= minimum {
+                    return max;
+                }
+            }
+        }
+        if Instant::now() > deadline {
+            panic!("timeout esperando ciclos >= {minimum} em {}", db.display());
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn resume_interrupted_run_continues_and_keeps_run() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let dir = tmp.path().join("interrupted");
+
+    // Primeira execução infinita morta com SIGKILL: o run fica sem ended_at,
+    // exatamente o cenário de crash/restart.
+    let mut child = Command::new(BIN)
+        .args([
+            "--ticks",
+            "0",
+            "--interval-ms",
+            "10",
+            "--state-dir",
+            dir.to_str().unwrap(),
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn daemon");
+
+    let max_before = wait_for_db_cycles(&dir, 2);
+    unsafe {
+        libc::kill(child.id() as libc::pid_t, libc::SIGKILL);
+    }
+    let _ = child.wait();
+
+    // Restart: retoma a run interrompida e continua a numeração (não volta a 1).
+    let summary = service::run(&cfg(&dir, 2)).expect("run de retomada");
+    assert_eq!(
+        summary.cycles_total,
+        (max_before + 2) as u64,
+        "run retomada deve acumular os ciclos anteriores"
+    );
+
+    let metrics = read_json(&dir.join(service::METRICS_FILE));
+    assert_eq!(metrics["last_cycle"], max_before + 2);
+    assert_eq!(
+        metrics["cycles_total"],
+        max_before + 2,
+        "run retomada deve acumular no metrics"
+    );
+
+    let counts = service::db_counts(&dir.join(service::DB_FILE)).expect("contagens");
+    assert_eq!(counts.loop_cycles, max_before + 2);
+
+    let conn = Connection::open(dir.join(service::DB_FILE)).expect("abrir db");
+    let (min_cycle, max_cycle, n): (i64, i64, i64) = conn
+        .query_row(
+            "SELECT MIN(cycle), MAX(cycle), COUNT(*) FROM loop_cycles
+             GROUP BY run_id ORDER BY MAX(cycle) DESC LIMIT 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .expect("última run");
+    assert_eq!(min_cycle, 1, "a run retomada não deve reiniciar em 1");
+    assert_eq!(max_cycle, max_before + 2);
+    assert_eq!(n, max_before + 2, "não pode haver ciclos duplicados/sobrescritos");
+}
+
+#[test]
+fn resume_after_completed_run_continues_cycle_counter() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let dir = tmp.path().join("completed");
+
+    service::run(&cfg(&dir, 2)).expect("run 1");
+    let summary = service::run(&cfg(&dir, 2)).expect("run 2");
+    assert_eq!(summary.cycles_total, 2, "run nova executa 2 ciclos");
+
+    let metrics = read_json(&dir.join(service::METRICS_FILE));
+    assert_eq!(
+        metrics["last_cycle"], 4,
+        "contador histórico deve continuar após restart"
+    );
+    assert_eq!(metrics["cycles_total"], 2, "métricas da run nova");
+
+    let counts = service::db_counts(&dir.join(service::DB_FILE)).expect("contagens");
+    assert_eq!(counts.loop_cycles, 4, "ciclos históricos não podem ser sobrescritos");
+
+    let conn = Connection::open(dir.join(service::DB_FILE)).expect("abrir db");
+    let (min_cycle, max_cycle, n): (i64, i64, i64) = conn
+        .query_row(
+            "SELECT MIN(cycle), MAX(cycle), COUNT(*) FROM loop_cycles
+             WHERE run_id = (SELECT run_id FROM service_runs
+                             ORDER BY started_at DESC, rowid DESC LIMIT 1)",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .expect("última run");
+    assert_eq!(min_cycle, 3);
+    assert_eq!(max_cycle, 4);
+    assert_eq!(n, 2);
 }
