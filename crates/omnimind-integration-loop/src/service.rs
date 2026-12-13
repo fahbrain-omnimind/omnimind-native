@@ -27,7 +27,10 @@ use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde_json::{json, Map, Value};
 
 use crate::federation::FederationConfig;
-use crate::loop_engine::{ConsciousnessTriad, IntegrationLoop, IntegrationLoopConfig, LoopCycleResult};
+use crate::loop_engine::{
+    derive_plitogenic_contradiction, ConsciousnessTriad, IntegrationLoop,
+    IntegrationLoopConfig, LoopCycleResult,
+};
 
 /// Nome canônico do serviço (aparece em `metrics.json` e em `service_runs`).
 pub const SERVICE_NAME: &str = "omnimind-integration-loop-service";
@@ -490,15 +493,7 @@ impl CycleSnapshot {
         workspace_modules: usize,
         workspace_history: usize,
     ) -> Self {
-        let mut engine = Map::new();
-        for (key, value) in &result.complexity_metrics {
-            if key == "os_feedback" {
-                continue;
-            }
-            if value.is_number() || value.is_boolean() || value.is_string() {
-                engine.insert(key.clone(), value.clone());
-            }
-        }
+        let engine = cycle_engine_metrics(result, triad);
         let os = result
             .complexity_metrics
             .get("os_feedback")
@@ -569,6 +564,16 @@ impl CycleSnapshot {
             "gamma": self.gamma,
             "zeta": self.zeta,
             "maat_balance": self.maat_balance,
+            "plitogenic_contradiction": self
+                .engine
+                .get("plitogenic_contradiction")
+                .cloned()
+                .unwrap_or(Value::Null),
+            "plitogenic_source": self
+                .engine
+                .get("plitogenic_source")
+                .cloned()
+                .unwrap_or(Value::Null),
             "duration_s": self.duration_s,
             "modules": self.modules.len(),
             "errors": self.errors.len(),
@@ -583,6 +588,40 @@ impl CycleSnapshot {
 // ---------------------------------------------------------------------------
 // Persistência do ciclo
 // ---------------------------------------------------------------------------
+
+/// Builds the per-cycle engine metric map persisted to `engine_metrics` and
+/// embedded in `metrics.json`.
+///
+/// The plitogenic contradiction is derived from the neutrosophic falsity in
+/// `complexity_metrics` when present (fallback 0.1 only when nothing is
+/// available). A productive-standby cycle carries no fresh module metrics, so
+/// it falls back to the last triad's already-derived value instead of
+/// publishing a stale hard-coded number.
+fn cycle_engine_metrics(
+    result: &LoopCycleResult,
+    triad: Option<&ConsciousnessTriad>,
+) -> Map<String, Value> {
+    let mut engine = Map::new();
+    for (key, value) in &result.complexity_metrics {
+        if key == "os_feedback" {
+            continue;
+        }
+        if value.is_number() || value.is_boolean() || value.is_string() {
+            engine.insert(key.clone(), value.clone());
+        }
+    }
+    let (derived, source) = derive_plitogenic_contradiction(&result.complexity_metrics);
+    let plitogenic = if result.productive_standby {
+        match source {
+            Some(_) => derived,
+            None => triad.map(|t| t.plitogenic_contradiction).unwrap_or(derived),
+        }
+    } else {
+        derived
+    };
+    engine.insert("plitogenic_contradiction".into(), json!(plitogenic));
+    engine
+}
 
 fn insert_cycle(conn: &Connection, run_id: &str, snap: &CycleSnapshot) -> Result<(), ServiceError> {
     conn.execute(
