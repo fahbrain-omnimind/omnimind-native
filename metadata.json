@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9PGMQP9GDKDZ7QKQR33WMS9",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 22,
+  "checkpoints_count": 23,
   "files_touched": [
     "src/kernel/langue/src/behaviors.rs",
     "src/kernel/langue/src/lib.rs",
@@ -39,6 +39,12 @@
       "transcript": "/3/full.jsonl",
       "content_hash": "/3/content_hash.txt",
       "prompt": "/3/prompt.txt"
+    },
+    {
+      "metadata": "/4/metadata.json",
+      "transcript": "/4/full.jsonl",
+      "content_hash": "/4/content_hash.txt",
+      "prompt": "/4/prompt.txt"
     }
   ],
   "token_usage": {
