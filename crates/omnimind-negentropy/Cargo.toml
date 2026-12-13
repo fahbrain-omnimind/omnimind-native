@@ -1,0 +1,12 @@
+[package]
+name = "omnimind-negentropy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Deterministic core of the Negentropy Engine (AXÉ generator) — port of src/autopoietic/negentropy_engine.py without torch/numpy."
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
