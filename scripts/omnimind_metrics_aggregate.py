@@ -27,6 +27,31 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from omnimind_runtime_manifest import DEFAULT_ROOT, load_manifest  # noqa: E402
+from path_safety import (  # noqa: E402
+    DATA_ROOT,
+    DEFAULT_READ_ROOTS,
+    DEFAULT_WRITE_ROOTS,
+    UnsafePathError,
+    read_regular_text,
+    safe_directory_path,
+    safe_output_path,
+    temp_root,
+)
+
+AGGREGATE_READ_ROOTS: tuple[Path, ...] = (
+    Path.cwd(),
+    temp_root(),
+    DATA_ROOT,
+    Path("/proc/omnimind"),
+    *DEFAULT_READ_ROOTS,
+)
+AGGREGATE_WRITE_ROOTS: tuple[Path, ...] = (
+    Path.cwd(),
+    temp_root(),
+    DATA_ROOT,
+    *DEFAULT_WRITE_ROOTS,
+)
+DEFAULT_RUN_ROOT = Path("/tmp/omnimind/run")
 
 SCHEMA = "omnimind-runtime-aggregate/v1"
 VALID_METRICS_STATUS = {"operational", "degraded", "simulated"}
@@ -41,12 +66,12 @@ def iso(ts: float) -> str:
 
 
 def read_json(path: Path):
+    # S8707: leitura via helper de raízes permitidas (O_NOFOLLOW + resolve).
+    from path_safety import read_regular_text
+
     try:
-        with path.open("r", encoding="utf-8") as fh:
-            return json.load(fh), None
-    except FileNotFoundError:
-        return None, "missing"
-    except (OSError, json.JSONDecodeError) as exc:
+        return json.loads(read_regular_text(path, AGGREGATE_READ_ROOTS)), None
+    except (UnsafePathError, OSError, json.JSONDecodeError) as exc:
         return None, f"invalid: {exc}"
 
 
@@ -379,8 +404,23 @@ def main(argv: list[str] | None = None) -> int:
     else:
         all_run_ids = {c["run_id"] for c in manifest["crates"] if c.get("run_id")}
 
-    run_root = Path(args.run_root).resolve() if args.run_root else Path(manifest.get("runtime_root", "/tmp/omnimind/run"))
+    run_root = Path(args.run_root).resolve() if args.run_root else DEFAULT_RUN_ROOT
+    # S8707: a raiz de métricas é um argumento do operador — valida contra
+    # raízes permitidas antes de qualquer glob/open (incluindo a checagem de
+    # existência, para não vazar o motivo completo do erro).
+    try:
+        run_root = safe_directory_path(run_root, AGGREGATE_READ_ROOTS)
+    except (UnsafePathError, FileNotFoundError) as exc:
+        print(f"recusa: --run-root fora das raízes permitidas ou inseguro: {exc}", file=sys.stderr)
+        return 2
+    # S8707: destino do agregado validado antes de escrever (tmp + os.replace
+    # acima também passam pela validação de raízes).
     out = Path(args.out) if args.out else run_root / "metrics_aggregate.json"
+    try:
+        out = safe_output_path(out, AGGREGATE_WRITE_ROOTS)
+    except (UnsafePathError, FileNotFoundError) as exc:
+        print(f"recusa: --out fora das raízes permitidas ou inseguro: {exc}", file=sys.stderr)
+        return 2
 
     agg = collect(manifest, root, run_root, args.stale_after, known_run_ids=all_run_ids)
     agg["aggregate_path"] = str(out)

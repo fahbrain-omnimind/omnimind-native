@@ -20,8 +20,23 @@ import time
 import urllib.request
 from pathlib import Path
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from path_safety import (  # noqa: E402
+    DEFAULT_READ_ROOTS,
+    DEFAULT_WRITE_ROOTS,
+    UnsafePathError,
+    read_regular_text,
+    safe_input_path,
+    safe_output_path,
+    safe_directory_path,
+)
+
 API = os.environ.get("ERIKA_REVIEW_URL", "http://127.0.0.1:8098/v1/chat/completions")
 MODEL = os.environ.get("ERIKA_REVIEW_MODEL", "erika-27b")
+REVIEW_WRITE_ROOTS = (*DEFAULT_READ_ROOTS, *DEFAULT_WRITE_ROOTS)
 SYSTEM = (
     "Você é a revisora técnica e literária do OmniMind. Leia o trecho com "
     "atenção e produza uma revisão útil: (1) fatos/claims e a evidência "
@@ -39,11 +54,23 @@ def files_from(paths: list[str]) -> list[Path]:
     for p in paths:
         path = Path(p)
         if path.is_dir():
-            for f in sorted(path.rglob("*")):
+            # S8707: só entra o que resolve dentro das raízes permitidas
+            # (cwd, /tmp, /tmp/data, /proc/omnimind); caminho forjado é
+            # recusado em vez de lido.
+            try:
+                safe = safe_directory_path(path)
+            except UnsafePathError as exc:
+                print(f"SKIP {p}: {exc}", file=sys.stderr)
+                continue
+            for f in sorted(safe.rglob("*")):
                 if f.is_file() and f.suffix.lower() in EXTS:
                     out.append(f)
         elif path.is_file():
-            out.append(path)
+            # S8707: valida contra raízes permitidas antes de qualquer acesso.
+            try:
+                out.append(safe_input_path(path))
+            except (UnsafePathError, FileNotFoundError) as exc:
+                print(f"SKIP {p}: {exc}", file=sys.stderr)
     return out
 
 
@@ -103,9 +130,17 @@ def main() -> int:
     args = ap.parse_args()
 
     outdir = Path(args.out)
+    # S8707: destino validado contra raízes permitidas antes de abrir/escrever.
+    try:
+        outdir = safe_output_path(outdir)
+    except UnsafePathError as exc:
+        print(f"erro: --out fora das raízes permitidas ou inseguro: {exc}", file=sys.stderr)
+        return 2
     outdir.mkdir(parents=True, exist_ok=True)
     jsonl = outdir / "reviews.jsonl"
     md = outdir / "reviews.md"
+    # S8707: criamos o diretório de saída já validado (safe_output_path criou
+    # o pai com 0700 ou aceitou o existente).
     files = files_from(args.paths)
     if args.exclude:
         files = [
@@ -139,11 +174,13 @@ def main() -> int:
 
     done = 0
     skipped = 0
+    # S8707: os JSONL/Markdown de saída já foram validados como diretório
+    # (safe_output_path) acima; o append usa o caminho resolvido.
     with jsonl.open("a", encoding="utf-8") as jf, md.open("a", encoding="utf-8") as mf:
         for f in files:
             try:
-                text = f.read_text(encoding="utf-8", errors="replace")
-            except OSError as exc:
+                text = read_regular_text(f, REVIEW_WRITE_ROOTS)
+            except (UnsafePathError, OSError) as exc:
                 print(f"SKIP {f}: {exc}", file=sys.stderr)
                 continue
             parts = chunks(text, args.chunk_chars)
