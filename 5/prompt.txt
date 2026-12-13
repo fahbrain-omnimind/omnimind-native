@@ -1,0 +1,105 @@
+Olá, Agy-Gemini. Vc poderia verificar no /data se há bancos, dados para compacataçaõ,consolidação ou rotação
+
+---
+
+Tem como ver desse data o que está em home e em syslink já para /, e no drea weaver é sempre a mesma tabela que está lotada, ela tem um processo proprio tbm para compactação. veriifcar se esse tar ja subiu para o retired body e ai remover local, caso não, subir ele e depois de confirmar, remover,por favor
+
+---
+
+eu não posso ficar rotacionando esses bancos e esses dadoa asim, são tão improtantes como qualqeur outros, precisa covnerter cada tabela em parquet, e eu preciso mapear para esse sbancos ficarem separados então do dream weaver diretamente em parquets
+
+---
+
+sim, por favor
+
+---
+
+sim, prossga, por favor
+
+---
+
+Obrigado. Preciso de uma tarefa agora, que vc trabalhe como um orquestrador, e designe ess emodelo, vc pode designar com byppass ,pois se não trava, mas ele atuará como leitor e auditor exclusivo, sem tocar em código sem executar testes, ele analisará os codigos modulos, ,dependecias classes, execuçẽos, funções ,comelando dos modulos nativos, rust,c++,c e depois python em cada pastas e subpastas, ele pode usar até 2 subagentes auxiliares,principalmente para as muitas pastas e subpastas commodulos, entao prieiro vc mapeia tudo que temos no rpeo, bastante, divide em subetapas, e pormtps, para ele em cada etapa módulos.   ✓ Model switched: upstage/solar-mini-4-5:free
+    Provider: Nous Portal
+    Context: 524,288 tokens
+    Reasoning effort: xhigh
+    (session only — add --global to persist)
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Research this topic and write me a brief
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ☤ solar-mini-4-5:free · ctx -- · [░░░░░░░░░░] -- · ○ cold · 27s · ⏲ 0s · ~/projects/omnimind (master)         ✓ Model switched: upstage/solar-mini-4-5:free
+    Provider: Nous Portal
+    Context: 524,288 tokens
+    Reasoning effort: xhigh
+    (session only — add --global to persist)
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Research this topic and write me a brief
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ☤ solar-mini-4-5:free · ctx -- · [░░░░░░░░░░] -- · ○ cold · 27s · ⏲ 0s · ~/projects/omnimind (master)       buscar, pirncipalment etrail execpt, ,erros silenciosos de excuão,checar se registros dos bancos,atividades estão executando,e readmes,contratos, das pastas,módulos tanto para conferência,mas para enriqucimento e correções,quando ncesśario
+
+---
+
+simm por favor
+
+---
+
+sim, prossiga, por favor
+
+---
+
+bom, vamos começar a corrgiri esses lanes das duas fases base, e depois prosseguimos com as outras, ját emos muitias cosias criticas das duas fases
+
+---
+
+o thermal zone tbm verificar é sys/thermal auqi no sistema né, e sim, pode disparar a etap 3 enquanto vc corrgie os hooks ja que eles não se misturam(detalhe dados quando na~oexsitir volition devem ser ivenstigado, nã odeveriam retornar nones, que sãodados tbm de ivnestigação quer dizer que não estásendo produzido o dado, ou algo mroeru no contrato
+
+---
+
+sim, pode fazer rebuild precisamos ver em runtime até apra ver se nada quebra
+
+---
+
+passar ruff, não deixar erros antigos no codigo se não forem mais usados ou diagnosticar para correção mesmo,por favor. tbm fazer a reinciailização em runtime,porffavor, e acompanhar, e eprcbi uma coisa, pq só temos dois modos para escrever esse estado do sistema idle ou voliiton? kkkk isso é meio incongruente com outros moudlos que leem outros estado,s tbm, se estivber funcioanndo, e o sistema controla os processadores, ,os clocks pela capacidade de energia, temperatura,etccc,então tencaicmente ele nunca fica em idle nesses termos que a classificação, pois sempre é um ato "volitivo",desde  aprogramação, pois a arquiteura é por designe assim. Sim,corrgir os tres cirticos e pricniapis altos enqauinto prosegue na etapa 4
+
+---
+
+o orquestration ele está vinculado ao que? a ideia de tarefa do llm, erika? ou as tasks do sistema? veja qunado dispara um timer, quando u mrithimic orquestrator dispaa um tick, isso é uma tasks, incslive modulos de controle e estabildaide que em escala maior rpeciasriam conversar entre si
+
+---
+
+SIM, CORRGIIRE DISPARAR DIVIDIO, TBM NOS CANDIDATOS A LEITURA DE ESTADODO SISTEMA, ESSA ALTERÇAÃO NO ITNEGRATION LOOP, PRECISAMOS DEPOISMAPEAR TUDO QUE O SISTEMA JA COMPUTA DE ESTADO DELE,NAS VARIAS INTERACCES, SEJA DE ESTADO DO CHASSI,DE LEITURA DA Rede neural e oturos modulos para pensarmos no que lgiar e concetar
+
+---
+
+sim, prossiga, com ambos
+
+---
+
+sim, corrgigr, por favor, e e e7,tbm dividido em parte a e b
+
+---
+
+o state observer e py,faça diferente, quanto a leitura dos sensores,ja temos modulos canonicos em rust que leem o sys/class/thermal, otbm relatrios, como process counciouness os daemons,,invés de eles ler novamente,ele simplemnte relê o rela´totiro mais recente do modulo canonico? é possível?
+
+---
+
+sim, prossiga, por favor
+
+---
+
+sim, mas vamos dividir tbm, vc continua corrgindo os criticos,só veirifar ibm ,se for ibm de fato,deprecar em aprte pois não usamso,e está wukong e modulos simulados qpanda,após vc corrigir os criticos, efetuar a parte 2, e designar e veriifcar os modulos com erros medios e baixos identifcados no runtime para os agentes já reletrem e trazerem a propota de correção das lsitas identificadas,
+
+---
+
+sim, prossiga, por favor
+
+---
+
+llm_temperature_max`,esses llms router coloque eles vis openrouter e api nvdia nemotron , apenas o solar mini 4.5 que o custo é irrisorio,mas eu que chamo e corrdeno vcs para chaamr, os outros autonomso do istema é modelso free, e o prorpio hermes o o soalr do nous é free tbm
+
+---
+
+sim,por favor, e tbm vi um modelo que não exist emais como free no nousresearch, que é o lhama, no nous o freee é o soalr mini 4.5 mesmo
+
+---
+
+1 precisa reinciar todos os serviçso do rntime afetados pelas modifcaçẽos,observar os comprotamentos, e tbm fazer comits atomicos e preparar o snapshot surface sync do omnmind kilombo para fazer um push dessa corerções
