@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9RD81JNNQ9WB3QE9B74EDSW",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 10,
+  "checkpoints_count": 14,
   "files_touched": [
     "src/kernel/metrics/src/lib.rs"
   ],
@@ -67,17 +67,30 @@
       "transcript": "/9/full.jsonl",
       "content_hash": "/9/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/10/metadata.json",
+      "transcript": "/10/full.jsonl",
+      "content_hash": "/10/content_hash.txt",
+      "prompt": "/10/prompt.txt"
     }
   ],
+  "token_usage": {
+    "input_tokens": 31903,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 8207047,
+    "output_tokens": 16273,
+    "api_call_count": 26
+  },
   "redaction": {
-    "replacements": 20,
+    "replacements": 42,
     "layers": {
-      "betterleaks": 0,
+      "betterleaks": 4,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 20,
+      "credential_value": 28,
       "credentialed_uri": 0,
-      "entropy": 0,
+      "entropy": 10,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
