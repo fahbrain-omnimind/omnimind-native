@@ -3,10 +3,16 @@
   "checkpoint_id": "01M9PGXVRRNAEFSNZHEZDC3RS0",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 23,
+  "checkpoints_count": 42,
   "files_touched": [
+    "src/autopoietic/manager.py",
+    "src/autopoietic/sandbox.py",
+    "src/cognitive/idiomatic_resistance_tensor.py",
     "src/consciousness/integration_loop.py",
-    "src/erika/cli_agent_dispatcher.py"
+    "src/erika/cli_agent_dispatcher.py",
+    "src/erika/erika_space_client.py",
+    "src/integrations/nlu_connector.py",
+    "src/integrations/wml_connector.py"
   ],
   "sessions": [
     {
@@ -40,17 +46,23 @@
       "transcript": "/4/full.jsonl",
       "content_hash": "/4/content_hash.txt",
       "prompt": "/4/prompt.txt"
+    },
+    {
+      "metadata": "/5/metadata.json",
+      "transcript": "/5/full.jsonl",
+      "content_hash": "/5/content_hash.txt",
+      "prompt": "/5/prompt.txt"
     }
   ],
   "redaction": {
-    "replacements": 191,
+    "replacements": 198,
     "layers": {
       "betterleaks": 30,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 40,
+      "credential_value": 46,
       "credentialed_uri": 0,
-      "entropy": 165,
+      "entropy": 166,
       "key_context": 0,
       "provider_token": 16,
       "shell_stdin": 0
