@@ -5,6 +5,7 @@ members = [
     "crates/omnimind-septenary",
     "crates/omnimind-bayesian",
     "crates/omnimind-vector",
+    "crates/omnimind-telemetry",
     "crates/omnimind-shm",
     "crates/omnimind-shadow",
     "crates/omnimind-consciousness",

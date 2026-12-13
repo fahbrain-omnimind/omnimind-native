@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC-BY-NC-ND-4.0
-//! Telemetria **da máquina** para os serviços da onda 2 (ternário, septenário,
-//! vetorial).
+//! Telemetria **da máquina** compartilhada pelos substratos da onda 2
+//! (`omnimind-ternary`, `omnimind-septenary` e `omnimind-vector`).
 //!
 //! Regra do repositório: cada máquina tem seu banco e a calibração vem da
 //! própria máquina. Nada aqui lê `data/` do i5 nem baseline importado: só

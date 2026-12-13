@@ -7,7 +7,7 @@ pub mod dual_store;
 pub mod parquet_store;
 pub mod persistence;
 pub mod service;
-pub mod telemetry;
+pub use omnimind_telemetry::telemetry;
 
 use omnimind_ternary::{decode_f32_to_trits, Trit};
 use thiserror::Error;

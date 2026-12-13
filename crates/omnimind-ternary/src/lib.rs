@@ -11,7 +11,7 @@ pub mod membrane;
 pub mod service;
 pub mod snapshot;
 pub mod syndrome;
-pub mod telemetry;
+pub use omnimind_telemetry::telemetry;
 pub mod trit;
 pub mod tryte;
 
