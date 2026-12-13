@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 # Fail if the `zip` crate is older than the advisory-fixed 9.0.5.
 # The repo uses zip only for writing NPZ (ZIP) in omnimind-mps-export, but the
 # dependency is still compiled and future extraction must use the fixed release.

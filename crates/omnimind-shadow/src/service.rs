@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Serviço de contrato do gêmeo (`omnimind-shadow-service`).
 //!
 //! **Não reimplementa o daemon.** Cada tick chama

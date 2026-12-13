@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Transatlantic Multi-Matrix Grammar & 2I/Borisov ALMA Consonance Engine.
 //!
 //! Pure-Rust port & multi-matrix expansion of:

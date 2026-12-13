@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Hot-memory subsystem — OMNIHOT1 wire format port of the Python
 //! `_publish_hot_snapshot` / `_try_restore_hot_snapshot` paths.
 //!

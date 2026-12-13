@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Implementação do snapshot IIT (par `IitSnapshot`/schema + API delegada para
 //! `omnimind_snapshot`), reexportada por `snapshot::shared`.
 //!

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! MetabolicGovernor — analyzes Φ/entropy velocities, applies damping/throttling
 //! Parity with `MetabolicGovernor` in `omnimind_transcendent_kernel.py`
 

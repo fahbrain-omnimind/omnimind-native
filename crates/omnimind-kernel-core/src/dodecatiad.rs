@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! DodecatiadDefender — OmniMind Sovereign Intelligence v10.8-NEUTROSOPHIC.
 //!
 //! Pure-Rust, zero-stub port of `src/security/dodecatiad_defender.py` along with

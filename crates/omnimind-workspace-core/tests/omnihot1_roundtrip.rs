@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! OMNIHOT1 wire-format round-trip tests.
 //! Frames produced here MUST parse via `omnimind_shm::parse_omnihot1_slice`
 //! and frames produced here MUST decode back identically.

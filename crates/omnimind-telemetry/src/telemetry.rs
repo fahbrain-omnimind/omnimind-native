@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Telemetria **da máquina** compartilhada pelos substratos da onda 2
 //! (`omnimind-ternary`, `omnimind-septenary` e `omnimind-vector`).
 //!

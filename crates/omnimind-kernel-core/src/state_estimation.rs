@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Machine state estimation — technical proprioceptive channel.
 //!
 //! This module fuses observable OS/runtime telemetry into a bounded state

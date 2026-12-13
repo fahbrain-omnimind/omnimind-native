@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Bio-neuro & dendritic-morphology weight resolver for the Dimensional Lack Graph.
 //!
 //! Pure-Rust port of `i5 psychology/bio_neuro_weights.py`:

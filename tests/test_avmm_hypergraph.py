@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Tests for the public AVMM hypergraph per-type collection and aliases."""
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Legitimate Parquet-first vector storage compatible with Apache Arrow, Polars, and PyArrow.
 //!
 //! Automatically supports both canonical OmniMind Parquet schemas:

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Topological engines: SimplicialComplex, PhiCalculator, HybridTopologicalEngine
 //! Parity with topological modules in Python
 

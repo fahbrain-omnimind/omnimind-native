@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Série multivariada **real** da máquina para o Φ* gaussiano.
 //!
 //! O Φ* de Oizumi–Amari é definido sobre a densidade conjunta de um processo

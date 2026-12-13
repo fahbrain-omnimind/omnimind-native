@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Encerramento gracioso: pedido de parada (mesma via de SIGTERM/SIGINT)
 //! termina o loop com `stopped_by_signal`, run `stopped` e métricas finais.
 //!

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Integration tests for the native Daemon 54 Gêmeo — exercises the public
 //! crate API end-to-end: observer tick artifacts, contract invariants,
 //! `OMNIHOT1` round-trip via `omnimind_shm`, auto-failover promotion to

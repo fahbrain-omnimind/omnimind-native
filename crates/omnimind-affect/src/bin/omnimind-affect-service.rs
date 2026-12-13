@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-affect-service` — serviço contínuo do substrato psicoafetivo.
 //!
 //! Casca de CLI/sinais; a lógica (20 canais da máquina → 18 afecções basais →

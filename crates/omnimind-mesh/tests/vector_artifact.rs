@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Vetor interno `z_464` publicado por ciclo: artefato JSON atômico, SQLite
 //! (`mesh_vectors`), Parquet (`fixed_size_list<f64,464>`) e `metrics.json`.
 //!

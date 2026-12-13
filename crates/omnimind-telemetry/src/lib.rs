@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Telemetria da máquina compartilhada pelos substratos da onda 2.
 //!
 //! Fonte única de leitura de `/proc/stat`, `/proc/meminfo`, `/proc/loadavg`,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `ontology.rs` — Ontological domain and Dynamic Sovereign Vinculation for
 //! the Gêmeo (Daemon 54).
 //!

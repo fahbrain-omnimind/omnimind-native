@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Partição Parquet por tick do serviço de contrato do gêmeo
 //! (`shadow_ticks`).
 //!

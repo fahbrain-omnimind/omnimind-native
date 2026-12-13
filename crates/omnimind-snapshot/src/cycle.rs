@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Helpers de diretório e ciclo.
 //!
 //! Cada snapshot tem um "lake" (ex.: `parquet/ternary_cycles` ou

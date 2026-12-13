@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Bindings PyO3 do crate `omnimind-iit` (Φ*/Φ_G gaussianos com MIP).
 //!
 //! Nomes DIFENTES dos exports já existentes (`gaussian_phi_star`,

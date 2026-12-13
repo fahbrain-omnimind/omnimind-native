@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 #
 # Supervisor de processos do runtime omnimind — substitui systemd onde ele não
 # existe (container/Colab/QEMU guest). Mantém PID files e logs em

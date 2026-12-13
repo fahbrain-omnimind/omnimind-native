@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Manifest reader, query and validator for the omnimind VM runtime.
 
 The canonical file is ``runtime/manifest.yaml``.  PyYAML is used when it is

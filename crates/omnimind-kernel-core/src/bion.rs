@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Bionian Psychoanalytic Processing Engine — Pure-Rust port of `src/psychoanalysis/bion_patches/`
 //! and core Bionian primitives (`beta_element.py`, `alpha_element.py`, `bion_alpha_function.py`,
 //! `negative_capability.py`).

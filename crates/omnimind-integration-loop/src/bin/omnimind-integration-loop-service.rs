@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-integration-loop-service` — serviço contínuo do IntegrationLoop.
 //!
 //! Roda o loop nativo em processo próprio, persiste cada ciclo em

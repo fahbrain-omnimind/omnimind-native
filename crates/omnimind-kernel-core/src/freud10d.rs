@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Aparato Psíquico Freudiano 10D — Pure-Rust (unificado em `omnimind-kernel-core`).
 //!
 //! Port functional do core de `src/kernel/freud10d/src/lib.rs` e

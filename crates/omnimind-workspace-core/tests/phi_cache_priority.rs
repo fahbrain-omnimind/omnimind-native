@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! SQLite phi-cache priority + producer/generation provenance tests.
 //! Mirrors `_read_external_phi_value` priority:
 //!   1) phi_cache_runtime.sqlite (validated payload_json provenance)

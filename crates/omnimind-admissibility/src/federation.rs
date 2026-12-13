@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `AdmissibilityFederation` — Borromean `R|S|I` regime coordination.
 //!
 //! Phase 2a/2b faithful port: adapters validate READ-ONLY, the sovereign gate is

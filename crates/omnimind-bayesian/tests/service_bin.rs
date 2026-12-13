@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Smoke de processo real do `omnimind-bayesian-service`: binário de verdade,
 //! 3 ciclos (com aquecimento de janela), `--status` somente leitura e SIGTERM
 //! gracioso (código 0).

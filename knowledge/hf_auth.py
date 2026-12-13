@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Resolve HuggingFace tokens without printing, exporting, or logging them.
 
 Resolution order:

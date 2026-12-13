@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Serviço de runtime da malha 464D (`omnimind-mesh-service`).
 //!
 //! Implementa `docs/RUNTIME_CONTRACT.md`: processo próprio, `state.sqlite`

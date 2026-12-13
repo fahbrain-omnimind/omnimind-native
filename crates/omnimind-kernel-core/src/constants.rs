@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Canonical Φ, consciousness, physics, topology, and measurement-envelope constants.
 //!
 //! Full parity port of:

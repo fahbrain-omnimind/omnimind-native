@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Projeção 464 ↔ 64: `X64 X64ᵀ = I₆₄`, lift/fold, rejeição de entrada
 //! inválida (`None`), não-expansão de norma e resíduo de subespaço.
 

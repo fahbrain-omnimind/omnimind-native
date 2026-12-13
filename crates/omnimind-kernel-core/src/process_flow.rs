@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Process-flow observation — procedural flow channel (technical).
 //!
 //! Enumerates processes visible in the current PID namespace and computes each

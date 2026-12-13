@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Real Parquet ingestion from `/content/hf_data` via `HfMemoryFeeder`.
 //! Verifies: recursive discovery, per-file schema-tolerant loading,
 //! embedding finiteness/validity, metadata preservation, and workspace

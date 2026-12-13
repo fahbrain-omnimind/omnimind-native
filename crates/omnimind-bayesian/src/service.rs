@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Serviço de runtime das estimativas bayesianas (`omnimind-bayesian-service`).
 //!
 //! Implementa `docs/RUNTIME_CONTRACT.md`: processo próprio, `state.sqlite`

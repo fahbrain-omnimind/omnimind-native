@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Fontes reais de observação do serviço de admissibilidade.
 //!
 //! O serviço é READ-ONLY: ele **observa** o runtime, nunca escreve no estado

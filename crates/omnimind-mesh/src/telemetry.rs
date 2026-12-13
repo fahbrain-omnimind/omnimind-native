@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Telemetria **da máquina** (fonte do estado da malha, não baseline do i5).
 //!
 //! A leitura física (`/proc/stat`, `/proc/meminfo`, `/proc/loadavg` e

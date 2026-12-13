@@ -1,5 +1,5 @@
 #![recursion_limit = "512"]
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-shadow`: Read-only shadow verdict engine for `sovereign_daemon`
 //! plus the native Rust port of **Daemon 54 Gêmeo**
 //! (`sovereign_daemon_54.py` / `omnimind-sovereign-gemelo.service`).

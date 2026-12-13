@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `compute`: pure-Rust computational cores ported from
 //! `src/kernel/kernel_compute` (PyO3 wrappers stripped, PyDict replaced by
 //! `serde_json::Value`) plus the deterministic helpers from

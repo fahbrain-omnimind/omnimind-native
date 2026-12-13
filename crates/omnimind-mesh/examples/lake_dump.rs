@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Lê o lake Parquet de um `--state-dir` e imprime as linhas (auditoria).
 //!
 //! Uso: `lake_dump <state-dir> [--json]`

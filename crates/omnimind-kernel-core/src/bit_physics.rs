@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Physical bit layer — Landauer energy / RAPL power / thermal envelope.
 //!
 //! Faithful technical port of the i5 `landauer_dodecatiad_bridge.py` formulas:

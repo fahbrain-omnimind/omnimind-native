@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Testes do serviço `omnimind-integration-loop-service`: persistência em
 //! `state.sqlite`, `metrics.json` atômico, `--status` somente leitura, CLI e
 //! encerramento gracioso por SIGTERM no binário real.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-vector`: Parquet-first + Dual Qdrant + SQLite + JSONL + Postgres vector storage
 //! and search primitives for Qdrant sync and neuro/genetic/acervo embeddings
 //! (BICAN, BHA2, 384D/16D corpus), supporting both `f32` cosine similarity and ternary-quantized search.

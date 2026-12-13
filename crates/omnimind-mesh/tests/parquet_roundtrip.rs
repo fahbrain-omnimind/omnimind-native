@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Round-trip Parquet de partições de ciclo (escrita → leitura), nulos,
 //! layout `dt=.../run=...` e varredura por footers.
 

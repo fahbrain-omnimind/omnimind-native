@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! End-to-end tests for `omnimind-workspace-service` (workspace + OMNIHOT1 +
 //! SQLite + metrics). These exercise the exact code path the binary runs:
 //! `WorkspaceService::start` → `tick` → `finish`, then verify the frame with

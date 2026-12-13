@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Dry-run (default) / explicit apply purge planner for ephemeral data.
 
 Default is dry-run: nothing is deleted. Apply requires an explicit retention

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-snapshot`: biblioteca pura com a lógica comum das partições
 //! Parquet/JSON/SQLite por ciclo compartilhada pelos 7 `snapshot.rs`.
 //!

@@ -2,7 +2,7 @@
 name = "omnimind-ternary-kernel"
 version = "0.1.0"
 edition = "2021"
-license = "CC-BY-NC-ND-4.0"
+license = "Apache-2.0"
 description = "QEMU Kernel Module - OmniMind Ternary Integration for Linux"
 
 [dependencies]

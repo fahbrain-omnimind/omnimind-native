@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-vector-service` — serviço contínuo do corpus vetorial da máquina.
 //!
 //! Casca de CLI/sinais; a lógica (canais da máquina → embedding → Parquet

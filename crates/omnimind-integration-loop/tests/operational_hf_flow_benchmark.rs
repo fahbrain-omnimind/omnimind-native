@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! End-to-End Operational Flow & Memory Benchmark using real `/content/hf_data` Parquets:
 //! `DualVectorStore (Parquet-first + Dual Qdrant)` -> `SharedWorkspace (OMNIHOT1 /dev/shm)`
 //! -> `IntegrationLoop (7 modules + Kuramoto + Bayesian)` -> `TranscendentKernel (12 sovereign engines)`.

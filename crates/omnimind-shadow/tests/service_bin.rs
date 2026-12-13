@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Smoke de processo real do `omnimind-shadow-service`: 3 ticks em modo
 //! observer, `--status` somente leitura, SIGTERM gracioso (código 0) e
 //! `--once`.

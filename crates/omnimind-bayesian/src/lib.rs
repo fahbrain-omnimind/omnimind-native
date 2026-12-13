@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-bayesian`: Operational Rust math kernels for OmniMind:
 //! - Exact normalized `elbo` / `neg_elbo` (including `-D/2 * ln(2*pi / tau_x)`)
 //! - `SharedWorkspace.write_module_state` hot-path embedding normalization & variance guard.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-kernel-core`: Pure-Rust port of TranscendentKernel from
 //! `omnimind-kilombo-sovereign/src/core/omnimind_transcendent_kernel.py`
 //!

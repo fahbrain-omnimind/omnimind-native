@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Sovereign protocols: Duality Axiom, Silicon Protocol, Binary Suture
 //! Parity with `SOVEREIGN_DUALITY`, `SiliconProtocol`, `BinarySovereignSuture` in Python
 

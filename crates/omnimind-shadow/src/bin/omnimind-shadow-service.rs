@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-shadow-service` — serviço de contrato do gêmeo (Daemon 54).
 //!
 //! Casca de CLI/sinais; a lógica (tick do daemon **real** → veredito ternário →

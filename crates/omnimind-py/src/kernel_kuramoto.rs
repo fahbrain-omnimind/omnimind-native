@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! PyO3 bindings for the `omnimind-integration-loop` Kuramoto gear:
 //! `SovereignKuramotoSolver` (hyper-Kuramoto + INRC + psychoanalytic coupling),
 //! `PsychoanalyticLIF`/`PsychoanalyticLIFBatch` (neutrosophic threshold LIF),

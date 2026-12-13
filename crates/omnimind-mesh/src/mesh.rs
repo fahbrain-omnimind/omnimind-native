@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Porte nativo da malha psicanalítica 464D (`mesh_464d.py`) para Rust.
 //!
 //! A malha é o grupo de Klein `V4 = {I, N, R, C}` agindo em `R^464`:

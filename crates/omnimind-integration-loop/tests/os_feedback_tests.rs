@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Integration tests for the OS-Layer Feedback Loop (`os_feedback`):
 //! dual telemetry provenance (bare-metal / VM / QEMU), vagus sedative
 //! modulation, JouleUnifier Landauer + RAPL/VM energy accounting, and

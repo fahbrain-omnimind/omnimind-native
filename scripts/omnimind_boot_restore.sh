@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 #
 # Boot restore for the OmniMind runtime: read the newest *valid* backup run
 # from the private GDrive backup root and restore it into the run root

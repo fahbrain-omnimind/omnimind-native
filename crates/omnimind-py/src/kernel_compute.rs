@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Absorbed `omnimind_kernel_compute` + `layered_transition_engine` SQLite routines into `omnimind_native` (DD-11).
 #![allow(clippy::too_many_arguments)]
 

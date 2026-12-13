@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Parquet search helper for public HF datasets and local files.
 
 DuckDB reads Parquet over HTTPS with httpfs using HTTP range requests, so a

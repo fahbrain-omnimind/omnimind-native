@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Integration tests for the H1/H2/H3/M3 audit findings:
 //!
 //! - H1: a failed durable Parquet write never leaks uncommitted records into memory.

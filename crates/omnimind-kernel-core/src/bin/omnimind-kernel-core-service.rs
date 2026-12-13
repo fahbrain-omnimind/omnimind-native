@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-kernel-core-service` — alias do serviço de engines do
 //! `omnimind-kernel-core`.
 //!

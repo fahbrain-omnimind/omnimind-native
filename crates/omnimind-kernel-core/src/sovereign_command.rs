@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Sovereign Command Generator — Autopoietic Active Defense & Self-Research.
 //!
 //! Pure-Rust, zero-stub port of `src/autopoietic/sovereign_command.py` integrated

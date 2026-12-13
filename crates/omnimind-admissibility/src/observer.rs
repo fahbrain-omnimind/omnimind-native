@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `AdmissibilityObserver` — non-invasive runtime hook (READ-ONLY).
 //!
 //! Reads precision weights, Granger causality, neutrosophic indeterminacy/

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Smoke de processo real do `omnimind-iit-service`: 3 ciclos, `--status`
 //! somente leitura, SIGTERM gracioso (código 0) e `--once`.
 

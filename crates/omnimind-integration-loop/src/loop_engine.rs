@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `loop_engine`: the `IntegrationLoop` itself — the seven-module closed
 //! cycle with workspace ingestion, subjective integration, Phi computation,
 //! Yorubá transformation, Ma'at liberation, unification touch, kernel basal

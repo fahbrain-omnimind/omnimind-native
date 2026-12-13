@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Smoke de processo real do `omnimind-septenary-service`: 3 ciclos,
 //! `--status` somente leitura e SIGTERM gracioso (código 0).
 

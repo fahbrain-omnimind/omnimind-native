@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Testes de regressão dos P0 da federação (`federation.rs`):
 //!
 //! 1. `machine_id` estável entre restarts e persistido em

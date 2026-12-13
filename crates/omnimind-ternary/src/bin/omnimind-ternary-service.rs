@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-ternary-service` — serviço contínuo do substrato ternário.
 //!
 //! Casca de CLI/sinais; a lógica (15 canais da máquina → baseline EMA local →

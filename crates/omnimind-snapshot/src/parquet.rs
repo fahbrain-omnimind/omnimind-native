@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Escrita atômica Parquet / JSON e o esqueleto comum de uma partição por ciclo.
 //!
 //! - [`ParquetSink`] — escrita atômica Parquet (`<dest>.tmp` + rename), com

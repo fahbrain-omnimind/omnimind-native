@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Tests for the AVMM purge planner (fixtures only; no real data deletion)."""
 from __future__ import annotations
 

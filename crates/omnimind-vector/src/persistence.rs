@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Local and federated persistence layers:
 //! - `SqliteMetaStore`: embedded SQLite (`rusqlite`) metadata, vector manifests, phi/metric cache, and search telemetry.
 //! - `JsonlAppendLog`: atomic-style append-only JSONL event log + atomic JSON snapshot reader/writer.

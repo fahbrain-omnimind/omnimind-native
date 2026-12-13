@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Build a read-only AVMM hypergraph of public HF repos and local repos/reports.
 
 Nodes: repos, files, roots. Edges: contains. Public-only by default; local

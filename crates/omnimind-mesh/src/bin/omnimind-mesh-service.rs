@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-mesh-service` — serviço contínuo da malha psicanalítica 464D.
 //!
 //! Roda a malha nativa em processo próprio, lê telemetria real da máquina,

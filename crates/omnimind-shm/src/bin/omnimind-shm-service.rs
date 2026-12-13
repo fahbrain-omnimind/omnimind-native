@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-shm-service` — binário do serviço do canal `OMNIHOT1` próprio.
 //!
 //! ```bash

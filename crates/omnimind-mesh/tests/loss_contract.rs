@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Contrato de loss/falso self no caminho real do serviço: SQLite
 //! (`mesh_cycles` + `service_metrics`), Parquet v3, `metrics.json`
 //! (`domain.loss`) e metadado do artefato `z_464`.

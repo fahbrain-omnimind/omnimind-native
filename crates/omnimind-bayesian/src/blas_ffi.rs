@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Optional native BLAS/LAPACK FFI (feature `system-blas`) with pure-Rust fallback.
 //!
 //! When `system-blas` is enabled, links against system OpenBLAS/LAPACK and exposes

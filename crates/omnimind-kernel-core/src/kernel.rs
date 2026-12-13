@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! TranscendentKernel — The Structural Layer (Erica)
 //! Pure-Rust port of `omnimind_transcendent_kernel.py`
 //!

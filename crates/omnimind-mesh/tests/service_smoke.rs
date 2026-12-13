@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Smoke de 3 ciclos: DB, Parquet, `metrics.json`, contratos e status.
 //!
 //! O teste não fabrica telemetria: usa o que `/proc` e `nvidia-smi` dão na

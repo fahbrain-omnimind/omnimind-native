@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Multi-Lattice Orchestrator (`multi_lattice_orchestrator_v1`, Casa II MAAT).
 //!
 //! Port of `/content/omni_node/src/embodied_cognition/multi_lattice_orchestrator.py`

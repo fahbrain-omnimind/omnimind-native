@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Surface PyO3 compatível com o `omnimind_freud10d` do Kilombo.
 //!
 //! O core permanece em `omnimind-kernel-core` (Rust puro). Este módulo expõe

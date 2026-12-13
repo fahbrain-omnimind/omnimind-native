@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Paridade Rust × Python para Φ*/Φ_G gaussianos.
 //!
 //! CONTRATO DE HONESTIDADE: os valores esperados vêm de

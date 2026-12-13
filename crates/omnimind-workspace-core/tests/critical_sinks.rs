@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Critical-sink (bueiros) synthesis tests: `CriticalSinkReader` aggregate
 //! GROUP BY reads over real temp SQLite bodies, `build_system_digest`
 //! envelope, deterministic recommendations, and the

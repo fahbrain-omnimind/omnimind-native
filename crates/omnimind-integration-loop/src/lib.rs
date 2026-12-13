@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-integration-loop`: full native Rust port of the Python
 //! `IntegrationLoop` (`src/consciousness/integration_loop.py`) — a
 //! deterministic seven-module closed cycle with compute cores ported from

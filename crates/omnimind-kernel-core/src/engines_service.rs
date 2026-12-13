@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-kernel-engines-service` — runtime de engines reais do `omnimind-kernel-core`.
 //!
 //! Um ciclo executa, em ordem e com dados reais:

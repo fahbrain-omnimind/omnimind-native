@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Dimensional Lack Graph — clinical nuclei as a contractive directed graph on
 //! 4 canonical axes of lack (`simbolica`, `traumatica`, `relacional`, `corporal`).
 //!

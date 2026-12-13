@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Telemetria **da máquina** para o serviço bayesiano (8 canais).
 //!
 //! A leitura física (`/proc/stat`, `/proc/meminfo`, `/proc/loadavg`,

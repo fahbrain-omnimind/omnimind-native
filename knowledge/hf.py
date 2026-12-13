@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Public HuggingFace parquet search via DuckDB httpfs (zero local downloads)."""
 from __future__ import annotations
 

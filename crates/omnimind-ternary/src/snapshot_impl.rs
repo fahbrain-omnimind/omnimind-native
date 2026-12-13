@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Implementação do snapshot ternário (par `CycleSnapshot`/schema + API
 //! histórica) delegando a lógica comum para `omnimind_snapshot`.
 //!

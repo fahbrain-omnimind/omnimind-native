@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Partição Parquet por ciclo de Φ* (`iit_cycles`).
 //!
 //! Layout `parquet/iit_cycles/dt=YYYY-MM-DD/run=<run>/part-<cycle>.parquet`.

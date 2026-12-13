@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-ternary`: Native balanced-ternary substrate, Kleene TUF/TRMU logic,
 //! Hamming `[7,4,3]` / `[15,11,3]` syndrome decoders, and `SharedWorkspace` membrane encoders.
 //!

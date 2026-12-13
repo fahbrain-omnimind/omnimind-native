@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Comprehensive integration tests for the IntegrationLoop port:
 //! compute parity, Kuramoto/LIF/Hopf/ExpectationNet, all 7 executors,
 //! multi-cycle loop, standby, snapshot save/restore, and

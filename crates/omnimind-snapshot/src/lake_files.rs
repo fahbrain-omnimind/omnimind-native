@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Escaneamento de arquivos Parquet e leitura por coluna (tipos com nulos).
 //!
 //! Compartilhado pelos 7 `snapshot.rs`: coleta recursiva de `.parquet`, contagem

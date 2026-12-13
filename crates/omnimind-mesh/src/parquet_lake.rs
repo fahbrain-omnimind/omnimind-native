@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Lake Parquet da malha: **uma partição por ciclo** (imutável, append-only),
 //! layout `parquet/mesh_cycles/dt=YYYY-MM-DD/run=<run_id>/part-<cycle>.parquet`.
 //!

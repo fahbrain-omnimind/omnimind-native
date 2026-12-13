@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `executors`: module interface specs, the specialist analyzer layers and
 //! the deterministic `ModuleExecutor` for the seven-module closed loop
 //! (`sensory_input`, `qualia`, `narrative`, `meaning_maker`, `expectation`,

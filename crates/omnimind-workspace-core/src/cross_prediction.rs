@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Cross-prediction, causal analysis, and vectorized metrics for the workspace.
 //! Local implementations (per project constraint) of:
 //!   - Pearson correlation, R², Gaussian & discretized mutual information

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `AdmissibilityHook` — observer + federation wiring for runtime loops.
 //!
 //! The loop feeds per-module precision weights each cycle; the hook commits

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Sanitize/redact files before public/private upload.
 
 Scans text/JSON and Parquet string columns for tokens, private keys, IPs,

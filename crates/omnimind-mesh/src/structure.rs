@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Estrutura canônica da malha 464D do kilombo
 //! (`src/cognitive/psychoanalytic_mesh.py`, `SovereignPsychoanalyticMesh`).
 //!

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-workspace-service` runtime — the long-lived service body for the
 //! shared workspace + `OMNIHOT1` shared-memory mirror.
 //!

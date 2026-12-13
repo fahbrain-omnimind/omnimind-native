@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Paridade do **caminho do serviço** (`phi_from_series` → `metric_id`/`ceiling`)
 //! contra o fixture gerado pela implementação Python de produção, e contrato
 //! semântico do teto de Φ*.

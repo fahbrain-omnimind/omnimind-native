@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `kernel_ternary.rs` — readback bridge between the Gêmeo shadow verdict and
 //! the kernel-side ternary proc shim (`/proc/omnimind/ternary*`).
 //!

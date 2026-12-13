@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Vector-space registry and declared bridges between heterogeneous spaces.
 //!
 //! Motivation (see `estudos/sinteses/VAGUS_GLIA_VECTOR_COUPLING_GAP_20261209.md`

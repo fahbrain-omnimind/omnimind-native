@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! # omnimind-mesh — malha psicanalítica 464D nativa
 //!
 //! Porte Rust do `mesh_464d.py` (Klein-4 `{I, N, R, C}` sobre `R^464`),

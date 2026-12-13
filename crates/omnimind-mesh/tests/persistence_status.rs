@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Persistência (SQLite WAL + `service_metrics` + `mesh_cycles`) e status
 //! **somente leitura** (sem criar arquivos, sem mudar mtime, sem escrever em
 //! diretório vazio).

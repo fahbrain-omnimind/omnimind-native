@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Thermal ledger and hardware sensor integration
 //! Parity with `MemoryThermodynamicLedger`, `SomaticSensor` and the
 //! dual-layer telemetry plumbing (`host_somatic_plumbing.py`,

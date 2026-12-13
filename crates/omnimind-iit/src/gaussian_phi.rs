@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Φ* / Φ_G gaussianos contínuos — port nativo (Rust) de
 //! `scripts/mesh/mesh_continuous_phi.py::compute_gaussian_phi_star`.
 //!

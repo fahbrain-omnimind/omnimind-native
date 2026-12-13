@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Vetor interno `z_464` da malha, publicado por ciclo.
 //!
 //! O crate sempre compôs `z_t` (464 = 368 clínicos + 96 regulatórios) a cada

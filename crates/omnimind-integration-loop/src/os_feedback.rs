@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `os_feedback`: native Rust port of the OmniMind operational **OS-Layer
 //! Feedback Loop** — the non-LLM host somatic plumbing, vagus-nerve
 //! parasympathetic modulation, joule/Landauer energetic unification, somatic

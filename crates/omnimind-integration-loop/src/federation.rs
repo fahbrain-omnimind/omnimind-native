@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `federation`: cycle context, basal-standby directives, material-scale
 //! tracking, live-writer scoring, polyphonic coherence, the
 //! `FederatedSnapshotStore` (SQLite WAL + JSONL/JSON + parquet-first live

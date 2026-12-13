@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Âncora 464D **local** (fail-open), sem depender de dado do i5.
 //!
 //! A referência Python lê `acervo_hypergraph.sqlite` do i5 por caminho

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 # Sobe o servidor Erika de controle (FastAPI) do omnimind-native.
 #
 # Env: OMNI_ERIKA_HOST (127.0.0.1 by default; non-loopback requires

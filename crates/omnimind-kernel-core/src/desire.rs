@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! DesireEngine — calculates ε (epsilon): Lacanian desire/lack from Φ
 //! Parity with `DesireEngine` in `omnimind_transcendent_kernel.py` and `desire_engine.py`.
 //!

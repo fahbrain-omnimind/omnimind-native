@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Statistical causality: VAR(p) Granger, Transfer Entropy (Gaussian & discrete), Cross-prediction pair.
 
 use crate::blas_ffi::linalg_lstsq;

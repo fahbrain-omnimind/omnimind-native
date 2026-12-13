@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Agrega /tmp/omnimind/run/*/metrics.json em metrics_aggregate.json.
 
 Regras de honestidade:

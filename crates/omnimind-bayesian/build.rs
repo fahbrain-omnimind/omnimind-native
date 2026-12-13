@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Optional native OpenBLAS/LAPACK link configuration gated behind the `system-blas` Cargo feature.
 
 fn main() {

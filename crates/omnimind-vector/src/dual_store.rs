@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Dual Qdrant + Preferential Legitimate Parquet storage orchestration.
 //!
 //! By default (`DualMode::ParquetPreferredDualQdrant`), legitimate Apache Arrow Parquet is the

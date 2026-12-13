@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `sensors.rs` — Real hardware sensor collection for the Gêmeo (Daemon 54).
 //!
 //! Direct reads of `/proc` and `/sys` without fork/subprocess overhead —

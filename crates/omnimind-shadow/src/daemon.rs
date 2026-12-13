@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `daemon.rs` — `SovereignGemelo54Daemon`: the native Rust orchestrator of
 //! Daemon 54 Gêmeo (`omnimind-sovereign-gemelo.service` parity).
 //!

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-iit-service` — serviço contínuo do motor IIT (Φ* gaussiano).
 //!
 //! Casca de CLI/sinais; a lógica (amostragem da máquina → Φ* → métricas

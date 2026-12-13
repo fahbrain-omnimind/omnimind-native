@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Core SharedWorkspace behavior: module state, dimension normalization,
 //! TTL pruning, symbolic messaging, ordinary + causal cross prediction,
 //! Φ/Ψ/σ/triad, kernel-proc ingestion, cycles, snapshots, metrics.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-kernel-engines-service` — serviço de engines do `omnimind-kernel-core`.
 //!
 //! Executa o loop físico do kernel, o Dodecatiad (12+1), o aparato freudiano

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Structural, Ancestral, and Cosmic Pedagogy Resonance modules for `omnimind-kernel-core`.
 //!
 //! Pure-Rust, zero-stub port of:

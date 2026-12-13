@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Automatic private backup supervisor for OmniMind runtime data.
 
 Runs every 30 minutes (configurable) and creates a verified, sanitized,

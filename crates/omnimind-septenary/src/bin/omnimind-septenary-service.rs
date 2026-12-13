@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-septenary-service` — serviço contínuo do navegador septenário.
 //!
 //! Casca de CLI/sinais; a lógica (ativação da máquina → sinal → ciclo de 7

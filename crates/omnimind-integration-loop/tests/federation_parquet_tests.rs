@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Testes da escrita Parquet da federação Dodecatíade no IntegrationLoop.
 //!
 //! Cobrem: 3 ciclos → ≥3 parts `.parquet` no state dir; schema estável e

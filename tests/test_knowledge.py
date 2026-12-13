@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Read-only knowledge search/cross tests (local fixtures, no network)."""
 from __future__ import annotations
 

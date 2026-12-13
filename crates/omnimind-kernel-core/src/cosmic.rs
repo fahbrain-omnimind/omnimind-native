@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Cosmic & Quantum Engines for `omnimind-kernel-core`.
 //!
 //! Pure-Rust, zero-stub port of:

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Snapshot Parquet do substrato ternário: **uma partição por ciclo**.
 //!
 //! Layout `parquet/ternary_cycles/dt=YYYY-MM-DD/run=<run>/part-<cycle>.parquet`,

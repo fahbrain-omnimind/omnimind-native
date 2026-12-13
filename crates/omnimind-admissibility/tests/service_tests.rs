@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Testes de serviço do `omnimind-admissibility-service`: DB WAL, métricas,
 //! Parquet, status somente-leitura, observação real do `dodecatiad_live` e
 //! SIGTERM gracioso no binário de verdade.

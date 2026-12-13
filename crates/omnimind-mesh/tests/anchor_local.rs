@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Âncora local: leitura fail-open do SQLite **desta** máquina, uso pelo
 //! serviço e ausência de caminho default do i5.
 

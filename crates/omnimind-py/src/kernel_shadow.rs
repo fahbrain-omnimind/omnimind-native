@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! PyO3 bindings for `omnimind-kernel-core` and `omnimind-shadow`.
 
 use omnimind_kernel_core::thermal::SomaticSensor;

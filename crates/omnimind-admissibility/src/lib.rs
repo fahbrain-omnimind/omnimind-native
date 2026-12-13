@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! READ-ONLY admissibility subsystem — native port of the i5 modules
 //! `admissibility_registry.py`, `admissibility_observer.py` and
 //! `admissibility_federation.py` (Phase 2a/2b: consultive gate + append-only

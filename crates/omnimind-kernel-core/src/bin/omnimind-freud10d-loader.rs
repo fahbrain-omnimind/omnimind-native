@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Standalone pure-Rust daemon for `omnimind-freud10d-loader.service` (DD-07).
 //!
 //! Replaces the Python 30s polling wrapper (`freud10d_kernel_loader.py`) while

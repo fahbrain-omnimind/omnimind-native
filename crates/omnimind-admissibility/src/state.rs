@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `AdmissibilityState` — the admissible operation space at instant `h` (`A_h`).
 
 use serde::{Deserialize, Serialize};

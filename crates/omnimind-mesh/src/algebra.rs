@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Álgebra densa `f64` usada pela malha 464D.
 //!
 //! Tudo aqui é implementado localmente — o crate não importa Python, não lê

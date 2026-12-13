@@ -6,7 +6,7 @@ build-backend = "maturin"
 name = "omnimind_native"
 version = "0.1.0"
 requires-python = ">=3.10"
-license = { text = "CC-BY-NC-ND-4.0" }
+license = { text = "Apache-2.0" }
 description = "OmniMind native Rust library (non-binary ternary substrate + operational modules)"
 
 [tool.maturin]

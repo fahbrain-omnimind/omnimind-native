@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Serviço de runtime da consciência operacional (`omnimind-consciousness-service`).
 //!
 //! Implementa `docs/RUNTIME_CONTRACT.md`: processo próprio, `state.sqlite`

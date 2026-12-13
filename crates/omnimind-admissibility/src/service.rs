@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-admissibility-service` — serviço contínuo do espaço admissível
 //! `A_h` (registry/observer/federation do crate), READ-ONLY.
 //!

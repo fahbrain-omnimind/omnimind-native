@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-mps-export` — exportação NATIVA do MPS (`l_out-*`) para NPZ + metricas.
 //!
 //! Le `mps.bin` (float32, layer-major) e `mps.bin.meta` ("n_layers hidden"),

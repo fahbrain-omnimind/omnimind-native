@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Cross-source search: public HF parquet + local docs/logs/DBs/archives.
 
 Read-only by construction: HF queries are SELECTs over resolve URLs, local

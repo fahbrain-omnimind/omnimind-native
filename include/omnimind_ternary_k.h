@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: CC-BY-NC-ND-4.0 */
+/* SPDX-License-Identifier: Apache-2.0 */
 /*
  * omnimind_ternary_k.h — Freestanding C header for balanced ternary {-1, 0, +1},
  * Kleene TUF/TRMU logic, 6-trit Tryte packing, and Hamming [7,4,3] syndrome.

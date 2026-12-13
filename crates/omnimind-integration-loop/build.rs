@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Injeta o SHA curto do git em `OMNIMIND_BUILD_SHA` para que
 //! `metrics.json` publique `build` conforme `docs/RUNTIME_CONTRACT.md`.
 //! Fora de um checkout git (tarball/deploy), cai para `unknown`.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Φ honesty + machine provenance tests (see `docs/RUNTIME_PHI_HONESTY.md`).
 //!
 //! Covered here:

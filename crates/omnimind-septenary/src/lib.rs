@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-septenary`: Pure-Rust `SeptenaryNavigator` (3+4=7 qutrit RSI + ququart Thermo)
 //! with `SharedWorkspace` membrane projection and ternary shadow encoding.
 //!

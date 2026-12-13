@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `AdmissibilityRegistry` — history-dependent admissible space `A_h → A_{h+1}`.
 //!
 //! Faithful port of the i5 `admissibility_registry.py`: threshold counters over

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! PyO3 bindings exposing `omnimind_native` to Python 3.13+.
 
 use omnimind_affect::{

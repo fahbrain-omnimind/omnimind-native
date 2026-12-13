@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 // See LICENSE for additional ethical restrictions (non-military, non-governmental, no derivatives).
 //! Expectation Module em Rust (FASE B, 2026-08-31) — pure-Rust port of
 //! `src/kernel/expectation_rs/src/lib.rs` with the PyO3 cdylib surface

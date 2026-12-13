@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Malha 464D (`omnimind-mesh`) → `SharedWorkspace` ingestion tests.
 //!
 //! They exercise the real binary path (`WorkspaceService::start` → `tick` →

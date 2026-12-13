@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Estrutura canônica do kilombo (`SovereignPsychoanalyticMesh`): 464 =
 //! 368 clínicos + 96 regulatórios em 15 sub-redes, operadores INRC por bloco
 //! e contratos `N²=I`, `R²=I`, `C(basal)=basal`, `Lip(C) ≤ 0.7`.

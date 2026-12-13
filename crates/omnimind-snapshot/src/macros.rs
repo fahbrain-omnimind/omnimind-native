@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Helpers comuns para implementar os 7 `snapshot.rs`.
 //!
 //! Cada crate define:

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! SystemState — the complete consciousness state returned by each kernel cycle.
 //! Parity with `SystemState` dataclass in `omnimind_transcendent_kernel.py`.
 

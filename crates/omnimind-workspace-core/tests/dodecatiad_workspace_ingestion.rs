@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Dodecatíade → `SharedWorkspace` ingestion tests.
 //!
 //! These exercise the exact binary path (`WorkspaceService::start` → `tick` →

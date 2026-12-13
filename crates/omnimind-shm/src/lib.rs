@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-shm`: `OMNIHOT1` shared-memory reader, writer, and QEMU user-space
 //! `ivshmem-plain` (`memory-backend-file,share=on`) bridge.
 //!

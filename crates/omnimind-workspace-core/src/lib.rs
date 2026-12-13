@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-workspace-core` — native Rust port of the Python
 //! `SharedWorkspace` (`shared_workspace.py`, ~6.3k lines).
 //!

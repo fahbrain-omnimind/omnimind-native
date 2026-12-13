@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! AutonomousHomeostasis — the system's body monitor
 //! Parity with `AutonomousHomeostasis` in `omnimind_transcendent_kernel.py`
 

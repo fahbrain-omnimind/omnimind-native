@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Storage backends for the workspace:
 //!   - `PhiCacheStore`: `phi_cache_runtime.sqlite` priority + `phi_cache.json`
 //!     fallback + `phi_cache_audit.jsonl` append-only audit, enforcing

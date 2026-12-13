@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Testes de serviço do `omnimind-shm-service`: canal `OMNIHOT1` **próprio**,
 //! round-trip com `read_omnihot1_file`, SQLite WAL, métricas, status
 //! somente-leitura, observação do canal do workspace e SIGTERM gracioso.

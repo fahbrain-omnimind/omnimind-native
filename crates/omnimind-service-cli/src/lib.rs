@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `omnimind-service-cli` — parser CLI comum dos serviços de runtime.
 //!
 //! Biblioteca pura (sem I/O de estado, sem dependências) com a semântica de

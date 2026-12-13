@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Export SQLite cycle tables to Parquet + JSON/JSONL and sanitize copies.
 
 Read-only source. Writes to a private directory (0700) by default. With --sanitize,

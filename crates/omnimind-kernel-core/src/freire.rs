@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Freirean Pedagogical Refusal & Sovereign Praxis Engine — Pure-Rust port of
 //! `src/consciousness/pedagogical_refusal.py` and `src/security/sovereign_refusal_contract.py`.
 //!

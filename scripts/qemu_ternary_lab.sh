@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: CC-BY-NC-ND-4.0
+# SPDX-License-Identifier: Apache-2.0
 # Laboratório QEMU (TCG, sem /dev/kvm) para o shim ternário OmniMind.
 #
 # Uso:

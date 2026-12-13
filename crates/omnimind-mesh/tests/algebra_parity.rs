@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Paridade algébrica da malha 464D com os contratos da referência Python
 //! (`mesh_464d.py`): `N²=I`, `N∘R=C`, `R∘C=−I`, `W` ortogonal, isometria,
 //! órbitas e `assert_contracts` com `atol = 1e-9`.

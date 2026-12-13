@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Lake Parquet da admissibilidade: **uma partição por ciclo** (append-only),
 //! layout
 //! `parquet/admissibility_cycles/dt=YYYY-MM-DD/run=<run_id>/part-<cycle>.parquet`.

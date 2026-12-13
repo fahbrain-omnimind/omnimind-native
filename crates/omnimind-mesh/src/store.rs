@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `state.sqlite` do serviço da malha: WAL + `synchronous=NORMAL`,
 //! `service_runs`, `service_metrics`, `mesh_cycles` e `service_state`.
 //!

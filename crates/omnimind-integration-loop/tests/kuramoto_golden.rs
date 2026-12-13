@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Golden tests portados dos testes inline do Kilombo
 //! (`src/kernel/sovereign_kuramoto/src/kuramoto.rs`, commit c61f3fe).
 //!

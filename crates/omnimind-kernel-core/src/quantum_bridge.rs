@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Quantum Bridge — 27q Sovereign & 54q Gemelo (bridge) quantum architecture.
 //!
 //! Ports of the omni_node quantum infrastructure:

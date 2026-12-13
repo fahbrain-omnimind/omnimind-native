@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Serviço de runtime do `omnimind-integration-loop`.
 //!
 //! Implementa o contrato `docs/RUNTIME_CONTRACT.md` para o módulo Integration

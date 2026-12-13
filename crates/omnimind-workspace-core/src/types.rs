@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Core types for `omnimind-workspace-core`: Rust port of the data types and
 //! subsystems embedded in `shared_workspace.py` (ComplexityAnalyzer, ModuleState,
 //! CrossPredictionMetrics, PhiValue/PhiMeasurement envelopes, ConsciousnessTriad,

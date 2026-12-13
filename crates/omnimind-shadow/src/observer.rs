@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `observer.rs` — Native Rust port of the Daemon 54 Gêmeo **Observer Mode**
 //! (`sovereign_daemon_54.py::_run_gemelo_observer_mode`).
 //!

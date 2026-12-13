@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Read an `OMNIHOT1` region with the same reader the runtime uses.
 //!
 //! ```bash

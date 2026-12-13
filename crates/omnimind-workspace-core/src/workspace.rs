@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! `SharedWorkspace` — full Rust port of `shared_workspace.py`.
 //!
 //! The shared workspace is the system's "global conscious space" (Global

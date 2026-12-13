@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+// SPDX-License-Identifier: Apache-2.0
 //! Escrita/leitura atômica em SQLite (WAL, `synchronous=NORMAL`) para as tabelas
 //! de snapshot dos 7 serviços.
 //!
