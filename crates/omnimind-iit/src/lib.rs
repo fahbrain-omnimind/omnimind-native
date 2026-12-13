@@ -19,6 +19,7 @@
 pub mod gaussian_phi;
 pub mod service;
 pub mod snapshot;
+pub mod snapshot_impl;
 pub mod telemetry;
 
 pub use gaussian_phi::{

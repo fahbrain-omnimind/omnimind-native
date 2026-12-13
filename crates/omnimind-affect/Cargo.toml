@@ -8,6 +8,7 @@ description = "Dual-track (f64 + Kleene Trit/Tryte) psychoaffective port: Dunker
 
 [dependencies]
 omnimind-ternary = { path = "../omnimind-ternary" }
+omnimind-snapshot = { path = "../omnimind-snapshot" }
 arrow = "53"
 chrono = { version = "0.4", features = ["serde"] }
 libc = "0.2"

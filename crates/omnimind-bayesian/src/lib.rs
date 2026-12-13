@@ -19,6 +19,7 @@ pub mod pca;
 pub mod blas_ffi;
 pub mod service;
 pub mod snapshot;
+pub mod snapshot_impl;
 pub mod telemetry;
 
 pub use causality::{

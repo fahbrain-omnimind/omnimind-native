@@ -28,6 +28,7 @@ pub mod ontology;
 pub mod sensors;
 pub mod service;
 pub mod snapshot;
+pub mod snapshot_impl;
 
 pub use daemon::{DaemonTickKind, DaemonTickOutcome, GemeloStorage, SovereignGemelo54Daemon};
 pub use kernel_ternary::{

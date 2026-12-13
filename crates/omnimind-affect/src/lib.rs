@@ -17,6 +17,7 @@ use omnimind_ternary::{diagnose_7_channels, encode_trits_to_f32, Trit, Tryte};
 
 pub mod service;
 pub mod snapshot;
+pub mod snapshot_impl;
 pub mod telemetry;
 
 /// Classifies an optional affect score into Kleene `Trit`:

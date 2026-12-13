@@ -1298,6 +1298,7 @@ dependencies = [
  "arrow",
  "chrono",
  "libc",
+ "omnimind-snapshot",
  "omnimind-ternary",
  "parquet",
  "rusqlite",
@@ -1314,6 +1315,7 @@ dependencies = [
  "chrono",
  "libc",
  "nalgebra",
+ "omnimind-snapshot",
  "parquet",
  "rusqlite",
  "serde_json",
@@ -1329,6 +1331,7 @@ dependencies = [
  "arrow",
  "chrono",
  "libc",
+ "omnimind-snapshot",
  "omnimind-ternary",
  "parquet",
  "rusqlite",
@@ -1345,6 +1348,7 @@ dependencies = [
  "chrono",
  "libc",
  "nalgebra",
+ "omnimind-snapshot",
  "parquet",
  "rusqlite",
  "serde_json",
@@ -1475,6 +1479,7 @@ dependencies = [
  "arrow",
  "chrono",
  "libc",
+ "omnimind-snapshot",
  "omnimind-telemetry",
  "omnimind-ternary",
  "parquet",
@@ -1499,6 +1504,7 @@ dependencies = [
  "omnimind-kernel-core",
  "omnimind-septenary",
  "omnimind-shm",
+ "omnimind-snapshot",
  "omnimind-ternary",
  "omnimind-workspace-core",
  "parking_lot",
@@ -1528,6 +1534,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnimind-snapshot"
+version = "0.1.0"
+dependencies = [
+ "arrow",
+ "chrono",
+ "parquet",
+ "rusqlite",
+ "tempfile",
+]
+
+[[package]]
 name = "omnimind-telemetry"
 version = "0.1.0"
 
@@ -1538,6 +1555,7 @@ dependencies = [
  "arrow",
  "chrono",
  "libc",
+ "omnimind-snapshot",
  "omnimind-telemetry",
  "parquet",
  "rusqlite",
