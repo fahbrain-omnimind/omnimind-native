@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M9R0RYNJWRWD3Q7S33V6H6TT",
+  "session_id": "01a26bc2-27c7-7030-999d-7348eb22b918",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-13T15:37:20.936453706Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/integrations/mcp/hf_mcp_token_proxy.py"
+  ],
+  "agent": "Codex",
+  "model": "openrouter-cheap",
+  "turn_id": "0c47df7f7fe1",
+  "checkpoint_transcript_start": 6,
+  "transcript_lines_at_start": 6,
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
