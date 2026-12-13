@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9PGXVRRNAEFSNZHEZDC3RS0",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 22,
+  "checkpoints_count": 23,
   "files_touched": [
     "src/consciousness/integration_loop.py",
     "src/erika/cli_agent_dispatcher.py"
@@ -34,6 +34,12 @@
       "transcript": "/3/full.jsonl",
       "content_hash": "/3/content_hash.txt",
       "prompt": "/3/prompt.txt"
+    },
+    {
+      "metadata": "/4/metadata.json",
+      "transcript": "/4/full.jsonl",
+      "content_hash": "/4/content_hash.txt",
+      "prompt": "/4/prompt.txt"
     }
   ],
   "redaction": {
