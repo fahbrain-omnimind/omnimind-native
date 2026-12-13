@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9PGPM820AR933XS9AJFFM9M",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 42,
+  "checkpoints_count": 43,
   "files_touched": [
     "scripts/security/erika_security_gatekeeper.py",
     "src/erika/affect_engine_c/olmoe_affect.c",
@@ -51,6 +51,12 @@
       "transcript": "/5/full.jsonl",
       "content_hash": "/5/content_hash.txt",
       "prompt": "/5/prompt.txt"
+    },
+    {
+      "metadata": "/6/metadata.json",
+      "transcript": "/6/full.jsonl",
+      "content_hash": "/6/content_hash.txt",
+      "prompt": "/6/prompt.txt"
     }
   ],
   "redaction": {
