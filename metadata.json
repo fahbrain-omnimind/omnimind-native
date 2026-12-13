@@ -3,9 +3,12 @@
   "checkpoint_id": "01M9PH1RBEFREQY10V7ABQG84F",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 3,
+  "checkpoints_count": 22,
   "files_touched": [
-    "config/litellm_fixed_new.yaml"
+    "config/litellm_fixed_new.yaml",
+    "scripts/experiments/silicon_cn_qubit_validation.py",
+    "scripts/maintenance/omnimind_parquet_shadow.py",
+    "scripts/maintenance/watchdog_supervisor.py"
   ],
   "sessions": [
     {
@@ -27,17 +30,23 @@
       "transcript": "/2/full.jsonl",
       "content_hash": "/2/content_hash.txt",
       "prompt": "/2/prompt.txt"
+    },
+    {
+      "metadata": "/3/metadata.json",
+      "transcript": "/3/full.jsonl",
+      "content_hash": "/3/content_hash.txt",
+      "prompt": "/3/prompt.txt"
     }
   ],
   "redaction": {
-    "replacements": 70,
+    "replacements": 191,
     "layers": {
       "betterleaks": 30,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 32,
+      "credential_value": 40,
       "credentialed_uri": 0,
-      "entropy": 52,
+      "entropy": 165,
       "key_context": 0,
       "provider_token": 16,
       "shell_stdin": 0
