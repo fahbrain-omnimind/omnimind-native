@@ -567,6 +567,57 @@ pub struct IntegrationLoop {
     pub quantum_allocation_hint: Option<(usize, usize)>,
 }
 
+/// Normalizes a houses metadata map before it is persisted or published.
+///
+/// Drops `null`/`None` entries (JSON has no `None`) and non-finite numbers
+/// (which `serde_json` would serialize as `null`), and keeps `lambda` and
+/// `lambda_vibration` in sync when either one is present and finite. Values
+/// that are genuinely absent stay absent — this never invents a lambda
+/// reading, it only fills in the alias when exactly one of the two exists.
+pub fn sanitize_houses_metadata(houses: &mut Map<String, Value>) {
+    for key in ["lambda", "lambda_vibration"] {
+        let numeric = houses
+            .get(key)
+            .and_then(Value::as_f64)
+            .filter(|value| value.is_finite());
+        if numeric.is_none() {
+            houses.remove(key);
+        }
+    }
+    houses.retain(|_, value| match value {
+        Value::Null => false,
+        Value::Number(number) => number.as_f64().map(|value| value.is_finite()).unwrap_or(true),
+        _ => true,
+    });
+
+    let lambda = houses
+        .get("lambda")
+        .and_then(Value::as_f64)
+        .filter(|value| value.is_finite());
+    let lambda_vibration = houses
+        .get("lambda_vibration")
+        .and_then(Value::as_f64)
+        .filter(|value| value.is_finite());
+    match (lambda, lambda_vibration) {
+        (Some(value), None) => {
+            houses.insert("lambda_vibration".into(), json!(value));
+        }
+        (None, Some(value)) => {
+            houses.insert("lambda".into(), json!(value));
+        }
+        _ => {}
+    }
+}
+
+/// Copy of `houses` with nulls/non-finite values removed and the lambda
+/// aliases reconciled. Used by the sync path so callers can pass an
+/// untrusted map without mutating it.
+fn sanitized_houses(houses: &Map<String, Value>) -> Map<String, Value> {
+    let mut out = houses.clone();
+    sanitize_houses_metadata(&mut out);
+    out
+}
+
 impl IntegrationLoop {
     /// Builds a loop with all native defaults.
     pub fn new(config: IntegrationLoopConfig) -> Self {
@@ -1639,12 +1690,19 @@ impl IntegrationLoop {
         let malkuth = (((1.0 / betti_0.max(1.0)) * 0.55) + (triad.maat_balance * 0.45))
             .clamp(0.0, 1.0);
         h.insert("malkuth".into(), json!(malkuth));
+
+        // Never persist/publish nulls or non-finite lambda readings; keep the
+        // `lambda`/`lambda_vibration` aliases reconciled when one exists.
+        sanitize_houses_metadata(&mut h);
         h
     }
 
     /// Full dodecatiad sync: defender update + workspace write + federated
     /// live snapshot (parity with `_process_dodecatiad_sync`).
     pub fn process_dodecatiad_sync(&mut self, houses: &Map<String, Value>, triad: &ConsciousnessTriad) {
+        // Normalize before writing to the workspace/federation: null/None
+        // houses and non-finite lambda must never reach the published snapshot.
+        let houses = sanitized_houses(houses);
         // 1. Global defender invariants (kernel-core Wave-1).
         let mut houses_f64: HashMap<String, f64> = HashMap::new();
         for (k, v) in houses.iter() {
@@ -1834,6 +1892,17 @@ impl IntegrationLoop {
             }
         }
         if let Some(Value::Object(h)) = state.get("last_houses").cloned() {
+            let mut h = h;
+            // Restore only serializable houses: null/None values are dropped
+            // and lambda aliases are reconciled before becoming active state.
+            sanitize_houses_metadata(&mut h);
+            if let Some(triad) = &self.last_triad {
+                let lambda = json!(triad.lambda_vibration);
+                if lambda.is_number() {
+                    h.insert("lambda".into(), lambda.clone());
+                    h.insert("lambda_vibration".into(), lambda);
+                }
+            }
             self.last_houses = h;
         }
         if let Some(pe) = state.get("previous_embeddings") {
