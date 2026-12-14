@@ -8,6 +8,7 @@ description = "Native balanced-ternary substrate, Kleene TUF/TRMU logic, Hamming
 
 [dependencies]
 omnimind-service-cli = { path = "../omnimind-service-cli" }
+omnimind-bus = { path = "../omnimind-bus" }
 arrow = "53"
 chrono = { version = "0.4", features = ["serde"] }
 libc = "0.2"

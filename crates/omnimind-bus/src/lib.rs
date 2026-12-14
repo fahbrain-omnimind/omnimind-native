@@ -266,6 +266,70 @@ impl BusHandle {
     }
 }
 
+/// Shared helper for specialist daemons: consumes unread `integration.cycle`
+/// events (returning the latest `phi` if any), acks them as `daemon`, and
+/// publishes the daemon's own cycle payload onto `bus.sqlite`.
+pub fn sync_specialist_cycle(
+    bus: Option<&BusHandle>,
+    daemon: &str,
+    topic: &str,
+    payload: &Value,
+    cursor: &mut i64,
+) -> Option<f64> {
+    let handle = bus?;
+    let mut latest_integration_phi: Option<f64> = None;
+    if let Ok(events) = handle.subscribe_since(*cursor, &["integration."], 32) {
+        let mut max_seq = *cursor;
+        for ev in &events {
+            if ev.seq > max_seq {
+                max_seq = ev.seq;
+            }
+            if let Some(phi) = ev.payload.get("phi").and_then(|v| v.as_f64()) {
+                latest_integration_phi = Some(phi);
+            }
+            let _ = handle.ack(ev.seq, daemon);
+        }
+        if max_seq > *cursor {
+            *cursor = max_seq;
+            let _ = handle.save_cursor(daemon, max_seq);
+        }
+    }
+    let _ = handle.publish(topic, daemon, "cycle", payload, None);
+    latest_integration_phi
+}
+
+/// Resolve and open `bus.sqlite` relative to a daemon's `--state-dir`
+/// (`$OMNIMIND_BUS_DB` or `<state_dir>/../bus/bus.sqlite`).
+pub fn open_for_state_dir(state_dir: &Path) -> Option<BusHandle> {
+    let path = std::env::var_os("OMNIMIND_BUS_DB")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            state_dir
+                .parent()
+                .map(|p| p.join("bus").join("bus.sqlite"))
+                .unwrap_or_else(resolve_bus_db_path)
+        });
+    BusHandle::open(&path).ok()
+}
+
+/// Compactly publish a specialist daemon's `metrics.json` document onto `bus.sqlite`
+/// while consuming and acking unread `integration.cycle` events.
+pub fn sync_specialist_doc(
+    bus: Option<&BusHandle>,
+    daemon: &str,
+    topic: &str,
+    metrics_doc: &Value,
+    cursor: &mut i64,
+) -> Option<f64> {
+    let compact = serde_json::json!({
+        "status": metrics_doc.get("status").cloned().unwrap_or(Value::Null),
+        "cycles_ok": metrics_doc.get("cycles_ok").cloned().unwrap_or(Value::Null),
+        "domain": metrics_doc.get("domain").cloned().unwrap_or(Value::Null),
+    });
+    sync_specialist_cycle(bus, daemon, topic, &compact, cursor)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

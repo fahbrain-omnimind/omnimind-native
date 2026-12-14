@@ -8,6 +8,7 @@ description = "Malha psicanalítica 464D (Klein-4 I/N/R/C) em Rust nativo: álge
 
 [dependencies]
 omnimind-service-cli = { path = "../omnimind-service-cli" }
+omnimind-bus = { path = "../omnimind-bus" }
 arrow = "53"
 parquet = { version = "53", default-features = false, features = ["arrow", "snap"] }
 rusqlite = { version = "0.32", features = ["bundled"] }

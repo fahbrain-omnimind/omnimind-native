@@ -1705,6 +1705,12 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     }
     println!("[{SERVICE_NAME}] warmup_samples={warmup_rows} (janela real desta máquina)");
 
+    let bus_handle = omnimind_bus::open_for_state_dir(&cfg.state_dir);
+    let mut bus_cursor = bus_handle
+        .as_ref()
+        .and_then(|b| b.load_cursor(SERVICE_NAME).ok())
+        .unwrap_or(0);
+
     if !stopped_by_signal {
         loop {
             if shutdown_requested() {
@@ -1782,6 +1788,13 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
                 domain,
             );
             write_metrics(&metrics_path, &doc)?;
+            let _ = omnimind_bus::sync_specialist_doc(
+                bus_handle.as_ref(),
+                SERVICE_NAME,
+                "bayesian.phi",
+                &doc,
+                &mut bus_cursor,
+            );
 
             let ts = now_epoch();
             state_put(&conn, "cycles_total", &total.to_string(), ts)?;
