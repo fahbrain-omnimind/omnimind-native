@@ -522,12 +522,12 @@ def homeostatic_pulse_impl(run_root_str: str = "") -> dict[str, Any]:
         try:
             for topic in ("integration.cycle", "affect.frame", "mesh.464d", "erika.llm", "erika.subject_process", "cli.interaction"):
                 row = con.execute(
-                    "SELECT seq, origin, payload_json, created_at FROM bus_events WHERE topic = ? ORDER BY seq DESC LIMIT 1",
+                    "SELECT seq, origin, payload, created_at FROM bus_events WHERE topic = ? ORDER BY seq DESC LIMIT 1",
                     (topic,),
                 ).fetchone()
                 if row:
                     try:
-                        payload = json.loads(row["payload_json"])
+                        payload = json.loads(row["payload"])
                     except Exception:
                         payload = {}
                     latest_by_topic[topic] = {
