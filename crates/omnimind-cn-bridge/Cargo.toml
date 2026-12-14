@@ -1,0 +1,9 @@
+[package]
+name = "omnimind-cn-bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Deterministic CN-Bridge regime classifier, T1/T2 decoherence, ZNE, generalized wave resonance, QBF bias and 840-state calibration."
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }

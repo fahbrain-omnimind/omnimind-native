@@ -20,6 +20,7 @@ members = [
     "crates/omnimind-service-cli",
     "crates/omnimind-snapshot",
     "crates/omnimind-bus",
+    "crates/omnimind-cn-bridge",
     "crates/omnimind-daemon-core",
     "crates/omnimind-phenomenology",
     "dlport/crates/omnimind-dl-core",
