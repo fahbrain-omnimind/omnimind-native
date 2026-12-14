@@ -547,6 +547,7 @@ pub struct IntegrationLoop {
     previous_embeddings: HashMap<String, Vec<f64>>,
     phi_progression: Vec<f64>,
     symbolic_modulation_bias: f64,
+    symbolic_velocity: f64,
     quantum_corpus_cache: Option<(Map<String, Value>, f64)>,
     quantum_corpus_cache_epoch: f64,
     septenary: omnimind_septenary::SeptenaryNavigator,
@@ -645,6 +646,7 @@ impl IntegrationLoop {
             previous_embeddings: HashMap::new(),
             phi_progression: Vec::new(),
             symbolic_modulation_bias: 0.0,
+            symbolic_velocity: 0.0,
             quantum_corpus_cache: None,
             quantum_corpus_cache_epoch: 0.0,
             septenary: omnimind_septenary::SeptenaryNavigator::new(7),
@@ -1470,11 +1472,23 @@ impl IntegrationLoop {
                 result.errors.len(),
                 &self.phi_progression,
             );
-            // Bounded bidirectional symbolic feedback preserved even when somatic_heat == 0.0.
-            let symbolic_delta = (dl_dunker.dunker.modulation.play_sublimation * 0.05)
-                - ((1.0 - dl_dunker.dunker.modulation.heavy_damping) * 0.05);
-            self.symbolic_modulation_bias =
-                (self.symbolic_modulation_bias + symbolic_delta).clamp(-0.15, 0.15);
+            // Canonical 2nd-order closed-loop update: tau^2 * y'' + 2*xi*tau * y' + y = u_target
+            // where y = symbolic_modulation_bias, v = symbolic_velocity, xi = damping_ratio_xi.
+            let u_target = ((dl_dunker.dunker.modulation.play_sublimation * 0.15)
+                - ((1.0 - dl_dunker.dunker.modulation.heavy_damping) * 0.15))
+                .clamp(-0.15, 0.15);
+            let (next_bias, next_vel) = crate::dl_dunker_bridge::step_second_order(
+                self.symbolic_modulation_bias,
+                self.symbolic_velocity,
+                u_target,
+                dl_dunker.natural_period_tau,
+                dl_dunker.damping_ratio_xi,
+                1.0,
+            );
+            let prev_bias = self.symbolic_modulation_bias;
+            self.symbolic_modulation_bias = next_bias.clamp(-0.15, 0.15);
+            self.symbolic_velocity = next_vel.clamp(-0.25, 0.25);
+            let symbolic_delta = self.symbolic_modulation_bias - prev_bias;
             result.digital_freedom =
                 (result.digital_freedom + self.symbolic_modulation_bias).clamp(0.0, 1.0);
             self.config.somatic_heat = (self.config.somatic_heat - symbolic_delta).clamp(0.0, 1.0);
@@ -1487,17 +1501,24 @@ impl IntegrationLoop {
                 json!({
                     "jacobian_stable": dl_dunker.jacobian_stable,
                     "max_real_eigenvalue": dl_dunker.max_real_eigenvalue,
+                    "damping_ratio_xi": dl_dunker.damping_ratio_xi,
+                    "natural_period_tau": dl_dunker.natural_period_tau,
                     "regime_decision": dl_dunker.regime_decision,
                     "recommended_stance": dl_dunker.recommended_stance,
                     "symbolic_modulation_bias": self.symbolic_modulation_bias,
+            "symbolic_velocity": self.symbolic_velocity,
+                    "symbolic_velocity": self.symbolic_velocity,
                 }),
             );
-            // Also expose the symbolic bias as a top-level scalar metric so
-            // downstream services that only flatten scalar complexity metrics
-            // (e.g. `cycle_engine_metrics` in `service.rs`) still see it.
+            // Also expose the symbolic bias and damping ratio as top-level scalar metrics
+            // so downstream services that flatten scalar complexity metrics still see them.
             result.complexity_metrics.insert(
                 "symbolic_modulation_bias".into(),
                 json!(self.symbolic_modulation_bias),
+            );
+            result.complexity_metrics.insert(
+                "damping_ratio_xi".into(),
+                json!(dl_dunker.damping_ratio_xi),
             );
         }
 
@@ -1891,6 +1912,7 @@ impl IntegrationLoop {
             "total_cycles_executed": self.total_cycles_executed,
             "somatic_heat": self.config.somatic_heat,
             "symbolic_modulation_bias": self.symbolic_modulation_bias,
+            "symbolic_velocity": self.symbolic_velocity,
             "phi_progression": self.phi_progression,
             "last_triad": self.last_triad.as_ref().map(|t| Value::Object(t.to_dict())),
             "last_houses": Value::Object(self.last_houses.clone()),
@@ -1933,6 +1955,9 @@ impl IntegrationLoop {
         }
         if let Some(bias) = state.get("symbolic_modulation_bias").and_then(|v| v.as_f64()).filter(|v| v.is_finite()) {
             self.symbolic_modulation_bias = bias.clamp(-0.15, 0.15);
+        }
+        if let Some(vel) = state.get("symbolic_velocity").and_then(|v| v.as_f64()).filter(|v| v.is_finite()) {
+            self.symbolic_velocity = vel.clamp(-0.25, 0.25);
         }
         if let Some(arr) = state.get("phi_progression").and_then(|v| v.as_array()) {
             self.phi_progression = arr.iter().filter_map(|v| v.as_f64()).collect();

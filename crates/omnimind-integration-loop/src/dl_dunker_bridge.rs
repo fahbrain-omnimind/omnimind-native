@@ -27,8 +27,40 @@ pub struct DlDunkerCycleSummary {
     pub dunker: DunkerReport,
     pub jacobian_stable: bool,
     pub max_real_eigenvalue: f64,
+    pub damping_ratio_xi: f64,
+    pub natural_period_tau: f64,
     pub regime_decision: String,
     pub recommended_stance: ClosedLoopStance,
+}
+
+/// Advances a canonical second-order system `tau^2 * y'' + 2*xi*tau * y' + y = u_target`
+/// by `dt` seconds using 4th-order Runge-Kutta (RK4), returning `(next_y, next_v)`.
+pub fn step_second_order(
+    y: f64,
+    v: f64,
+    u_target: f64,
+    tau: f64,
+    xi: f64,
+    dt: f64,
+) -> (f64, f64) {
+    let tau = tau.max(0.25);
+    let xi = xi.max(0.05);
+    let dt = dt.clamp(1e-4, 2.0);
+    let inv_tau2 = 1.0 / (tau * tau);
+    let damp = 2.0 * xi / tau;
+
+    let deriv = |yi: f64, vi: f64| -> (f64, f64) {
+        (vi, (u_target - yi) * inv_tau2 - damp * vi)
+    };
+
+    let (k1y, k1v) = deriv(y, v);
+    let (k2y, k2v) = deriv(y + 0.5 * dt * k1y, v + 0.5 * dt * k1v);
+    let (k3y, k3v) = deriv(y + 0.5 * dt * k2y, v + 0.5 * dt * k2v);
+    let (k4y, k4v) = deriv(y + dt * k3y, v + dt * k3v);
+
+    let next_y = y + (dt / 6.0) * (k1y + 2.0 * k2y + 2.0 * k3y + k4y);
+    let next_v = v + (dt / 6.0) * (k1v + 2.0 * k2v + 2.0 * k3v + k4v);
+    (next_y, next_v)
 }
 
 /// Evaluates Dunker 5-level affect + `dlport` stability, statistical gate, and MCDA ranking
@@ -67,18 +99,6 @@ pub fn evaluate_closed_loop(
 
     let dunker = evaluate_dunker(&d_in);
     let m = &dunker.modulation;
-
-    // 1. Dynamic stability check (`omnimind-dl-dyn`) on 2x2 coupling Jacobian.
-    let diag = -0.35 * m.heavy_damping - 0.15;
-    let off = 0.12 * m.play_sublimation;
-    let jac = DMatrix::from_row_slice(2, 2, &[diag, off, -off, diag]);
-    let (jacobian_stable, max_real_eigenvalue) = match eigenvalues(&jac) {
-        Ok(ev) => {
-            let rep = stability_from_eigenvalues(&ev);
-            (rep.stable, rep.max_real_part)
-        }
-        Err(_) => (false, 0.0),
-    };
 
     // 2. Statistical regime-shift gate (`omnimind-dl-stats`) over recent Phi window.
     let regime_decision = if phi_history.len() >= 8 {
@@ -143,10 +163,45 @@ pub fn evaluate_closed_loop(
         })
         .unwrap_or(ClosedLoopStance::ExplorePlay);
 
+    // 4. Second-order damping ratio (xi) and natural period (tau) from Dunker + stance:
+    //    - ExplorePlay: underdamped (0 < xi < 1) -> controlled creative overshoot / PLAY
+    //    - WitnessAudit: critically damped (xi = 1) -> fastest settling without overshoot
+    //    - ConsolidateDamp: overdamped (xi > 1) -> smooth protective braking
+    let natural_period_tau = 3.0_f64;
+    let damping_ratio_xi = match recommended_stance {
+        ClosedLoopStance::ExplorePlay => (0.75 - 0.30 * m.play_sublimation).clamp(0.42, 0.75),
+        ClosedLoopStance::WitnessAudit => 1.0,
+        ClosedLoopStance::ConsolidateDamp => {
+            (1.15 + 0.35 * (1.0 - m.heavy_damping)).clamp(1.15, 1.50)
+        }
+    };
+
+    // 5. Dynamic stability check (`omnimind-dl-dyn`) on canonical 2nd-order state-space Jacobian:
+    //    A = [[0, 1], [-1/tau^2, -2*xi/tau]]
+    let jac = DMatrix::from_row_slice(
+        2,
+        2,
+        &[
+            0.0,
+            1.0,
+            -1.0 / (natural_period_tau * natural_period_tau),
+            -2.0 * damping_ratio_xi / natural_period_tau,
+        ],
+    );
+    let (jacobian_stable, max_real_eigenvalue) = match eigenvalues(&jac) {
+        Ok(ev) => {
+            let rep = stability_from_eigenvalues(&ev);
+            (rep.stable, rep.max_real_part)
+        }
+        Err(_) => (false, 0.0),
+    };
+
     DlDunkerCycleSummary {
         dunker,
         jacobian_stable,
         max_real_eigenvalue,
+        damping_ratio_xi,
+        natural_period_tau,
         regime_decision,
         recommended_stance,
     }
@@ -162,6 +217,28 @@ mod tests {
         let summary = evaluate_closed_loop(0.45, 0.72, 0.68, 0.80, 0, &hist);
         assert!(summary.jacobian_stable);
         assert!(summary.max_real_eigenvalue < 0.0);
+        assert!(summary.damping_ratio_xi > 0.0);
         assert_eq!(summary.regime_decision, "Adopt");
+    }
+
+    #[test]
+    fn second_order_step_exhibits_underdamped_overshoot_and_overdamped_damping() {
+        let mut y_under = 0.0;
+        let mut v_under = 0.0;
+        let mut max_under = 0.0_f64;
+        for _ in 0..30 {
+            (y_under, v_under) = step_second_order(y_under, v_under, 1.0, 3.0, 0.45, 1.0);
+            max_under = max_under.max(y_under);
+        }
+        assert!(max_under > 1.15 && max_under < 1.25, "expected ~20% overshoot, got {max_under}");
+
+        let mut y_over = 0.0;
+        let mut v_over = 0.0;
+        let mut max_over = 0.0_f64;
+        for _ in 0..30 {
+            (y_over, v_over) = step_second_order(y_over, v_over, 1.0, 3.0, 1.4, 1.0);
+            max_over = max_over.max(y_over);
+        }
+        assert!(max_over <= 1.0, "overdamped must not overshoot, got {max_over}");
     }
 }
