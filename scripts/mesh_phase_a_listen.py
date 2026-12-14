@@ -4,7 +4,7 @@
 
 Envia turnos variados ao endpoint /v1/chat/completions (sem contaminar prompts),
 captura metricas por faixa de profundidade das camadas (early/mid/late) + MPS,
-aguarda o ciclo da Malha 464D (/tmp/omnimind/run/mesh/metrics.json) e computa
+aguarda o ciclo da Malha 464D (${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/mesh/metrics.json) e computa
 a matriz de correlacao blocos_mesh x camadas_LLM.
 """
 
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import time
 import urllib.request
 from pathlib import Path

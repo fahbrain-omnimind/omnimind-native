@@ -3,7 +3,7 @@
 #
 # Supervisor de processos do runtime omnimind — substitui systemd onde ele não
 # existe (container/Colab/QEMU guest). Mantém PID files e logs em
-# /tmp/omnimind/run/<run_id>/ e nunca inicia serviço sem fonte/binário.
+# $RUN_ROOT/<run_id>/ e nunca inicia serviço sem fonte/binário.
 #
 # Uso:
 #   omnimind_vm_supervisor.sh start   [serviço|all]
@@ -55,7 +55,7 @@ Layout por serviço: $RUN_ROOT/<run_id>/{service.pid,service.log,state.sqlite,me
 
 Ambiente:
   OMNIMIND_ROOT          raiz do workspace (default: pai deste script)
-  OMNIMIND_RUN_ROOT      default /tmp/omnimind/run
+  OMNIMIND_RUN_ROOT      default ~/.local/share/omnimind/run
   OMNIMIND_BIN_DIR       diretório de binários (prioridade máxima)
   OMNIMIND_TARGET_DIR    target do cargo (busca release/ e debug/)
   OMNIMIND_START_TIMEOUT default 10s
