@@ -380,7 +380,7 @@ def main() -> int:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(payload)
-        os.chmod(tmp_name, 0o644)
+        os.chmod(tmp_name, 0o600)
         os.replace(tmp_name, out_path)
     except BaseException:
         if os.path.exists(tmp_name):
