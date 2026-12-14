@@ -37,8 +37,11 @@ Caminhos canônicos (`runtime/manifest.yaml`, já existentes):
    - Canais com variância nula são **descartados e publicados**
      (`dropped_channels`); com menos de 2 canais o ciclo não calcula Φ e vira
      `degraded` com motivo — nunca um Φ inventado.
-2. **Φ*** (`src/gaussian_phi.rs`, Oizumi–Amari 2016, MIP exaustiva/espectral) —
-   o mesmo motor verificado por `tests/gaussian_phi_parity.rs` contra a
+2. **Φ*** (`src/gaussian_phi.rs`, Oizumi–Amari 2016) — MIP por partições:
+   a força bruta enumera **todas** as `2^(D-1)-1` bipartições não ordenadas
+   quando `D <= max_exact_dim` (padrão 10) e publica `exact: true`; acima do
+   limite usa bisseção espectral (Fiedler) e declara cota superior. O mesmo
+   motor é verificado por `tests/gaussian_phi_parity.rs` contra a
    implementação Python de produção (fixture gerado, não digitado).
 3. **Métricas honestas** (ver §1.3).
 4. **Persistência**: `iit_cycles` + `service_metrics` (SQLite WAL,
@@ -74,11 +77,11 @@ publicada é a real, não a pedida.
 {
   "value": 0.169974,
   "unit": "nats",
-  "metric_id": "iit.phi_star.gaussian.oizumi_amari_2016.brute_force.upper_bound_mip_subset",
+  "metric_id": "iit.phi_star.gaussian.oizumi_amari_2016.brute_force.exact",
   "method": "brute_force",
-  "exact": false,
-  "search_bound": "upper_bound_mip_subset",
-  "partition_coverage": 0.516129,
+  "exact": true,
+  "search_bound": "exact",
+  "partition_coverage": 1.0,
   "normalized_by_k": 0.0370,
   "ceiling": {
     "value": 2.415284,
@@ -106,13 +109,17 @@ Regras implementadas:
   `I(X_t;X_{t+1})` (data processing: Φ* ≤ I). Quando `I` não é finita/positiva,
   `ceiling` é `null` **e** `ceiling_reason` diz por quê. Não existe Φ* numérico
   com teto ausente em silêncio.
-- **`exact` só quando o espaço de partições foi coberto.** A enumeração
-  canônica do motor (paridade com o Python de produção) considera apenas
-  subconjuntos que contêm o índice 0 com `|m1| ≤ D/2`; isso cobre
-  `2^(D-1)-1` apenas em `D=2`. Para `D ≥ 4` o conjunto é próprio, então Φ* é
-  **cota superior** da MIP exaustiva — declarado em `search_bound` e
-  `partition_coverage` (ex.: `16/31 = 0,516` em `D=6`). Não se vende cota como
-  valor exato.
+- **`exact` só quando o espaço de partições foi coberto.** Com a enumeração
+  completa, `brute_force` avalia todas as `2^(D-1)-1` bipartições não
+  ordenadas para `D <= max_exact_dim` (padrão 10) e então `exact: true`,
+  `search_bound: "exact"` e `partition_coverage: 1.0`; o `metric_id` termina
+  em `.brute_force.exact`. Para `D > max_exact_dim` (ou método espectral) o
+  conjunto é próprio e Φ* é **cota superior** — `upper_bound_mip_subset` ou
+  `upper_bound_spectral_bisection`, com `coverage < 1`. A regra é
+  `exact ⇔ brute_force && partitions_evaluated == 2^(D-1)-1`, então o campo
+  não é estruturalmente falso. (Antes da correção F4 a enumeração ficava
+  presa ao canal `0` com `|m1| <= D/2`: 16/31 = 0,516 em `D=6`, `exact`
+  sempre falso e o MIP podia ser uma cota superior.)
 - **`ceiling_hit` / `ceiling_violation`** — `hit` quando a fração
   `Φ*/I ∈ [1-ε, 1+ε]`; `violation` quando Φ* excede `I` numericamente
   (artefato de regularização/amostragem) com `violation_reason` explícito.
@@ -151,18 +158,30 @@ persiste `null`, não zero).
 
 ```
 $ cargo build --release -p omnimind-iit                     # exit 0
-$ cargo test -p omnimind-iit                                # 27 testes, 0 falhas
-   20 lib (inclui 4 do serviço, 4 de telemetria, 3 de snapshot, 6 do motor)
-    1 gaussian_phi_parity (fixture Python, tol 1e-9)
+$ cargo test -p omnimind-iit                                # 25 testes, 0 falhas
+   18 lib: 6 motor (lib.rs), 2 de enumeração/partições (gaussian_phi.rs —
+          cobertura 2^(d-1)-1 para D=1..10 e D=6 com as 720 permutações de
+          canal), 7 do serviço (service.rs), 3 de snapshot
+    1 gaussian_phi_parity (fixture Python, tol 1e-9; D=4/6 com 7/31 partições)
     4 service_bin (3 ciclos, --status, SIGTERM, --once)
     2 service_parity (paridade pelo caminho do serviço + semântica de teto)
 
 $ omnimind-iit-service --ticks 3 --interval-ms 100 --samples 192 --dim 6 \
       --state-dir /tmp/omnimind/run/iit                     # exit 0
+# (build ANTES da correção F4 — histórico: enumeração truncada, 16/31)
 cycle=1 status=operational dim=6 samples=192 phi*=0.100274 ceiling=1.740473 partitions=16 radius=0.9660 parquet_ok=true
 cycle=2 status=operational dim=6 samples=192 phi*=0.031283 ceiling=2.132069 partitions=16 radius=0.9350 parquet_ok=true
 cycle=3 status=operational dim=6 samples=192 phi*=0.169974 ceiling=2.415284 partitions=16 radius=0.9470 parquet_ok=true
 run encerrado status=operational ciclos=3 ok=3 falhas=0 parquet_partitions=3 parquet_rows=3
+
+$ omnimind-iit-service --ticks 1 --interval-ms 100 --samples 192 --dim 6 \
+      --state-dir /tmp/omnimind/work/iit_smoke               # build PÓS-F4
+cycle=1 status=operational dim=6 samples=192 phi*=0.013318 ceiling=0.826292 hit=false partitions=31 radius=0.8088 parquet_ok=true dur_ms=2017.7
+run encerrado status=operational ciclos=1 ok=1 falhas=0 parquet_partitions=1 parquet_rows=1
+# metrics.json (pós-F4):
+#   metric_id = iit.phi_star.gaussian.oizumi_amari_2016.brute_force.exact
+#   exact = true | search_bound = "exact" | partition_coverage = 1.0
+#   domain.mip.partitions_evaluated = 31
 
 $ omnimind-iit-service --status --state-dir /tmp/omnimind/run/iit   # exit 0
 status=operational read_only=true writes=0
@@ -330,8 +349,10 @@ $BIN/omnimind-shadow-service --status --state-dir /tmp/omnimind/run/shadow
 ## 4. Limites declarados
 
 - Φ* gaussiano ≠ Φ canônico IIT-3.0/PyPhi; não é medida de consciência.
-- A MIP canônica cobre no máximo `2^(D-1)-1` partições; para `D ≥ 4` o valor
-  publicado é cota superior (declarada por `search_bound`/`coverage`).
+- A busca exaustiva cobre as `2^(D-1)-1` bipartições não ordenadas para
+  `D <= max_exact_dim` (padrão 10) e publica `exact: true` /
+  `search_bound: "exact"`; acima disso (ou com método espectral) o valor é
+  cota superior, declarada por `search_bound`/`partition_coverage`.
 - A janela de amostragem padrão é curta (192 × 10 ms): a covariância é
   estimada com ruído amostral; o mesmo motor é o que passa na paridade Python.
 - Nesta VM (`/proc` de container) o pico de `pressure` pode ficar em

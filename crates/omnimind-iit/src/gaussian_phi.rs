@@ -225,16 +225,46 @@ fn symmetrized_abs_sum(a: &DMatrix<f64>, sigma: &DMatrix<f64>) -> DMatrix<f64> {
 
 // ─── Partições candidatas ───────────────────────────────────────────────────
 
-/// Bipartição exata exaustiva: para r em 1..=D/2, combinações dos índices
-/// 1..D de tamanho r-1 unidas ao índice 0 (canalização do Python:
-/// `combinations(indices[1:], r - 1)` com `m1 = [0] + combo`).
+/// Número exato de bipartições não ordenadas de `d` canais: `2^(d-1)-1`.
+///
+/// Para `d < 2` o espaço é vazio (0 bipartições). Para `d > 64` o valor não
+/// é representável em `usize`; devolve `usize::MAX` para sinalizar "não
+/// contável" (nunca igual a uma contagem real de partições avaliadas).
+pub fn exhaustive_partition_count(d: usize) -> usize {
+    if d < 2 {
+        return 0;
+    }
+    if d > 64 {
+        return usize::MAX;
+    }
+    (1usize << (d - 1)) - 1
+}
+
+/// Enumera **todas** as `2^(d-1)-1` bipartições não ordenadas de `d` canais.
+///
+/// Cada partição é representada exatamente uma vez:
+/// - para `|m1| < d/2`, qualquer subconjunto de tamanho `|m1|` serve — o
+///   complemento tem metade maior e é a mesma partição não ordenada;
+/// - para `d` par e `|m1| == d/2`, fixa-se o canal `0` em `m1` para não
+///   enumerar o complemento duas vezes.
+///
+/// A implementação antiga (canal `0` sempre em `m1`, `|m1| <= d/2`) gerava
+/// apenas `sum_{k<=d/2} C(d-1, k-1)` partições e **omitia todas as em que o
+/// canal `0` está na metade maior** — 15 das 31 em `D=6`. Como `φ` é
+/// invariante ao complemento, isso não é uma questão de ordenação: o conjunto
+/// era próprio e o `min` era uma cota superior dependendo da ordem dos canais.
 fn brute_force_partitions(d: usize) -> Vec<(Vec<usize>, Vec<usize>)> {
-    let mut out = Vec::new();
     let indices: Vec<usize> = (0..d).collect();
-    for r in 1..=(d / 2) {
-        for combo in combinations(&indices[1..], r - 1) {
-            let mut m1 = vec![indices[0]];
-            m1.extend(combo);
+    let half = d / 2;
+    let mut out = Vec::new();
+    for k in 1..=half {
+        // `d` par e corte ao meio: o complemento é a mesma partição, então o
+        // canal 0 fica fixo em `m1` para evitar o par (S, S^c) duplicado.
+        let force_zero = 2 * k == d;
+        let pool: &[usize] = if force_zero { &indices[1..] } else { &indices };
+        for combo in combinations(pool, k - usize::from(force_zero)) {
+            let mut m1: Vec<usize> = if force_zero { vec![0] } else { Vec::new() };
+            m1.extend_from_slice(&combo);
             m1.sort_unstable();
             let m1_set: std::collections::HashSet<usize> = m1.iter().copied().collect();
             let m2: Vec<usize> = indices
@@ -245,6 +275,7 @@ fn brute_force_partitions(d: usize) -> Vec<(Vec<usize>, Vec<usize>)> {
             out.push((m1, m2));
         }
     }
+    debug_assert_eq!(out.len(), exhaustive_partition_count(d));
     out
 }
 
@@ -506,7 +537,11 @@ pub fn compute_gaussian_phi_star(
                 + &(&(&a_disc * &sigma_00_reg) * &a_disc.transpose())),
         );
 
-        let logdet_res_part = cholesky_logdet(&sigma_res_part, config.reg);
+        // Mesma regularização efetiva usada no resíduo completo e na cadeia do
+        // serviço: `config.reg` (1e-8) seria muito mais frouxa que
+        // `reg_eff = max(reg, 1e-6*mean diag Σ₀₀)` quando a covariância é mal
+        // condicionada, quebrando a comparação φ_p vs φ_full.
+        let logdet_res_part = cholesky_logdet(&sigma_res_part, reg_eff);
         let phi_p = (0.5 * (logdet_res_part - logdet_res_full)).max(0.0);
         let k_p = ((m1.len().min(m2.len())) as f64).max(1e-6);
         results.push(PartitionInfo {
@@ -610,5 +645,179 @@ fn complex_spectral_radius(m: &DMatrix<f64>) -> f64 {
             .map(|c| (c.re * c.re + c.im * c.im).sqrt())
             .fold(0.0, f64::max),
         None => f64::NAN,
+    }
+}
+
+// ─── testes ─────────────────────────────────────────────────────────────────
+
+/// Gerador determinístico (xorshift64*) — sem RNG externo, sem dependência.
+#[cfg(test)]
+struct Lcg(u64);
+#[cfg(test)]
+impl Lcg {
+    fn next_f64(&mut self) -> f64 {
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        let x = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D);
+        ((x >> 11) as f64) / ((1u64 << 53) as f64)
+    }
+    /// Aproximação de normal via soma de 12 uniformes (média 0, var 1).
+    fn normal(&mut self) -> f64 {
+        let s: f64 = (0..12).map(|_| self.next_f64()).sum();
+        s - 6.0
+    }
+}
+
+/// D=6 cujo corte fraco é `{4,5}` vs `{0,1,2,3}` — o canal `0` está na
+/// metade MAIOR dessa partição (tamanho 4 > d/2 = 3), exatamente o caso
+/// que a enumeração antiga omitia.
+///
+/// Bloco integrado `{0,1,2,3}`: triângulo 0-1-2 com acoplamento forte e
+/// 3 amarrado a 0. Par periférico `{4,5}`: acoplamento interno forte
+/// (0.45/0.50) e correlação cruzada ~0 com o bloco, de modo que o MIP é o
+/// corte que separa o par inteiro — e não um dos canais isolados.
+#[cfg(test)]
+pub(crate) fn d6_weak_cut_series(t: usize) -> DMatrix<f64> {
+    let mut rng = Lcg(0x5EED_F00D_1234_5678);
+    let mut x = vec![[0.0f64; 6]; t];
+    for i in 0..t - 1 {
+        let mut e = |k: f64| k * rng.normal();
+        x[i + 1][0] = 0.30 * x[i][0] + 0.30 * x[i][1] + 0.25 * x[i][2] + e(0.5);
+        x[i + 1][1] = 0.30 * x[i][1] + 0.30 * x[i][2] + 0.25 * x[i][0] + e(0.5);
+        x[i + 1][2] = 0.30 * x[i][2] + 0.25 * x[i][0] + 0.30 * x[i][1] + e(0.5);
+        x[i + 1][3] = 0.60 * x[i][3] + 0.30 * x[i][0] + e(0.5);
+        x[i + 1][4] = 0.50 * x[i][4] + 0.45 * x[i][5] + e(0.4);
+        x[i + 1][5] = 0.50 * x[i][5] + 0.45 * x[i][4] + e(0.4);
+    }
+    let flat: Vec<f64> = x.iter().flatten().copied().collect();
+    DMatrix::from_row_slice(t, 6, &flat)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn permute_columns(x: &DMatrix<f64>, perm: &[usize]) -> DMatrix<f64> {
+        let (t, d) = (x.nrows(), x.ncols());
+        let mut out = DMatrix::<f64>::zeros(t, d);
+        for j in 0..d {
+            for i in 0..t {
+                out[(i, j)] = x[(i, perm[j])];
+            }
+        }
+        out
+    }
+
+    fn all_permutations(d: usize) -> Vec<Vec<usize>> {
+        fn rec(d: usize, used: &mut [bool], cur: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
+            if cur.len() == d {
+                out.push(cur.clone());
+                return;
+            }
+            for i in 0..d {
+                if !used[i] {
+                    used[i] = true;
+                    cur.push(i);
+                    rec(d, used, cur, out);
+                    cur.pop();
+                    used[i] = false;
+                }
+            }
+        }
+        let mut out = Vec::new();
+        rec(d, &mut vec![false; d], &mut Vec::new(), &mut out);
+        out
+    }
+
+    fn sides(p: &PartitionInfo) -> (Vec<usize>, Vec<usize>) {
+        let mut a = p.m1_indices.clone();
+        let mut b = p.m2_indices.clone();
+        a.sort_unstable();
+        b.sort_unstable();
+        (a, b)
+    }
+
+    fn is_weak_cut(a: &[usize], b: &[usize]) -> bool {
+        (a == vec![4, 5] && b == vec![0, 1, 2, 3]) || (a == vec![0, 1, 2, 3] && b == vec![4, 5])
+    }
+
+    #[test]
+    fn brute_force_covers_the_full_unordered_space() {
+        // 2^(d-1)-1 partições, sem duplicatas e sem par complementar repetido.
+        for d in 1..=10 {
+            let parts = brute_force_partitions(d);
+            assert_eq!(parts.len(), exhaustive_partition_count(d), "D={d}");
+            let mut seen = std::collections::HashSet::new();
+            for (m1, m2) in &parts {
+                assert_eq!(m1.len() + m2.len(), d, "D={d}: partição não particiona");
+                assert!(
+                    m1.iter().all(|i| !m2.contains(i)),
+                    "D={d}: sobreposição em {m1:?}"
+                );
+                let mut key: Vec<usize> = m1.clone();
+                key.sort_unstable();
+                assert!(seen.insert(key.clone()), "D={d}: duplicata {key:?}");
+                // Representante canônico: lado menor, ou — corte ao meio em d
+                // par — o lado que contém o canal 0.
+                if d % 2 == 0 && m1.len() == d / 2 {
+                    assert!(m1.contains(&0), "D={d}: corte ao meio sem 0 em m1: {m1:?}");
+                } else {
+                    assert!(m1.len() <= d / 2, "D={d}: lado maior em m1: {m1:?}");
+                }
+            }
+        }
+        // Caso concreto apontado pela auditoria: D=6 tem 31, não 16.
+        assert_eq!(brute_force_partitions(6).len(), 31);
+        // E inclui a partição {0,1,2,3} x {4,5} (canal 0 na metade maior).
+        let parts = brute_force_partitions(6);
+        assert!(
+            parts.iter().any(|(m1, m2)| is_weak_cut(m1, m2)),
+            "D=6 deveria conter {{0,1,2,3}} x {{4,5}}"
+        );
+    }
+
+    #[test]
+    fn d6_finds_weak_cut_with_zero_in_larger_half_under_any_permutation() {
+        let x = d6_weak_cut_series(400);
+        let cfg = GaussianPhiStarConfig {
+            method: PhiStarMethod::BruteForce,
+            max_exact_dim: 10,
+            ..Default::default()
+        };
+        let res = compute_gaussian_phi_star(&x, &cfg).expect("D=6");
+        assert_eq!(res.bisection_method, "brute_force");
+        assert_eq!(res.partitions_evaluated, 31, "2^(6-1)-1 = 31");
+        assert_eq!(res.partitions_evaluated, exhaustive_partition_count(6));
+        assert!(res.var1_stationary, "sistema deveria ser estacionário");
+        assert!(res.mutual_information_full > 0.0);
+
+        // O corte fraco é {4,5} vs {0,1,2,3}; a enumeração antiga (16/31)
+        // nunca avaliaria a partição com o canal 0 na metade maior.
+        let (m1, m2) = sides(&res.mip);
+        assert!(
+            is_weak_cut(&m1, &m2),
+            "MIP deveria ser {{4,5}} vs {{0,1,2,3}}; obtido {m1:?} × {m2:?}"
+        );
+
+        // Mudar a ordem dos canais não pode mudar a partição (só os rótulos):
+        // testamos as 720 permutações de D=6.
+        let perms = all_permutations(6);
+        assert_eq!(perms.len(), 720);
+        for perm in perms {
+            let xp = permute_columns(&x, &perm);
+            let rp = compute_gaussian_phi_star(&xp, &cfg).expect("D=6 permutado");
+            assert_eq!(rp.partitions_evaluated, 31, "permutação {perm:?}");
+            let back = |idx: &[usize]| {
+                let mut v: Vec<usize> = idx.iter().map(|&i| perm[i]).collect();
+                v.sort_unstable();
+                v
+            };
+            let (a, b) = (back(&rp.mip.m1_indices), back(&rp.mip.m2_indices));
+            assert!(
+                is_weak_cut(&a, &b),
+                "permutação {perm:?}: MIP obtido {a:?} × {b:?}"
+            );
+        }
     }
 }

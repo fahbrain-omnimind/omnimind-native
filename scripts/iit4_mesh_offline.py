@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Offline IIT 4.0 (PyPhi 2.0) inter-daemon analysis for the VM runtime.
+"""Offline IIT 4.0 (PyPhi 2.0, Albantakis et al. 2023 / Mayner, Marshall & Tononi 2026)
+empirical inter-daemon analysis for the OmniMind runtime (CPU-only).
 
-Reads coarse-grained telemetry from the active VM daemons under ``run_root``
-(``metrics.json`` and read-only ``state.sqlite``), constructs an empirical
-binary substrate over functional super-clusters, and runs ``pyphi.analyze``
-(IIT 4.0: varphi_s and Big Phi) offline without touching the continuous hot path.
+Reads real aligned time series from active/restored daemon SQLite databases
+under ``run_root`` (``state.sqlite`` via read-only URI), binarizes each node
+trajectory around its empirical median, estimates the empirical state-by-node
+TPM P(X_{i,t+1}=1 | S_t) from observed transitions (with Laplace smoothing),
+and executes ``pyphi.analyze(..., formalism="IIT_4_0_2026")``.
 """
 
 from __future__ import annotations
@@ -32,12 +34,23 @@ SUPER_CLUSTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("guardian_shadow", ("shadow", "admissibility", "shm")),
 )
 
+DEFAULT_DAEMON_NODES: tuple[str, ...] = (
+    "integration-loop",
+    "kernel-core",
+    "workspace",
+    "mesh",
+    "affect",
+    "consciousness",
+    "iit",
+    "bayesian",
+)
+
 
 def _default_base_dir() -> Path:
     env_root = os.environ.get("OMNIMIND_RUN_ROOT")
     if env_root:
         return Path(env_root)
-    return Path(tempfile.gettempdir()) / "omnimind" / "run"
+    return Path.home() / ".local" / "share" / "omnimind" / "run"
 
 
 def _default_audit_dir() -> Path:
@@ -69,101 +82,168 @@ def _read_daemon_metrics(run_root: Path, daemon: str) -> dict[str, Any]:
     }
 
 
-def _read_sqlite_recent_rates(run_root: Path, daemon: str, limit: int = 32) -> list[int]:
+def _read_daemon_series(run_root: Path, daemon: str, limit: int = 512) -> np.ndarray:
+    """Read a real scalar metric time series from `<run_root>/<daemon>/state.sqlite` (mode=ro)."""
     db_path = run_root / daemon / "state.sqlite"
     if not db_path.is_file():
-        return []
+        return np.array([], dtype=float)
     try:
         uri = f"{db_path.resolve().as_uri()}?mode=ro"
         con = sqlite3.connect(uri, uri=True, timeout=2.0)
     except sqlite3.Error:
-        return []
+        return np.array([], dtype=float)
     try:
+        # Prefer service_metrics numeric values (present across all 14 services)
         rows = con.execute(
-            "SELECT ok FROM service_metrics ORDER BY id DESC LIMIT ?", (limit,)
+            "SELECT value FROM service_metrics WHERE value IS NOT NULL ORDER BY cycle DESC LIMIT ?",
+            (limit,),
         ).fetchall()
-        return [1 if int(r[0]) != 0 else 0 for r in reversed(rows)]
+        vals = [float(r[0]) for r in reversed(rows) if r[0] is not None and np.isfinite(float(r[0]))]
+        return np.asarray(vals, dtype=float)
     except sqlite3.Error:
-        return []
+        return np.array([], dtype=float)
     finally:
         con.close()
 
 
+def _binarize_series(series: np.ndarray) -> np.ndarray:
+    if series.size == 0:
+        return np.array([], dtype=int)
+    med = float(np.median(series))
+    bits = (series > med).astype(int)
+    if bits.sum() == 0 or bits.sum() == bits.size:
+        mean = float(np.mean(series))
+        bits = (series >= mean).astype(int)
+    return bits
+
+
+def _estimate_empirical_tpm(
+    node_series: list[np.ndarray],
+    alpha: float = 0.5,
+) -> tuple[np.ndarray, tuple[int, ...], int]:
+    """Estimate state-by-node TPM P(X_{i,t+1}=1 | S_t) directly from empirical transitions."""
+    n = len(node_series)
+    min_len = min((len(s) for s in node_series), default=0)
+    if min_len < 4:
+        raise ValueError(f"Insufficient aligned samples across nodes (min_len={min_len})")
+
+    aligned = np.column_stack([_binarize_series(s[-min_len:]) for s in node_series])
+    n_states = 1 << n
+    ones = np.zeros((n_states, n), dtype=float)
+    counts = np.zeros(n_states, dtype=float)
+
+    for t in range(min_len - 1):
+        s_idx = 0
+        for i in range(n):
+            if aligned[t, i]:
+                s_idx |= 1 << i
+        counts[s_idx] += 1.0
+        ones[s_idx, :] += aligned[t + 1, :]
+
+    # Laplace/Dirichlet smoothing ensures well-defined conditional probabilities [0, 1]
+    tpm = (ones + alpha) / (counts[:, None] + 2.0 * alpha)
+    current_state = tuple(int(aligned[-1, i]) for i in range(n))
+    return tpm, current_state, min_len - 1
+
+
 def _build_empirical_substrate(
     run_root: Path,
-) -> tuple[pyphi.Substrate, tuple[int, ...], dict[str, Any]]:
-    labels = tuple(name for name, _ in SUPER_CLUSTERS)
-    n = len(labels)
-    cluster_summaries: dict[str, Any] = {}
-    current_state: list[int] = []
-    cluster_rates: list[float] = []
+    mode: str = "superclusters",
+    n_daemons: int = 4,
+    window: int = 512,
+) -> tuple[pyphi.Substrate, tuple[int, ...], dict[str, Any], int]:
+    if mode == "daemons":
+        nodes = DEFAULT_DAEMON_NODES[: max(2, min(n_daemons, len(DEFAULT_DAEMON_NODES)))]
+        labels = nodes
+        node_series = [_read_daemon_series(run_root, d, limit=window) for d in nodes]
+        summaries = {d: _read_daemon_metrics(run_root, d) for d in nodes}
+    else:
+        labels = tuple(name for name, _ in SUPER_CLUSTERS)
+        node_series = []
+        summaries = {}
+        for cname, members in SUPER_CLUSTERS:
+            member_infos = [_read_daemon_metrics(run_root, m) for m in members]
+            member_series = [_read_daemon_series(run_root, m, limit=window) for m in members]
+            valid = [s for s in member_series if len(s) > 0]
+            if valid:
+                m_min = min(len(s) for s in valid)
+                # Aggregate standardized z-scores across cluster members
+                z_stack = []
+                for s in valid:
+                    seg = s[-m_min:]
+                    std = float(np.std(seg))
+                    z_stack.append((seg - float(np.mean(seg))) / (std if std > 1e-12 else 1.0))
+                agg_series = np.mean(np.column_stack(z_stack), axis=1)
+            else:
+                agg_series = np.array([], dtype=float)
+            node_series.append(agg_series)
+            op_count = sum(1 for info in member_infos if info.get("operational"))
+            avg_ok_ratio = float(np.mean([float(info.get("ok_ratio", 0.0)) for info in member_infos]))
+            summaries[cname] = {
+                "members": member_infos,
+                "operational_count": op_count,
+                "total_members": len(members),
+                "avg_ok_ratio": round(avg_ok_ratio, 4),
+                "samples_used": int(len(agg_series)),
+            }
 
-    for cname, members in SUPER_CLUSTERS:
-        member_infos = [_read_daemon_metrics(run_root, m) for m in members]
-        op_count = sum(1 for info in member_infos if info.get("operational"))
-        avg_ok_ratio = float(
-            np.mean([float(info.get("ok_ratio", 0.0)) for info in member_infos])
-        )
-        # Active (1) when majority of members are operational
-        active = 1 if op_count >= max(1, len(members) // 2) else 0
-        current_state.append(active)
-        cluster_rates.append(float(np.clip(avg_ok_ratio, 0.05, 0.95)))
-        cluster_summaries[cname] = {
-            "members": member_infos,
-            "operational_count": op_count,
-            "total_members": len(members),
-            "avg_ok_ratio": round(avg_ok_ratio, 4),
-            "binary_state": active,
-        }
+    tpm, current_state, transitions = _estimate_empirical_tpm(node_series)
+    substrate = pyphi.Substrate(tpm, node_labels=labels)
+    return substrate, current_state, summaries, transitions
 
-    # Build a causal state-by-node TPM (2^n x n) reflecting inter-cluster coupling
-    # modulated by each cluster's empirical operational health rate.
-    # Coupling matrix: core_loop <-> geometry_mesh <-> cognition_iit <-> guardian_shadow
-    cm = np.array(
-        [
-            [1, 1, 1, 1],
-            [1, 1, 1, 0],
-            [1, 1, 1, 1],
-            [1, 0, 1, 1],
-        ],
-        dtype=int,
+
+def run_offline_analysis(
+    run_root: Path,
+    audit_dir: Path,
+    formalism: str = "IIT_4_0_2026",
+    mode: str = "superclusters",
+    n_daemons: int = 4,
+    window: int = 512,
+    parallel: bool = False,
+) -> dict[str, Any]:
+    substrate, state, summaries, transitions = _build_empirical_substrate(
+        run_root, mode=mode, n_daemons=n_daemons, window=window
     )
-    tpm = np.zeros((1 << n, n), dtype=float)
-    for s_idx in range(1 << n):
-        bits = [(s_idx >> i) & 1 for i in range(n)]
-        for node_i in range(n):
-            inputs = [bits[j] for j in range(n) if cm[j, node_i] == 1]
-            drive = sum(inputs) / max(1, len(inputs))
-            # Logistic-like activation scaled by empirical daemon health
-            p_on = 0.12 + 0.78 * drive * cluster_rates[node_i]
-            tpm[s_idx, node_i] = float(np.clip(p_on, 0.02, 0.98))
-
-    substrate = pyphi.Substrate(tpm, cm=cm, node_labels=labels)
-    return substrate, tuple(current_state), cluster_summaries
-
-
-def run_offline_analysis(run_root: Path, audit_dir: Path) -> dict[str, Any]:
-    substrate, state, clusters = _build_empirical_substrate(run_root)
-    analysis = pyphi.analyze(substrate, state)
+    analysis = pyphi.analyze(
+        substrate,
+        state,
+        formalism=formalism,
+        parallel=parallel,
+        progress=False,
+    )
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    distinctions_count = len(analysis.distinctions) if hasattr(analysis, "distinctions") else 0
+    rel_attr = getattr(analysis.relations, "sum_phi", 0.0) if hasattr(analysis, "relations") else 0.0
+    rel_phi = float(rel_attr() if callable(rel_attr) else rel_attr)
+
     result: dict[str, Any] = {
         "timestamp_utc": ts,
-        "metric_id": "iit4_pyphi_2_0_offline_vm_superclusters_v1",
+        "metric_id": f"iit4_pyphi_{formalism.lower()}_empirical_tpm_v2",
+        "formalism": formalism,
+        "unit": "ibits",
         "pyphi_version": str(getattr(pyphi, "__version__", "unknown")),
         "run_root": str(run_root),
-        "node_labels": [c[0] for c in SUPER_CLUSTERS],
+        "mode": mode,
+        "node_labels": list(substrate.node_labels),
         "state": list(state),
-        "varphi_s": float(analysis.phi),
-        "big_phi": float(analysis.big_phi),
-        "clusters": clusters,
+        "transitions_observed": int(transitions),
+        "varphi_s_ibits": float(analysis.phi),
+        "big_phi_ibits": float(analysis.big_phi) if getattr(analysis, "big_phi", None) is not None else None,
+        "distinctions_count": int(distinctions_count),
+        "relations_sum_phi_ibits": rel_phi,
+        "nodes_summary": summaries,
         "scope_note": (
-            "Offline IIT 4.0 analysis over coarse-grained VM daemon super-clusters; "
-            "not a continuous hot-path metric and not coupled to external hosts."
+            "Offline CPU-only IIT 4.0 analysis over empirical state transitions from daemon SQLite DBs "
+            "(Albantakis et al. 2023; Mayner, Marshall & Tononi 2026)."
         ),
     }
 
-    allowed_roots = (Path(tempfile.gettempdir()).resolve(), Path.cwd().resolve())
+    allowed_roots = (
+        Path(tempfile.gettempdir()).resolve(),
+        Path.cwd().resolve(),
+        (Path.home() / ".local" / "share" / "omnimind").resolve(),
+    )
     safe_audit = audit_dir.resolve()
     if not any(safe_audit == r or safe_audit.is_relative_to(r) for r in allowed_roots):
         raise ValueError(f"audit_dir outside allowed roots: {safe_audit}")
@@ -176,25 +256,15 @@ def run_offline_analysis(run_root: Path, audit_dir: Path) -> dict[str, Any]:
     os.chmod(json_path, 0o600)
 
     lines = [
-        f"# IIT 4.0 Offline Inter-Daemon Analysis — {ts}",
+        f"# IIT 4.0 Offline Empirical Analysis — {ts}",
         "",
-        f"- **PyPhi**: `{result['pyphi_version']}` (`{result['metric_id']}`)",
-        f"- **Run root**: `{run_root}`",
+        f"- **PyPhi**: `{result['pyphi_version']}` | **Formalism**: `{formalism}` | **Unit**: `ibits`",
+        f"- **Run root**: `{run_root}` | **Mode**: `{mode}` | **Transitions**: `{transitions}`",
         f"- **State**: `{result['state']}` over `{result['node_labels']}`",
-        f"- **System Integrated Information (varphi_s)**: `{result['varphi_s']:.6f}`",
-        f"- **Structure Integrated Information (Phi)**: `{result['big_phi']:.6f}`",
-        "",
-        "## Super-Clusters",
-        "",
-        "| Cluster | Active | Operational | Avg OK Ratio |",
-        "|---|---:|---:|---:|",
+        f"- **System Integrated Information (varphi_s)**: `{result['varphi_s_ibits']:.6f} ibits`",
+        f"- **Structure Integrated Information (Phi)**: `{result['big_phi_ibits']}`",
+        f"- **Distinctions**: `{distinctions_count}` | **Relations sum(phi)**: `{rel_phi:.6f} ibits`",
     ]
-    for cname, info in clusters.items():
-        lines.append(
-            f"| {cname} | {info['binary_state']} | "
-            f"{info['operational_count']}/{info['total_members']} | "
-            f"{info['avg_ok_ratio']:.4f} |"
-        )
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     os.chmod(md_path, 0o600)
 
@@ -204,18 +274,35 @@ def run_offline_analysis(run_root: Path, audit_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Offline IIT 4.0 VM daemon mesh analysis")
+    parser = argparse.ArgumentParser(description="Offline CPU-only IIT 4.0 VM daemon empirical analysis")
     parser.add_argument("--run-root", type=Path, default=_default_base_dir())
     parser.add_argument("--audit-dir", type=Path, default=_default_audit_dir())
+    parser.add_argument("--formalism", choices=("IIT_4_0_2026", "IIT_4_0_2023", "IIT_3_0"), default="IIT_4_0_2026")
+    parser.add_argument("--mode", choices=("superclusters", "daemons"), default="superclusters")
+    parser.add_argument("--n-daemons", type=int, default=4)
+    parser.add_argument("--window", type=int, default=512)
+    parser.add_argument("--parallel", action="store_true")
     args = parser.parse_args()
 
-    res = run_offline_analysis(args.run_root, args.audit_dir)
+    res = run_offline_analysis(
+        args.run_root,
+        args.audit_dir,
+        formalism=args.formalism,
+        mode=args.mode,
+        n_daemons=args.n_daemons,
+        window=args.window,
+        parallel=args.parallel,
+    )
     print(json.dumps({
         "ok": True,
         "pyphi_version": res["pyphi_version"],
+        "formalism": res["formalism"],
+        "unit": res["unit"],
+        "transitions_observed": res["transitions_observed"],
         "state": res["state"],
-        "varphi_s": res["varphi_s"],
-        "big_phi": res["big_phi"],
+        "varphi_s_ibits": res["varphi_s_ibits"],
+        "big_phi_ibits": res["big_phi_ibits"],
+        "distinctions_count": res["distinctions_count"],
         "json_report": res["json_report"],
         "md_report": res["md_report"],
     }, indent=2))

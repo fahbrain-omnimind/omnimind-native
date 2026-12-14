@@ -33,6 +33,7 @@ pub mod freud10d;
 pub mod transatlantic;
 pub mod kernel;
 pub mod engines_service;
+pub mod runtime_root;
 pub mod contraction;
 
 pub use constants::*;

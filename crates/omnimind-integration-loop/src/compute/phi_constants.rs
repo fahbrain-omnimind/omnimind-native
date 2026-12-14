@@ -20,6 +20,10 @@ pub const PHI_NATS_ABSOLUTE_CEILING: f64 = PHI_CONTROL_SETPOINT_CEILING;
 const PHI_RANGE_NATS_MIN: f64 = 0.0;
 const PHI_RANGE_NATS_MAX: f64 = 15.0;
 
+/// Saturation threshold for the 15-nat reporting envelope: `15.0 - epsilon`.
+/// `14.999+` (the `tanh` asymptote) is saturated, not a clamp hit.
+pub const SATURATION_EPS_NATS: f64 = 1e-3;
+
 #[inline(always)]
 pub fn phi_control_log10_ceiling() -> f64 {
     (1.0 + PHI_CONTROL_SETPOINT_CEILING).log10()

@@ -20,8 +20,8 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 use omnimind_kernel_core::constants::{
-    calculate_psi_gaussian, denormalize_phi, normalize_phi, PHI_HNOS_TARGET, PHI_THRESHOLD,
-    PSI_ALPHA_MAX, PSI_ALPHA_MIN,
+    calculate_psi_gaussian, denormalize_phi, normalize_phi, PHI_HNOS_TARGET, PHI_IIT_NATS15_SCALE,
+    PHI_THRESHOLD, PSI_ALPHA_MAX, PSI_ALPHA_MIN,
 };
 
 // ---------------------------------------------------------------------------
@@ -593,6 +593,24 @@ impl PhiMeasurement {
         self.status == MeasurementStatus::Measured && self.value.is_finite()
     }
 
+    /// True when the value reached the 15-nat reporting envelope
+    /// (`ceiling_nats - epsilon`) or the absolute ceiling, based on this
+    /// measurement's own envelope (default: the 15-nat scale).
+    pub fn is_saturated(&self) -> bool {
+        let ceiling_nats = self
+            .metadata
+            .get("ceiling_nats")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(crate::types::DEFAULT_CEILING_NATS);
+        self.metadata
+            .get("saturated")
+            .and_then(|v| v.as_bool())
+            .unwrap_or_else(|| {
+                self.value.is_finite()
+                    && self.value >= ceiling_nats - crate::types::SATURATION_EPS_NATS
+            })
+    }
+
     pub fn to_dict(&self) -> Value {
         json!({
             "metric_id": self.metric_id,
@@ -626,17 +644,53 @@ pub struct PhiValue {
     pub producer: Option<String>,
     #[serde(default)]
     pub source_generation: Option<String>,
-    /// True when the producer hit `PHI_NATS_ABSOLUTE_CEILING`.
+    /// True when the producer hit `PHI_NATS_ABSOLUTE_CEILING` (anti-overflow
+    /// clamp at 774 480 nats).
     #[serde(default)]
     pub ceiling_hit: bool,
+    /// True when the estimator is saturated — the value has reached the
+    /// reporting envelope (`ceiling_nats - epsilon`) or the absolute ceiling.
+    /// Distinct from `ceiling_hit`, which only flags the anti-overflow clamp.
+    #[serde(default)]
+    pub saturated: bool,
+    /// The 15-nat envelope this measurement was evaluated against.
+    #[serde(default = "default_ceiling_nats")]
+    pub ceiling_nats: f64,
     #[serde(default = "now_epoch")]
     pub timestamp: f64,
+}
+
+/// Saturation threshold: `15.0 - epsilon` (matches
+/// `nats >= 15.0 - 1e-3` for the reporting envelope).
+pub const SATURATION_EPS_NATS: f64 = 1e-3;
+
+/// Default ceiling reported by [`PhiValue::from_nats`] (the 15-nat envelope).
+pub const DEFAULT_CEILING_NATS: f64 = PHI_IIT_NATS15_SCALE;
+
+fn default_ceiling_nats() -> f64 {
+    DEFAULT_CEILING_NATS
 }
 
 impl PhiValue {
     /// Build from a nats value (normalized derived via `normalize_phi`).
     pub fn from_nats(nats: f64, source: &str) -> Self {
+        Self::from_nats_with_flags(nats, source, false, nats)
+    }
+
+    /// Build from a nats value with explicit saturation / ceiling flags.
+    ///
+    /// `saturated` is derived from the distance to the reporting envelope
+    /// (`DEFAULT_CEILING_NATS - epsilon`); `ceiling_hit` is only set for the
+    /// absolute anti-overflow clamp (`PHI_NATS_ABSOLUTE_CEILING`).
+    ///
+    /// The 4th parameter is the *measured* value (retained as the uncapped
+    /// nats); the envelope is always the 15-nat reporting threshold.
+    pub fn from_nats_with_flags(nats: f64, source: &str, saturated: bool, ceiling_nats: f64) -> Self {
         let nats = if nats.is_finite() { nats.max(0.0) } else { 0.0 };
+        // The 4th argument is the *value* being measured, not a ceiling: the
+        // envelope is always the 15-nat reporting threshold. Kept as a
+        // separate constructor parameter for explicit overrides only.
+        let auto_saturated = nats >= DEFAULT_CEILING_NATS - SATURATION_EPS_NATS;
         Self {
             nats,
             normalized: normalize_phi(nats),
@@ -645,7 +699,9 @@ impl PhiValue {
             metric_id: None,
             producer: None,
             source_generation: None,
-            ceiling_hit: false,
+            ceiling_hit: nats >= omnimind_kernel_core::constants::PHI_NATS_ABSOLUTE_CEILING,
+            saturated: saturated || auto_saturated,
+            ceiling_nats: DEFAULT_CEILING_NATS,
             timestamp: now_epoch(),
         }
     }
@@ -662,6 +718,8 @@ impl PhiValue {
             producer: None,
             source_generation: None,
             ceiling_hit: false,
+            saturated: false,
+            ceiling_nats: DEFAULT_CEILING_NATS,
             timestamp: now_epoch(),
         }
     }
@@ -669,6 +727,14 @@ impl PhiValue {
     /// Explicit zero value with provenance.
     pub fn zero(source: &str) -> Self {
         Self::from_nats(0.0, source)
+    }
+
+    /// True when the value reached the 15-nat reporting envelope
+    /// (`ceiling_nats - epsilon`), or the absolute ceiling.
+    pub fn is_saturated(&self) -> bool {
+        self.saturated
+            || (self.ceiling_nats.is_finite()
+                && self.nats >= self.ceiling_nats - SATURATION_EPS_NATS)
     }
 
     /// Convert into a `PhiMeasurement` envelope.
@@ -692,7 +758,12 @@ impl PhiValue {
                 MeasurementStatus::Absent
             },
             status_reason: None,
-            metadata: json!({"source": self.source, "ceiling_hit": self.ceiling_hit}),
+            metadata: json!({
+                "source": self.source,
+                "ceiling_hit": self.ceiling_hit,
+                "saturated": self.saturated,
+                "ceiling_nats": self.ceiling_nats,
+            }),
             timestamp: now_epoch(),
         }
     }
@@ -707,6 +778,8 @@ impl PhiValue {
             "producer": self.producer,
             "source_generation": self.source_generation,
             "ceiling_hit": self.ceiling_hit,
+            "saturated": self.saturated,
+            "ceiling_nats": self.ceiling_nats,
             "timestamp": self.timestamp,
         })
     }
@@ -3050,4 +3123,90 @@ pub fn psi_dynamic_limit(phi_raw: Option<f64>) -> f64 {
 /// Phi threshold re-export for convenience.
 pub fn phi_threshold() -> f64 {
     PHI_THRESHOLD
+}
+
+// ---------------------------------------------------------------------------
+// Φ ceiling / saturation semantics (F3)
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod phi_ceiling_semantics_tests {
+    use super::*;
+
+    /// The 15-nat reporting envelope is a *threshold*, not the anti-overflow
+    /// clamp (774 480 nats).
+    #[test]
+    fn ceiling_nats_is_the_15_nat_envelope() {
+        assert_eq!(DEFAULT_CEILING_NATS, 15.0);
+        assert_eq!(SATURATION_EPS_NATS, 1e-3);
+        assert!(PHI_IIT_NATS15_SCALE < omnimind_kernel_core::constants::PHI_NATS_ABSOLUTE_CEILING);
+    }
+
+    #[test]
+    fn asymptote_14_999_is_saturated_not_ceiling_hit() {
+        // `tanh` asymptote: never reaches exactly 15.0, but it is saturated.
+        let pv = PhiValue::from_nats(14.999_997_872_594_669, "workspace_local");
+        assert!(pv.is_saturated(), "14.999+ must be saturated");
+        assert!(!pv.ceiling_hit, "saturated != clamped ceiling hit");
+        assert!((pv.ceiling_nats - 15.0).abs() < 1e-12);
+        // `15.0 - 2e-3` is above the 1e-3 tolerance: saturated.
+        let just_above = PhiValue::from_nats(14.999_0, "workspace_local");
+        assert!(just_above.is_saturated());
+        assert!(!just_above.ceiling_hit);
+        // `14.998` is below the `15.0 - 1e-3` envelope: not saturated.
+        let below = PhiValue::from_nats(14.998, "workspace_local");
+        assert!(!below.is_saturated());
+        assert!(!below.ceiling_hit);
+        // Below the envelope, `ceiling_hit` stays false.
+        let far = PhiValue::from_nats(14.0, "workspace_local");
+        assert!(!far.is_saturated());
+        assert!(!far.ceiling_hit);
+    }
+
+    #[test]
+    fn at_or_above_envelope_is_saturated() {
+        assert!(PhiValue::from_nats(15.0, "x").is_saturated());
+        assert!(PhiValue::from_nats(15.5, "x").is_saturated());
+        // 774 480 is the absolute anti-overflow clamp: `ceiling_hit` true.
+        let clamped = PhiValue::from_nats_with_flags(
+            774_480.0,
+            "x",
+            false,
+            omnimind_kernel_core::constants::PHI_NATS_ABSOLUTE_CEILING,
+        );
+        assert!(clamped.ceiling_hit);
+        assert!(clamped.is_saturated());
+    }
+
+    #[test]
+    fn to_dict_and_measurement_are_honest() {
+        let pv = PhiValue::from_nats(14.999_997_872_594_669, "workspace_local");
+        let d = pv.to_dict();
+        assert_eq!(d["saturated"], true);
+        assert_eq!(d["ceiling_hit"], false);
+        assert!((d["ceiling_nats"].as_f64().unwrap_or_default() - 15.0).abs() < 1e-12, "ceiling_nats must be the 15-nat envelope: {}", d["ceiling_nats"]);
+        let m = pv.to_measurement("phi.workspace_causal_nats", "test", 1);
+        let md = m.to_dict();
+        assert_eq!(md["metadata"]["saturated"], true);
+        assert_eq!(md["metadata"]["ceiling_hit"], false);
+        assert!(m.is_saturated());
+    }
+
+    #[test]
+    fn zero_is_not_saturated() {
+        assert!(!PhiValue::from_nats(0.0, "x").is_saturated());
+        assert!(!PhiValue::zero("x").is_saturated());
+        assert!(!PhiValue::from_normalized(0.5, "x").is_saturated());
+    }
+
+    #[test]
+    fn explicit_saturation_flag_is_honored() {
+        let pv = PhiValue::from_nats_with_flags(6.0, "x", true, 15.0);
+        assert!(pv.saturated);
+        assert!(pv.is_saturated());
+        // uncapped nats retained by the loop (up to 774 480)
+        let uncapped = PhiValue::from_nats_with_flags(774_480.0 + 1_000.0, "x", true, 15.0);
+        assert_eq!(uncapped.nats, 775_480.0);
+        assert!(uncapped.is_saturated());
+    }
 }

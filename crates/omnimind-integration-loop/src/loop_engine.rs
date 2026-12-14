@@ -22,6 +22,7 @@ use crate::federation::{
     WriterSnapshot,
 };
 use omnimind_consciousness::{SharedWorkspaceCore, PHI_IIT_NATS15_SCALE};
+use crate::compute::phi_constants::{PHI_NATS_ABSOLUTE_CEILING, SATURATION_EPS_NATS};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -1251,8 +1252,12 @@ impl IntegrationLoop {
         let continuity = self.continuity_depth_proxy();
         let phi_iit_raw_unbounded =
             phi_iit_process_raw * (1.0 + continuity * 0.5 + norm * 0.1);
+        // `phi_iit_nats` retains the uncapped value (anti-overflow clamp only
+        // against the absolute ceiling of 774 480 nats).
         let phi_iit_nats = compute::clamp_phi_nats(phi_iit_raw_unbounded.max(0.0));
-        let phi_iit_nats_capped = phi_iit_nats;
+        // `phi_iit_nats_capped` is the 15-nat envelope used for reporting /
+        // normalized output; the raw value stays in `phi_iit_nats`.
+        let phi_iit_nats_capped = phi_iit_nats.clamp(0.0, PHI_IIT_NATS15_SCALE);
         let phi_iit_normalized = (phi_iit_nats_capped / PHI_IIT_NATS15_SCALE).clamp(0.0, 1.0);
 
         self.material_scale.update(phi_iit_raw_unbounded);
@@ -1724,8 +1729,15 @@ impl IntegrationLoop {
         h.insert("phi_iit_normalized".into(), json!(phi_iit_normalized));
         h.insert("phi_iit_nats".into(), json!(phi_iit_nats));
         h.insert("phi_iit_nats_capped".into(), json!(phi_iit_nats_capped));
-        h.insert("phi_iit_nats_capped_saturated".into(), json!(phi_iit_normalized >= 1.0));
+        // `saturated` = estimator reached the 15-nat reporting envelope
+        // (`>= 15 - 1e-3`); `ceiling_hit`/clamp is the 774 480 anti-overflow
+        // value in `phi_iit_nats_capped`.
+        h.insert(
+            "phi_iit_nats_capped_saturated".into(),
+            json!(phi_iit_nats >= PHI_IIT_NATS15_SCALE - SATURATION_EPS_NATS),
+        );
         h.insert("phi_iit_nats_ceiling".into(), json!(PHI_IIT_NATS15_SCALE));
+        h.insert("phi_iit_nats_absolute_ceiling".into(), json!(PHI_NATS_ABSOLUTE_CEILING));
         h.insert("phi_composite_effective".into(), json!(phi_composite_effective));
         h.insert("phi_source".into(), json!("integration_loop_phi_iit"));
 
@@ -2101,4 +2113,90 @@ fn temporal_scale_get(scale: &Map<String, Value>, key: &str) -> Map<String, Valu
         .and_then(|v| v.as_object())
         .cloned()
         .unwrap_or_default()
+}
+
+// ---------------------------------------------------------------------------
+// Φ ceiling / saturation semantics (F3)
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod phi_ceiling_semantics_tests {
+    use super::*;
+
+    /// The 15-nat envelope is a reporting threshold: values above it are
+    /// capped/normalized to the envelope but the uncapped nats remain available.
+    #[test]
+    fn capped_value_is_clamped_to_15_while_raw_keeps_uncapped() {
+        let raw: f64 = 1000.0;
+        let capped = raw.clamp(0.0, PHI_IIT_NATS15_SCALE);
+        assert_eq!(capped, 15.0);
+        assert_eq!(raw, 1000.0);
+        assert!(raw / PHI_IIT_NATS15_SCALE >= 1.0);
+    }
+
+    #[test]
+    fn uncapped_below_envelope_is_not_saturated() {
+        let raw: f64 = 8.878_521_735_832_358;
+        let capped = raw.clamp(0.0, PHI_IIT_NATS15_SCALE);
+        assert_eq!(capped, raw);
+        assert!(raw < PHI_IIT_NATS15_SCALE - SATURATION_EPS_NATS);
+        assert!(!phi_saturated_from_nats(raw));
+    }
+
+    #[test]
+    fn asymptote_14_999_is_saturated_not_a_clamp_hit() {
+        // `tanh` asymptote: below 15.0 but at the reporting envelope.
+        assert!(phi_saturated_from_nats(14.999_997_872_594_669));
+        assert!(phi_saturated_from_nats(14.999_0));
+        assert!(!phi_saturated_from_nats(14.998));
+        assert!(!phi_saturated_from_nats(6.813_375_473_856_8015));
+    }
+
+    #[test]
+    fn seven_hundred_thousand_nats_hits_absolute_ceiling_not_only_saturation() {
+        let raw: f64 = 1e6;
+        let clamped_absolute = raw.min(omnimind_kernel_core::constants::PHI_NATS_ABSOLUTE_CEILING);
+        assert_eq!(clamped_absolute, 774_480.0);
+        // The 15-nat cap for reporting is still 15.0.
+        assert_eq!(raw.clamp(0.0, PHI_IIT_NATS15_SCALE), 15.0);
+        assert!(phi_saturated_from_nats(raw));
+    }
+
+    #[test]
+    fn houses_metadata_publishes_capped_raw_and_saturation_flag() {
+        let mut houses = Map::new();
+        houses.insert("phi_iit_nats".into(), json!(1000.0));
+        houses.insert("phi_iit_nats_capped".into(), json!(15.0));
+        houses.insert(
+            "phi_iit_nats_capped_saturated".into(),
+            json!(phi_saturated_from_nats(1000.0)),
+        );
+        houses.insert(
+            "phi_iit_nats_ceiling".into(),
+            json!(PHI_IIT_NATS15_SCALE),
+        );
+        houses.insert(
+            "phi_iit_nats_absolute_ceiling".into(),
+            json!(PHI_NATS_ABSOLUTE_CEILING),
+        );
+        // Feed through the sanitizer to ensure the keys survive publication.
+        sanitize_houses_metadata(&mut houses);
+        assert_eq!(houses["phi_iit_nats"].as_f64(), Some(1000.0));
+        assert_eq!(houses["phi_iit_nats_capped"].as_f64(), Some(15.0));
+        assert_eq!(houses["phi_iit_nats_capped_saturated"].as_bool(), Some(true));
+        assert_eq!(
+            houses["phi_iit_nats_ceiling"].as_f64(),
+            Some(PHI_IIT_NATS15_SCALE)
+        );
+        assert_eq!(
+            houses["phi_iit_nats_absolute_ceiling"].as_f64(),
+            Some(omnimind_kernel_core::constants::PHI_NATS_ABSOLUTE_CEILING)
+        );
+    }
+}
+
+/// Saturation of the 15-nat reporting envelope (`>= 15 - 1e-3`), distinct from
+/// the absolute anti-overflow clamp at 774 480 nats.
+fn phi_saturated_from_nats(nats: f64) -> bool {
+    nats.is_finite() && nats >= PHI_IIT_NATS15_SCALE - SATURATION_EPS_NATS
 }

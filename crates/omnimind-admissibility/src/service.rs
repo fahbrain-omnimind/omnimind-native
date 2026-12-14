@@ -41,14 +41,30 @@ use crate::parquet_lake;
 /// Nome canônico do serviço.
 pub const SERVICE_NAME: &str = "omnimind-admissibility-service";
 /// Diretório de estado padrão (contrato/manifesto).
-pub const DEFAULT_STATE_DIR: &str = "/tmp/omnimind/run/admissibility";
+/// Raiz padrão de estado por serviço, sem hardcode de `/tmp/omnimind/run`:
+/// `$OMNIMIND_RUN_ROOT` (senão `~/.local/share/omnimind/run`) concat com
+/// `<run_id>`.
+pub fn default_run_root() -> PathBuf {
+    omnimind_kernel_core::runtime_root::default_run_root()
+}
+
+/// Default state dir (contract §1): `$OMNIMIND_RUN_ROOT/admissibility` (senão
+/// `~/.local/share/omnimind/run/admissibility`).
+pub fn default_state_dir() -> PathBuf {
+    default_run_root().join("admissibility")
+}
+
+/// Alias de [`default_state_dir`] para o nome `DEFAULT_STATE_DIR`
+/// (constante: `PathBuf` não é `const`, então um `fn` mantém os chamadores
+/// intactos quando substituem por `default_state_dir()`).
+pub const DEFAULT_STATE_DIR: &str = "admissibility";
 /// Frame quente do workspace (fonte observada, somente leitura).
 pub const DEFAULT_SHM_PATH: &str = "/dev/shm/omnimind_workspace.bin";
 /// Região do frame do workspace (8 MiB, igual ao mailbox do workspace).
 pub const DEFAULT_SHM_MAX_BYTES: usize = 8 * 1024 * 1024;
-/// Snapshot da federação Dodecatíade escrito pelo integration-loop.
-pub const DEFAULT_DODECATIAD_LIVE_PATH: &str =
-    "/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json";
+/// Snapshot da federação Dodecatíade escrito pelo integration-loop:
+/// `$OMNIMIND_RUN_ROOT/integration-loop/federation/dodecatiad_live.json` (senão
+/// `~/.local/share/omnimind/run/...`); `OMNI_DODECATIAD_LIVE` sobrepor.
 /// Env var que sobrescreve o caminho do snapshot da federação.
 pub const OMNI_DODECATIAD_LIVE_ENV: &str = "OMNI_DODECATIAD_LIVE";
 /// Mínimo de pares emparelhados para emitir acoplamento defasado.
@@ -141,7 +157,7 @@ pub fn sleep_interruptible(ms: u64) -> bool {
 pub fn dodecatiad_live_path_from_env() -> PathBuf {
     match std::env::var(OMNI_DODECATIAD_LIVE_ENV) {
         Ok(v) if !v.trim().is_empty() => PathBuf::from(v),
-        _ => PathBuf::from(DEFAULT_DODECATIAD_LIVE_PATH),
+        _ => default_run_root().join("integration-loop/federation/dodecatiad_live.json"),
     }
 }
 
@@ -161,7 +177,7 @@ pub struct ServiceConfig {
 impl Default for ServiceConfig {
     fn default() -> Self {
         Self {
-            state_dir: PathBuf::from(DEFAULT_STATE_DIR),
+            state_dir: default_state_dir(),
             shm_path: PathBuf::from(DEFAULT_SHM_PATH),
             shm_offset: 0,
             shm_max_bytes: DEFAULT_SHM_MAX_BYTES,
@@ -1079,7 +1095,7 @@ pub fn usage_text() -> &'static str {
 
   --ticks N                 número de ciclos (0 = infinito; padrão 0)
   --interval-ms MS          intervalo entre ciclos em ms (padrão 1000)
-  --state-dir PATH          diretório de estado (padrão /tmp/omnimind/run/admissibility)
+  --state-dir PATH          diretório de estado (padrão $OMNIMIND_RUN_ROOT/admissibility)
   --shm-path PATH           frame OMNIHOT1 observado (padrão /dev/shm/omnimind_workspace.bin)
   --shm-max-bytes N         região do frame (padrão 8388608)
   --dodecatiad-live PATH    snapshot da federação (padrão do integration-loop)

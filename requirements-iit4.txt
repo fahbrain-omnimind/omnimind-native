@@ -1,0 +1,9 @@
+# Offline IIT 4.0 (PyPhi 2.0) dependencies for CPU-only analysis (`scripts/iit4_mesh_offline.py`).
+# Requires Python >= 3.13 (install into a dedicated venv, e.g. `/content/venvs/pyphi`,
+# separate from the Python 3.12 runtime venv `/content/venvs/omnimind`).
+#
+# Install with:
+#   uv venv --python /usr/bin/python3 /content/venvs/pyphi
+#   uv pip install --python /content/venvs/pyphi/bin/python -r requirements-iit4.txt
+
+pyphi[emd] @ git+https://github.com/wmayner/pyphi.git@a01f8e9e2af3100fb111da707d8186f70fd6b136

@@ -17,6 +17,8 @@ omnimind-shm = { path = "../omnimind-shm" }
 # Lake Parquet (caminho nativo de troca; mesmas versões do workspace).
 arrow = "53"
 parquet = { version = "53", features = ["arrow", "snap"] }
+# Raiz padrão de runtime compartilhada (`$OMNIMIND_RUN_ROOT` → home).
+omnimind-kernel-core = { path = "../omnimind-kernel-core" }
 
 [dev-dependencies]
 tempfile = "3.8"

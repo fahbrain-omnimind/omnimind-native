@@ -12,7 +12,7 @@
 #   wave           1 = onda atual (A/B/C/D) ; 2 = onda seguinte
 #   owner          agente responsável (unassigned-wave2 quando não atribuído)
 #   service        nome canônico do serviço/systemd-less unit (null se não se aplica)
-#   run_id         chave de /tmp/omnimind/run/<run_id> (null se não se aplica)
+#   run_id         chave de ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/<run_id> (null se não se aplica)
 #   binary         target binário esperado (nome do executável)
 #   binary_source  caminho do src/bin/<bin>.rs seguindo o contrato de runtime
 #   service_args   argumentos padrão para modo contínuo (contrato: --ticks 0)
@@ -27,8 +27,14 @@
 
 schema: omnimind-runtime-manifest/v1
 generated_at: "2026-12-12T00:00:00Z"
-runtime_root: /tmp/omnimind/run
-metrics_aggregate: /tmp/omnimind/run/metrics_aggregate.json
+# Raiz padrão do runtime sem hardcode de `/tmp/omnimind/run`:
+#   $OMNIMIND_RUN_ROOT quando definido e não vazio, senão
+#   ~/.local/share/omnimind/run (mesma convenção de
+#   scripts/omnimind_vm_supervisor.sh e scripts/omnimind_boot_restore.sh).
+# `~` é expandido pelo interpretador/supervisor ao carregar o manifest.
+runtime_root: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}
+runtime_root_default: ~/.local/share/omnimind/run
+metrics_aggregate: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/metrics_aggregate.json
 build_target_dir: /content/omnimind-native/target
 supervisor: scripts/omnimind_vm_supervisor.sh
 service_source_convention: crates/<crate>/src/bin/omnimind-<module>-service.rs
@@ -45,9 +51,9 @@ crates:
     binary_source: crates/omnimind-integration-loop/src/bin/omnimind-integration-loop-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/integration-loop/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/integration-loop/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/integration-loop/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/integration-loop/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -64,13 +70,13 @@ crates:
     binary_source: crates/omnimind-workspace-core/src/bin/omnimind-workspace-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/workspace/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/workspace/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/workspace/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/workspace/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
-    status_reason: binário de serviço presente em src/bin; run_id canônico workspace (DEFAULT_STATE_DIR /tmp/omnimind/run/workspace)
+    status_reason: binário de serviço presente em src/bin; run_id canônico workspace (DEFAULT_STATE_DIR ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/workspace)
 
   - crate: omnimind-shm
     path: crates/omnimind-shm
@@ -83,9 +89,9 @@ crates:
     binary_source: crates/omnimind-shm/src/bin/omnimind-shm-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/shm/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/shm/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/shm/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/shm/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -102,13 +108,13 @@ crates:
     binary_source: crates/omnimind-kernel-core/src/bin/omnimind-kernel-core-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/kernel-core/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/kernel-core/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/kernel-core/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/kernel-core/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: [omnimind-kernel-engines-service, omnimind-freud10d-loader]
     status: present
-    status_reason: alias canônico presente; implementação em omnimind-kernel-engines-service, mesmo state_dir /tmp/omnimind/run/kernel-core; loader procfs depende de guest/i5
+    status_reason: alias canônico presente; implementação em omnimind-kernel-engines-service, mesmo state_dir ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/kernel-core; loader procfs depende de guest/i5
 
   - crate: omnimind-mesh
     path: crates/omnimind-mesh
@@ -121,9 +127,9 @@ crates:
     binary_source: crates/omnimind-mesh/src/bin/omnimind-mesh-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/mesh/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/mesh/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/mesh/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/mesh/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -140,9 +146,9 @@ crates:
     binary_source: crates/omnimind-admissibility/src/bin/omnimind-admissibility-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/admissibility/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/admissibility/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/admissibility/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/admissibility/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -159,9 +165,9 @@ crates:
     binary_source: crates/omnimind-affect/src/bin/omnimind-affect-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/affect/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/affect/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/affect/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/affect/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -178,9 +184,9 @@ crates:
     binary_source: crates/omnimind-bayesian/src/bin/omnimind-bayesian-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/bayesian/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/bayesian/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/bayesian/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/bayesian/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -197,9 +203,9 @@ crates:
     binary_source: crates/omnimind-consciousness/src/bin/omnimind-consciousness-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/consciousness/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/consciousness/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/consciousness/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/consciousness/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -216,9 +222,9 @@ crates:
     binary_source: crates/omnimind-iit/src/bin/omnimind-iit-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/iit/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/iit/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/iit/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/iit/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -330,9 +336,9 @@ crates:
     binary_source: crates/omnimind-septenary/src/bin/omnimind-septenary-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/septenary/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/septenary/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/septenary/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/septenary/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -347,11 +353,11 @@ crates:
     run_id: shadow
     binary: omnimind-shadow-service
     binary_source: crates/omnimind-shadow/src/bin/omnimind-shadow-service.rs
-    service_args: --ticks 0 --interval-ms 1000 --project-root /tmp/omnimind/run/gemelo
+    service_args: --ticks 0 --interval-ms 1000 --project-root ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/gemelo
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/shadow/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/shadow/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/shadow/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/shadow/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: [omnimind-gemelo-daemon, omnimind-mps-export]
     status: present
@@ -368,9 +374,9 @@ crates:
     binary_source: crates/omnimind-ternary/src/bin/omnimind-ternary-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/ternary/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/ternary/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/ternary/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/ternary/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present
@@ -406,9 +412,9 @@ crates:
     binary_source: crates/omnimind-vector/src/bin/omnimind-vector-service.rs
     service_args: --ticks 0 --interval-ms 1000
     db_engine: sqlite
-    db_path: /tmp/omnimind/run/vector/state.sqlite
+    db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/vector/state.sqlite
     db_wal: true
-    metrics_path: /tmp/omnimind/run/vector/metrics.json
+    metrics_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/vector/metrics.json
     metrics_schema: omnimind-runtime-metrics/v1
     aux_binaries: []
     status: present

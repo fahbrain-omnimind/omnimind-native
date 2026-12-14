@@ -100,9 +100,11 @@ fn service_path_matches_python_production_on_every_fixture_case() {
             true,
             "{name}: nenhuma partição avaliada"
         );
-        // A enumeração canônica (paridade com o Python de produção) cobre no
-        // máximo `2^(D-1)-1` bipartições; quando cobre menos, o serviço
-        // declara `search_bound = upper_bound_mip_subset` em vez de "exato".
+        // A enumeração de força bruta cobre todas as `2^(D-1)-1` bipartições
+        // quando `D <= max_exact_dim` (padrão 10), então `exact` é verdadeiro
+        // nesse caso; para `D > max_exact_dim` ou método espectral o
+        // subconjunto é próprio e o serviço declara `search_bound` de cota
+        // superior em vez de "exato".
         let full_space = (1usize << (res.n_variables - 1)) - 1;
         assert!(
             res.partitions_evaluated <= full_space,

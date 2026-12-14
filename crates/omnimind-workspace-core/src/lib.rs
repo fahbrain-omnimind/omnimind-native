@@ -26,7 +26,9 @@ pub mod types;
 pub mod workspace;
 
 pub use service::{
-    atomic_write, build_id, frame_len_from_file, install_signal_handlers, sleep_interruptible,
+    atomic_write, build_id, default_mesh_state_path, default_run_root, default_service_state_dir,
+    default_state_dir, default_workspace_state_dir, dodecatiad_live_path_from_env,
+    frame_len_from_file, install_signal_handlers, mesh_state_path_from_env, sleep_interruptible,
     status_report, stop_requested, workspace_config_for, ServiceConfig, ServiceResult,
     TickOutcome, WorkspaceService, DEFAULT_SHM_MAX_BYTES, DEFAULT_SHM_PATH, DEFAULT_STATE_DIR,
     SERVICE_NAME,

@@ -1973,7 +1973,12 @@ impl SharedWorkspace {
         // Final multiplicative realization fold (soft-compressed pre-tanh gain to avoid 15-nat ceiling pegging).
         let rf = self.compute_realization_metrics()["realization_factor"];
         let k = 1.5;
-        let phi_final = (0.75 * phi * (1.0 + rf).powf(1.0 / k)).tanh().clamp(0.0, 1.0);
+        // Honest saturation: the `tanh` estimator is asymptotic, so
+        // `14.999+` maps to ≈ 1.0 and would multiply to ≈ 14.9999, never
+        // reaching `15.0` in the final nats. Flag saturation from the
+        // pre-tanh nats instead of silently reporting `ceiling_hit: false`.
+        let phi_pre_tanh_nats = phi * (1.0 + rf).powf(1.0 / k);
+        let phi_final = (0.75 * phi_pre_tanh_nats).tanh().clamp(0.0, 1.0);
         let mut phi_nats = denormalize_phi(phi_final);
 
         // Minimum suture: if below PHI_THRESHOLD, boost with RNN causal.
@@ -2010,7 +2015,12 @@ impl SharedWorkspace {
             Some(s) => format!("compute_phi_from_integrations|local:{phi_local_nats:.4}|external:{s}"),
             None => format!("compute_phi_from_integrations|local:{phi_local_nats:.4}"),
         };
-        let pv = PhiValue::from_nats(phi_nats, &source);
+        // Honest saturation: the `tanh` estimator is asymptotic, so `14.999+`
+        // is `saturated` instead of silently reporting `ceiling_hit: false`.
+        // The 15-nat envelope is a reporting threshold; the absolute ceiling
+        // is the anti-overflow clamp (774 480 nats).
+        let phi_saturated = phi_pre_tanh_nats >= DEFAULT_CEILING_NATS - SATURATION_EPS_NATS;
+        let pv = PhiValue::from_nats_with_flags(phi_nats, &source, phi_saturated, phi_nats);
         *self.phi_cache.lock() = Some(pv.clone());
         *self.phi_cache_timestamp.lock() = now_epoch();
         self.save_phi_cache_to_file();

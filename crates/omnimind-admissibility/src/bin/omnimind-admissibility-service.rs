@@ -3,8 +3,11 @@
 //!
 //! ```bash
 //! omnimind-admissibility-service --ticks 3 --interval-ms 50 \
-//!     --state-dir /tmp/omnimind/run/admissibility
-//! omnimind-admissibility-service --status --state-dir /tmp/omnimind/run/admissibility
+//!     --state-dir "$OMNIMIND_RUN_ROOT/admissibility"
+
+//! omnimind-admissibility-service --status --state-dir "$OMNIMIND_RUN_ROOT/admissibility"
+//!
+//! Sem `OMNIMIND_RUN_ROOT`, o default é `~/.local/share/omnimind/run/admissibility`.
 //! ```
 //!
 //! `--ticks 0` (padrão) roda até SIGTERM/SIGINT; `--once` equivale a
@@ -15,7 +18,7 @@ use std::process::ExitCode;
 
 use omnimind_admissibility::service::{
     install_signal_handlers, sleep_interruptible, status_report, stop_requested, usage_text,
-    Service, ServiceConfig, DEFAULT_DODECATIAD_LIVE_PATH, DEFAULT_SHM_MAX_BYTES,
+    Service, ServiceConfig, DEFAULT_SHM_MAX_BYTES,
     DEFAULT_SHM_PATH, DEFAULT_STATE_DIR, OMNI_DODECATIAD_LIVE_ENV, SERVICE_NAME,
 };
 
@@ -36,6 +39,7 @@ fn parse_args() -> Result<(Flags, ServiceConfig), ExitCode> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut flags = Flags::default();
     let mut cfg = ServiceConfig::default();
+    cfg.state_dir = default_state_dir();
     cfg.state_dir = PathBuf::from(DEFAULT_STATE_DIR);
     cfg.shm_path = PathBuf::from(DEFAULT_SHM_PATH);
     cfg.shm_max_bytes = DEFAULT_SHM_MAX_BYTES;

@@ -34,11 +34,36 @@ use serde_json::{json, Map, Value};
 use crate::types::{now_epoch, ModuleState, WorkspaceConfig};
 use crate::workspace::SharedWorkspace;
 
+/// Resolve a raiz padrão de estado (`$OMNIMIND_RUN_ROOT` →
+/// `~/.local/share/omnimind/run`) via helper compartilhado do kernel.
+pub fn default_run_root() -> std::path::PathBuf {
+    omnimind_kernel_core::runtime_root::default_run_root()
+}
+
 /// Canonical service name written into `metrics.json` and `service_runs`.
 pub const SERVICE_NAME: &str = "omnimind-workspace-service";
 
+/// Raiz padrão de estado por serviço, sem hardcode de `/tmp/omnimind/run`:
+/// `$OMNIMIND_RUN_ROOT` (senão `~/.local/share/omnimind/run`) concat com
+/// `<run_id>`.
+pub fn default_service_state_dir(run_id: &str) -> PathBuf {
+    default_run_root().join(run_id)
+}
+
+/// Raiz padrão do estado do workspace: `$OMNIMIND_RUN_ROOT/workspace` (senão
+/// `~/.local/share/omnimind/run/workspace`).
+pub fn default_workspace_state_dir() -> PathBuf {
+    default_service_state_dir("workspace")
+}
+
 /// Default state dir (contract §1).
-pub const DEFAULT_STATE_DIR: &str = "/tmp/omnimind/run/workspace";
+pub fn default_state_dir() -> PathBuf {
+    default_workspace_state_dir()
+}
+
+/// Compatibilidade: alias de [`default_state_dir`] para chamadores que usam o
+/// nome antigo.
+pub const DEFAULT_STATE_DIR: &str = "workspace";
 
 /// Default `OMNIHOT1` region (contract task: `/dev/shm/omnimind_workspace.bin`).
 pub const DEFAULT_SHM_PATH: &str = "/dev/shm/omnimind_workspace.bin";
@@ -58,9 +83,17 @@ pub const DEFAULT_EMBEDDING_DIM: usize = 256;
 /// `omnimind-integration-loop-service`.
 pub const OMNI_DODECATIAD_LIVE_ENV: &str = "OMNI_DODECATIAD_LIVE";
 
-/// Default federation snapshot (contract: integration-loop federation dir).
-pub const DEFAULT_DODECATIAD_LIVE_PATH: &str =
-    "/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json";
+/// Default federation snapshot: `$OMNIMIND_RUN_ROOT/integration-loop/
+/// federation/dodecatiad_live.json` (senão
+/// `~/.local/share/omnimind/run/integration-loop/...`); `OMNI_DODECATIAD_LIVE`
+/// sobrepor. Sem hardcode de `/tmp/omnimind/run`.
+pub fn dodecatiad_live_path_from_env() -> PathBuf {
+    match std::env::var(OMNI_DODECATIAD_LIVE_ENV) {
+        Ok(v) if !v.trim().is_empty() => PathBuf::from(v),
+        _ => default_service_state_dir("integration-loop")
+            .join("federation/dodecatiad_live.json"),
+    }
+}
 
 /// Module prefix used to publish each house into the `SharedWorkspace`.
 pub const DODECATIAD_MODULE_PREFIX: &str = "dodeca.";
@@ -97,8 +130,12 @@ pub fn dodecatiad_module_name(house: &str) -> String {
 /// Env var that points the service at the mesh `state.sqlite`.
 pub const OMNI_MESH_STATE_ENV: &str = "OMNI_MESH_STATE";
 
-/// Default mesh state DB (contract: `omnimind-mesh-service --state-dir`).
-pub const DEFAULT_MESH_STATE_PATH: &str = "/tmp/omnimind/run/mesh/state.sqlite";
+/// Default mesh state DB: `$OMNIMIND_RUN_ROOT/mesh/state.sqlite` (senão
+/// `~/.local/share/omnimind/run/mesh/state.sqlite`); `OMNI_MESH_STATE` sobrepor.
+/// Sem hardcode de `/tmp/omnimind/run`.
+pub fn default_mesh_state_path() -> PathBuf {
+    default_service_state_dir("mesh").join("state.sqlite")
+}
 
 /// Env var for an explicitly published 464D vector artefact (JSON).
 pub const OMNI_MESH_VECTOR_ENV: &str = "OMNI_MESH_VECTOR";
@@ -160,7 +197,7 @@ pub const MESH_BLOCKS: [MeshBlockSpec; 15] = [
 pub fn mesh_state_path_from_env() -> PathBuf {
     match std::env::var(OMNI_MESH_STATE_ENV) {
         Ok(v) if !v.trim().is_empty() => PathBuf::from(v),
-        _ => PathBuf::from(DEFAULT_MESH_STATE_PATH),
+        _ => default_mesh_state_path(),
     }
 }
 
@@ -206,16 +243,6 @@ pub fn mesh_vector_artifact_path(state_path: &Path) -> Option<PathBuf> {
         }
     }
     None
-}
-
-
-/// Resolve the effective `dodecatiad_live` path: `OMNI_DODECATIAD_LIVE` when
-/// set and non-empty, otherwise the contract default.
-pub fn dodecatiad_live_path_from_env() -> PathBuf {
-    match std::env::var(OMNI_DODECATIAD_LIVE_ENV) {
-        Ok(v) if !v.trim().is_empty() => PathBuf::from(v),
-        _ => PathBuf::from(DEFAULT_DODECATIAD_LIVE_PATH),
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -519,7 +546,8 @@ pub fn sleep_interruptible(ms: u64) -> bool {
 /// Everything the service needs to locate state, DB, metrics and the frame.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ServiceConfig {
-    /// `/tmp/omnimind/run/workspace` by default.
+    /// `$OMNIMIND_RUN_ROOT/workspace` (senão
+    /// `~/.local/share/omnimind/run/workspace`) by default.
     pub state_dir: PathBuf,
     /// Workspace latent dimension.
     pub embedding_dim: usize,
@@ -544,7 +572,8 @@ pub struct ServiceConfig {
     #[serde(default = "dodecatiad_live_path_from_env")]
     pub dodecatiad_live_path: PathBuf,
     /// Mesh 464D `state.sqlite` written by `omnimind-mesh-service`.
-    /// `OMNI_MESH_STATE` overrides the default (`/tmp/omnimind/run/mesh/state.sqlite`).
+    /// `OMNI_MESH_STATE` overrides the default
+    /// (`$OMNIMIND_RUN_ROOT/mesh/state.sqlite`).
     #[serde(default = "mesh_state_path_from_env")]
     pub mesh_state_path: PathBuf,
 }
@@ -553,7 +582,7 @@ impl Default for ServiceConfig {
     fn default() -> Self {
         let defaults = WorkspaceConfig::default();
         Self {
-            state_dir: PathBuf::from(DEFAULT_STATE_DIR),
+            state_dir: default_state_dir(),
             embedding_dim: DEFAULT_EMBEDDING_DIM,
             shm_path: PathBuf::from(DEFAULT_SHM_PATH),
             shm_offset: 0,
@@ -584,7 +613,7 @@ impl ServiceConfig {
         self.state_dir.join("service.json")
     }
     /// The `SharedWorkspace` workspace dir. It is exactly `--state-dir`
-    /// (default `/tmp/omnimind/run/workspace`), as the contract requires the
+    /// (default `$OMNIMIND_RUN_ROOT/workspace`), as the contract requires the
     /// `WorkspaceConfig` to point at that path; the phi cache and the service
     /// DB/metrics live side by side there.
     pub fn workspace_dir(&self) -> PathBuf {
@@ -1056,11 +1085,14 @@ fn parse_dodecatiad_live(
     let g = |k: &str| as_f64_opt(houses.get(k));
     let phi_nats = g("phi_iit_nats").or_else(|| g("phi"));
     let phi_normalized = g("phi_iit_normalized").or_else(|| g("phi_composite_effective"));
-    let phi_ceiling_nats = g("phi_iit_nats_ceiling");
-    // The producer publishes its own saturation flag; propagate it verbatim.
+    // 15-nat reporting envelope (honest threshold, not the 774 480 clamp).
+    let phi_ceiling_nats = g("phi_iit_nats_ceiling").or_else(|| g("phi_ceiling_nats"));
+    // The producer publishes its own saturation flag; derive it when missing so
+    // a `14.999+` (tanh asymptote) is never reported as `saturated: false`.
     let phi_saturated = houses
         .get("phi_iit_nats_capped_saturated")
-        .and_then(|v| v.as_bool());
+        .and_then(|v| v.as_bool())
+        .or_else(|| phi_nats.map(|v| v >= phi_ceiling_nats.unwrap_or(15.0) - 1e-3));
     let phi_source = houses
         .get("phi_source")
         .and_then(|v| v.as_str())
@@ -2028,6 +2060,9 @@ pub struct TickOutcome {
     pub phi_normalized: Option<f64>,
     pub phi_status: String,
     pub phi_reason: Option<String>,
+    /// `saturated` (15-nat envelope) — set when the estimator reached
+    /// `ceiling_nats - epsilon`; distinct from the anti-overflow `ceiling_hit`.
+    pub phi_saturated: Option<bool>,
     /// `ceiling_hit` derived from `phi_nats` vs the 15-nat scale (never false
     /// when the value is at the ceiling).
     pub phi_ceiling_hit: Option<bool>,
@@ -2560,13 +2595,16 @@ impl WorkspaceService {
             .unwrap_or("absent")
             .to_string();
         out.phi_ceiling_hit = if out.phi_status == "measured" {
-            phi_at_ceiling(sql_opt(Some(final_phi.value)))
+            // `ceiling_hit` (anti-overflow) and `saturated` (15-nat envelope)
+            // are distinct: 14.999+ is saturated, not a clamp hit.
+            Some(final_phi.is_saturated())
         } else {
             None
         };
         out.phi_reason = final_phi_json["status_reason"]
             .as_str()
             .map(|s| s.to_string());
+        out.phi_saturated = Some(final_phi.is_saturated());
         out.psi = triad.psi;
         out.sigma = triad.sigma;
 
@@ -3020,7 +3058,7 @@ impl WorkspaceService {
     }
 
     /// Read the mesh 464D state (`OMNI_MESH_STATE`, default
-    /// `/tmp/omnimind/run/mesh/state.sqlite`) and publish it as the live
+    /// `$OMNIMIND_RUN_ROOT/mesh/state.sqlite`) and publish it as the live
     /// `mesh.464d` workspace module through a deterministic 464→`embedding_dim`
     /// projection. Returns the `domain.mesh_464d` document.
     ///
@@ -3532,6 +3570,7 @@ impl WorkspaceService {
                     "phi_reason": out.phi_reason,
                     "phi_metric_id": PHI_WORKSPACE_METRIC_ID,
                     "phi_ceiling_hit": out.phi_ceiling_hit,
+                    "phi_saturated": out.phi_saturated,
                     "machine_id": out.machine_id,
                     "machine_id_source": out.machine_id_source,
                     "psi": fin(out.psi),
@@ -3845,7 +3884,7 @@ fn origin_map() -> Value {
         "shm_reader": "crates/omnimind-shm (read_omnihot1_file)",
         "host_telemetry": "/proc/stat, /proc/loadavg, /proc/meminfo, /proc/uptime, cgroup v2",
         "dodecatiad_live": "omnimind-integration-loop-service → federation/dodecatiad_live.json (env OMNI_DODECATIAD_LIVE)",
-        "mesh_464d": "omnimind-mesh-service → /tmp/omnimind/run/mesh/state.sqlite (env OMNI_MESH_STATE; tabela mesh_cycles, fallback metrics.json); z_464 quando publicado (env OMNI_MESH_VECTOR ou mesh_z_464.json)",
+        "mesh_464d": format!("omnimind-mesh-service → {} (env OMNI_MESH_STATE; tabela mesh_cycles, fallback metrics.json); z_464 quando publicado (env OMNI_MESH_VECTOR ou mesh_z_464.json)", default_mesh_state_path().display()),
         "phi": "phi.workspace_causal_nats = workspace.calculate_phi_measurement; phi.dodecatiad_federated_nats = houses.phi_iit_nats (canonical; never merged)",
         "machine_id": "machine_id do documento federado quando declarado; senão sha256(DMI+CPU+kernel+RAM) — hostname do container nunca identifica a máquina",
         "frame_format": "OMNIHOT1: [8B magic][4B header_len BE][4B payload_len BE][header_json][gzip payload]",

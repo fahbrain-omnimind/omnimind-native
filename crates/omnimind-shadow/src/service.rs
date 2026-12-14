@@ -40,7 +40,23 @@ use crate::kernel_ternary::KernelTernaryConfig;
 /// Nome canônico do serviço.
 pub const SERVICE_NAME: &str = "omnimind-shadow-service";
 /// Diretório de estado padrão (o mesmo do `runtime/manifest.yaml`).
-pub const DEFAULT_STATE_DIR: &str = "/tmp/omnimind/run/shadow";
+/// Raiz padrão de estado por serviço, sem hardcode de `/tmp/omnimind/run`:
+/// `$OMNIMIND_RUN_ROOT` (senão `~/.local/share/omnimind/run`) concat com
+/// `<run_id>`.
+pub fn default_run_root() -> PathBuf {
+    omnimind_kernel_core::runtime_root::default_run_root()
+}
+
+/// Default state dir (contract §1): `$OMNIMIND_RUN_ROOT/shadow` (senão
+/// `~/.local/share/omnimind/run/shadow`).
+pub fn default_state_dir() -> PathBuf {
+    default_run_root().join("shadow")
+}
+
+/// Alias de [`default_state_dir`] para o nome `DEFAULT_STATE_DIR` (constante:
+/// `PathBuf` não é `const`, então o nome antigo continua compilando como
+/// identificador via [`default_state_dir`]).
+pub const DEFAULT_STATE_DIR: &str = "shadow";
 /// Arquivo SQLite do serviço.
 pub const DB_FILE: &str = "state.sqlite";
 /// Arquivo de métricas.
@@ -180,7 +196,7 @@ impl Default for ServiceConfig {
         Self {
             ticks: 0,
             interval_ms: 1000,
-            state_dir: PathBuf::from(DEFAULT_STATE_DIR),
+            state_dir: default_state_dir(),
             mode: ModeArg::Observer,
             project_root: None,
             shm_path: None,
@@ -291,7 +307,7 @@ pub fn usage_text() -> &'static str {
 
   --ticks N                número de ticks (0 = infinito; padrão 0)
   --interval-ms MS         intervalo entre ticks em ms (padrão 1000)
-  --state-dir PATH         diretório de estado (padrão /tmp/omnimind/run/shadow)
+  --state-dir PATH         diretório de estado (padrão $OMNIMIND_RUN_ROOT/shadow)
   --mode M                 observer | full-twin | auto-failover (padrão observer)
   --project-root PATH      raiz do projeto lida pelo gêmeo (primário/dodecatiad)
   --shm-path PATH          frame NSH do observador (padrão /dev/shm/omnimind_gemelo_observer.bin)
@@ -314,7 +330,7 @@ where
     }
 
     let mut cfg = ServiceConfig::default();
-    let mut common = CommonArgs::with_defaults(DEFAULT_STATE_DIR);
+    let mut common = CommonArgs::with_defaults(default_state_dir());
     let mut tuning_seen = false;
 
     while let Some(arg) = scanner.next_arg() {

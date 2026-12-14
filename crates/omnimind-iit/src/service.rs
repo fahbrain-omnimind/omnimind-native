@@ -38,7 +38,8 @@ use rusqlite::{Connection, OptionalExtension};
 use serde_json::{json, Value};
 
 use crate::gaussian_phi::{
-    compute_gaussian_phi_star, GaussianPhiStarConfig, GaussianPhiStarResult, PhiStarMethod,
+    compute_gaussian_phi_star, exhaustive_partition_count, GaussianPhiStarConfig,
+    GaussianPhiStarResult, PhiStarMethod,
 };
 use crate::snapshot::{self, IitSnapshot, LakeSummary};
 use crate::telemetry::{self, ChannelStat, SamplePlan, SeriesGrid};
@@ -758,20 +759,18 @@ pub fn phi_from_series(
 /// Identidade honesta da métrica a partir do resultado.
 ///
 /// `exact` só é declarado quando o conjunto de partições avaliado cobre
-/// **todas** as `2^(D-1)-1` bipartições. A enumeração canônica do motor
-/// (paridade com o Python de produção) considera apenas os subconjuntos que
-/// contêm o índice 0 e têm tamanho `<= D/2`; para `D >= 4` isso é um
-/// subconjunto próprio, então Φ* é uma **cota superior** da MIP exaustiva e
-/// assim é publicado (não se vende cota como valor exato).
+/// **todas** as `2^(D-1)-1` bipartições. A enumeração de força bruta agora
+/// cobre o espaço inteiro para `D <= max_exact_dim` (o caminho espectral usa
+/// `D-1` cortes de sweep + singletons + dedup e nunca cobre tudo), então
+/// `exact` passa a ser `true` nesse caso e o `metric_id` termina em
+/// `.brute_force.exact`. Para `D > max_exact_dim` ou método espectral o valor
+/// continua sendo cota superior (`upper_bound_mip_subset` /
+/// `upper_bound_spectral_bisection`) — nunca se vende cota como valor exato.
 fn identity_for(result: &GaussianPhiStarResult) -> PhiMetricIdentity {
     let method = result.bisection_method.to_string();
-    let full_space = if result.n_variables >= 2 {
-        (1usize << (result.n_variables - 1)) - 1
-    } else {
-        1
-    };
+    let full_space = exhaustive_partition_count(result.n_variables);
     let exhaustive_search = method == "brute_force";
-    let covers_all = exhaustive_search && result.partitions_evaluated == full_space;
+    let covers_all = exhaustive_search && full_space > 0 && result.partitions_evaluated == full_space;
     let exact = covers_all;
     let bound = if exact {
         "exact"
@@ -1987,5 +1986,38 @@ mod tests {
         } else {
             assert!(phi["ceiling"].is_object());
         }
+    }
+
+    #[test]
+    fn d6_full_enumeration_declares_exact_with_full_coverage() {
+        // Mesmo gerador D=6 do motor (corte fraco {4,5} vs {0,1,2,3}, canal 0
+        // na metade maior): agora as 31 = 2^(6-1)-1 partições são avaliadas.
+        let x = crate::gaussian_phi::d6_weak_cut_series(3000);
+        let cfg = GaussianPhiStarConfig {
+            method: PhiStarMethod::BruteForce,
+            max_exact_dim: 10,
+            ..Default::default()
+        };
+        let res = compute_gaussian_phi_star(&x, &cfg).expect("D=6");
+        assert_eq!(res.partitions_evaluated, 31);
+        let identity = identity_for(&res);
+        assert!(identity.exact, "esperado exact=true com as 31 partições");
+        assert_eq!(identity.search_bound, "exact");
+        assert_eq!(identity.coverage, Some(1.0));
+        assert!(
+            identity.metric_id.ends_with(".brute_force.exact"),
+            "metric_id inesperado: {}",
+            identity.metric_id
+        );
+
+        // Limiar: 16/31 (enumeração antiga) não pode ser declarado exato.
+        let truncated = GaussianPhiStarResult {
+            partitions_evaluated: 16,
+            ..res.clone()
+        };
+        let partial = identity_for(&truncated);
+        assert!(!partial.exact, "16/31 não pode ser exato");
+        assert_eq!(partial.search_bound, "upper_bound_mip_subset");
+        assert!((partial.coverage.unwrap() - 16.0 / 31.0).abs() < 1e-15);
     }
 }

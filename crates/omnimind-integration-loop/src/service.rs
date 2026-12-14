@@ -35,7 +35,23 @@ use crate::loop_engine::{
 /// Nome canônico do serviço (aparece em `metrics.json` e em `service_runs`).
 pub const SERVICE_NAME: &str = "omnimind-integration-loop-service";
 /// Diretório de estado padrão do contrato de runtime.
-pub const DEFAULT_STATE_DIR: &str = "/tmp/omnimind/run/integration-loop";
+/// Raiz padrão de estado por serviço, sem hardcode de `/tmp/omnimind/run`:
+/// `$OMNIMIND_RUN_ROOT` (senão `~/.local/share/omnimind/run`) concat com
+/// `<run_id>`.
+pub fn default_run_root() -> PathBuf {
+    omnimind_kernel_core::runtime_root::default_run_root()
+}
+
+/// Default state dir (contract §1): `$OMNIMIND_RUN_ROOT/integration-loop`
+/// (senão `~/.local/share/omnimind/run/integration-loop`).
+pub fn default_state_dir() -> PathBuf {
+    default_run_root().join("integration-loop")
+}
+
+/// Alias de [`default_state_dir`] para o nome `DEFAULT_STATE_DIR` (constante:
+/// `PathBuf` não é `const`, então o nome antigo continua compilando como
+/// identificador via [`default_state_dir`]).
+pub const DEFAULT_STATE_DIR: &str = "integration-loop";
 /// Número de módulos do ciclo fechado (7 módulos + 2 órgãos OS injetados no
 /// workspace; a exigência de saúde é sobre o ciclo canônico de 7).
 pub const EXPECTED_MODULES: usize = 7;
@@ -134,7 +150,7 @@ impl Default for ServiceConfig {
         Self {
             ticks: 0,
             interval_ms: 1000,
-            state_dir: PathBuf::from(DEFAULT_STATE_DIR),
+            state_dir: default_state_dir(),
             embedding_dim: 256,
         }
     }
@@ -190,7 +206,7 @@ pub fn usage_text() -> &'static str {
 
   --ticks N          número de ciclos (0 = infinito; padrão 0)
   --interval-ms MS   intervalo entre ciclos em ms (padrão 1000)
-  --state-dir PATH   diretório de estado (padrão /tmp/omnimind/run/integration-loop)
+  --state-dir PATH   diretório de estado (padrão $OMNIMIND_RUN_ROOT/integration-loop)
   --embedding-dim N  dimensão latente (padrão 256)
   --once             roda um único ciclo e sai (equivalente a --ticks 1)
   --status           imprime o status em JSON e sai, sem escrever nada
@@ -209,7 +225,7 @@ where
     }
 
     let mut cfg = ServiceConfig::default();
-    let mut common = CommonArgs::with_defaults(DEFAULT_STATE_DIR);
+    let mut common = CommonArgs::with_defaults(default_state_dir());
     let mut tuning_seen = false;
 
     while let Some(arg) = scanner.next_arg() {

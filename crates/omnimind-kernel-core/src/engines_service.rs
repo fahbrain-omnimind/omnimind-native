@@ -44,10 +44,40 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+/// Raiz padrão de estado por serviço, sem hardcode de `/tmp`:
+/// `$OMNIMIND_RUN_ROOT` quando definido e não vazio, senão
+/// `~/.local/share/omnimind/run`.
+///
+/// Mantém a convenção do kernel `OMNIMIND_STATE_ROOT` → `<root>/<run_id>`
+/// quando ela já foi setada (compatibilidade com
+/// `engines_service::default_state_dir`).
+pub fn default_run_root() -> PathBuf {
+    if let Ok(v) = std::env::var("OMNIMIND_RUN_ROOT") {
+        let v = v.trim();
+        if !v.is_empty() {
+            return PathBuf::from(v);
+        }
+    }
+    if let Ok(v) = std::env::var("OMNIMIND_STATE_ROOT") {
+        let v = v.trim();
+        if !v.is_empty() {
+            return PathBuf::from(v);
+        }
+    }
+    crate::runtime_root::default_run_root()
+}
+
+/// Raiz padrão do run de um serviço: `default_run_root()` concat com
+/// `<run_id>`.
+pub fn default_service_state_dir(run_id: &str) -> PathBuf {
+    default_run_root().join(run_id)
+}
+
 /// Nome canônico do serviço (schema de `metrics.json`).
 pub const SERVICE_NAME: &str = "omnimind-kernel-engines-service";
-/// Raiz padrão de estado por serviço (`/tmp/omnimind/run`).
-pub const DEFAULT_RUN_ROOT: &str = "/tmp/omnimind/run";
+/// Raiz padrão de estado por serviço (`$OMNIMIND_RUN_ROOT`, senão
+/// `~/.local/share/omnimind/run`); veja [`default_run_root`].
+pub const DEFAULT_RUN_ROOT: &str = "default";
 /// `run_id` / diretório padrão (compatível com `runtime/manifest.yaml`).
 pub const DEFAULT_RUN_ID: &str = "kernel-core";
 /// Arquivo SQLite de estado.
@@ -89,12 +119,10 @@ impl ServiceConfig {
         }
     }
 
-    /// `/tmp/omnimind/run/kernel-core` (ou `$OMNIMIND_STATE_ROOT/<run_id>`).
+    /// `~/.local/share/omnimind/run/kernel-core` (ou
+    /// `$OMNIMIND_RUN_ROOT/<run_id>` / `$OMNIMIND_STATE_ROOT/<run_id>`).
     pub fn default_state_dir() -> PathBuf {
-        let root = std::env::var("OMNIMIND_STATE_ROOT")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| PathBuf::from(DEFAULT_RUN_ROOT));
-        root.join(DEFAULT_RUN_ID)
+        default_service_state_dir(DEFAULT_RUN_ID)
     }
 }
 

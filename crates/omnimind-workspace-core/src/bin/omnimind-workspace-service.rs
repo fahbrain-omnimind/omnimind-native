@@ -21,7 +21,7 @@ use std::process::ExitCode;
 
 use omnimind_workspace_core::service::{
     install_signal_handlers, sleep_interruptible, status_report, stop_requested, ServiceConfig,
-    WorkspaceService, DEFAULT_SHM_MAX_BYTES, DEFAULT_STATE_DIR, SERVICE_NAME,
+    WorkspaceService, default_state_dir, DEFAULT_SHM_MAX_BYTES, SERVICE_NAME,
 };
 
 fn usage(code: u8) -> ExitCode {
@@ -51,7 +51,7 @@ fn parse_args() -> Result<Cli, ExitCode> {
     let mut status = false;
     let mut once = false;
     let mut cfg = ServiceConfig::default();
-    cfg.state_dir = PathBuf::from(DEFAULT_STATE_DIR);
+    cfg.state_dir = default_state_dir();
     cfg.shm_max_bytes = DEFAULT_SHM_MAX_BYTES;
 
     let mut i = 0usize;
