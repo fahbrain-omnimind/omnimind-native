@@ -273,7 +273,7 @@ fn cli_parsing_contract() {
 
     match service::parse_args(["--status"]).unwrap() {
         ServiceCommand::Status { state_dir } => {
-            assert_eq!(state_dir, PathBuf::from(service::DEFAULT_STATE_DIR))
+            assert_eq!(state_dir, service::default_state_dir())
         }
         other => panic!("esperava Status, veio {other:?}"),
     }

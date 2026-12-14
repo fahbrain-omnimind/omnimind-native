@@ -588,7 +588,7 @@ mod tests {
 
     #[test]
     fn bifurcation_escalates_axe_and_records_signature() {
-        let mut workspace = InMemoryWorkspace::default();
+        let workspace = InMemoryWorkspace::default();
         let mut engine = NegentropyEngine::with_workspace(Some(workspace));
         engine.internal_entropy = LIMIAR_BIFURCACAO + 2.0;
 
@@ -605,7 +605,7 @@ mod tests {
 
     #[test]
     fn non_bifurcation_does_not_touch_workspace() {
-        let mut workspace = InMemoryWorkspace::default();
+        let workspace = InMemoryWorkspace::default();
         let mut engine = NegentropyEngine::with_workspace(Some(workspace));
         engine.internal_entropy = 0.5;
         let result = engine.ciclo_dissipativo_prigogine();

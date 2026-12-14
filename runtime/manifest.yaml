@@ -438,3 +438,174 @@ crates:
     aux_binaries: []
     status: not_applicable
     status_reason: parser CLI comum dos serviços *-service (--ticks/--interval-ms/--state-dir/--once/--help/--status) e helpers de ExitCode; biblioteca pura, sem DB/métricas/serviço
+
+  - crate: omnimind-bus
+    path: crates/omnimind-bus
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: barramento SQLite WAL compartilhado (bus_events/bus_acks/bus_cursors) entre daemons e erika_server; biblioteca pura
+
+  - crate: omnimind-phenomenology
+    path: crates/omnimind-phenomenology
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: camadas fenomenologicas (qualia dendritica Poirazi-Koch, campo simbolico lacaniano, MeaningMaker, ignicao GWT, DreamObserver); biblioteca pura
+
+  - crate: omnimind-dl-core
+    path: dlport/crates/omnimind-dl-core
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: nucleo cientifico dlport P1 (erros tipados, epistemica e utilitarios); biblioteca pura
+
+  - crate: omnimind-dl-fit
+    path: dlport/crates/omnimind-dl-fit
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: ajuste sigmoide Levenberg-Marquardt dlport P2; biblioteca pura
+
+  - crate: omnimind-dl-stats
+    path: dlport/crates/omnimind-dl-stats
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: estatistica inferencial, intervalos e DecisionGate dlport P3; biblioteca pura
+
+  - crate: omnimind-dl-dyn
+    path: dlport/crates/omnimind-dl-dyn
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: analise dinamica, estabilidade de Lyapunov e PRCC dlport P4; biblioteca pura
+
+  - crate: omnimind-dl-bo
+    path: dlport/crates/omnimind-dl-bo
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: otimizacao bayesiana GP-UCB com checkpoint/fencing dlport P5; biblioteca pura
+
+  - crate: omnimind-dl-pde
+    path: dlport/crates/omnimind-dl-pde
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: resolvedores PDE dlport P6; biblioteca pura
+
+  - crate: omnimind-dl-mcda
+    path: dlport/crates/omnimind-dl-mcda
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: decisao multicriterio MATASS/TOPSIS/Copeland dlport P7; biblioteca pura

@@ -1,4 +1,4 @@
-use omnimind_dl_core::error::{DlError, DegenerateReason, Epistemic};
+use omnimind_dl_core::error::Epistemic;
 
 use crate::effect::EffectSizes;
 use crate::interval::Interval;
@@ -40,7 +40,14 @@ pub fn decide(
     interval: &Interval,
     p_adjusted: Option<f64>,
 ) -> Decision {
-    let EffectSizes { cohen_d, hedges_g, eta_squared, partial_eta_squared, phi, odds_ratio } = effect;
+    let EffectSizes {
+        cohen_d,
+        hedges_g,
+        eta_squared,
+        partial_eta_squared: _,
+        phi: _,
+        odds_ratio: _,
+    } = effect;
 
     let effect_met = *cohen_d >= gate.min_effect || *hedges_g >= gate.min_effect || *eta_squared >= gate.min_effect;
 

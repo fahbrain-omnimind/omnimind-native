@@ -80,7 +80,7 @@ pub fn two_sample_effect(x: &[f64], y: &[f64]) -> Result<EffectSizes, DlError> {
 }
 
 pub fn one_way_effect(
-    ss_between: f64, ss_within: f64, df_between: usize, df_within: usize,
+    ss_between: f64, ss_within: f64, _df_between: usize, df_within: usize,
 ) -> Result<OneWayEffect, DlError> {
     if df_within == 0 {
         return Err(DlError::Degenerate(DegenerateReason::ZeroVariance));

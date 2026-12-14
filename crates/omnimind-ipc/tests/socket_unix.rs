@@ -205,7 +205,7 @@ fn serve_forever_answers_connections() {
 
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();
-    let runner = std::thread::spawn(move || {
+    let _runner = std::thread::spawn(move || {
         let _ = server.serve_forever(move || flag.load(Ordering::SeqCst));
     });
 

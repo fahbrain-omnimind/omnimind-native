@@ -69,3 +69,11 @@ vendor/
 
 # Root logs / diagnostic dumps
 *.log
+
+# Generated coverage, raw research outputs, and heavy crosswalk JSONs
+lcov.info
+*.lcov
+coverage/
+htmlcov/
+research_output.json
+docs/*_crosswalk.json

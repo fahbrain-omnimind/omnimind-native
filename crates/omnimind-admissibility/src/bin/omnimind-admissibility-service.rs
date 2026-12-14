@@ -21,7 +21,7 @@ use std::process::ExitCode;
 use omnimind_admissibility::service::{
     default_state_dir, install_signal_handlers, sleep_interruptible, status_report,
     stop_requested, usage_text, Service, ServiceConfig, DEFAULT_SHM_MAX_BYTES, DEFAULT_SHM_PATH,
-    OMNI_DODECATIAD_LIVE_ENV, SERVICE_NAME,
+    SERVICE_NAME,
 };
 
 fn usage(code: u8) -> ExitCode {

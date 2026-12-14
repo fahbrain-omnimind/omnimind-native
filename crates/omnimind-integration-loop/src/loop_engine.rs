@@ -2197,6 +2197,7 @@ mod phi_ceiling_semantics_tests {
 
 /// Saturation of the 15-nat reporting envelope (`>= 15 - 1e-3`), distinct from
 /// the absolute anti-overflow clamp at 774 480 nats.
+#[cfg(test)]
 fn phi_saturated_from_nats(nats: f64) -> bool {
     nats.is_finite() && nats >= PHI_IIT_NATS15_SCALE - SATURATION_EPS_NATS
 }
