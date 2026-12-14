@@ -32,12 +32,15 @@ jobs:
           mkdir -p _site
           cp docs/index.html _site/index.html
           cp docs/runtime_synthesis.json _site/runtime_synthesis.json
+          [ -f docs/.nojekyll ] && cp docs/.nojekyll _site/.nojekyll || touch _site/.nojekyll
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - name: Wait for artifact indexing
+        run: sleep 5
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
