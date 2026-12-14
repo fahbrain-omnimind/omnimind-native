@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Once;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -102,23 +102,44 @@ pub fn now_epoch() -> f64 {
 }
 
 /// Atomic file write (`.tmp` + fsync + rename + parent dir fsync).
+///
+/// O nome temporário inclui PID e um contador monotônico por processo: sem
+/// isso, dois escritores concorrentes no mesmo caminho poderiam truncar/limpar
+/// o `.tmp` um do outro entre `File::create` e o rename.
+static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
+
 pub fn atomic_write(path: &Path, body: &str) -> Result<(), DaemonError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let tmp = PathBuf::from(format!("{}.tmp", path.display()));
-    {
-        let mut file = fs::File::create(&tmp)?;
-        file.write_all(body.as_bytes())?;
-        file.sync_all()?;
-    }
-    fs::rename(&tmp, path)?;
-    if let Some(parent) = path.parent() {
-        if let Ok(dir) = fs::File::open(parent) {
-            let _ = dir.sync_all();
+    let seq = WRITE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp = path.with_file_name(format!(
+        "{}.tmp.{}.{}",
+        path.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "out".into()),
+        std::process::id(),
+        seq
+    ));
+    let result = (|| -> Result<(), DaemonError> {
+        {
+            let mut file = fs::File::create(&tmp)?;
+            file.write_all(body.as_bytes())?;
+            file.sync_all()?;
         }
+        fs::rename(&tmp, path)?;
+        if let Some(parent) = path.parent() {
+            if let Ok(dir) = fs::File::open(parent) {
+                let _ = dir.sync_all();
+            }
+        }
+        Ok(())
+    })();
+    if result.is_err() {
+        // Não deixa `.tmp` órfão em caso de falha de write/rename.
+        let _ = fs::remove_file(&tmp);
     }
-    Ok(())
+    result
 }
 
 /// Pretty-print and atomically write `metrics.json`.
@@ -126,10 +147,30 @@ pub fn write_metrics(path: &Path, doc: &Value) -> Result<(), DaemonError> {
     atomic_write(path, &serde_json::to_string_pretty(doc)?)
 }
 
-/// `true` if `/proc/<pid>` currently exists on Linux.
+/// Estado do processo lido de `/proc/<pid>/stat` (como `Z`, `S`, `R`...).
+///
+/// O campo `state` é o 3º campo da linha, mas o `comm` (entre parênteses) pode
+/// conter espaços/parenteses, então o parse começa após o último `)`.
+fn proc_state(pid: u64) -> Option<char> {
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let close = stat.rfind(')')?;
+    let rest = stat.get(close + 2..)?;
+    rest.split_whitespace().next()?.chars().next()
+}
+
+/// `true` if `/proc/<pid>` exists and the process is not a zombie (or dead).
+///
+/// Zumbis (`Z`) ainda aparecem em `/proc` e em `kill -0`, mas não executam
+/// nada nem publicam metrics; tratá-los como vivos faria `--status` e o
+/// supervisor acusarem serviços mortos como running.
 pub fn pid_alive(pid: Option<u64>) -> bool {
     match pid {
-        Some(p) if p > 0 => Path::new(&format!("/proc/{p}")).exists(),
+        Some(p) if p > 0 => {
+            if !Path::new(&format!("/proc/{p}")).exists() {
+                return false;
+            }
+            !matches!(proc_state(p), Some('Z') | Some('X'))
+        }
         _ => false,
     }
 }
@@ -214,16 +255,28 @@ pub fn init_db(path: &Path, schema_sql: &str) -> Result<Connection, DaemonError>
     Ok(conn)
 }
 
-/// Open SQLite in read-only immutable URI mode without creating `-shm` / `-wal`.
+/// Open SQLite in read-only immutable URI mode when there is no live WAL,
+/// and normally (read-only, not immutable) when `<db>-wal` has frames.
+///
+/// `immutable=1` tells SQLite the file cannot change and skips the WAL/shm
+/// entirely — wrong when another connection committed into a non-empty `-wal`,
+/// because those transactions would be invisible.  `PRAGMA query_only=ON`
+/// keeps the handle read-only even if a caller forgets the flag.
 pub fn open_read_only(path: &Path) -> Result<Connection, DaemonError> {
-    let uri = format!(
-        "file:{}?immutable=1",
-        path.display().to_string().replace('?', "%3F").replace('#', "%23")
-    );
+    let encoded = path.display().to_string().replace('?', "%3F").replace('#', "%23");
+    let wal = PathBuf::from(format!("{}-wal", path.display()));
+    let wal_has_frames = fs::metadata(&wal).map(|m| m.len() > 0).unwrap_or(false);
+    let uri = if wal_has_frames {
+        format!("file:{encoded}")
+    } else {
+        format!("file:{encoded}?immutable=1")
+    };
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
         | OpenFlags::SQLITE_OPEN_NO_MUTEX
         | OpenFlags::SQLITE_OPEN_URI;
-    Ok(Connection::open_with_flags(uri, flags)?)
+    let conn = Connection::open_with_flags(uri, flags)?;
+    conn.pragma_update(None, "query_only", "ON")?;
+    Ok(conn)
 }
 
 /// Query effective `PRAGMA journal_mode`.
@@ -546,5 +599,137 @@ mod tests {
         assert_eq!(doc["bus_integration_phi"], 0.33);
         assert_eq!(doc["bus_events_acked"], 12);
         assert_eq!(doc["bus_cursor"], 99);
+    }
+
+    #[test]
+    fn open_read_only_sees_wal_frames_and_blocks_writes() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("state.sqlite");
+
+        // Writer mantém conexão aberta: o commit fica em <db>-wal sem checkpoint.
+        let writer = init_db(&db, TEST_SCHEMA).unwrap();
+        start_run(&writer, "r1", 1.0, "test").unwrap();
+        insert_metric(&writer, 1.0, 1, "phi", Some(0.5), None).unwrap();
+
+        let wal = PathBuf::from(format!("{}-wal", db.display()));
+        assert!(
+            wal.metadata().map(|m| m.len() > 0).unwrap_or(false),
+            "commit deveria deixar -wal não vazio"
+        );
+
+        let ro = open_read_only(&db).unwrap();
+        let runs: i64 = ro
+            .query_row("SELECT COUNT(*) FROM service_runs", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(runs, 1, "open_read_only não deve perder frames do -wal");
+
+        let only: i64 = ro
+            .query_row("PRAGMA query_only", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(only, 1, "query_only deve estar ON");
+        assert!(
+            ro.execute(
+                "INSERT INTO service_runs (run_id, started_at, ended_at, status, build) VALUES ('x', 1.0, NULL, 'running', 't')",
+                [],
+            )
+            .is_err(),
+            "query_only deve bloquear escrita"
+        );
+        drop(ro);
+        drop(writer);
+    }
+
+    #[test]
+    fn open_read_only_is_query_only_without_wal() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("state.sqlite");
+        let conn = init_db(&db, TEST_SCHEMA).unwrap();
+        start_run(&conn, "r1", 1.0, "test").unwrap();
+        drop(conn);
+
+        let ro = open_read_only(&db).unwrap();
+        let only: i64 = ro
+            .query_row("PRAGMA query_only", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(only, 1);
+        assert!(ro
+            .execute(
+                "INSERT INTO service_runs (run_id, started_at, ended_at, status, build) VALUES ('x', 1.0, NULL, 'running', 't')",
+                [],
+            )
+            .is_err());
+    }
+
+    #[test]
+    fn pid_alive_false_for_zombie() {
+        assert!(pid_alive(Some(u64::from(std::process::id()))), "processo atual deve estar vivo");
+        assert!(!pid_alive(None));
+        assert!(!pid_alive(Some(0)));
+        assert!(!pid_alive(Some(u64::MAX / 2)));
+
+        // /bin/true termina e não é reapiedado: vira zumbi (estado Z) e continua
+        // com entrada em /proc, mas não é "vivo" para o runtime.
+        let mut child = std::process::Command::new("/bin/true").spawn().expect("spawn /bin/true");
+        let zombie = child.id();
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert!(
+            !pid_alive(Some(u64::from(zombie))),
+            "zumbi (estado Z) não deve contar como vivo"
+        );
+        let _ = child.wait();
+    }
+
+    #[test]
+    fn atomic_write_overwrites_and_leaves_no_tmp() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("metrics.json");
+        atomic_write(&path, "one").unwrap();
+        atomic_write(&path, "two").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "two");
+
+        let leftovers: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().contains(".tmp."))
+            .collect();
+        assert!(leftovers.is_empty(), "tmp órfãos: {leftovers:?}");
+    }
+
+    #[test]
+    fn atomic_write_concurrent_writers_publish_complete_contents() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("metrics.json");
+        let mut handles = Vec::new();
+
+        for writer in 0..8u32 {
+            let path = path.to_path_buf();
+            handles.push(std::thread::spawn(move || {
+                for i in 0..40u32 {
+                    atomic_write(&path, &format!("w{writer}-{i}")).unwrap();
+                }
+            }));
+        }
+        for handle in handles {
+            handle.join().unwrap();
+        }
+
+        let content = fs::read_to_string(&path).unwrap();
+        let (writer, cycle) = content
+            .split_once('-')
+            .unwrap_or_else(|| panic!("payload truncado: {content:?}"));
+        let writer: u32 = writer
+            .strip_prefix('w')
+            .unwrap_or_else(|| panic!("prefixo inesperado: {content:?}"))
+            .parse()
+            .unwrap();
+        let cycle: u32 = cycle.parse().unwrap();
+        assert!(writer < 8 && cycle < 40, "payload truncado: {content:?}");
+
+        let leftovers: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().contains(".tmp."))
+            .collect();
+        assert!(leftovers.is_empty(), "tmp órfãos: {leftovers:?}");
     }
 }

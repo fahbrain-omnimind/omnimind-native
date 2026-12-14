@@ -14,8 +14,12 @@
 //! - PSI: `/proc/pressure/cpu` e `/proc/pressure/memory` (`some avg10`).
 //! - GPU: `nvidia-smi` (opcional; ausência vira `None` + motivo, nunca zero).
 
+use std::collections::HashMap;
 use std::fs;
-use std::process::Command;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 /// Quantidade de canais de máquina expostos como base do substrato ternário
 /// (`D15`: 15 setores) e como insumo dos demais módulos.
@@ -595,55 +599,135 @@ fn read_cgroup_mem() -> Option<f64> {
     None
 }
 
-fn read_gpu() -> (Option<GpuSample>, Option<String>) {
-    let output = Command::new("nvidia-smi")
-        .args([
-            "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
-            "--format=csv,noheader,nounits",
-        ])
-        .output();
-    match output {
-        Ok(out) if out.status.success() => {
-            let text = String::from_utf8_lossy(&out.stdout);
-            let Some(line) = text.lines().next() else {
-                return (None, Some("nvidia-smi: saída vazia".into()));
-            };
-            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
-            if parts.len() < 4 {
-                return (None, Some(format!("nvidia-smi: linha inesperada {line:?}")));
-            }
-            let parse = |s: &str| s.parse::<f64>().ok();
-            match (
-                parse(parts[0]),
-                parse(parts[1]),
-                parse(parts[2]),
-                parse(parts[3]),
-            ) {
-                (Some(u), Some(used), Some(total), Some(temp)) => (
-                    Some(GpuSample {
-                        utilization_pct: u,
-                        memory_used_mb: used,
-                        memory_total_mb: total,
-                        temperature_c: temp,
-                    }),
-                    None,
-                ),
-                _ => (
-                    None,
-                    Some(format!("nvidia-smi: valores não numéricos {line:?}")),
-                ),
+/// Timeout de uma invocação de `nvidia-smi`. Um driver travado não pode
+/// congelar a coleta: o processo é morto e a amostra vira erro explícito.
+pub const GPU_TIMEOUT: Duration = Duration::from_secs(2);
+/// TTL do cache de sucesso (curto: a GPU muda, mas não a cada ciclo).
+pub const GPU_TTL: Duration = Duration::from_secs(10);
+/// Backoff após falha/hang: evita re-tentar o driver em todo ciclo.
+const GPU_FAILURE_BACKOFF: Duration = Duration::from_secs(20);
+
+type GpuRead = (Option<GpuSample>, Option<String>);
+type GpuCacheEntry = (Instant, GpuRead);
+
+static GPU_CACHE: OnceLock<Mutex<HashMap<PathBuf, GpuCacheEntry>>> = OnceLock::new();
+
+fn gpu_cache() -> &'static Mutex<HashMap<PathBuf, GpuCacheEntry>> {
+    GPU_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn parse_gpu_output(stdout: &[u8]) -> Result<GpuSample, String> {
+    let text = String::from_utf8_lossy(stdout);
+    let Some(line) = text.lines().next() else {
+        return Err("nvidia-smi: saída vazia".into());
+    };
+    let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+    if parts.len() < 4 {
+        return Err(format!("nvidia-smi: linha inesperada {line:?}"));
+    }
+    let parse = |s: &str| s.parse::<f64>().ok();
+    match (parse(parts[0]), parse(parts[1]), parse(parts[2]), parse(parts[3])) {
+        (Some(u), Some(used), Some(total), Some(temp)) => Ok(GpuSample {
+            utilization_pct: u,
+            memory_used_mb: used,
+            memory_total_mb: total,
+            temperature_c: temp,
+        }),
+        _ => Err(format!("nvidia-smi: valores não numéricos {line:?}")),
+    }
+}
+
+/// Executa `program` e captura saída, matando-o se passar de `timeout`.
+///
+/// `Command::output()` não tem timeout; sem isso, um driver GPU que para de
+/// responder travaria todo ciclo (e, em cada daemon, todos os consumidores).
+fn run_command_capture(
+    program: &Path,
+    args: &[&str],
+    timeout: Duration,
+) -> std::io::Result<std::process::Output> {
+    let mut child = Command::new(program)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let deadline = Instant::now() + timeout;
+    loop {
+        match child.try_wait()? {
+            Some(_) => return child.wait_with_output(),
+            None => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::TimedOut,
+                        format!("{program:?} excedeu {}s", timeout.as_secs()),
+                    ));
+                }
+                std::thread::sleep(Duration::from_millis(10));
             }
         }
+    }
+}
+
+fn read_gpu_with_timeout(program: &Path, timeout: Duration) -> GpuRead {
+    let args = [
+        "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
+        "--format=csv,noheader,nounits",
+    ];
+    match run_command_capture(program, &args, timeout) {
+        Ok(out) if out.status.success() => match parse_gpu_output(&out.stdout) {
+            Ok(gpu) => (Some(gpu), None),
+            Err(err) => (None, Some(err)),
+        },
         Ok(out) => (
             None,
             Some(format!(
-                "nvidia-smi exit {}: {}",
+                "{} exit {}: {}",
+                program.display(),
                 out.status.code().unwrap_or(-1),
                 String::from_utf8_lossy(&out.stderr).trim()
             )),
         ),
-        Err(err) => (None, Some(format!("nvidia-smi indisponível: {err}"))),
+        Err(err) if err.kind() == std::io::ErrorKind::TimedOut => {
+            (None, Some(format!("{} excedeu {}s", program.display(), timeout.as_secs())))
+        }
+        Err(err) => (None, Some(format!("{} indisponível: {err}", program.display()))),
     }
+}
+
+fn gpu_cache_ttl(result: &GpuRead) -> Duration {
+    if result.1.is_none() {
+        GPU_TTL
+    } else {
+        GPU_FAILURE_BACKOFF
+    }
+}
+
+/// Lê GPU com cache por binário: sucesso por `GPU_TTL`, falha por
+/// `GPU_FAILURE_BACKOFF`. Sem isso, um `nvidia-smi` lento seria chamado a
+/// cada ciclo por cada um dos 9 daemons consumidores.
+fn read_gpu_cached(program: &Path) -> GpuRead {
+    if let Ok(guard) = gpu_cache().lock() {
+        if let Some((at, result)) = guard.get(program) {
+            if at.elapsed() < gpu_cache_ttl(result) {
+                return result.clone();
+            }
+        }
+    }
+    let result = read_gpu_with_timeout(program, GPU_TIMEOUT);
+    if let Ok(mut guard) = gpu_cache().lock() {
+        guard.insert(program.to_path_buf(), (Instant::now(), result.clone()));
+        if guard.len() > 16 {
+            guard.clear();
+        }
+    }
+    result
+}
+
+/// Coleta GPU da máquina (com cache/backoff). Erro é explícito, nunca zero.
+fn read_gpu() -> GpuRead {
+    read_gpu_cached(Path::new("nvidia-smi"))
 }
 
 /// Epoch seconds.
@@ -726,5 +810,72 @@ mod tests {
             Some(v) => assert!((0.0..=1.0).contains(&v), "fração de cgroup fora de [0,1]: {v}"),
             None => {} // sem cgroup v2/v1 limitado: ausência é legítima, não zero.
         }
+    }
+
+    #[test]
+    fn gpu_parse_accepts_csv_row() {
+        let gpu = parse_gpu_output(b"12, 1024, 4096, 45\n").expect("parse GPU");
+        assert_eq!(gpu.utilization_pct, 12.0);
+        assert_eq!(gpu.memory_used_mb, 1024.0);
+        assert_eq!(gpu.memory_total_mb, 4096.0);
+        assert_eq!(gpu.temperature_c, 45.0);
+        assert!((gpu.memory_fraction() - 0.25).abs() < 1e-12);
+        assert!(parse_gpu_output(b"").is_err(), "saída vazia não pode virar zero");
+        assert!(parse_gpu_output(b"[N/A], 100, 200, 40\n").is_err(), "N/A não é numérico");
+    }
+
+    #[test]
+    fn gpu_read_times_out_and_reports_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let fake = dir.path().join("slow-nvidia-smi");
+        std::fs::write(&fake, "#!/bin/sh\nsleep 30\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let started = Instant::now();
+        let (gpu, err) = read_gpu_with_timeout(&fake, Duration::from_millis(300));
+        assert!(gpu.is_none(), "hang não pode produzir amostra");
+        assert!(err.is_some(), "hang deve reportar motivo");
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "timeout não respeitou: {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn gpu_cache_avoids_repeated_invocations() {
+        let dir = tempfile::tempdir().unwrap();
+        let counter = dir.path().join("calls");
+        let fake = dir.path().join("nvidia-smi");
+        std::fs::write(
+            &fake,
+            format!("#!/bin/sh\necho x >> {}\nprintf '10, 100, 200, 40\\n'\n", counter.display()),
+        )
+        .unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let first = read_gpu_cached(&fake);
+        assert!(first.0.is_some());
+        let second = read_gpu_cached(&fake);
+        assert_eq!(first, second, "cache devolve a mesma amostra");
+        assert_eq!(
+            std::fs::read_to_string(&counter).unwrap().lines().count(),
+            1,
+            "cache não deve reexecutar nvidia-smi dentro do TTL"
+        );
+    }
+
+    #[test]
+    fn gpu_missing_binary_reports_error_without_panicking() {
+        let missing = PathBuf::from("/nonexistent/nvidia-smi-test");
+        let (gpu, err) = read_gpu_with_timeout(&missing, Duration::from_secs(1));
+        assert!(gpu.is_none());
+        assert!(err.is_some(), "binário ausente deve reportar motivo");
     }
 }

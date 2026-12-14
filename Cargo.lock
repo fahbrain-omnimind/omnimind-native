@@ -1671,6 +1671,9 @@ dependencies = [
 [[package]]
 name = "omnimind-telemetry"
 version = "0.1.0"
+dependencies = [
+ "tempfile",
+]
 
 [[package]]
 name = "omnimind-ternary"

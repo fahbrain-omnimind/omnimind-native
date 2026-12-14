@@ -13,34 +13,57 @@
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use arrow::record_batch::RecordBatch;
 use parquet::arrow::ArrowWriter;
 use parquet::basic::Compression;
 use parquet::file::properties::WriterProperties;
 
-/// Escreve bytes de forma atômica: `<dest>.tmp` + rename + fsync do diretório
-/// pai. Retorna o caminho final.
+/// Escreve bytes de forma atômica: `<dest>.tmp.<pid>.<seq>` + rename +
+/// fsync do diretório pai. O nome temporário inclui PID e um contador
+/// monotônico para que escritores concorrentes no mesmo destino não se
+/// tranchem/truncem o mesmo `.tmp`.
+static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
+
+fn atomic_tmp_path(dest: &Path) -> PathBuf {
+    let seq = WRITE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let name = dest
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "out".into());
+    dest.with_file_name(format!("{name}.tmp.{}.{seq}", std::process::id()))
+}
+
+/// Escreve bytes de forma atômica: `<dest>.tmp.<pid>.<seq>` + rename +
+/// fsync do diretório pai. Retorna o caminho final.
 pub fn atomic_write(dest: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
     }
-    let tmp = PathBuf::from(format!("{}.tmp", dest.display()));
-    {
-        let mut file = File::create(&tmp).map_err(|e| format!("create {}: {e}", tmp.display()))?;
-        file.write_all(bytes)
-            .map_err(|e| format!("write {}: {e}", tmp.display()))?;
-        file.sync_all()
-            .map_err(|e| format!("sync {}: {e}", tmp.display()))?;
-    }
-    fs::rename(&tmp, dest)
-        .map_err(|e| format!("rename {} -> {}: {e}", tmp.display(), dest.display()))?;
-    if let Some(parent) = dest.parent() {
-        if let Ok(dir) = File::open(parent) {
-            let _ = dir.sync_all();
+    let tmp = atomic_tmp_path(dest);
+    let result = (|| -> Result<PathBuf, String> {
+        {
+            let mut file = File::create(&tmp)
+                .map_err(|e| format!("create {}: {e}", tmp.display()))?;
+            file.write_all(bytes)
+                .map_err(|e| format!("write {}: {e}", tmp.display()))?;
+            file.sync_all()
+                .map_err(|e| format!("sync {}: {e}", tmp.display()))?;
         }
+        fs::rename(&tmp, dest)
+            .map_err(|e| format!("rename {} -> {}: {e}", tmp.display(), dest.display()))?;
+        if let Some(parent) = dest.parent() {
+            if let Ok(dir) = File::open(parent) {
+                let _ = dir.sync_all();
+            }
+        }
+        Ok(dest.to_path_buf())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&tmp);
     }
-    Ok(dest.to_path_buf())
+    result
 }
 
 /// Writer Parquet comum (SNAPPY + `created_by`).
@@ -81,7 +104,7 @@ impl ParquetSink {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
         }
-        let tmp = PathBuf::from(format!("{}.tmp", path.display()));
+        let tmp = atomic_tmp_path(&path);
         let _ = File::create(&tmp).map_err(|e| format!("create {}: {e}", tmp.display()))?;
         Ok(Self {
             path,
@@ -183,5 +206,67 @@ impl CycleSink {
     pub fn finish(mut self) -> Result<PathBuf, String> {
         self.write_json()?;
         self.parquet.finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn atomic_write_creates_parents_and_replaces_without_tmp() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("nested").join("out.json");
+
+        assert_eq!(atomic_write(&dest, b"one").unwrap(), dest);
+        assert_eq!(fs::read(&dest).unwrap(), b"one");
+
+        atomic_write(&dest, b"two").unwrap();
+        assert_eq!(fs::read(&dest).unwrap(), b"two");
+
+        let leftovers: Vec<_> = fs::read_dir(dest.parent().unwrap())
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().contains(".tmp."))
+            .collect();
+        assert!(leftovers.is_empty(), "tmp órfãos: {leftovers:?}");
+    }
+
+    #[test]
+    fn atomic_write_concurrent_writers_publish_complete_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("metrics.json");
+        let mut handles = Vec::new();
+
+        for writer in 0..8u32 {
+            let dest = dest.to_path_buf();
+            handles.push(std::thread::spawn(move || {
+                for i in 0..40u32 {
+                    atomic_write(&dest, format!("w{writer}-{i}").as_bytes()).unwrap();
+                }
+            }));
+        }
+        for handle in handles {
+            handle.join().unwrap();
+        }
+
+        let content = fs::read_to_string(&dest).unwrap();
+        let (writer, cycle) = content
+            .split_once('-')
+            .unwrap_or_else(|| panic!("conteúdo corrompido: {content:?}"));
+        let writer: u32 = writer
+            .strip_prefix('w')
+            .unwrap_or_else(|| panic!("prefixo inesperado: {content:?}"))
+            .parse()
+            .unwrap();
+        let cycle: u32 = cycle.parse().unwrap();
+        assert!(writer < 8 && cycle < 40, "payload truncado: {content:?}");
+
+        let leftovers: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().contains(".tmp."))
+            .collect();
+        assert!(leftovers.is_empty(), "tmp órfãos: {leftovers:?}");
     }
 }

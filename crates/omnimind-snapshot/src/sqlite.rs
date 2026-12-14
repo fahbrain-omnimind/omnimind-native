@@ -10,6 +10,7 @@
 //! - [`collect_sqlite_tables`] — varredura de tabelas (diagnóstico/scan).
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use rusqlite::{Connection, OptionalExtension};
 
@@ -18,7 +19,10 @@ pub fn state_db_path(state_dir: &Path) -> PathBuf {
     state_dir.join("state.sqlite")
 }
 
-/// Abre o SQLite de estado com `journal_mode=WAL` e `synchronous=NORMAL`.
+/// Abre o SQLite de estado com `journal_mode=WAL`, `synchronous=NORMAL` e
+/// `busy_timeout=5s`: sem isso, um leitor/write concorrente (snapshot por um
+/// serviço, backup/restauração por outro) falhava com SQLITE_BUSY em vez de
+/// esperar a trava.
 pub fn open_state_db(state_dir: &Path) -> Result<Connection, String> {
     let path = state_db_path(state_dir);
     if let Some(parent) = path.parent() {
@@ -31,6 +35,8 @@ pub fn open_state_db(state_dir: &Path) -> Result<Connection, String> {
         .map_err(|e| format!("sqlite pragma journal_mode: {e}"))?;
     conn.pragma_update(None, "synchronous", "NORMAL")
         .map_err(|e| format!("sqlite pragma synchronous: {e}"))?;
+    conn.busy_timeout(Duration::from_secs(5))
+        .map_err(|e| format!("sqlite busy_timeout: {e}"))?;
     Ok(conn)
 }
 
@@ -107,4 +113,100 @@ pub fn table_exists(conn: &Connection, table: &str) -> Result<bool, String> {
         .optional()
         .map_err(|e| format!("sqlite exists {table}: {e}"))?;
     Ok(exists.is_some())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SCHEMA: &str = "
+    CREATE TABLE shadow_cycles (
+        cycle INTEGER PRIMARY KEY,
+        seq INTEGER NOT NULL,
+        value INTEGER NOT NULL
+    );";
+
+    #[test]
+    fn open_state_db_enables_wal_and_5s_busy_timeout() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open_state_db(dir.path()).expect("abrir state.sqlite");
+
+        let journal: String = conn
+            .query_row("PRAGMA journal_mode", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(journal.to_ascii_lowercase(), "wal");
+
+        let busy: i64 = conn
+            .query_row("PRAGMA busy_timeout", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(busy, 5000, "busy_timeout deve ser 5000ms");
+
+        // O arquivo foi criado em <state_dir>/state.sqlite.
+        assert!(state_db_path(dir.path()).is_file());
+    }
+
+    #[test]
+    fn insert_cycle_roundtrip_and_persists() {
+        let dir = tempfile::tempdir().unwrap();
+        {
+            let conn = open_state_db(dir.path()).unwrap();
+            conn.execute_batch(SCHEMA).unwrap();
+
+            let params: &[&dyn rusqlite::ToSql] = &[&1i64, &2i64, &3i64];
+            assert_eq!(insert_cycle(&conn, "shadow_cycles", &params).unwrap(), 1);
+            let params2: &[&dyn rusqlite::ToSql] = &[&4i64, &5i64, &6i64];
+            assert_eq!(insert_cycle(&conn, "shadow_cycles", &params2).unwrap(), 1);
+        }
+
+        // Reinabre a conexão: os dados devem estar no SQLite (WAL checkpointado).
+        let conn = open_state_db(dir.path()).unwrap();
+        let rows = read_sqlite_rows(&conn, "shadow_cycles").unwrap();
+        assert_eq!(
+            rows,
+            vec![
+                vec!["1".to_string(), "2".to_string(), "3".to_string()],
+                vec!["4".to_string(), "5".to_string(), "6".to_string()],
+            ]
+        );
+        assert!(table_exists(&conn, "shadow_cycles").unwrap());
+        assert_eq!(collect_sqlite_tables(&conn).unwrap(), vec!["shadow_cycles".to_string()]);
+        assert_eq!(snapshot_table("shadow"), "shadow_cycles");
+        assert_eq!(state_db_path(dir.path()), dir.path().join("state.sqlite"));
+    }
+
+    #[test]
+    fn insert_cycle_reports_missing_table() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open_state_db(dir.path()).unwrap();
+        let params: &[&dyn rusqlite::ToSql] = &[&1i64];
+        let err = insert_cycle(&conn, "no_such_table", &params).unwrap_err();
+        assert!(
+            err.contains("no_such_table"),
+            "erro deve mencionar a tabela: {err}"
+        );
+    }
+
+    #[test]
+    fn open_state_db_creates_missing_state_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        let nested = dir.path().join("a").join("b").join("state");
+        let conn = open_state_db(&nested).expect("criar diretório aninhado");
+        assert!(nested.join("state.sqlite").is_file());
+        conn.execute_batch("CREATE TABLE t(x INTEGER);").unwrap();
+        conn.execute("INSERT INTO t VALUES (1)", []).unwrap();
+
+        // Com a conexão aberta, o commit fica em <db>-wal (não checkpointado).
+        let wal = nested.join("state.sqlite-wal");
+        assert!(
+            wal.metadata().map(|m| m.len() > 0).unwrap_or(false),
+            "commit deveria usar -wal"
+        );
+        drop(conn);
+
+        let conn = open_state_db(&nested).unwrap();
+        let n: i64 = conn
+            .query_row("SELECT COUNT(*) FROM t", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 1, "dados sobrevivem ao reopen");
+    }
 }
