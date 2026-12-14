@@ -21,6 +21,7 @@
 //!   `SymbiosisBackend`/`QuantumOptimizer`/`SovereignBridge` traits +
 //!   native defaults, `IntegrationLoop`.
 
+pub mod bus_feedback;
 pub mod compute;
 pub mod dl_dunker_bridge;
 pub mod executors;

@@ -1281,6 +1281,7 @@ name = "omnimind-admissibility"
 version = "0.1.0"
 dependencies = [
  "arrow",
+ "omnimind-kernel-core",
  "omnimind-shm",
  "parquet",
  "rusqlite",
@@ -1304,6 +1305,7 @@ dependencies = [
  "omnimind-ternary",
  "parquet",
  "rusqlite",
+ "serde",
  "serde_json",
  "tempfile",
  "thiserror",
@@ -1329,6 +1331,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnimind-bus"
+version = "0.1.0"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "omnimind-consciousness"
 version = "0.1.0"
 dependencies = [
@@ -1344,6 +1357,65 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "omnimind-dl-bo"
+version = "0.1.0"
+dependencies = [
+ "omnimind-bayesian",
+ "omnimind-dl-core",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "omnimind-dl-core"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "omnimind-dl-dyn"
+version = "0.1.0"
+dependencies = [
+ "nalgebra",
+ "num-complex",
+ "omnimind-dl-core",
+]
+
+[[package]]
+name = "omnimind-dl-fit"
+version = "0.1.0"
+dependencies = [
+ "omnimind-dl-core",
+]
+
+[[package]]
+name = "omnimind-dl-mcda"
+version = "0.1.0"
+dependencies = [
+ "omnimind-dl-core",
+]
+
+[[package]]
+name = "omnimind-dl-pde"
+version = "0.1.0"
+dependencies = [
+ "nalgebra",
+ "omnimind-dl-core",
+ "omnimind-dl-dyn",
+]
+
+[[package]]
+name = "omnimind-dl-stats"
+version = "0.1.0"
+dependencies = [
+ "omnimind-dl-core",
 ]
 
 [[package]]
@@ -1378,7 +1450,11 @@ dependencies = [
  "omnimind-admissibility",
  "omnimind-affect",
  "omnimind-bayesian",
+ "omnimind-bus",
  "omnimind-consciousness",
+ "omnimind-dl-dyn",
+ "omnimind-dl-mcda",
+ "omnimind-dl-stats",
  "omnimind-kernel-core",
  "omnimind-septenary",
  "omnimind-service-cli",

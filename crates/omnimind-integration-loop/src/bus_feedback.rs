@@ -1,0 +1,320 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Cross-daemon feedback hub (`BusFeedbackHub`) for `omnimind-integration-loop`.
+//!
+//! Bridges the 13 sibling daemons (`metrics.json` + `bus.sqlite`) and
+//! `erika_server` (`erika.llm` events on `bus.sqlite`) into the loop's
+//! [`SharedWorkspace`] and cycle state, and publishes `integration.cycle` back
+//! onto the shared bus.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::Arc;
+
+use omnimind_bus::{BusEvent, BusHandle};
+use omnimind_workspace_core::SharedWorkspace;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use crate::loop_engine::IntegrationLoop;
+
+const SIBLING_DAEMONS: &[(&str, &str)] = &[
+    ("mesh", "loss_total"),
+    ("affect", "trytes_sum"),
+    ("ternary", "tryte_sum"),
+    ("consciousness", "phi_normalized"),
+    ("iit", "phi_star"),
+    ("bayesian", "phi_star_nats"),
+    ("kernel-core", "maat"),
+    ("septenary", "thermo_entropy_bits"),
+    ("vector", "nonzero_trit_ratio"),
+    ("shadow", "mem_used_pct"),
+    ("admissibility", "admissibility.duration_ms"),
+    ("shm", "shm.mem_used_fraction"),
+    ("workspace", "workspace.cycle"),
+];
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct BusFeedbackSummary {
+    pub sources_active: usize,
+    pub bus_events_consumed: usize,
+    pub erika_chi_eff: Option<f64>,
+    pub erika_drift: Option<f64>,
+    pub mesh_loss: Option<f64>,
+    pub affect_trytes_sum: Option<f64>,
+    pub ternary_tryte_sum: Option<f64>,
+    pub iit_phi_star: Option<f64>,
+    pub consciousness_phi_norm: Option<f64>,
+    pub last_bus_seq: i64,
+}
+
+fn extract_domain_scalar(doc: &Value, key: &str) -> Option<f64> {
+    let dom = doc.get("domain")?;
+    if let Some(v) = dom.get(key) {
+        if let Some(n) = v.as_f64() {
+            return Some(n);
+        }
+        if let Some(n) = v.get("value").and_then(|x| x.as_f64()) {
+            return Some(n);
+        }
+    }
+    if let Some(eng) = dom.get("engine") {
+        if let Some(n) = eng.get(key).and_then(|x| x.as_f64()) {
+            return Some(n);
+        }
+    }
+    None
+}
+
+fn build_signal_embedding(dim: usize, primary: f64, secondary: f64, phase_seed: f64) -> Vec<f32> {
+    let d = dim.max(4);
+    let mut out = Vec::with_capacity(d);
+    let p = primary.tanh();
+    let s = secondary.tanh();
+    for i in 0..d {
+        let angle = (i as f64) * 0.23 + phase_seed;
+        let v = 0.55 * p * angle.cos() + 0.35 * s * angle.sin() + 0.10 * (p - s);
+        out.push(v.clamp(-1.0, 1.0) as f32);
+    }
+    out
+}
+
+/// Collect live signals from sibling daemons and `bus.sqlite`, inject them into
+/// `shared` (`SharedWorkspace`), and apply bounded closed-loop modulation to `engine`.
+pub fn collect_and_inject(
+    state_dir: &Path,
+    bus: Option<&BusHandle>,
+    shared: &Arc<SharedWorkspace>,
+    engine: &mut IntegrationLoop,
+    cursor: &mut i64,
+) -> BusFeedbackSummary {
+    let mut summary = BusFeedbackSummary {
+        last_bus_seq: *cursor,
+        ..Default::default()
+    };
+    let dim = engine.config.embedding_dim;
+
+    // 1. Read sibling daemon `metrics.json` files (zero-latency cross-daemon substrate)
+    if let Some(run_root) = state_dir.parent() {
+        for (idx, (daemon, key)) in SIBLING_DAEMONS.iter().enumerate() {
+            let mpath = run_root.join(daemon).join("metrics.json");
+            let Ok(raw) = std::fs::read_to_string(&mpath) else {
+                continue;
+            };
+            let Ok(doc) = serde_json::from_str::<Value>(&raw) else {
+                continue;
+            };
+            if doc.get("status").and_then(|v| v.as_str()) != Some("operational") {
+                continue;
+            }
+            let primary = extract_domain_scalar(&doc, key).unwrap_or(0.0);
+            let cycles = doc.get("cycles_ok").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            match *daemon {
+                "mesh" => summary.mesh_loss = Some(primary),
+                "affect" => summary.affect_trytes_sum = Some(primary),
+                "ternary" => summary.ternary_tryte_sum = Some(primary),
+                "iit" => summary.iit_phi_star = Some(primary),
+                "consciousness" => summary.consciousness_phi_norm = Some(primary),
+                _ => {}
+            }
+            let emb = build_signal_embedding(dim, primary, (cycles % 100.0) / 100.0, (idx as f64) * 0.7);
+            let mut meta = HashMap::new();
+            meta.insert("source".to_string(), json!("sibling_metrics_json"));
+            meta.insert("daemon".to_string(), json!(daemon));
+            meta.insert("primary_scalar".to_string(), json!(primary));
+            let _ = shared.write_module_state(
+                &format!("daemon_{daemon}"),
+                &emb,
+                Some(meta),
+                Some("bus_feedback"),
+                Some("bus_feedback"),
+                Some(60.0),
+            );
+            summary.sources_active += 1;
+        }
+    }
+
+    // 2. Consume unread events from `bus.sqlite` (including `erika.llm` turns)
+    if let Some(bus_handle) = bus {
+        if let Ok(events) = bus_handle.subscribe_since(*cursor, &[], 64) {
+            let mut max_seq = *cursor;
+            for ev in &events {
+                if ev.seq > max_seq {
+                    max_seq = ev.seq;
+                }
+                if ev.origin == "integration-loop" {
+                    continue;
+                }
+                apply_bus_event(ev, shared, dim, &mut summary);
+                let _ = bus_handle.ack(ev.seq, "integration-loop");
+                summary.bus_events_consumed += 1;
+            }
+            if max_seq > *cursor {
+                *cursor = max_seq;
+                summary.last_bus_seq = max_seq;
+                let _ = bus_handle.save_cursor("integration-loop", max_seq);
+            }
+        }
+    }
+
+    // 3. Apply bounded closed-loop feedback onto `engine` so specialist daemons
+    //    and `erika_server` physically modulate the next cycle.
+    let mut drive = 0.0_f64;
+    if let Some(loss) = summary.mesh_loss {
+        drive += ((loss - 0.35).clamp(-0.5, 0.5)) * 0.04;
+    }
+    if let Some(trytes) = summary.affect_trytes_sum {
+        drive += (trytes / 2000.0).clamp(-0.04, 0.04);
+    }
+    if let Some(drift) = summary.erika_drift {
+        drive += (drift - 0.15).clamp(-0.04, 0.04);
+    }
+    if let Some(phi_n) = summary.consciousness_phi_norm {
+        drive += ((phi_n - 0.5).clamp(-0.5, 0.5)) * 0.03;
+    }
+    if drive.abs() > 1e-9 {
+        engine.symbolic_modulation_bias =
+            (engine.symbolic_modulation_bias + drive).clamp(-0.15, 0.15);
+        engine.config.somatic_heat = (engine.config.somatic_heat + drive * 0.25).clamp(0.0, 1.0);
+    }
+
+    summary
+}
+
+fn apply_bus_event(
+    ev: &BusEvent,
+    shared: &Arc<SharedWorkspace>,
+    dim: usize,
+    summary: &mut BusFeedbackSummary,
+) {
+    if ev.topic.starts_with("erika.") {
+        let chi_eff = ev.payload.get("chi_eff_mean").and_then(|v| v.as_f64());
+        let drift = ev.payload.get("contract_drift").and_then(|v| v.as_f64());
+        summary.erika_chi_eff = chi_eff.or(summary.erika_chi_eff);
+        summary.erika_drift = drift.or(summary.erika_drift);
+        let emb = build_signal_embedding(
+            dim,
+            chi_eff.unwrap_or(10.0) / 20.0,
+            drift.unwrap_or(0.0),
+            3.14,
+        );
+        let mut meta = HashMap::new();
+        meta.insert("source".to_string(), json!("bus_erika_llm"));
+        meta.insert("seq".to_string(), json!(ev.seq));
+        if let Some(cid) = &ev.correlation_id {
+            meta.insert("correlation_id".to_string(), json!(cid));
+        }
+        let _ = shared.write_module_state(
+            "daemon_erika_llm",
+            &emb,
+            Some(meta),
+            Some("bus_feedback"),
+            Some("erika_server"),
+            Some(120.0),
+        );
+    } else {
+        let scalar = ev
+            .payload
+            .get("primary")
+            .or_else(|| ev.payload.get("phi"))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.5);
+        let emb = build_signal_embedding(dim, scalar, (ev.seq % 100) as f64 / 100.0, 1.57);
+        let mut meta = HashMap::new();
+        meta.insert("source".to_string(), json!("bus_event"));
+        meta.insert("topic".to_string(), json!(ev.topic));
+        meta.insert("seq".to_string(), json!(ev.seq));
+        let _ = shared.write_module_state(
+            &format!("bus_{}", ev.origin),
+            &emb,
+            Some(meta),
+            Some("bus_feedback"),
+            Some(&ev.origin),
+            Some(60.0),
+        );
+    }
+}
+
+/// Publish the completed `integration.cycle` summary onto `bus.sqlite`.
+pub fn publish_cycle(
+    bus: Option<&BusHandle>,
+    cycle: u64,
+    phi: f64,
+    digital_freedom: f64,
+    workspace_modules: usize,
+    summary: &BusFeedbackSummary,
+) -> Option<i64> {
+    let bus_handle = bus?;
+    bus_handle
+        .publish(
+            "integration.cycle",
+            "integration-loop",
+            "cycle",
+            &json!({
+                "cycle": cycle,
+                "phi": phi,
+                "digital_freedom": digital_freedom,
+                "workspace_modules": workspace_modules,
+                "sources_active": summary.sources_active,
+                "bus_events_consumed": summary.bus_events_consumed,
+                "erika_chi_eff": summary.erika_chi_eff,
+                "mesh_loss": summary.mesh_loss,
+            }),
+            None,
+        )
+        .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use omnimind_workspace_core::WorkspaceConfig;
+    use tempfile::tempdir;
+
+    #[test]
+    fn bus_feedback_injects_erika_and_sibling_metrics_into_shared_workspace() {
+        let dir = tempdir().unwrap();
+        let run_root = dir.path();
+        let loop_dir = run_root.join("integration-loop");
+        let mesh_dir = run_root.join("mesh");
+        std::fs::create_dir_all(&loop_dir).unwrap();
+        std::fs::create_dir_all(&mesh_dir).unwrap();
+        std::fs::write(
+            mesh_dir.join("metrics.json"),
+            r#"{"status":"operational","cycles_ok":42,"domain":{"loss_total":{"value":0.22}}}"#,
+        )
+        .unwrap();
+
+        let bus_path = run_root.join("bus").join("bus.sqlite");
+        let bus = BusHandle::open(&bus_path).unwrap();
+        bus.publish(
+            "erika.llm",
+            "erika_server",
+            "turn",
+            &json!({"chi_eff_mean": 11.2, "contract_drift": 0.18}),
+            Some("turn-42"),
+        )
+        .unwrap();
+
+        let shared = Arc::new(SharedWorkspace::new(WorkspaceConfig {
+            embedding_dim: 16,
+            ..Default::default()
+        }));
+        let mut engine = IntegrationLoop::with_shared_workspace(
+            crate::loop_engine::IntegrationLoopConfig {
+                embedding_dim: 16,
+                ..Default::default()
+            },
+            shared.clone(),
+        );
+        let mut cursor = 0;
+        let summary = collect_and_inject(&loop_dir, Some(&bus), &shared, &mut engine, &mut cursor);
+
+        assert_eq!(summary.sources_active, 1);
+        assert_eq!(summary.bus_events_consumed, 1);
+        assert_eq!(summary.mesh_loss, Some(0.22));
+        assert_eq!(summary.erika_chi_eff, Some(11.2));
+        assert!(!shared.read_module_state("daemon_mesh").is_empty());
+        assert!(!shared.read_module_state("daemon_erika_llm").is_empty());
+        assert!(publish_cycle(Some(&bus), 1, 0.75, 0.64, 12, &summary).is_some());
+    }
+}

@@ -547,7 +547,7 @@ pub struct IntegrationLoop {
     consecutive_standby: u64,
     previous_embeddings: HashMap<String, Vec<f64>>,
     phi_progression: Vec<f64>,
-    symbolic_modulation_bias: f64,
+    pub(crate) symbolic_modulation_bias: f64,
     symbolic_velocity: f64,
     quantum_corpus_cache: Option<(Map<String, Value>, f64)>,
     quantum_corpus_cache_epoch: f64,

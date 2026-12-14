@@ -472,12 +472,43 @@ def discharge_turn(
     except sqlite3.Error:
         pass
 
+    bus_seq: int | None = None
+    try:
+        from server.bus_client import publish_bus_event
+
+        bus_seq = publish_bus_event(
+            topic="erika.llm",
+            origin="erika_server",
+            msg_type="turn",
+            payload={
+                "ts_utc": ts_utc,
+                "model_id": model_id,
+                "prompt_tokens": int(prompt_tokens),
+                "completion_tokens": int(completion_tokens),
+                "finish_reason": finish_reason,
+                "latency_s": round(float(latency_s), 4),
+                "chi_eff_mean": chi_eff_mean,
+                "twonn_dim": twonn_value,
+                "contract_drift": contract_drift,
+                "fidelity_chi4": fidelity_chi4,
+                "anchor_edges_written": edges_written,
+                "mesh_regime": mesh.get("regime"),
+                "mesh_loss": mesh.get("loss_total"),
+                "affect_dominant": affect.get("dominant_panksepp"),
+            },
+            correlation_id=f"{model_id}:{ts_utc}",
+            run_root=run_root,
+        )
+    except Exception:
+        bus_seq = None
+
     return {
         "ts_utc": ts_utc,
         "anchor_edges_written": edges_written,
         "chi_eff_mean": chi_eff_mean,
         "twonn_dim": twonn_value,
         "fidelity_chi4": fidelity_chi4,
+        "bus_seq": bus_seq,
         "state": state,
     }
 

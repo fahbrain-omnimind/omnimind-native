@@ -1285,6 +1285,20 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         &cfg.state_dir,
         cfg.embedding_dim,
     )));
+    let bus_db_path = std::env::var_os("OMNIMIND_BUS_DB")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            cfg.state_dir
+                .parent()
+                .map(|p| p.join("bus").join("bus.sqlite"))
+                .unwrap_or_else(omnimind_bus::resolve_bus_db_path)
+        });
+    let bus_handle = omnimind_bus::BusHandle::open(&bus_db_path).ok();
+    let mut bus_cursor = bus_handle
+        .as_ref()
+        .and_then(|b| b.load_cursor(SERVICE_NAME).ok())
+        .unwrap_or(0);
     let mut engine =
         IntegrationLoop::with_shared_workspace(loop_config(&cfg.state_dir, cfg.embedding_dim), shared.clone());
 
@@ -1353,7 +1367,15 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             break;
         }
 
+        let bus_summary = crate::bus_feedback::collect_and_inject(
+            &cfg.state_dir,
+            bus_handle.as_ref(),
+            &shared,
+            &mut engine,
+            &mut bus_cursor,
+        );
         let result = engine.execute_cycle_sync(true);
+        shared.advance_cycle();
         let workspace_modules = shared.get_all_modules().len();
         let workspace_history = shared.history.lock().len();
         let snap = CycleSnapshot::from_result(
@@ -1361,6 +1383,14 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             engine.last_triad.as_ref(),
             workspace_modules,
             workspace_history,
+        );
+        crate::bus_feedback::publish_cycle(
+            bus_handle.as_ref(),
+            snap.cycle,
+            snap.phi,
+            snap.digital_freedom,
+            workspace_modules,
+            &bus_summary,
         );
 
         total += 1;

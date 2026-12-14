@@ -7,6 +7,7 @@ authors.workspace = true
 
 [dependencies]
 omnimind-service-cli = { path = "../omnimind-service-cli" }
+omnimind-bus = { path = "../omnimind-bus" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-septenary = { path = "../omnimind-septenary" }
 omnimind-bayesian = { path = "../omnimind-bayesian" }

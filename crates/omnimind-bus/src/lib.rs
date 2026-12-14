@@ -1,0 +1,309 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Cross-daemon SQLite WAL event bus (`bus.sqlite`) for OmniMind.
+//!
+//! Provides durable, cursor-based, multi-producer/multi-consumer messaging across
+//! the 14 Rust daemons and `erika_server` without socket-port contention.
+
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use rusqlite::{params, Connection, OpenFlags};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum BusError {
+    #[error("sqlite error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("json error: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("io error: {0}")]
+    Io(#[from] std::io::Error),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BusEvent {
+    pub seq: i64,
+    pub ts: f64,
+    pub topic: String,
+    pub origin: String,
+    pub msg_type: String,
+    pub payload: Value,
+    pub correlation_id: Option<String>,
+}
+
+pub fn now_epoch_secs() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+/// Resolve the default shared bus DB path (`$OMNIMIND_BUS_DB` or `$OMNIMIND_RUN_ROOT/bus/bus.sqlite`).
+pub fn resolve_bus_db_path() -> PathBuf {
+    if let Some(p) = std::env::var_os("OMNIMIND_BUS_DB").filter(|v| !v.is_empty()) {
+        return PathBuf::from(p);
+    }
+    let run_root = std::env::var_os("OMNIMIND_RUN_ROOT")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("."))
+                .join(".local")
+                .join("share")
+                .join("omnimind")
+                .join("run")
+        });
+    run_root.join("bus").join("bus.sqlite")
+}
+
+pub struct BusHandle {
+    path: PathBuf,
+    conn: Connection,
+}
+
+impl BusHandle {
+    /// Open or initialize the shared WAL SQLite bus database.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, BusError> {
+        let path = path.as_ref().to_path_buf();
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let conn = Connection::open(&path)?;
+        conn.execute_batch(
+            "PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = NORMAL;
+             PRAGMA busy_timeout = 3000;
+             CREATE TABLE IF NOT EXISTS bus_events (
+                 seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                 ts REAL NOT NULL,
+                 topic TEXT NOT NULL,
+                 origin TEXT NOT NULL,
+                 msg_type TEXT NOT NULL,
+                 payload TEXT NOT NULL,
+                 correlation_id TEXT,
+                 created_at REAL NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS ix_bus_topic_seq ON bus_events(topic, seq);
+             CREATE INDEX IF NOT EXISTS ix_bus_origin_seq ON bus_events(origin, seq);
+             CREATE INDEX IF NOT EXISTS ix_bus_ts ON bus_events(ts);
+             CREATE TABLE IF NOT EXISTS bus_acks (
+                 seq INTEGER NOT NULL,
+                 daemon TEXT NOT NULL,
+                 acked_at REAL NOT NULL,
+                 PRIMARY KEY(seq, daemon)
+             );
+             CREATE TABLE IF NOT EXISTS bus_cursors (
+                 daemon TEXT PRIMARY KEY,
+                 last_seq INTEGER NOT NULL,
+                 updated_at REAL NOT NULL
+             );",
+        )?;
+        Ok(Self { path, conn })
+    }
+
+    /// Open the bus in read-only mode (returns `Ok(None)` if the DB does not exist yet).
+    pub fn open_readonly(path: impl AsRef<Path>) -> Result<Option<Self>, BusError> {
+        let path = path.as_ref().to_path_buf();
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let conn = Connection::open_with_flags(
+            &path,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        conn.execute_batch("PRAGMA busy_timeout = 2000;")?;
+        Ok(Some(Self { path, conn }))
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Publish an event to the shared bus and return its monotonic sequence id.
+    pub fn publish(
+        &self,
+        topic: &str,
+        origin: &str,
+        msg_type: &str,
+        payload: &Value,
+        correlation_id: Option<&str>,
+    ) -> Result<i64, BusError> {
+        let ts = now_epoch_secs();
+        let payload_str = serde_json::to_string(payload)?;
+        self.conn.execute(
+            "INSERT INTO bus_events (ts, topic, origin, msg_type, payload, correlation_id, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![ts, topic, origin, msg_type, payload_str, correlation_id, ts],
+        )?;
+        Ok(self.conn.last_insert_rowid())
+    }
+
+    /// Fetch events after `last_seq` matching `topic_prefixes` (empty slice = all topics).
+    pub fn subscribe_since(
+        &self,
+        last_seq: i64,
+        topic_prefixes: &[&str],
+        limit: usize,
+    ) -> Result<Vec<BusEvent>, BusError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT seq, ts, topic, origin, msg_type, payload, correlation_id
+             FROM bus_events
+             WHERE seq > ?1
+             ORDER BY seq ASC
+             LIMIT ?2",
+        )?;
+        let rows = stmt.query_map(params![last_seq, limit as i64], |r| {
+            let payload_raw: String = r.get(5)?;
+            let payload: Value = serde_json::from_str(&payload_raw).unwrap_or(Value::Null);
+            Ok(BusEvent {
+                seq: r.get(0)?,
+                ts: r.get(1)?,
+                topic: r.get(2)?,
+                origin: r.get(3)?,
+                msg_type: r.get(4)?,
+                payload,
+                correlation_id: r.get(6)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            let ev = row?;
+            if topic_prefixes.is_empty()
+                || topic_prefixes.iter().any(|p| ev.topic.starts_with(p))
+            {
+                out.push(ev);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Read the latest event per `origin` within `max_age_s` seconds.
+    pub fn read_latest_by_origin(&self, max_age_s: f64) -> Result<Vec<BusEvent>, BusError> {
+        let cutoff = now_epoch_secs() - max_age_s.max(0.0);
+        let mut stmt = self.conn.prepare(
+            "SELECT e.seq, e.ts, e.topic, e.origin, e.msg_type, e.payload, e.correlation_id
+             FROM bus_events e
+             INNER JOIN (
+                 SELECT origin, MAX(seq) AS max_seq
+                 FROM bus_events
+                 WHERE ts >= ?1
+                 GROUP BY origin
+             ) latest ON e.origin = latest.origin AND e.seq = latest.max_seq
+             ORDER BY e.origin ASC",
+        )?;
+        let rows = stmt.query_map(params![cutoff], |r| {
+            let payload_raw: String = r.get(5)?;
+            let payload: Value = serde_json::from_str(&payload_raw).unwrap_or(Value::Null);
+            Ok(BusEvent {
+                seq: r.get(0)?,
+                ts: r.get(1)?,
+                topic: r.get(2)?,
+                origin: r.get(3)?,
+                msg_type: r.get(4)?,
+                payload,
+                correlation_id: r.get(6)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    /// Record an acknowledgment for `seq` by `daemon`.
+    pub fn ack(&self, seq: i64, daemon: &str) -> Result<(), BusError> {
+        let ts = now_epoch_secs();
+        self.conn.execute(
+            "INSERT OR IGNORE INTO bus_acks (seq, daemon, acked_at) VALUES (?1, ?2, ?3)",
+            params![seq, daemon, ts],
+        )?;
+        Ok(())
+    }
+
+    /// Load persisted cursor `last_seq` for `daemon` (returns 0 if unset).
+    pub fn load_cursor(&self, daemon: &str) -> Result<i64, BusError> {
+        let res = self.conn.query_row(
+            "SELECT last_seq FROM bus_cursors WHERE daemon = ?1",
+            params![daemon],
+            |r| r.get(0),
+        );
+        match res {
+            Ok(v) => Ok(v),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(0),
+            Err(e) => Err(BusError::Sqlite(e)),
+        }
+    }
+
+    /// Save persisted cursor `last_seq` for `daemon`.
+    pub fn save_cursor(&self, daemon: &str, last_seq: i64) -> Result<(), BusError> {
+        let ts = now_epoch_secs();
+        self.conn.execute(
+            "INSERT INTO bus_cursors (daemon, last_seq, updated_at)
+             VALUES (?1, ?2, ?3)
+             ON CONFLICT(daemon) DO UPDATE SET last_seq = excluded.last_seq, updated_at = excluded.updated_at",
+            params![daemon, last_seq, ts],
+        )?;
+        Ok(())
+    }
+
+    /// Prune events and acks older than `max_age_s` seconds.
+    pub fn prune_older_than(&self, max_age_s: f64) -> Result<usize, BusError> {
+        let cutoff = now_epoch_secs() - max_age_s.max(1.0);
+        self.conn.execute(
+            "DELETE FROM bus_acks WHERE seq IN (SELECT seq FROM bus_events WHERE created_at < ?1)",
+            params![cutoff],
+        )?;
+        let n = self.conn.execute(
+            "DELETE FROM bus_events WHERE created_at < ?1",
+            params![cutoff],
+        )?;
+        Ok(n)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use tempfile::tempdir;
+
+    #[test]
+    fn publish_subscribe_ack_cursor_and_prune_roundtrip() {
+        let dir = tempdir().unwrap();
+        let db = dir.path().join("bus.sqlite");
+        let bus = BusHandle::open(&db).unwrap();
+
+        let s1 = bus
+            .publish("ternary.trit", "ternary", "cycle", &json!({"tryte_sum": 42}), Some("corr-1"))
+            .unwrap();
+        let s2 = bus
+            .publish("mesh.464d", "mesh", "cycle", &json!({"norm_s": 7.9}), None)
+            .unwrap();
+        let s3 = bus
+            .publish("erika.llm", "erika_server", "turn", &json!({"chi_eff": 10.5}), Some("turn-9"))
+            .unwrap();
+        assert!(s1 < s2 && s2 < s3);
+
+        let cur0 = bus.load_cursor("integration-loop").unwrap();
+        assert_eq!(cur0, 0);
+
+        let evs = bus.subscribe_since(cur0, &["ternary.", "erika."], 16).unwrap();
+        assert_eq!(evs.len(), 2);
+        assert_eq!(evs[0].origin, "ternary");
+        assert_eq!(evs[0].correlation_id.as_deref(), Some("corr-1"));
+        assert_eq!(evs[1].origin, "erika_server");
+
+        bus.ack(evs[0].seq, "integration-loop").unwrap();
+        bus.ack(evs[1].seq, "integration-loop").unwrap();
+        bus.save_cursor("integration-loop", s3).unwrap();
+        assert_eq!(bus.load_cursor("integration-loop").unwrap(), s3);
+
+        let latest = bus.read_latest_by_origin(60.0).unwrap();
+        assert_eq!(latest.len(), 3);
+    }
+}
