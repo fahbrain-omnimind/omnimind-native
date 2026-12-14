@@ -74,91 +74,10 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def _ensure_safe_ancestors(path: Path) -> None:
-    """Refuse paths below a non-sticky group/world-writable directory.
-
-    A 0700 target only protects its contents if its parent cannot be used to
-    rename/replace it. System temp directories normally have the sticky bit,
-    which prevents other users from moving entries they do not own.
-    """
-    current = path.parent
-    while True:
-        if current.is_symlink():
-            raise ValueError(f"refusing symlink parent directory: {current}")
-        if current.exists():
-            st = current.stat()
-            if not stat.S_ISDIR(st.st_mode):
-                raise ValueError(f"not a directory: {current}")
-            if (st.st_mode & 0o022) and not (st.st_mode & stat.S_ISVTX):
-                raise ValueError(
-                    "parent directory is group/world-writable without sticky bit: "
-                    f"{current}"
-                )
-            if current.parent == current:
-                return
-            current = current.parent
-        else:
-            if current.parent == current:
-                return
-            current = current.parent
-
-
-def _ensure_private_dir(path: Path, *, create: bool = True) -> Path:
-    """Return *path* as a private (0700) directory, or fail closed.
-
-    Existing directories must be owned by the current user and must be private
-    (no group/other permissions). Missing directories (and missing ancestors)
-    are created with mode 0700 explicitly, never relying on the process umask.
-    Symlinks are rejected so a shared parent cannot redirect writes.
-    """
-    path = path.expanduser()
-    if path.is_symlink():
-        raise ValueError(f"refusing symlink directory: {path}")
-    _ensure_safe_ancestors(path)
-
-    if path.exists():
-        st = path.stat()
-        if not stat.S_ISDIR(st.st_mode):
-            raise ValueError(f"not a directory: {path}")
-        if st.st_uid != os.geteuid():
-            raise ValueError(f"directory not owned by current user: {path}")
-        if st.st_mode & 0o077:
-            raise ValueError(f"directory is not private (group/other permissions): {path}")
-        return path
-
-    if not create:
-        raise FileNotFoundError(path)
-
-    missing: list[Path] = []
-    current = path
-    while True:
-        if current.is_symlink():
-            raise ValueError(f"refusing symlink directory: {current}")
-        if current.exists():
-            break
-        missing.append(current)
-        if current.parent == current:
-            break
-        current = current.parent
-
-    for directory in reversed(missing):
-        try:
-            directory.mkdir(mode=0o700)
-        except FileExistsError:
-            # Another process may have won the race; validate what exists now.
-            pass
-        if directory.is_symlink() or not directory.is_dir():
-            raise ValueError(f"not a directory: {directory}")
-        os.chmod(directory, 0o700)
-
-    st = path.lstat()
-    if not stat.S_ISDIR(st.st_mode):
-        raise ValueError(f"not a directory: {path}")
-    if st.st_uid != os.geteuid():
-        raise ValueError(f"directory not owned by current user: {path}")
-    if st.st_mode & 0o077:
-        raise ValueError(f"directory is not private (group/other permissions): {path}")
-    return path
+from path_safety import (
+    ensure_private_dir as _ensure_private_dir,
+    ensure_safe_ancestors as _ensure_safe_ancestors,
+)
 
 
 def _safe_output_path(path: Path) -> Path:
