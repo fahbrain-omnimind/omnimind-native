@@ -581,6 +581,104 @@ fn run_context_binds_trial_ids() {
 }
 
 
+/// Fencing: an older coordinator handle must not overwrite a newer resumed
+/// save. Covers both JSON and SQLite backends.
+fn stale_handle_rejection_for(extension: &str) {
+    let pool = CandidatePool::grid(1, 24);
+    let budget = Budget::new(24, 24.0, None, 24);
+    let config = CoordinatorConfig::new(Policy::MaximizeUcb, omnimind_dl_bo::StorageKind::Memory);
+    let trainer = CountingTrainer::new(maximize_quadratic);
 
+    let mut original = TrialCoordinator::new(config.clone(), budget, pool.clone());
+    run_n(&mut original, &trainer, 3).expect("run three trials");
+    let artifact = TempArtifact::new("stale", extension);
 
+    original.save(artifact.path()).expect("initial save");
+    assert_eq!(original.generation(), 1, "first save must be generation 1");
 
+    // A resumed handle adopts the on-disk generation and may advance it.
+    let mut resumed = TrialCoordinator::resume(&original, artifact.path()).expect("resume");
+    assert_eq!(resumed.generation(), 1);
+    resumed.save(artifact.path()).expect("resumed save");
+    assert_eq!(resumed.generation(), 2, "resumed save must be generation 2");
+
+    // The original handle is stale: the on-disk generation (2) is newer than
+    // its handle (1), so the write must be rejected without touching the file.
+    let error = original
+        .save(artifact.path())
+        .expect_err("stale handle must not overwrite a newer snapshot");
+    assert!(
+        matches!(
+            error,
+            DlError::InvalidInput {
+                field: "generation",
+                reason: "stale coordinator handle"
+            }
+        ),
+        "got {error:?}"
+    );
+
+    // The newer snapshot survived with all three trials intact.
+    let reloaded = TrialCoordinator::resume(&resumed, artifact.path()).expect("reload");
+    assert_eq!(reloaded.generation(), 2);
+    assert_eq!(reloaded.records().len(), 3);
+}
+
+#[test]
+fn stale_handle_save_is_rejected() {
+    stale_handle_rejection_for("json");
+    stale_handle_rejection_for("sqlite");
+}
+
+/// Backwards compatibility: snapshots written before generation fencing have
+/// no `generation` field and must load (as generation 0) and be re-savable.
+#[test]
+fn legacy_snapshot_without_generation_is_readable() {
+    for extension in ["json", "sqlite"] {
+        let pool = CandidatePool::grid(1, 16);
+        let budget = Budget::new(16, 16.0, None, 16);
+        let config =
+            CoordinatorConfig::new(Policy::MaximizeUcb, omnimind_dl_bo::StorageKind::Memory);
+        let mut coordinator = TrialCoordinator::new(config, budget, pool.clone());
+        run_n(
+            &mut coordinator,
+            &CountingTrainer::new(maximize_quadratic),
+            2,
+        )
+        .expect("run two trials");
+
+        let artifact = TempArtifact::new("legacy", extension);
+        coordinator.save(artifact.path()).expect("save snapshot");
+
+        // Strip the generation field/row to emulate a pre-fencing snapshot.
+        match extension {
+            "json" => {
+                let text = std::fs::read_to_string(artifact.path()).expect("read json");
+                let mut value: serde_json::Value = serde_json::from_str(&text).expect("parse json");
+                value
+                    .as_object_mut()
+                    .expect("json object")
+                    .remove("generation");
+                let serialized = serde_json::to_string_pretty(&value).expect("serialize json");
+                std::fs::write(artifact.path(), serialized).expect("write json");
+            }
+            _ => {
+                let conn = rusqlite::Connection::open(artifact.path()).expect("open sqlite");
+                conn.execute("DELETE FROM meta WHERE key = 'generation'", [])
+                    .expect("drop generation row");
+            }
+        }
+
+        let mut resumed =
+            TrialCoordinator::resume(&coordinator, artifact.path()).expect("resume legacy");
+        assert_eq!(resumed.generation(), 0, "legacy snapshot is generation 0");
+        resumed
+            .save(artifact.path())
+            .expect("save upgraded snapshot");
+        assert_eq!(resumed.generation(), 1);
+
+        let reloaded = TrialCoordinator::resume(&resumed, artifact.path()).expect("reload");
+        assert_eq!(reloaded.generation(), 1);
+        assert_eq!(reloaded.records().len(), 2);
+    }
+}

@@ -16,12 +16,18 @@
 //!
 //! Both backends reject unknown schema versions and duplicate trial ids instead
 //! of silently merging corrupted state.
+//!
+//! Optimistic concurrency: every snapshot carries a monotonically increasing
+//! `generation` (backfilled as 0 for older files). Saving with a stale
+//! coordinator handle is rejected rather than clobbering a newer snapshot.
 
 use std::path::Path;
 
 use omnimind_bayesian::gpucb::GpKernel;
 use omnimind_dl_core::DlError;
 use serde::{Deserialize, Serialize};
+
+use rusqlite::OptionalExtension;
 
 use crate::policy::{GpConfig, StorageKind};
 use crate::trial::{RunContext, TrialRecord, TrialStatus};
@@ -164,6 +170,10 @@ impl TryFrom<StoredGpConfig> for GpConfig {
 #[derive(Debug, Serialize, Deserialize)]
 struct StoredState {
     schema_version: u32,
+    /// Monotonic optimistic-concurrency counter; absent in snapshots written
+    /// before fencing, hence the default (0).
+    #[serde(default)]
+    generation: u64,
     gp: StoredGpConfig,
     context: StoredContext,
     records: Vec<StoredRecord>,
@@ -340,6 +350,40 @@ fn load_json(path: &Path) -> Result<StoredState, DlError> {
     Ok(state)
 }
 
+/// Read the generation of an existing snapshot without decoding records, so a
+/// save can be fenced against a newer one cheaply. A missing artifact counts
+/// as generation 0; an unreadable/corrupt one is an error so a save never
+/// silently clobbers it.
+fn load_generation(kind: &StorageKind) -> Result<u64, DlError> {
+    match kind {
+        StorageKind::Memory => Ok(0),
+        StorageKind::Json(path) => match std::fs::read(path) {
+            Ok(bytes) => {
+                let state: StoredState = serde_json::from_slice(&bytes).map_err(DlError::Json)?;
+                validate_state(&state)?;
+                Ok(state.generation)
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(0),
+            Err(err) => Err(DlError::Io(err)),
+        },
+        StorageKind::Sqlite(path) => {
+            if !path.exists() {
+                return Ok(0);
+            }
+            let state = load_sqlite(path)?;
+            Ok(state.generation)
+        }
+    }
+}
+
+fn meta_optional(conn: &rusqlite::Connection, key: &str) -> Result<Option<String>, DlError> {
+    conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |row| {
+        row.get(0)
+    })
+    .optional()
+    .map_err(db)
+}
+
 fn schema_sql() -> &'static str {
     "
     CREATE TABLE IF NOT EXISTS meta (
@@ -382,6 +426,7 @@ fn save_sqlite(path: &Path, state: &StoredState) -> Result<(), DlError> {
             ("context_data_sha256_hex", state.context.data_sha256_hex.clone()),
             ("context_seed", state.context.seed.to_string()),
             ("context_epochs", state.context.epochs.to_string()),
+            ("generation", state.generation.to_string()),
         ] {
             conn.execute(
                 "INSERT INTO meta (key, value) VALUES (?1, ?2)
@@ -498,6 +543,13 @@ fn load_sqlite(path: &Path) -> Result<StoredState, DlError> {
         .map_err(db)?
         .parse()
         .map_err(|_| DlError::Artifact("storage context_epochs is not an integer".to_string()))?;
+    let generation: u64 = match meta_optional(&conn, "generation")? {
+        Some(raw) => raw
+            .parse()
+            .map_err(|_| DlError::Artifact("storage generation is not an integer".to_string()))?,
+        // Snapshots written before fencing have no generation row.
+        None => 0,
+    };
     let context = RunContext::try_from(StoredContext {
         data_sha256_hex: context_hex,
         seed: context_seed,
@@ -573,6 +625,7 @@ fn load_sqlite(path: &Path) -> Result<StoredState, DlError> {
 
     let state = StoredState {
         schema_version,
+        generation,
         gp: StoredGpConfig {
             kernel: kernel_stored,
             noise_var_hex,
@@ -585,27 +638,91 @@ fn load_sqlite(path: &Path) -> Result<StoredState, DlError> {
     Ok(state)
 }
 
+fn write_state(kind: &StorageKind, state: &StoredState) -> Result<(), DlError> {
+    match kind {
+        StorageKind::Memory => Err(DlError::InvalidInput {
+            field: "storage",
+            reason: "Memory storage has no on-disk path; use Sqlite or Json",
+        }),
+        StorageKind::Json(path) => save_json(path, state),
+        StorageKind::Sqlite(path) => save_sqlite(path, state),
+    }
+}
+
 /// Persist a full snapshot of trial records, GP hyper-parameters, and run
-/// context. `Memory` has no path and is rejected explicitly.
+/// context, fencing the write against a newer on-disk generation.
+///
+/// `generation` is the caller's handle: if the artifact already exists with a
+/// greater generation, the save is rejected as stale and the on-disk snapshot
+/// is left untouched. Returns the generation written (`generation + 1`).
+pub fn save_state_fenced(
+    kind: &StorageKind,
+    records: &[TrialRecord],
+    gp_config: GpConfig,
+    context: RunContext,
+    generation: u64,
+) -> Result<u64, DlError> {
+    let current = load_generation(kind)?;
+    if current > generation {
+        return Err(DlError::InvalidInput {
+            field: "generation",
+            reason: "stale coordinator handle",
+        });
+    }
+    let next = generation.saturating_add(1);
+    let state = StoredState {
+        schema_version: SCHEMA_VERSION,
+        generation: next,
+        gp: gp_config.into(),
+        context: context.into(),
+        records: records.iter().map(encode_record).collect(),
+    };
+    write_state(kind, &state)?;
+    Ok(next)
+}
+
+/// Persist a full snapshot of trial records, GP hyper-parameters, and run
+/// context. `Memory` has no path and is rejected explicitly. This is the
+/// generation-0 entry point: it refuses to overwrite a snapshot carrying a
+/// newer generation, preserving the fencing for callers without a handle.
 pub fn save_records(
     kind: &StorageKind,
     records: &[TrialRecord],
     gp_config: GpConfig,
     context: RunContext,
 ) -> Result<(), DlError> {
-    let state = StoredState {
-        schema_version: SCHEMA_VERSION,
-        gp: gp_config.into(),
-        context: context.into(),
-        records: records.iter().map(encode_record).collect(),
-    };
+    save_state_fenced(kind, records, gp_config, context, 0).map(|_| ())
+}
+
+/// Load a full snapshot together with its generation, so a coordinator can
+/// resume with the matching fencing handle.
+pub(crate) fn load_records_with_generation(
+    kind: &StorageKind,
+) -> Result<(Vec<TrialRecord>, GpConfig, RunContext, u64), DlError> {
     match kind {
-        StorageKind::Memory => Err(DlError::InvalidInput {
-            field: "storage",
-            reason: "Memory storage has no on-disk path; use Sqlite or Json",
-        }),
-        StorageKind::Json(path) => save_json(path, &state),
-        StorageKind::Sqlite(path) => save_sqlite(path, &state),
+        StorageKind::Memory => Ok((Vec::new(), GpConfig::default(), RunContext::default(), 0)),
+        StorageKind::Json(path) => {
+            let state = load_json(path)?;
+            let gp_config = GpConfig::try_from(state.gp)?;
+            let context = RunContext::try_from(state.context)?;
+            let generation = state.generation;
+            let mut records = Vec::with_capacity(state.records.len());
+            for record in &state.records {
+                records.push(decode_record(record)?);
+            }
+            Ok((records, gp_config, context, generation))
+        }
+        StorageKind::Sqlite(path) => {
+            let state = load_sqlite(path)?;
+            let gp_config = GpConfig::try_from(state.gp)?;
+            let context = RunContext::try_from(state.context)?;
+            let generation = state.generation;
+            let mut records = Vec::with_capacity(state.records.len());
+            for record in &state.records {
+                records.push(decode_record(record)?);
+            }
+            Ok((records, gp_config, context, generation))
+        }
     }
 }
 
@@ -614,29 +731,8 @@ pub fn save_records(
 pub fn load_records(
     kind: &StorageKind,
 ) -> Result<(Vec<TrialRecord>, GpConfig, RunContext), DlError> {
-    match kind {
-        StorageKind::Memory => Ok((Vec::new(), GpConfig::default(), RunContext::default())),
-        StorageKind::Json(path) => {
-            let state = load_json(path)?;
-            let gp_config = GpConfig::try_from(state.gp)?;
-            let context = RunContext::try_from(state.context)?;
-            let mut records = Vec::with_capacity(state.records.len());
-            for record in &state.records {
-                records.push(decode_record(record)?);
-            }
-            Ok((records, gp_config, context))
-        }
-        StorageKind::Sqlite(path) => {
-            let state = load_sqlite(path)?;
-            let gp_config = GpConfig::try_from(state.gp)?;
-            let context = RunContext::try_from(state.context)?;
-            let mut records = Vec::with_capacity(state.records.len());
-            for record in &state.records {
-                records.push(decode_record(record)?);
-            }
-            Ok((records, gp_config, context))
-        }
-    }
+    let (records, gp_config, context, _) = load_records_with_generation(kind)?;
+    Ok((records, gp_config, context))
 }
 
 /// Convenience: save using a path (JSON when the extension is `.json`, else

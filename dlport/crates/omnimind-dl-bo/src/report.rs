@@ -13,7 +13,7 @@ use omnimind_dl_core::DlError;
 
 use crate::budget::{Budget, StopReason};
 use crate::policy::{CoordinatorConfig, GpConfig, Policy, StorageKind};
-use crate::storage::{load_records, save_records};
+use crate::storage::{load_records_with_generation, save_state_fenced};
 use crate::trial::{
     CandidatePool, NextAction, RunContext, Trainer, TrialRecord, TrialStatus, MAX_SUPPORTED_DIM,
 };
@@ -28,6 +28,9 @@ pub struct TrialCoordinator {
     records: Vec<TrialRecord>,
     gp: GpUcbOptimizer,
     gp_config: GpConfig,
+    /// Optimistic-concurrency handle from the last successful save/resume.
+    /// Saves are rejected when the on-disk snapshot is newer.
+    generation: u64,
 }
 
 impl TrialCoordinator {
@@ -123,6 +126,7 @@ impl TrialCoordinator {
             records,
             gp,
             gp_config,
+            generation: 0,
         })
     }
 
@@ -142,6 +146,7 @@ impl TrialCoordinator {
             records: Vec::new(),
             gp,
             gp_config,
+            generation: 0,
         }
     }
 
@@ -285,9 +290,22 @@ impl TrialCoordinator {
 
     /// Persist the full history and GP configuration to `path`
     /// (`.json` for JSON, anything else for SQLite).
-    pub fn save(&self, path: &Path) -> Result<(), DlError> {
+    ///
+    /// The write is fenced: if the artifact was saved after this coordinator
+    /// was last refreshed (`generation` is behind the on-disk value), the save
+    /// is rejected with [`DlError::InvalidInput`] instead of clobbering it.
+    /// On success the coordinator's generation handle advances.
+    pub fn save(&mut self, path: &Path) -> Result<(), DlError> {
         let kind = StorageKind::from_path(path.to_path_buf());
-        save_records(&kind, &self.records, self.gp_config, self.context)
+        let generation = save_state_fenced(
+            &kind,
+            &self.records,
+            self.gp_config,
+            self.context,
+            self.generation,
+        )?;
+        self.generation = generation;
+        Ok(())
     }
 
     /// Rebuild a coordinator from a persisted snapshot, keeping the supplied
@@ -296,7 +314,7 @@ impl TrialCoordinator {
     /// run.
     pub fn resume(&self, path: &Path) -> Result<Self, DlError> {
         let kind = StorageKind::from_path(path.to_path_buf());
-        let (records, gp_config, context) = load_records(&kind)?;
+        let (records, gp_config, context, generation) = load_records_with_generation(&kind)?;
         let dim = self.pool.dim().ok_or_else(|| DlError::InvalidInput {
             field: "pool",
             reason: "candidate pool must have a consistent dimension to resume",
@@ -330,6 +348,7 @@ impl TrialCoordinator {
             records,
             gp,
             gp_config,
+            generation,
         })
     }
 
@@ -370,6 +389,11 @@ impl TrialCoordinator {
 
     pub fn budget(&self) -> Budget {
         self.budget
+    }
+
+    /// Generation of the last successful save or resume.
+    pub fn generation(&self) -> u64 {
+        self.generation
     }
 
     pub fn pool(&self) -> &CandidatePool {
