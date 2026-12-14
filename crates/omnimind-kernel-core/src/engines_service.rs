@@ -25,6 +25,7 @@
 //! Fontes ausentes (ex.: multi-lattice em QEMU) são rotuladas `simulated`
 //! quando o próprio engine declara a procedência.
 
+use crate::bio_neuro::BioNeuroTelemetry;
 use crate::desire::DesireEngine;
 use crate::dodecatiad::DodecatiadDefender;
 use crate::freud10d::{
@@ -472,6 +473,7 @@ pub struct EnginesService {
     last_error: Option<String>,
     last_status: String,
     last_domain: Value,
+    last_coupling_id: i64,
 }
 
 impl EnginesService {
@@ -545,6 +547,7 @@ impl EnginesService {
             last_error: Some("no_cycle_completed".to_string()),
             last_status: "degraded".to_string(),
             last_domain: json!({"engines": {}, "core": {}}),
+            last_coupling_id: 0,
         };
         service.conn.execute(
             "INSERT INTO service_runs (run_id, started_at, ended_at, status, build)
@@ -628,6 +631,9 @@ impl EnginesService {
 
         let mut engines: Vec<EngineReport> = Vec::with_capacity(6);
 
+        // ── 0. Sync lagged LLM coupling telemetry (fail-open) ─────────────
+        self.sync_llm_coupling();
+
         // ── 1. Kernel ────────────────────────────────────────────────────
         let kernel_result = {
             let kernel = &mut self.kernel;
@@ -658,6 +664,9 @@ impl EnginesService {
 
         // ── 6. Multi-lattice ─────────────────────────────────────────────
         engines.push(self.multilattice_report(state.as_ref()));
+
+        // ── 7. Bio-Neuro & Dendritic coupling ────────────────────────────
+        engines.push(self.bio_neuro_report());
 
         let duration_ms = started.elapsed().as_secs_f64() * 1000.0;
         let status = aggregate_status(&engines).to_string();
@@ -1166,6 +1175,92 @@ impl EnginesService {
             self.desire.max_phi(),
             "nats",
             "DesireEngine::max_phi (PHI_STARK_TARGET)",
+        ));
+        report
+    }
+
+    /// Reads lagged LLM coupling telemetry from `OMNI_GEMELO_DB` (fail-open)
+    /// and updates `DesireEngine` / `BioNeuroWeightResolver` with Banach <= 0.85.
+    fn sync_llm_coupling(&mut self) {
+        let Some(db_env) = std::env::var_os("OMNI_GEMELO_DB") else {
+            return;
+        };
+        let db_path = PathBuf::from(db_env);
+        if !db_path.exists() {
+            return;
+        }
+        let Ok(conn) = Connection::open_with_flags(
+            &db_path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        ) else {
+            return;
+        };
+        let row: Result<(i64, Option<f64>, Option<f64>, Option<f64>), _> = conn.query_row(
+            "SELECT id, chi_eff_mean, contract_drift, fidelity_chi4
+             FROM llm_coupling_events ORDER BY id DESC LIMIT 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        );
+        let Ok((cid, chi_eff, drift, fid_chi4)) = row else {
+            return;
+        };
+        if cid <= self.last_coupling_id {
+            return;
+        }
+        self.last_coupling_id = cid;
+        let tel = BioNeuroTelemetry {
+            eff_dim_ratio_mean: chi_eff.map(|c| (c / 64.0).clamp(0.0, 1.0)),
+            contract_drift: drift,
+            morphology_score: fid_chi4,
+            ..Default::default()
+        };
+        self.desire.attach_dendritic_telemetry(Some(tel), None);
+    }
+
+    fn bio_neuro_report(&self) -> EngineReport {
+        let snap = self.desire.lack_graph.resolver.snapshot();
+        let gain = self
+            .desire
+            .lack_graph
+            .resolver
+            .dendritic_coincidence_gain(self.desire.bio_telemetry.as_ref());
+        let mut report = EngineReport::new("bio_neuro", EngineStatus::Operational, None);
+        let m = &mut report.metrics;
+        m.push(MetricSample::number(
+            "banach_contractive",
+            if snap.banach_contractive { 1.0 } else { 0.0 },
+            "flag",
+            "BioNeuroWeightResolver::banach_contractive (||W||_2 <= 0.85)",
+        ));
+        m.push(MetricSample::number(
+            "structural_depth",
+            snap.structural_depth,
+            "hops",
+            "BioNeuroWeightResolver::structural_depth",
+        ));
+        m.push(MetricSample::number(
+            "structural_morphology_score",
+            snap.structural_morphology_score,
+            "dimensionless",
+            "BioNeuroWeightResolver::structural_morphology_score",
+        ));
+        m.push(MetricSample::number(
+            "empirical_updates",
+            snap.empirical_updates as f64,
+            "count",
+            "BioNeuroWeightResolver::empirical_updates",
+        ));
+        m.push(MetricSample::number(
+            "coincidence_gain",
+            gain,
+            "multiplier",
+            "DesireEngine::dendritic_coincidence_gain",
+        ));
+        m.push(MetricSample::number(
+            "last_llm_coupling_id",
+            self.last_coupling_id as f64,
+            "id",
+            "OMNI_GEMELO_DB::llm_coupling_events",
         ));
         report
     }
@@ -2033,7 +2128,7 @@ mod tests {
         // Domain: engines + core com unidade/origem.
         let domain = &metrics["domain"];
         let engines = domain["engines"].as_object().expect("domain.engines");
-        for name in ["kernel", "dodecatiad", "freud10d", "desire", "quantum_bridge", "multilattice"] {
+        for name in ["kernel", "dodecatiad", "freud10d", "desire", "quantum_bridge", "multilattice", "bio_neuro"] {
             assert!(engines.contains_key(name), "engine {name} ausente no domain");
         }
         for key in CORE_METRIC_KEYS {

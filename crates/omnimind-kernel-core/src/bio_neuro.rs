@@ -148,14 +148,19 @@ pub fn graph_dendritic_depth(mat: &[Vec<f64>], edge_eps: f64) -> f64 {
     total / (count.max(1) as f64)
 }
 
-/// `1 − depth/(N−1)` in `[0,1]`.
+/// `1 − depth/(N−1)` in `[0,1]`; returns `0.0` for empty/disconnected graphs (D1/D2 fix).
 pub fn graph_morphology_score(mat: &[Vec<f64>], edge_eps: f64) -> f64 {
     let n = mat.len();
     if n <= 1 {
-        return 1.0;
+        return 0.0;
     }
-    let depth = graph_dendritic_depth(mat, edge_eps);
-    (1.0 - depth / (n - 1) as f64).max(0.0)
+    let flat: Vec<f64> = mat.iter().flat_map(|r| r.iter().copied()).collect();
+    if flat.len() != n * n {
+        return 0.0;
+    }
+    let (_conn, _n_comp, _largest, _depth, morph, _reachable) =
+        crate::dendritic_scan::graph_connectivity_depth(&flat, n, edge_eps);
+    morph
 }
 
 /// Canonical 10×10 Freud10D matrix (fallback identical to
