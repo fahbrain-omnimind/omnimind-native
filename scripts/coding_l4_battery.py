@@ -305,7 +305,6 @@ def main() -> int:
         if npz_path and not npz_path.is_absolute():
             for base in (
                 Path("/content/omnimind-native"),
-                Path("/content/omni_worker"),
                 Path(os.getenv("OMNI_ACT_VEC_DIR", "/content/omnimind-native/data/monitor/activation_vectors")),
             ):
                 cand = base / npz_path

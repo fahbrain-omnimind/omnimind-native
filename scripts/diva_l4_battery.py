@@ -232,7 +232,6 @@ def main() -> int:
                 for base in (
                     args.act_dir.parent.parent.parent,
                     Path("/content/omnimind-native"),
-                    Path("/content/omni_worker"),
                     Path(os.getenv("OMNI_ACT_VEC_DIR", "/content/omnimind-native/data/monitor/activation_vectors")),
                 ):
                     cand = base / npz_path
