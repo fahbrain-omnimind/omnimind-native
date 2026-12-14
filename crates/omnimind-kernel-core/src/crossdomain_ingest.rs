@@ -1,0 +1,362 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Native Rust P0 cross-domain ingestion, D12/D13/D15/D27/Q19 projections,
+//! trit gate (+1/0/-1), and M-Lattice modulation producer.
+//!
+//! Covers `gravitational-wave-autoencoders` (`gw_strain`) and
+//! `quantum-anomaly-detection-lhc` (`qml_latent`) in deterministic `f64`,
+//! preserving the epistemic negativity contract (absent/corrupt -> 0/MU or -1,
+//! never synthetic noise).
+
+use serde::{Deserialize, Serialize};
+use std::f64::consts::PI;
+
+pub const KAPPA_MOD: f64 = 1e-6;
+pub const Q_SI: f64 = 1.0;
+pub const A_TERMO: f64 = 0.25;
+pub const DELTA_CR_SATURATION: f64 = 1.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ReadingScale {
+    SensorialD12_12,
+    MaterialId,
+    HomeostasisD12_08,
+    Relational,
+    Symbolic,
+    InrcIntegration,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TritSignal {
+    Pos = 1,
+    Mu = 0,
+    Neg = -1,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DodecatriadProjection {
+    pub d12: [f64; 12],
+    pub d13: [f64; 13],
+    pub d15: [f64; 15],
+    pub d27: [f64; 27],
+    pub q19: [f64; 19],
+    pub activity: f64,
+    pub coverage: f64,
+    pub signal: TritSignal,
+    pub mu_reason: Option<String>,
+    pub scale: ReadingScale,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MLatticeModulation {
+    pub events_count: u64,
+    pub delta_wear_total: f64,
+    pub delta_thermal_total: f64,
+    pub delta_cr_diffusion: f64,
+    pub strain_h: f64,
+    pub trit: i8,
+    pub scale: ReadingScale,
+    pub source_family: String,
+    pub mu_reason: Option<String>,
+}
+
+/// Twin-prime bootstrap projection `Q19 = norm_L1(|W(19×42) · [D15; D27]|)`.
+pub fn project_q19(d15: &[f64; 15], d27: &[f64; 27]) -> [f64; 19] {
+    let mut concat = [0.0f64; 42];
+    concat[..15].copy_from_slice(d15);
+    concat[15..42].copy_from_slice(d27);
+
+    let mut raw = [0.0f64; 19];
+    let mut l1 = 0.0f64;
+    for (i, out) in raw.iter_mut().enumerate() {
+        let mut acc = 0.0f64;
+        for (j, &x) in concat.iter().enumerate() {
+            let w = (2.0 * PI * (17.0 * (i as f64) / 19.0 + 19.0 * (j as f64) / 42.0)).sin();
+            acc += w * x;
+        }
+        let v = acc.abs();
+        *out = v;
+        l1 += v;
+    }
+    if l1 > 1e-12 {
+        for out in &mut raw {
+            *out /= l1;
+        }
+    }
+    raw
+}
+
+fn assemble_projection(
+    d12: [f64; 12],
+    boundary: f64,
+    lateral: [f64; 3],
+    phi15: [f64; 15],
+    coverage: f64,
+    scale: ReadingScale,
+) -> DodecatriadProjection {
+    let mut d13 = [0.0f64; 13];
+    d13[..12].copy_from_slice(&d12);
+    d13[12] = boundary;
+
+    let mut d15 = [0.0f64; 15];
+    d15[..12].copy_from_slice(&d12);
+    d15[12..15].copy_from_slice(&lateral);
+
+    let mut d27 = [0.0f64; 27];
+    d27[..12].copy_from_slice(&d12);
+    d27[12..27].copy_from_slice(&phi15);
+
+    let q19 = project_q19(&d15, &d27);
+    let activity = q19.iter().copied().fold(0.0f64, f64::max);
+    let (signal, mu_reason) = if coverage <= 0.0 {
+        (TritSignal::Neg, Some("zero_coverage".to_string()))
+    } else if coverage < 0.85 {
+        (TritSignal::Mu, Some("partial_coverage".to_string()))
+    } else {
+        (TritSignal::Pos, None)
+    };
+
+    DodecatriadProjection {
+        d12,
+        d13,
+        d15,
+        d27,
+        q19,
+        activity,
+        coverage,
+        signal,
+        mu_reason,
+        scale,
+    }
+}
+
+/// Goertzel power at frequency `freq_hz` over `samples`.
+fn goertzel_power(samples: &[f64], freq_hz: f64, sample_rate_hz: f64) -> f64 {
+    let n = samples.len();
+    if n == 0 || sample_rate_hz <= 0.0 {
+        return 0.0;
+    }
+    let omega = 2.0 * PI * freq_hz / sample_rate_hz;
+    let coeff = 2.0 * omega.cos();
+    let mut s_prev = 0.0f64;
+    let mut s_prev2 = 0.0f64;
+    for &x in samples {
+        let s = x + coeff * s_prev - s_prev2;
+        s_prev2 = s_prev;
+        s_prev = s;
+    }
+    let p = s_prev2 * s_prev2 + s_prev * s_prev - coeff * s_prev * s_prev2;
+    (p.max(0.0)) / (n as f64)
+}
+
+/// Extracts `gw_strain` features (`fabricioslv/gravitational-wave-autoencoders`) -> D12..Q19.
+pub fn extract_gw_strain(samples: &[f64], sample_rate_hz: f64) -> DodecatriadProjection {
+    if samples.len() < 32 || sample_rate_hz <= 60.0 || !samples.iter().all(|v| v.is_finite()) {
+        return DodecatriadProjection {
+            d12: [0.0; 12],
+            d13: [0.0; 13],
+            d15: [0.0; 15],
+            d27: [0.0; 27],
+            q19: [0.0; 19],
+            activity: 0.0,
+            coverage: 0.0,
+            signal: TritSignal::Neg,
+            mu_reason: Some("invalid_or_short_gw_samples".to_string()),
+            scale: ReadingScale::SensorialD12_12,
+        };
+    }
+
+    let n = samples.len() as f64;
+    let mean = samples.iter().sum::<f64>() / n;
+    let mut sq = 0.0f64;
+    let mut quartic = 0.0f64;
+    let mut peak = 0.0f64;
+    for &x in samples {
+        let c = x - mean;
+        let c2 = c * c;
+        sq += c2;
+        quartic += c2 * c2;
+        peak = peak.max(c.abs());
+    }
+    let rms = (sq / n).sqrt();
+    let boundary = if peak > 1e-12 {
+        (1.0 - rms / peak).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let kurt = if sq > 1e-12 {
+        (quartic / n) / ((sq / n) * (sq / n))
+    } else {
+        0.0
+    };
+    let mid = samples.len() / 2;
+    let e_left: f64 = samples[..mid].iter().map(|x| x * x).sum();
+    let e_right: f64 = samples[mid..].iter().map(|x| x * x).sum();
+    let asym = if e_left + e_right > 1e-12 {
+        ((e_left - e_right) / (e_left + e_right)).abs().clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let lateral = [
+        (rms / 0.5).clamp(0.0, 1.0),
+        (kurt / (kurt + 3.0)).clamp(0.0, 1.0),
+        asym,
+    ];
+
+    let f_min = 30.0f64;
+    let f_max = (sample_rate_hz * 0.48).max(60.0);
+    let mut d12 = [0.0f64; 12];
+    let mut max_band = 1e-12f64;
+    for (b, slot) in d12.iter_mut().enumerate() {
+        let frac = (b as f64 + 0.5) / 12.0;
+        let freq = f_min * (f_max / f_min).powf(frac);
+        let val = (1.0 + goertzel_power(samples, freq, sample_rate_hz)).ln();
+        *slot = val;
+        max_band = max_band.max(val);
+    }
+    for slot in &mut d12 {
+        *slot /= max_band;
+    }
+
+    let mut phi15 = [0.0f64; 15];
+    let win = (samples.len() / 15).max(1);
+    for (i, slot) in phi15.iter_mut().enumerate() {
+        let start = i * win;
+        let end = if i == 14 { samples.len() } else { ((i + 1) * win).min(samples.len()) };
+        if end > start && rms > 1e-12 {
+            let sub_sq: f64 = samples[start..end].iter().map(|x| (x - mean) * (x - mean)).sum();
+            let sub_rms = (sub_sq / (end - start) as f64).sqrt();
+            *slot = (sub_rms / rms).clamp(0.0, 3.0) / 3.0;
+        }
+    }
+
+    assemble_projection(d12, boundary, lateral, phi15, 1.0, ReadingScale::SensorialD12_12)
+}
+
+/// Extracts `qml_latent` features (`fabricioslv/quantum-anomaly-detection-lhc`) -> D12..Q19.
+pub fn extract_qml_latent(v0: &[f64], v1: &[f64]) -> DodecatriadProjection {
+    if v0.is_empty()
+        || v0.len() != v1.len()
+        || !v0.iter().all(|v| v.is_finite())
+        || !v1.iter().all(|v| v.is_finite())
+    {
+        return DodecatriadProjection {
+            d12: [0.0; 12],
+            d13: [0.0; 13],
+            d15: [0.0; 15],
+            d27: [0.0; 27],
+            q19: [0.0; 19],
+            activity: 0.0,
+            coverage: 0.0,
+            signal: TritSignal::Neg,
+            mu_reason: Some("invalid_qml_latent_pair".to_string()),
+            scale: ReadingScale::Relational,
+        };
+    }
+    let n = v0.len() as f64;
+    let a0 = v0.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let a1 = v1.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let boundary = if a0 + a1 > 1e-12 {
+        ((a0 - a1).abs() / (a0 + a1)).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let diff_norm = v0
+        .iter()
+        .zip(v1.iter())
+        .map(|(x, y)| (x - y) * (x - y))
+        .sum::<f64>()
+        .sqrt();
+    let sep = if a0 + a1 > 1e-12 {
+        (diff_norm / (a0 + a1)).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let eta0 = (3.0 * v0.iter().sum::<f64>() / n).clamp(-3.9, 3.9);
+    let eta1 = (3.0 * v1.iter().sum::<f64>() / n).clamp(-3.9, 3.9);
+    let lateral = [
+        (a0 / (a0 + 1.0)).clamp(0.0, 1.0),
+        ((eta0 - eta1).abs() / 7.8).clamp(0.0, 1.0),
+        sep,
+    ];
+
+    let mut d12 = [0.0f64; 12];
+    for i in 0..12 {
+        let x0 = v0[i % v0.len()].abs();
+        let x1 = v1[i % v1.len()].abs();
+        d12[i] = ((x0 + x1) * 0.5).tanh();
+    }
+    let mut phi15 = [0.0f64; 15];
+    for i in 0..15 {
+        let idx = i % v0.len();
+        let theta = PI * v0[idx].clamp(-1.0, 1.0);
+        phi15[i] = 0.5 * (1.0 + theta.cos());
+    }
+
+    assemble_projection(d12, boundary, lateral, phi15, 1.0, ReadingScale::Relational)
+}
+
+/// Builds an `M_Lattice` modulation event compatible with `workspace.rs::m_lattice_cosmic_modulation_latest.json`.
+pub fn build_m_lattice_modulation(
+    proj: &DodecatriadProjection,
+    events_count: u64,
+    source_family: &str,
+) -> MLatticeModulation {
+    let (wear, thermal, cr) = if proj.signal == TritSignal::Pos {
+        let w = KAPPA_MOD * proj.activity * Q_SI;
+        let t = w * A_TERMO;
+        let c = (w * 1e-12).tanh() * DELTA_CR_SATURATION;
+        (w, t, c)
+    } else {
+        (0.0, 0.0, 0.0)
+    };
+    MLatticeModulation {
+        events_count,
+        delta_wear_total: wear,
+        delta_thermal_total: thermal,
+        delta_cr_diffusion: cr,
+        strain_h: proj.activity,
+        trit: proj.signal as i8,
+        scale: proj.scale,
+        source_family: source_family.to_string(),
+        mu_reason: proj.mu_reason.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gw_strain_produces_l1_normalized_q19_and_positive_gate() {
+        let samples: Vec<f64> = (0..512)
+            .map(|i| (2.0 * PI * 120.0 * (i as f64) / 2048.0).sin() * 0.4)
+            .collect();
+        let proj = extract_gw_strain(&samples, 2048.0);
+        assert_eq!(proj.signal, TritSignal::Pos);
+        let l1: f64 = proj.q19.iter().sum();
+        assert!((l1 - 1.0).abs() < 1e-12);
+        let mlat = build_m_lattice_modulation(&proj, 64, "gw_strain");
+        assert_eq!(mlat.trit, 1);
+        assert!(mlat.delta_wear_total > 0.0);
+    }
+
+    #[test]
+    fn corrupt_or_empty_input_gates_negative_and_zeroes_deltas() {
+        let proj = extract_gw_strain(&[f64::NAN; 64], 2048.0);
+        assert_eq!(proj.signal, TritSignal::Neg);
+        let mlat = build_m_lattice_modulation(&proj, 1, "gw_strain");
+        assert_eq!(mlat.trit, -1);
+        assert_eq!(mlat.delta_wear_total, 0.0);
+        assert_eq!(mlat.delta_thermal_total, 0.0);
+    }
+
+    #[test]
+    fn qml_latent_pair_projects_and_normalizes() {
+        let v0 = vec![0.1, -0.4, 0.7, -0.2, 0.5, 0.3, -0.6, 0.2];
+        let v1 = vec![-0.2, 0.3, -0.5, 0.1, -0.4, 0.2, 0.5, -0.1];
+        let proj = extract_qml_latent(&v0, &v1);
+        assert_eq!(proj.signal, TritSignal::Pos);
+        let l1: f64 = proj.q19.iter().sum();
+        assert!((l1 - 1.0).abs() < 1e-12);
+    }
+}

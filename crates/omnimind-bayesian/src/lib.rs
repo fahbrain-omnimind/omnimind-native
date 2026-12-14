@@ -15,6 +15,7 @@ use core::f64::consts::TAU;
 use statrs::function::beta::beta_reg;
 
 pub mod causality;
+pub mod gpucb;
 pub mod pca;
 pub mod blas_ffi;
 pub mod service;

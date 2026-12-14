@@ -65,9 +65,11 @@ except ImportError:  # pragma: no cover
     np = None  # type: ignore[assignment]
 
 try:  # package import (server.erika_server)
+    from . import homeostatic_coupling as hc
     from . import machine_ternary as mt
     from .content_policy import classify_chat_body
 except ImportError:  # direct script/module import
+    import homeostatic_coupling as hc  # type: ignore[import-not-found]
     import machine_ternary as mt
     from content_policy import classify_chat_body  # type: ignore[import-not-found]
 
@@ -640,6 +642,7 @@ def production_state() -> dict[str, Any]:
             "gemelo_snapshots": _count("gemelo_snapshots"),
             "shadow_telemetry": _count("shadow_telemetry"),
             "kernel_ternary_sync": _count("kernel_ternary_sync"),
+            "llm_coupling_events": _count("llm_coupling_events"),
         },
         "last_snapshot": _last_rows(
             "gemelo_snapshots",
@@ -654,6 +657,8 @@ def production_state() -> dict[str, Any]:
         "last_kernel_sync": _last_sync(),
         "machine": mt.evaluate(),
         "machine_history": mt.last(MACHINE_DB, 5),
+        "homeostatic": hc.read_homeostatic_state(),
+        "last_coupling_events": hc.last_coupling_events(DB_PATH, 5),
     }
 
 
@@ -810,6 +815,7 @@ def erika_motor() -> dict[str, Any]:
         "norm_mean": round(mean, 6),
         "norm_std": round(var ** 0.5, 6),
         "latest_layer_norm": round(norms[-1], 6),
+        "bond_curve": hc.mps_bond_curve(arr),
     }
 
 
@@ -983,12 +989,73 @@ async def chat_completions(req: Request) -> JSONResponse:
                 "flags": list(decision.flags),
             },
         )
+    t0 = time.monotonic()
     try:
         async with httpx.AsyncClient(timeout=300.0) as client:
             upstream = await client.post(f"{UPSTREAM}/v1/chat/completions", json=body)
+            payload = upstream.json()
+            if upstream.status_code == 200 and isinstance(payload, dict):
+                usage = payload.get("usage") or {}
+                choices = payload.get("choices") or []
+                finish_reason = str((choices[0] or {}).get("finish_reason") or "unknown") if choices else "unknown"
+                tel = payload.get("telemetry") if isinstance(payload.get("telemetry"), dict) else None
+                mps_layer = (tel.get("mps_layer") or {}) if tel else {}
+                step_file = ((tel.get("step_traj") or {}).get("file")) if tel else None
+                npz_path = None
+                if isinstance(step_file, str) and step_file:
+                    cand = (ROOT / step_file).resolve()
+                    try:
+                        cand.relative_to(ACT_DIR.resolve())
+                        if cand.is_file():
+                            npz_path = cand
+                    except ValueError:
+                        npz_path = None
+                if npz_path is None:
+                    npz_path = _latest_npz()
+                norm_mean = None
+                norm_std = None
+                bond_curve = None
+                layer_bands = None
+                if npz_path is not None and np is not None:
+                    arr = _load_npz_vectors(npz_path)
+                    if arr is not None and arr.ndim == 2 and len(arr) > 0:
+                        norms = [float(abs(row).mean()) for row in arr]
+                        norm_mean = round(sum(norms) / len(norms), 6)
+                        norm_std = round((sum((n - norm_mean) ** 2 for n in norms) / len(norms)) ** 0.5, 6)
+                        bond_curve = hc.mps_bond_curve(arr)
+                        layer_bands = hc.layer_band_profile(arr)
+                if tel is not None and bond_curve is not None:
+                    tel["bond_curve"] = bond_curve
+                chi_eff = mps_layer.get("chi_eff_mean")
+                if chi_eff is None and bond_curve is not None:
+                    chi_eff = bond_curve.get("eff_rank_mean")
+                fidelity_chi4 = (
+                    (bond_curve.get("fidelity_by_chi") or {}).get("chi_4")
+                    if bond_curve is not None
+                    else None
+                )
+                discharge = hc.discharge_turn(
+                    gemelo_db=DB_PATH,
+                    anchor_db=hc.DEFAULT_ANCHOR_DB,
+                    run_root=hc.DEFAULT_RUN_ROOT,
+                    model_id=str(payload.get("model") or body.get("model") or ERIKA_MODEL_ID),
+                    prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                    completion_tokens=int(usage.get("completion_tokens") or 0),
+                    finish_reason=finish_reason,
+                    latency_s=time.monotonic() - t0,
+                    hidden_norm_mean=norm_mean,
+                    hidden_norm_std=norm_std,
+                    chi_eff_mean=float(chi_eff) if chi_eff is not None else None,
+                    twonn_value=bond_curve.get("twonn_dim") if bond_curve else None,
+                    svd_entropy_mean=mps_layer.get("svd_entropy_mean"),
+                    contract_drift=mps_layer.get("contract_drift"),
+                    fidelity_chi4=fidelity_chi4,
+                    layer_bands=layer_bands,
+                )
+                headers.update(hc.coupling_headers(discharge))
             return JSONResponse(
                 status_code=upstream.status_code,
-                content=upstream.json(),
+                content=payload,
                 media_type="application/json",
                 headers=headers,
             )
