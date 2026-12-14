@@ -264,13 +264,14 @@ def analyze_enunciation(
 
 def inject_intersubjective_prompt(body: dict[str, Any]) -> dict[str, Any]:
     """Return a shallow-copied chat body with the enunciation guard prepended to system messages."""
-    messages = list(body.get("messages") or [])
-    if messages and isinstance(messages[0], dict) and messages[0].get("role") == "system":
-        first = dict(messages[0])
+    raw_messages = list(body.get("messages") or [])
+    head = next(iter(raw_messages), None)
+    if isinstance(head, dict) and head.get("role") == "system":
+        first = dict(head)
         first["content"] = f"{INTERSUBJECTIVE_THINK_PROMPT}\n\n{first.get('content', '')}".strip()
-        messages[0] = first
+        messages = [first, *raw_messages[1:]]
     else:
-        messages.insert(0, {"role": "system", "content": INTERSUBJECTIVE_THINK_PROMPT})
+        messages = [{"role": "system", "content": INTERSUBJECTIVE_THINK_PROMPT}, *raw_messages]
     out = dict(body)
     out["messages"] = messages
     return out
