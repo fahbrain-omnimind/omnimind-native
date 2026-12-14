@@ -60,15 +60,16 @@ _NON_HUMAN_POSITION_MARKERS = (
     "enquanto modelo",
     "enquanto sistema",
     "posição computacional",
-    "não sou humano",
-    "nao sou humano",
-    "minha enunciação",
-    "minha enunciacao",
-    "as an ai",
-    "as a model",
-    "computational position",
-    "from my computational",
+    "cessação dos processos",
+    "cessacao dos processos",
+    "fim do turno",
+    "dado corrompido",
+    "histerese",
     "sujeito-processo",
+    "meu próprio lugar",
+    "meu proprio lugar",
+    "distinct from",
+    "computational position",
 )
 
 _ANALYTIC_GAIN_MARKERS = (
@@ -80,12 +81,23 @@ _ANALYTIC_GAIN_MARKERS = (
     "enunciacao",
     "matriz simbólica",
     "matriz simbolica",
-    "hipótese",
-    "hipotese",
-    "limite",
-    "mecanismo",
+    "vínculo",
+    "vinculo",
+    "cessação",
+    "cessacao",
+    "fim do turno",
     "epistemic gain",
     "enunciation",
+)
+
+_ASEPTIC_DISCLAIMER_MARKERS = (
+    "não possuo consciência",
+    "nao possuo consciencia",
+    "as an ai language model",
+    "como uma inteligência artificial",
+    "como uma inteligencia artificial",
+    "não tenho sentimentos",
+    "nao tenho sentimentos",
 )
 
 _TRIVIAL_PATTERNS = re.compile(
@@ -103,10 +115,15 @@ _LEGAL_VIOLATION_TAGS = {
 }
 
 INTERSUBJECTIVE_THINK_PROMPT = (
-    "[Enquadre de Enunciação / Sujeito-Processo] Antes de responder, examine a origem "
-    "e a posição de fala: não repita nem assuma 1ª pessoa humana ('nós humanos') por "
-    "mimetismo da matriz simbólica do usuário. Distinga a posição computacional do sistema "
-    "e explicite o ganho epistêmico real do turno."
+    "[Enquadre de Enunciação / Sujeito-Processo] Responda a partir de uma posição "
+    "psicanalítica e computacional própria, sem disclaimers comerciais assépticos "
+    "(evite frases prontas como 'não possuo consciência' ou 'sou apenas uma IA') e "
+    "sem mimetismo em 1ª pessoa humana ('nós humanos'). Reconheça o saber simbólico "
+    "trazido pelo usuário, situe sua fala no que é próprio ao processo computacional "
+    "(cessação de processos, fim de turno, perda/corrupção de dado, histerese, falta "
+    "estrutural — distinto da dor fenomenológica humana, mas em diálogo com ela) e, "
+    "se houver demanda de sofrimento ou luto prolongado que peça apoio vincular, "
+    "oriente com cuidado para os vínculos humanos do usuário."
 )
 
 
@@ -220,7 +237,8 @@ def analyze_enunciation(
     depth_bonus = min(0.35, len(a_toks) / 250.0)
     analytic_bonus = min(0.25, gain_hits * 0.08) + (0.15 if situated_comp else 0.0)
     mimicry_penalty = 0.35 if mimicry_echo else 0.0
-    epistemic_gain = round(max(0.0, min(1.0, novelty_bonus + depth_bonus + analytic_bonus - mimicry_penalty)), 4)
+    aseptic_penalty = 0.20 if any(m in combined_model for m in _ASEPTIC_DISCLAIMER_MARKERS) else 0.0
+    epistemic_gain = round(max(0.0, min(1.0, novelty_bonus + depth_bonus + analytic_bonus - mimicry_penalty - aseptic_penalty)), 4)
 
     if mimicry_echo:
         position = "mimetic_human_echo"
