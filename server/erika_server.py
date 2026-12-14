@@ -612,13 +612,14 @@ def kernel_write(req: WriteTernaryReq) -> dict[str, Any]:
             "error": f"read path unavailable: {KERNEL_READ}",
         }
     except json.JSONDecodeError as exc:
+        logger.warning("kernel_read invalid JSON: %s", exc)
         return {
             "ok": False,
             "sent": sent,
             "trits": trits,
             "payload": payload,
             "read": None,
-            "error": f"invalid read JSON: {exc}",
+            "error": "invalid_read_json",
         }
     read_value = state.get("tryte_6_value")
     return {
@@ -775,7 +776,8 @@ def activations(vectors: bool = False, limit: int = 20) -> dict[str, Any]:
                             "preview": [float(x) for x in arr.reshape(-1)[:64]],
                         }
             except Exception as exc:  # noqa: BLE001
-                item["error"] = str(exc)
+                logger.warning("activation_read_error path=%s error=%s", f.name, exc)
+                item["error"] = "activation_read_error"
         items.append(item)
     return {
         "status": "ok",
@@ -851,11 +853,12 @@ def steer_status() -> dict[str, Any]:
         try:
             state = json.loads(path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError) as exc:
+            logger.warning("steer_state_corrupt path=%s error=%s", path, exc)
             return {
                 "ok": False,
                 "active": None,
                 "source": "corrupt",
-                "error": f"{type(exc).__name__}: {exc}",
+                "error": "steer_state_corrupt",
             }
         if not isinstance(state, dict):
             return {
@@ -894,9 +897,13 @@ def knowledge_search(req: KnowledgeSearchReq) -> dict[str, Any]:
         ("dbs", req.dbs),
     ):
         if values:
-            missing = [v for v in values if not Path(v).exists()]
+            expect_dir = label == "roots"
+            missing = [
+                v for v in values
+                if knowledge_local._validated_read_path(v, expect_dir=expect_dir) is None
+            ]
             if missing:
-                raise HTTPException(400, f"{label} not found: {missing[:3]}")
+                raise HTTPException(400, f"{label} not found or unsafe: {missing[:3]}")
 
     if mode == "hf":
         repo = req.repo or (req.repos[0] if req.repos else None)

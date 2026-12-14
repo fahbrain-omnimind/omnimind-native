@@ -191,7 +191,7 @@ def _has_private_component(path: Path, stop: Path) -> bool:
         current = current.parent
 
 
-def _validated_read_path(path: Path, *, expect_dir: bool) -> Path | None:
+def _validated_read_path(raw: str | Path, *, expect_dir: bool) -> Path | None:
     """Resolve and validate an existing read-only input path.
 
     Paths below the system temporary directory are accepted only when a
@@ -199,8 +199,11 @@ def _validated_read_path(path: Path, *, expect_dir: bool) -> Path | None:
     avoids reading through shared, attacker-writable directories while still
     allowing explicit opt-in to a private temp path.
     """
+    raw_str = str(raw)
+    if "\x00" in raw_str or ".." in Path(raw_str).parts:
+        return None
     try:
-        resolved = path.expanduser().resolve()
+        resolved = Path(raw_str).expanduser().resolve()
     except OSError:
         return None
     if _is_public_temp_path(resolved):

@@ -2183,9 +2183,9 @@ pub struct TnSimResult {
     pub time_ms: f64,
 }
 
-/// Deterministic content hash (FNV-1a 64) for step IDs.
-fn content_hash(content: &str, salt: u64) -> u64 {
-    let mut h = 0xcbf29ce484222325u64 ^ salt.wrapping_mul(0x100000001b3);
+/// Deterministic non-cryptographic content hash (FNV-1a 64) for step IDs.
+fn content_hash(content: &str, step_index: u64) -> u64 {
+    let mut h = 0xcbf29ce484222325u64 ^ step_index.wrapping_mul(0x100000001b3);
     for b in content.as_bytes() {
         h ^= *b as u64;
         h = h.wrapping_mul(0x100000001b3);
