@@ -229,11 +229,22 @@ def main() -> int:
             step_file = ((tel.get("step_traj") or {}).get("file")) or ""
             npz_path = Path(step_file) if step_file else None
             if npz_path and not npz_path.is_absolute():
-                npz_path = args.act_dir.parent.parent.parent / npz_path
+                for base in (
+                    args.act_dir.parent.parent.parent,
+                    Path("/content/omnimind-native"),
+                    Path("/content/omni_worker"),
+                    Path(os.getenv("OMNI_ACT_VEC_DIR", "/content/omnimind-native/data/monitor/activation_vectors")),
+                ):
+                    cand = base / npz_path
+                    if cand.exists():
+                        npz_path = cand
+                        break
             bond_info: dict[str, Any] = {}
             if npz_path and npz_path.exists():
                 with np.load(npz_path) as data:
                     bond_info = _mps_bond_fidelity_curve(data["vectors"])
+            elif isinstance(tel.get("bond_curve"), dict):
+                bond_info = tel["bond_curve"]
 
             row = {
                 "run": run_idx,
