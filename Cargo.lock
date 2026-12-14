@@ -1299,6 +1299,7 @@ dependencies = [
  "arrow",
  "chrono",
  "libc",
+ "omnimind-bus",
  "omnimind-service-cli",
  "omnimind-snapshot",
  "omnimind-telemetry",
@@ -1319,6 +1320,7 @@ dependencies = [
  "chrono",
  "libc",
  "nalgebra",
+ "omnimind-bus",
  "omnimind-service-cli",
  "omnimind-snapshot",
  "omnimind-telemetry",
@@ -1348,6 +1350,7 @@ dependencies = [
  "arrow",
  "chrono",
  "libc",
+ "omnimind-bus",
  "omnimind-service-cli",
  "omnimind-snapshot",
  "omnimind-telemetry",
@@ -1426,6 +1429,7 @@ dependencies = [
  "chrono",
  "libc",
  "nalgebra",
+ "omnimind-bus",
  "omnimind-service-cli",
  "omnimind-snapshot",
  "omnimind-telemetry",
@@ -1456,6 +1460,7 @@ dependencies = [
  "omnimind-dl-mcda",
  "omnimind-dl-stats",
  "omnimind-kernel-core",
+ "omnimind-phenomenology",
  "omnimind-septenary",
  "omnimind-service-cli",
  "omnimind-shm",
@@ -1512,6 +1517,7 @@ dependencies = [
  "arrow",
  "chrono",
  "libc",
+ "omnimind-bus",
  "omnimind-service-cli",
  "omnimind-telemetry",
  "parquet",
@@ -1529,6 +1535,13 @@ dependencies = [
 [[package]]
 name = "omnimind-negentropy"
 version = "0.1.0"
+
+[[package]]
+name = "omnimind-phenomenology"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "omnimind-py"
@@ -1648,6 +1661,7 @@ dependencies = [
  "arrow",
  "chrono",
  "libc",
+ "omnimind-bus",
  "omnimind-service-cli",
  "omnimind-snapshot",
  "omnimind-telemetry",

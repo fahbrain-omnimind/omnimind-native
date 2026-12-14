@@ -11,6 +11,10 @@ use std::path::Path;
 use std::sync::Arc;
 
 use omnimind_bus::{BusEvent, BusHandle};
+use omnimind_phenomenology::{
+    DendriticQualiaLayer as PoiraziDendriticLayer, DreamObserver, IgnitionCandidate,
+    MeaningMaker, SymbolicQualiaField, ValueCategory, WorkspaceIgnitionEngine,
+};
 use omnimind_workspace_core::SharedWorkspace;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -45,6 +49,131 @@ pub struct BusFeedbackSummary {
     pub iit_phi_star: Option<f64>,
     pub consciousness_phi_norm: Option<f64>,
     pub last_bus_seq: i64,
+    pub ignition_winner: Option<String>,
+    pub ignition_count: u64,
+    pub dream_sleep_state: String,
+    pub dream_novelty: f64,
+    pub meaning_overall: f64,
+    pub scars_emerged: usize,
+}
+
+pub struct PhenomenologyCycleTracker {
+    pub gwt: WorkspaceIgnitionEngine,
+    pub dream: DreamObserver,
+    pub meaning: MeaningMaker,
+    pub scars: SymbolicQualiaField,
+    pub dendritic: PoiraziDendriticLayer,
+    base_value_id: String,
+}
+
+impl Default for PhenomenologyCycleTracker {
+    fn default() -> Self {
+        let mut meaning = MeaningMaker::default();
+        let v_id = meaning.value_system.add_value(
+            "coerencia_integrativa",
+            "Integracao causal e simbolica entre daemons e LLM",
+            ValueCategory::Understanding,
+            0.85,
+        );
+        let _ = meaning.goal_hierarchy.add_goal(
+            "Manter malha homeostatica e simbolica ativa",
+            0.8,
+            vec![v_id.clone()],
+            None,
+        );
+        Self {
+            gwt: WorkspaceIgnitionEngine::new(0.45),
+            dream: DreamObserver::default(),
+            meaning,
+            scars: SymbolicQualiaField::default(),
+            dendritic: PoiraziDendriticLayer::new(16, 4, 2),
+            base_value_id: v_id,
+        }
+    }
+}
+
+impl PhenomenologyCycleTracker {
+    pub fn observe_and_enrich(
+        &mut self,
+        phi: f64,
+        psi: f64,
+        sigma: f64,
+        epsilon: f64,
+        summary: &mut BusFeedbackSummary,
+    ) {
+        let dream_sum = self.dream.observe_cycle([phi, psi, sigma, epsilon]);
+        summary.dream_sleep_state = format!("{:?}", dream_sum.sleep_state);
+        summary.dream_novelty = dream_sum.novelty_score;
+
+        let mut candidates = vec![IgnitionCandidate {
+            module_id: "integration-loop".into(),
+            activation_score: phi.clamp(0.0, 1.0),
+            content_summary: format!("phi={phi:.4}"),
+        }];
+        if let Some(loss) = summary.mesh_loss {
+            candidates.push(IgnitionCandidate {
+                module_id: "mesh".into(),
+                activation_score: (1.0 - loss).clamp(0.0, 1.0),
+                content_summary: format!("loss={loss:.4}"),
+            });
+        }
+        if let Some(chi) = summary.erika_chi_eff {
+            candidates.push(IgnitionCandidate {
+                module_id: "erika_llm".into(),
+                activation_score: (chi / 20.0).clamp(0.0, 1.0),
+                content_summary: format!("chi_eff={chi:.4}"),
+            });
+        }
+        if let Some(phi_n) = summary.consciousness_phi_norm {
+            candidates.push(IgnitionCandidate {
+                module_id: "consciousness".into(),
+                activation_score: phi_n.clamp(0.0, 1.0),
+                content_summary: format!("phi_norm={phi_n:.4}"),
+            });
+        }
+        let outcome = self.gwt.compete(&candidates);
+        summary.ignition_winner = outcome.winner_id;
+        summary.ignition_count = self.gwt.ignition_count;
+
+        let d_in = [
+            phi,
+            psi,
+            sigma,
+            epsilon,
+            summary.mesh_loss.unwrap_or(0.3),
+            summary.erika_chi_eff.unwrap_or(0.0) / 20.0,
+            dream_sum.novelty_score,
+            summary.consciousness_phi_norm.unwrap_or(0.5),
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+        ];
+        let d_out = self.dendritic.forward(&d_in);
+        let d_norm = (d_out.iter().map(|v| v * v).sum::<f64>() / d_out.len().max(1) as f64).sqrt();
+
+        if dream_sum.novelty_score > 0.05 || summary.erika_chi_eff.is_some() {
+            let sid = self.scars.inscribe_scar(
+                &format!("ciclo_novidade_{:.2}", dream_sum.novelty_score),
+                "tensao_acoplamento",
+            );
+            self.scars.repeat_scar(&sid, "turno_vivo");
+            let prof = self.meaning.create_meaning_from_experience(
+                "Observacao de ciclo integrado",
+                "Ressonancia homeostatica",
+                vec![self.base_value_id.clone()],
+                (0.5 + d_norm).clamp(0.0, 1.0),
+            );
+            summary.meaning_overall = prof.overall_meaning;
+        } else {
+            summary.meaning_overall = self.meaning.assess_life_meaning().overall_meaning;
+        }
+        summary.scars_emerged = self.scars.emerged_count();
+    }
 }
 
 fn extract_domain_scalar(doc: &Value, key: &str) -> Option<f64> {
@@ -258,6 +387,11 @@ pub fn publish_cycle(
                 "bus_events_consumed": summary.bus_events_consumed,
                 "erika_chi_eff": summary.erika_chi_eff,
                 "mesh_loss": summary.mesh_loss,
+                "ignition_winner": summary.ignition_winner,
+                "ignition_count": summary.ignition_count,
+                "dream_sleep_state": summary.dream_sleep_state,
+                "meaning_overall": summary.meaning_overall,
+                "scars_emerged": summary.scars_emerged,
             }),
             None,
         )

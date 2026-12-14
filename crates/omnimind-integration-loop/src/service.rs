@@ -1299,6 +1299,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         .as_ref()
         .and_then(|b| b.load_cursor(SERVICE_NAME).ok())
         .unwrap_or(0);
+    let mut phenomenology = crate::bus_feedback::PhenomenologyCycleTracker::default();
     let mut engine =
         IntegrationLoop::with_shared_workspace(loop_config(&cfg.state_dir, cfg.embedding_dim), shared.clone());
 
@@ -1367,7 +1368,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             break;
         }
 
-        let bus_summary = crate::bus_feedback::collect_and_inject(
+        let mut bus_summary = crate::bus_feedback::collect_and_inject(
             &cfg.state_dir,
             bus_handle.as_ref(),
             &shared,
@@ -1383,6 +1384,13 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             engine.last_triad.as_ref(),
             workspace_modules,
             workspace_history,
+        );
+        phenomenology.observe_and_enrich(
+            snap.phi,
+            snap.psi.unwrap_or(0.5),
+            snap.sigma.unwrap_or(0.5),
+            snap.epsilon.unwrap_or(0.5),
+            &mut bus_summary,
         );
         crate::bus_feedback::publish_cycle(
             bus_handle.as_ref(),
