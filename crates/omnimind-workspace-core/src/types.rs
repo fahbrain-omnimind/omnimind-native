@@ -685,7 +685,7 @@ impl PhiValue {
     ///
     /// The 4th parameter is the *measured* value (retained as the uncapped
     /// nats); the envelope is always the 15-nat reporting threshold.
-    pub fn from_nats_with_flags(nats: f64, source: &str, saturated: bool, ceiling_nats: f64) -> Self {
+    pub fn from_nats_with_flags(nats: f64, source: &str, saturated: bool, _ceiling_nats: f64) -> Self {
         let nats = if nats.is_finite() { nats.max(0.0) } else { 0.0 };
         // The 4th argument is the *value* being measured, not a ceiling: the
         // envelope is always the 15-nat reporting threshold. Kept as a

@@ -14,12 +14,14 @@
 //! `--ticks 1`; `--status` imprime JSON e sai sem escrever nada.
 
 use std::path::PathBuf;
+
+use omnimind_admissibility::service::dodecatiad_live_path_from_env;
 use std::process::ExitCode;
 
 use omnimind_admissibility::service::{
-    install_signal_handlers, sleep_interruptible, status_report, stop_requested, usage_text,
-    Service, ServiceConfig, DEFAULT_SHM_MAX_BYTES,
-    DEFAULT_SHM_PATH, DEFAULT_STATE_DIR, OMNI_DODECATIAD_LIVE_ENV, SERVICE_NAME,
+    default_state_dir, install_signal_handlers, sleep_interruptible, status_report,
+    stop_requested, usage_text, Service, ServiceConfig, DEFAULT_SHM_MAX_BYTES, DEFAULT_SHM_PATH,
+    OMNI_DODECATIAD_LIVE_ENV, SERVICE_NAME,
 };
 
 fn usage(code: u8) -> ExitCode {
@@ -40,13 +42,9 @@ fn parse_args() -> Result<(Flags, ServiceConfig), ExitCode> {
     let mut flags = Flags::default();
     let mut cfg = ServiceConfig::default();
     cfg.state_dir = default_state_dir();
-    cfg.state_dir = PathBuf::from(DEFAULT_STATE_DIR);
     cfg.shm_path = PathBuf::from(DEFAULT_SHM_PATH);
     cfg.shm_max_bytes = DEFAULT_SHM_MAX_BYTES;
-    cfg.dodecatiad_live_path = match std::env::var(OMNI_DODECATIAD_LIVE_ENV) {
-        Ok(v) if !v.trim().is_empty() => PathBuf::from(v),
-        _ => PathBuf::from(DEFAULT_DODECATIAD_LIVE_PATH),
-    };
+    cfg.dodecatiad_live_path = dodecatiad_live_path_from_env();
 
     let mut i = 0usize;
     while i < args.len() {
