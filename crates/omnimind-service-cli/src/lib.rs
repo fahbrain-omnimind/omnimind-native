@@ -125,6 +125,42 @@ where
     }
 }
 
+/// Resultado normalizado do comando CLI para evitar repetir o `match` de `main`
+/// nos binários `*-service`.
+pub enum ServiceDispatch<T, E> {
+    Help,
+    Status(Result<String, String>),
+    Run(Result<T, E>),
+}
+
+/// Despacha a casca completa de `main() -> ExitCode` para binários de serviço.
+pub fn dispatch_exit<T, E, PE>(
+    service_name: &str,
+    usage: &str,
+    parsed: Result<ServiceDispatch<T, E>, PE>,
+    summary_line: impl FnOnce(&T) -> String,
+    last_error: impl FnOnce(&T) -> Option<String>,
+) -> ExitCode
+where
+    E: Display,
+    PE: Display,
+{
+    match parsed {
+        Ok(ServiceDispatch::Help) => print_help(usage),
+        Ok(ServiceDispatch::Status(res)) => {
+            print_serialized_or_failure(service_name, "status", res)
+        }
+        Ok(ServiceDispatch::Run(result)) => report_run(
+            service_name,
+            result,
+            summary_line,
+            last_error,
+            "último ciclo degradado",
+        ),
+        Err(err) => parse_error_exit(service_name, &err, usage),
+    }
+}
+
 /// Cursor sobre os tokens da CLI com leitura de valores das flags.
 ///
 /// Substitui o padrão repetido `let mut i = 0; while i < args.len() { ... }`
