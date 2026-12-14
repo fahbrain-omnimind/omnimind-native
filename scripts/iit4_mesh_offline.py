@@ -14,9 +14,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
+import resource
 import sqlite3
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -31,6 +34,14 @@ SUPER_CLUSTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("core_loop", ("integration-loop", "kernel-core", "workspace")),
     ("geometry_mesh", ("mesh", "vector", "ternary", "septenary")),
     ("cognition_iit", ("consciousness", "iit", "bayesian", "affect")),
+    ("guardian_shadow", ("shadow", "admissibility", "shm")),
+)
+
+SUPER_CLUSTERS_5: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("core_loop", ("integration-loop", "kernel-core", "workspace")),
+    ("geometry_mesh", ("mesh", "vector", "ternary", "septenary")),
+    ("cognition_iit", ("consciousness", "iit", "bayesian")),
+    ("affect_dunker", ("affect",)),
     ("guardian_shadow", ("shadow", "admissibility", "shm")),
 )
 
@@ -158,10 +169,11 @@ def _build_empirical_substrate(
         node_series = [_read_daemon_series(run_root, d, limit=window) for d in nodes]
         summaries = {d: _read_daemon_metrics(run_root, d) for d in nodes}
     else:
-        labels = tuple(name for name, _ in SUPER_CLUSTERS)
+        clusters = SUPER_CLUSTERS_5 if mode == "superclusters5" else SUPER_CLUSTERS
+        labels = tuple(name for name, _ in clusters)
         node_series = []
         summaries = {}
-        for cname, members in SUPER_CLUSTERS:
+        for cname, members in clusters:
             member_infos = [_read_daemon_metrics(run_root, m) for m in members]
             member_series = [_read_daemon_series(run_root, m, limit=window) for m in members]
             valid = [s for s in member_series if len(s) > 0]
@@ -192,6 +204,24 @@ def _build_empirical_substrate(
     return substrate, current_state, summaries, transitions
 
 
+def _extract_sia_telemetry(analysis: Any) -> dict[str, Any]:
+    """Safely extract System Integrated Information (SIA) and cut telemetry from a PyPhi analysis."""
+    sia = getattr(analysis, "sia", None)
+    if sia is None:
+        return {"available": False}
+    cut = getattr(sia, "cut", None)
+    cause = getattr(sia, "cause", None)
+    effect = getattr(sia, "effect", None)
+    return {
+        "available": True,
+        "sia_phi_ibits": float(getattr(sia, "phi", getattr(analysis, "phi", 0.0))),
+        "cut": str(cut) if cut is not None else None,
+        "cause_state": str(getattr(cause, "state", cause)) if cause is not None else None,
+        "effect_state": str(getattr(effect, "state", effect)) if effect is not None else None,
+        "partition": str(getattr(sia, "partition", None)) if getattr(sia, "partition", None) is not None else None,
+    }
+
+
 def run_offline_analysis(
     run_root: Path,
     audit_dir: Path,
@@ -200,22 +230,79 @@ def run_offline_analysis(
     n_daemons: int = 4,
     window: int = 512,
     parallel: bool = False,
+    progress: bool = False,
+    log_file: Path | None = None,
 ) -> dict[str, Any]:
-    substrate, state, summaries, transitions = _build_empirical_substrate(
-        run_root, mode=mode, n_daemons=n_daemons, window=window
-    )
-    analysis = pyphi.analyze(
-        substrate,
-        state,
-        formalism=formalism,
-        parallel=parallel,
-        progress=False,
-    )
+    pyphi_logger = logging.getLogger("pyphi")
+    prev_level = pyphi_logger.level
+    added_handlers: list[logging.Handler] = []
+    formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+    if log_file is not None:
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        fh = logging.FileHandler(log_file, mode="a", encoding="utf-8")
+        fh.setFormatter(formatter)
+        pyphi_logger.addHandler(fh)
+        added_handlers.append(fh)
+    if progress or log_file is not None:
+        pyphi_logger.setLevel(logging.INFO)
+
+    try:
+        rss_before_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+        wall_start = time.perf_counter()
+        cpu_start = time.process_time()
+
+        substrate, state, summaries, transitions = _build_empirical_substrate(
+            run_root, mode=mode, n_daemons=n_daemons, window=window
+        )
+        pyphi_logger.info(
+            "Starting pyphi.analyze formalism=%s mode=%s nodes=%d tpm_states=%d window=%d parallel=%s",
+            formalism,
+            mode,
+            len(substrate.node_labels),
+            1 << len(substrate.node_labels),
+            window,
+            parallel,
+        )
+        analysis = pyphi.analyze(
+            substrate,
+            state,
+            formalism=formalism,
+            parallel=parallel,
+            progress=progress,
+        )
+        wall_time_s = time.perf_counter() - wall_start
+        cpu_time_s = time.process_time() - cpu_start
+        peak_rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+        pyphi_logger.info(
+            "Completed pyphi.analyze wall_time_s=%.4f cpu_time_s=%.4f peak_rss_mb=%.2f",
+            wall_time_s,
+            cpu_time_s,
+            peak_rss_mb,
+        )
+    finally:
+        for h in added_handlers:
+            pyphi_logger.removeHandler(h)
+            h.close()
+        pyphi_logger.setLevel(prev_level)
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     distinctions_count = len(analysis.distinctions) if hasattr(analysis, "distinctions") else 0
-    rel_attr = getattr(analysis.relations, "sum_phi", 0.0) if hasattr(analysis, "relations") else 0.0
+    rel_obj = getattr(analysis, "relations", None)
+    relations_count = len(rel_obj) if rel_obj is not None and hasattr(rel_obj, "__len__") else 0
+    rel_attr = getattr(rel_obj, "sum_phi", 0.0) if rel_obj is not None else 0.0
     rel_phi = float(rel_attr() if callable(rel_attr) else rel_attr)
+    sia_telemetry = _extract_sia_telemetry(analysis)
+    resource_telemetry = {
+        "n_nodes": len(substrate.node_labels),
+        "tpm_states": 1 << len(substrate.node_labels),
+        "window": int(window),
+        "parallel": bool(parallel),
+        "cpu_count": os.cpu_count(),
+        "wall_time_s": round(wall_time_s, 4),
+        "cpu_time_s": round(cpu_time_s, 4),
+        "rss_before_mb": round(rss_before_mb, 2),
+        "peak_rss_mb": round(peak_rss_mb, 2),
+    }
 
     result: dict[str, Any] = {
         "timestamp_utc": ts,
@@ -231,7 +318,11 @@ def run_offline_analysis(
         "varphi_s_ibits": float(analysis.phi),
         "big_phi_ibits": float(analysis.big_phi) if getattr(analysis, "big_phi", None) is not None else None,
         "distinctions_count": int(distinctions_count),
+        "relations_count": int(relations_count),
         "relations_sum_phi_ibits": rel_phi,
+        "sia_telemetry": sia_telemetry,
+        "resource_telemetry": resource_telemetry,
+        "log_file": str(log_file) if log_file is not None else None,
         "nodes_summary": summaries,
         "scope_note": (
             "Offline CPU-only IIT 4.0 analysis over empirical state transitions from daemon SQLite DBs "
@@ -263,7 +354,9 @@ def run_offline_analysis(
         f"- **State**: `{result['state']}` over `{result['node_labels']}`",
         f"- **System Integrated Information (varphi_s)**: `{result['varphi_s_ibits']:.6f} ibits`",
         f"- **Structure Integrated Information (Phi)**: `{result['big_phi_ibits']}`",
-        f"- **Distinctions**: `{distinctions_count}` | **Relations sum(phi)**: `{rel_phi:.6f} ibits`",
+        f"- **Distinctions**: `{distinctions_count}` | **Relations**: `{relations_count}` (sum(phi)=`{rel_phi:.6f} ibits`)",
+        f"- **Cost Telemetry**: `wall={resource_telemetry['wall_time_s']}s` | `cpu={resource_telemetry['cpu_time_s']}s` | `peak_rss={resource_telemetry['peak_rss_mb']} MB` | `tpm_states={resource_telemetry['tpm_states']}`",
+        f"- **SIA Cut**: `{sia_telemetry.get('cut')}`",
     ]
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     os.chmod(md_path, 0o600)
@@ -278,10 +371,12 @@ def main() -> int:
     parser.add_argument("--run-root", type=Path, default=_default_base_dir())
     parser.add_argument("--audit-dir", type=Path, default=_default_audit_dir())
     parser.add_argument("--formalism", choices=("IIT_4_0_2026", "IIT_4_0_2023", "IIT_3_0"), default="IIT_4_0_2026")
-    parser.add_argument("--mode", choices=("superclusters", "daemons"), default="superclusters")
+    parser.add_argument("--mode", choices=("superclusters", "superclusters5", "daemons"), default="superclusters")
     parser.add_argument("--n-daemons", type=int, default=4)
     parser.add_argument("--window", type=int, default=512)
     parser.add_argument("--parallel", action="store_true")
+    parser.add_argument("--progress", action="store_true")
+    parser.add_argument("--log-file", type=Path, default=None)
     args = parser.parse_args()
 
     res = run_offline_analysis(
@@ -292,17 +387,23 @@ def main() -> int:
         n_daemons=args.n_daemons,
         window=args.window,
         parallel=args.parallel,
+        progress=args.progress,
+        log_file=args.log_file,
     )
     print(json.dumps({
         "ok": True,
         "pyphi_version": res["pyphi_version"],
         "formalism": res["formalism"],
+        "mode": res["mode"],
         "unit": res["unit"],
         "transitions_observed": res["transitions_observed"],
         "state": res["state"],
         "varphi_s_ibits": res["varphi_s_ibits"],
         "big_phi_ibits": res["big_phi_ibits"],
         "distinctions_count": res["distinctions_count"],
+        "relations_count": res["relations_count"],
+        "resource_telemetry": res["resource_telemetry"],
+        "sia_telemetry": res["sia_telemetry"],
         "json_report": res["json_report"],
         "md_report": res["md_report"],
     }, indent=2))
