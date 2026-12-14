@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use OmniMind Native in academic or engineering work, please cite it as below."
+title: "OmniMind Native: Non-Binary Homeostatic Runtime, 464D Psychoanalytic Mesh, and IIT 4.0 Empirical Substrate"
+authors:
+  - family-names: "Silva"
+    given-names: "Fabrício"
+    alias: "fahbrain-omnimind"
+repository-code: "https://github.com/fahbrain-omnimind/omnimind-native"
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-14"

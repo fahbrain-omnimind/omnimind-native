@@ -160,3 +160,9 @@ módulos fora do mesh e interfaces neuro/brain).
 - Não declarar operational sem fonte real; `degraded` com motivo é correto.
 - Não commitar/pushar sem decisão do operador.
 - Toda ausência deve virar implementação ou `not_localized` explícito.
+
+## 9. Camadas adicionais, segurança e página pública
+
+- **Barramento & Fenomenologia**: `crates/omnimind-bus` (SQLite WAL `bus.sqlite`), `crates/omnimind-phenomenology` (qualia dendrítica Poirazi–Koch, campo simbólico lacaniano, `MeaningMaker`, ignição GWT e `DreamObserver`), além do port científico `dlport` (`P1`–`P7`) e mediação Dunker (`crates/omnimind-affect/src/dunker.rs`).
+- **IIT 4.0 empírico (CPU-only)**: `scripts/iit4_mesh_offline.py` (`pyphi.estimate.estimate_substrate`, `substrate.complexes`, `phi_posterior` e telemetria de custo).
+- **Governança & Apresentação**: [SECURITY.md](SECURITY.md), [CITATION.cff](CITATION.cff), [.github/FUNDING.yml](.github/FUNDING.yml) e página estática [docs/index.html](docs/index.html) (deploy via `.github/workflows/pages.yml` sem commits de heartbeat no histórico).
