@@ -501,6 +501,114 @@ pub fn project_to_mesh_464(proj: &DodecatriadProjection) -> Mesh464HomologousPro
     }
 }
 
+/// Open, extensible taxonomy of external/user-coupled knowledge domains mapped onto Mesh 464D.
+/// Uses domain-theoretic mesh semantics rather than historical development phase names.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum KnowledgeDomainKind {
+    AstrophysicalDynamics,
+    BiologicalCellular,
+    NeuroConnectome,
+    MorphologicalDendritic,
+    SymbolicTelemetry,
+    Custom(String),
+}
+
+/// Normalized input packet from any external knowledge domain or user-coupled activity.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KnowledgeDomainSignal {
+    pub domain: KnowledgeDomainKind,
+    /// Domain observables (arbitrary length >= 1; normalized internally against peak magnitude).
+    pub observables: Vec<f64>,
+    /// Epistemic novelty in [0, 1].
+    pub novelty: f64,
+    /// Structural coherence / predictability in [0, 1].
+    pub coherence: f64,
+    /// Contradiction or prediction-error density in [0, 1].
+    pub contradiction_density: f64,
+    /// Processing / compute / latency cost in [0, 1] (feeds 2nd-order load `u(t)`).
+    pub processing_cost: f64,
+}
+
+/// Unified output coupling any knowledge domain to Mesh 464D + epistemic reward/cost balance.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KnowledgeDomainCoupling {
+    pub domain: KnowledgeDomainKind,
+    pub projection: DodecatriadProjection,
+    pub mesh_464: Mesh464HomologousProfile,
+    /// Epistemic satisfaction / curiosity reward in [0, 1].
+    pub epistemic_reward: f64,
+    /// Processing cost in [0, 1].
+    pub processing_cost: f64,
+    /// Net symbolic drive `epistemic_reward - 0.5 * processing_cost` clamped to [-1, 1].
+    pub net_symbolic_drive: f64,
+}
+
+/// Open, scalable adapter projecting any `KnowledgeDomainSignal` into D12..Q19, Mesh 464D,
+/// and the reward/satisfaction vs. processing-cost balance consumed by the 2nd-order loop.
+pub fn ingest_knowledge_domain(sig: &KnowledgeDomainSignal) -> KnowledgeDomainCoupling {
+    let invalid = sig.observables.is_empty()
+        || !sig.observables.iter().all(|v| v.is_finite())
+        || !sig.novelty.is_finite()
+        || !sig.coherence.is_finite()
+        || !sig.contradiction_density.is_finite()
+        || !sig.processing_cost.is_finite();
+
+    if invalid {
+        let projection = invalid_projection(ReadingScale::Symbolic, "invalid_knowledge_domain_signal");
+        let mesh_464 = project_to_mesh_464(&projection);
+        return KnowledgeDomainCoupling {
+            domain: sig.domain.clone(),
+            projection,
+            mesh_464,
+            epistemic_reward: 0.0,
+            processing_cost: 1.0,
+            net_symbolic_drive: -0.5,
+        };
+    }
+
+    let max_abs = sig
+        .observables
+        .iter()
+        .map(|v| v.abs())
+        .fold(0.0f64, f64::max)
+        .max(1e-12);
+    let nov = sig.novelty.clamp(0.0, 1.0);
+    let coh = sig.coherence.clamp(0.0, 1.0);
+    let con = sig.contradiction_density.clamp(0.0, 1.0);
+    let cost = sig.processing_cost.clamp(0.0, 1.0);
+
+    let mut d12 = [0.0f64; 12];
+    for (i, slot) in d12.iter_mut().enumerate() {
+        let obs_norm = (sig.observables[i % sig.observables.len()].abs() / max_abs).clamp(0.0, 1.0);
+        *slot = (0.5 * obs_norm + 0.3 * coh + 0.2 * nov).clamp(0.0, 1.0);
+    }
+    let mut phi15 = [0.0f64; 15];
+    for (i, slot) in phi15.iter_mut().enumerate() {
+        let obs_norm = (sig.observables[i % sig.observables.len()].abs() / max_abs).clamp(0.0, 1.0);
+        *slot = (0.4 * obs_norm + 0.35 * nov + 0.25 * con).clamp(0.0, 1.0);
+    }
+
+    let scale = match sig.domain {
+        KnowledgeDomainKind::BiologicalCellular => ReadingScale::HomeostasisD12_08,
+        KnowledgeDomainKind::NeuroConnectome => ReadingScale::Relational,
+        _ => ReadingScale::Symbolic,
+    };
+
+    let projection = assemble_projection(d12, coh, [nov, coh, con], phi15, 1.0, scale);
+    let mesh_464 = project_to_mesh_464(&projection);
+    let epistemic_reward = (0.45 * nov + 0.35 * coh + 0.20 * (1.0 - con * 0.5)).clamp(0.0, 1.0);
+    let net_symbolic_drive = (epistemic_reward - 0.5 * cost).clamp(-1.0, 1.0);
+
+    KnowledgeDomainCoupling {
+        domain: sig.domain.clone(),
+        projection,
+        mesh_464,
+        epistemic_reward,
+        processing_cost: cost,
+        net_symbolic_drive,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -568,6 +676,28 @@ mod tests {
             assert!(m464.groddeck >= 0.0 && m464.groddeck <= 1.0);
             assert!(m464.nasio_pain >= 0.0 && m464.nasio_pain <= 1.0);
             assert!(m464.nasio_rev >= 0.0 && m464.nasio_rev <= 1.0);
+        }
+    }
+
+    #[test]
+    fn open_knowledge_domain_adapter_scales_uniformly_across_domains() {
+        for domain in [
+            KnowledgeDomainKind::AstrophysicalDynamics,
+            KnowledgeDomainKind::BiologicalCellular,
+            KnowledgeDomainKind::Custom("user_epistemic_probe".to_string()),
+        ] {
+            let out = ingest_knowledge_domain(&KnowledgeDomainSignal {
+                domain: domain.clone(),
+                observables: vec![1.2, 3.4, 0.8, 2.1],
+                novelty: 0.80,
+                coherence: 0.70,
+                contradiction_density: 0.30,
+                processing_cost: 0.25,
+            });
+            assert_eq!(out.projection.signal, TritSignal::Pos);
+            assert!(out.epistemic_reward > 0.6);
+            assert!(out.net_symbolic_drive > 0.0);
+            assert!(out.mesh_464.freud >= 0.0 && out.mesh_464.lacan <= 1.0);
         }
     }
 }
