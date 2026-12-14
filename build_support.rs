@@ -6,7 +6,7 @@
 
 use std::process::Command;
 
-fn main() {
+pub fn emit_build_sha() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=../../.git/HEAD");
     println!("cargo:rerun-if-changed=../../build_support.rs");
@@ -22,4 +22,9 @@ fn main() {
         .unwrap_or_else(|| "unknown".to_string());
 
     println!("cargo:rustc-env=OMNIMIND_BUILD_SHA={sha}");
+}
+
+#[allow(dead_code)]
+fn main() {
+    emit_build_sha();
 }
