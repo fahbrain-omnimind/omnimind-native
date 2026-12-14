@@ -1492,6 +1492,13 @@ impl IntegrationLoop {
                     "symbolic_modulation_bias": self.symbolic_modulation_bias,
                 }),
             );
+            // Also expose the symbolic bias as a top-level scalar metric so
+            // downstream services that only flatten scalar complexity metrics
+            // (e.g. `cycle_engine_metrics` in `service.rs`) still see it.
+            result.complexity_metrics.insert(
+                "symbolic_modulation_bias".into(),
+                json!(self.symbolic_modulation_bias),
+            );
         }
 
         // Technical state estimation: fuse OS telemetry + runtime counters into

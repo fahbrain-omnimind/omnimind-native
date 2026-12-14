@@ -290,15 +290,25 @@ pub fn fit_grouped(data: &FitData, opts: &FitOptions) -> Result<FitOutcome, DlEr
             reason: "non-finite x values",
         });
     }
-    let mut order: Vec<usize> = (0..data.x.len()).collect();
-    order.sort_by(|&a, &b| data.x[a].total_cmp(&data.x[b]));
-    let sorted_x: Vec<f64> = order.iter().map(|&i| data.x[i]).collect();
-    let sorted_y: Vec<f64> = order.iter().map(|&i| data.y[i]).collect();
 
-    let mut outcome = fit_sigmoid_xy(&sorted_x, &sorted_y, opts)?;
+    // Keep the original (unsorted) x/y for fit initialization so an outlier
+    // endpoint (e.g. x=1000 in [0,1,2,3,1000,4]) does not distort the
+    // initial model, but sort only the aligned (x, y, pred, count) rows by
+    // x before computing the tail RMSE.
+    let mut outcome = fit_sigmoid_xy(&data.x, &data.y, opts)?;
     if let (Some(counts), Some(rule)) = (&data.counts, &opts.tail) {
         if counts.len() == data.x.len() {
-            let sorted_counts: Vec<u64> = order.iter().map(|&i| counts[i]).collect();
+            let mut rows: Vec<(f64, f64, u64)> = data
+                .x
+                .iter()
+                .zip(data.y.iter())
+                .zip(counts.iter())
+                .map(|((&x, &y), &c)| (x, y, c))
+                .collect();
+            rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let sorted_x: Vec<f64> = rows.iter().map(|(x, _, _)| *x).collect();
+            let sorted_y: Vec<f64> = rows.iter().map(|(_, y, _)| *y).collect();
+            let sorted_counts: Vec<u64> = rows.iter().map(|(_, _, c)| *c).collect();
             let preds: Vec<f64> = sorted_x
                 .iter()
                 .filter_map(|&xi| outcome.params.predict(xi))
@@ -376,6 +386,73 @@ mod tests {
         let y = vec![1.0, 2.0, 3.0, 4.0];
         let err = fit_sigmoid_xy(&x, &y, &default_opts(SigmoidKind::Weibull));
         assert!(matches!(err, Err(DlError::InvalidInput { .. })));
+    }
+
+    #[test]
+    fn fit_grouped_preserves_original_order_for_initialization_but_sorts_tail() {
+        let x = vec![0.0, 2.0, 1.0, 3.0];
+        let y = vec![0.1, 1.9, 0.9, 3.1];
+        let counts = vec![10u64, 20, 15, 40];
+        let data = FitData {
+            x: x.clone(),
+            y: y.clone(),
+            counts: Some(counts.clone()),
+        };
+        let opts = FitOptions {
+            kind: SigmoidKind::Logistic,
+            response: ResponseKind::Count,
+            grouped: true,
+            multi_start: 1,
+            max_iter: 200,
+            lm_damping_min: 1e-4,
+            lm_damping_max: 1e6,
+            rtol: 1e-8,
+            tail: Some(TailRule { low: 0.2, high: 0.8 }),
+        };
+        let fitted = fit_grouped(&data, &opts).unwrap();
+        // Tail is computed over x-ordered rows with aligned counts.
+        let mut order: Vec<usize> = (0..x.len()).collect();
+        order.sort_by(|&a, &b| x[a].total_cmp(&x[b]));
+        let sorted_y: Vec<f64> = order.iter().map(|&i| y[i]).collect();
+        let sorted_counts: Vec<u64> = order.iter().map(|&i| counts[i]).collect();
+        let sorted_x: Vec<f64> = order.iter().map(|&i| x[i]).collect();
+        let preds: Vec<f64> = sorted_x
+            .iter()
+            .filter_map(|&xi| fitted.params.predict(xi))
+            .collect();
+        let (_, n_tail) = tail_rmse(&sorted_y, &preds, &sorted_counts, &opts.tail.unwrap()).unwrap();
+        assert_eq!(fitted.stats.n_tail, n_tail);
+        assert!(fitted.stats.rmse_tail.is_some());
+    }
+
+    #[test]
+    fn fit_grouped_unsorted_with_outlier_endpoint() {
+        // x=1000 as an outlier endpoint must not distort the initial model.
+        let x = vec![0.0, 1.0, 2.0, 3.0, 1000.0, 4.0];
+        let y = vec![0.1, 0.9, 2.0, 3.0, 4.0, 3.9];
+        let counts = vec![10u64, 15, 20, 30, 5, 25];
+        let data = FitData {
+            x: x.clone(),
+            y: y.clone(),
+            counts: Some(counts.clone()),
+        };
+        let opts = FitOptions {
+            kind: SigmoidKind::Logistic,
+            response: ResponseKind::Count,
+            grouped: true,
+            multi_start: 1,
+            max_iter: 200,
+            lm_damping_min: 1e-4,
+            lm_damping_max: 1e6,
+            rtol: 1e-8,
+            tail: Some(TailRule { low: 0.2, high: 0.8 }),
+        };
+        let fitted = fit_grouped(&data, &opts).unwrap();
+        assert!(fitted.stats.rmse.is_finite());
+        assert!(fitted.stats.rmse < 0.5, "rmse={}", fitted.stats.rmse);
+        // Tail is computed over x-sorted aligned rows.
+        assert!(fitted.stats.n_tail > 0);
+        assert!(fitted.stats.rmse_tail.unwrap().is_finite());
     }
 
     #[test]

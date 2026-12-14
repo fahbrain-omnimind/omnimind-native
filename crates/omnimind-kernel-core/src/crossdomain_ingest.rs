@@ -343,13 +343,17 @@ pub fn extract_neuro_brain_rsn(rsn_signals: &[f64]) -> DodecatriadProjection {
         return invalid_projection(ReadingScale::Relational, "invalid_or_short_neuro_rsn");
     }
     let n = rsn_signals.len() as f64;
-    let mean = rsn_signals.iter().sum::<f64>() / n;
-    let var = rsn_signals.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / n;
-    let std = var.sqrt();
+    // Compute the mean and variance on the scaled values v / max_abs so large
+    // finite inputs (e.g. 1e200) do not overflow the squared deviations to
+    // Inf/NaN before normalization.
     let max_abs = rsn_signals.iter().map(|v| v.abs()).fold(0.0f64, f64::max).max(1e-12);
+    let scaled: Vec<f64> = rsn_signals.iter().map(|v| v / max_abs).collect();
+    let mean = scaled.iter().sum::<f64>() / n;
+    let var = scaled.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / n;
+    let std = var.sqrt();
     let boundary = (std / max_abs).clamp(0.0, 1.0);
     let lateral = [
-        (mean.abs() / max_abs).clamp(0.0, 1.0),
+        (mean.abs()).clamp(0.0, 1.0),
         boundary,
         (rsn_signals.first().copied().unwrap_or(0.0) - rsn_signals.last().copied().unwrap_or(0.0))
             .abs()
@@ -383,9 +387,16 @@ pub fn extract_cellular_spatial(
         return invalid_projection(ReadingScale::HomeostasisD12_08, "invalid_cellular_spatial");
     }
     let max_d = densities.iter().copied().fold(0.0f64, f64::max).max(1e-12);
+    // Normalize before summing so large densities (e.g. 1e308) cannot
+    // overflow the mean to Inf/NaN.
+    let mean_d = densities
+        .iter()
+        .map(|v| v / max_d)
+        .sum::<f64>()
+        / (densities.len() as f64);
     let boundary = neighbor_entropy.clamp(0.0, 1.0);
     let lateral = [
-        (densities.iter().sum::<f64>() / (densities.len() as f64 * max_d)).clamp(0.0, 1.0),
+        mean_d.clamp(0.0, 1.0),
         boundary,
         metabolic_ratio.clamp(0.0, 1.0),
     ];
@@ -415,10 +426,17 @@ pub fn extract_morphological_dendritic(
         return invalid_projection(ReadingScale::Symbolic, "invalid_morphological_dendritic");
     }
     let max_b = branch_depths.iter().copied().fold(0.0f64, f64::max).max(1e-12);
+    // Normalize before summing so large depths (e.g. 1e308) cannot overflow
+    // the mean to Inf/NaN.
+    let mean_b = branch_depths
+        .iter()
+        .map(|v| v / max_b)
+        .sum::<f64>()
+        / (branch_depths.len() as f64);
     let boundary = morphology_score.clamp(0.0, 1.0);
     let twonn_norm = (twonn_dim / 16.0).clamp(0.0, 1.0);
     let lateral = [
-        (branch_depths.iter().sum::<f64>() / (branch_depths.len() as f64 * max_b)).clamp(0.0, 1.0),
+        mean_b.clamp(0.0, 1.0),
         boundary,
         twonn_norm,
     ];
@@ -519,6 +537,23 @@ mod tests {
         assert_eq!(proj.signal, TritSignal::Pos);
         let l1: f64 = proj.q19.iter().sum();
         assert!((l1 - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn neuro_and_cell_extrema_do_not_overflow() {
+        let neuro = extract_neuro_brain_rsn(&[1e200, -1e200, 0.0, 0.0, 0.0, 0.0, 0.0]);
+        assert!(neuro.activity.is_finite(), "activity = {}", neuro.activity);
+        assert!(neuro.d12.iter().all(|v| v.is_finite()));
+        assert!(neuro.q19.iter().all(|v| v.is_finite()));
+        assert!(neuro.signal != TritSignal::Neg || neuro.mu_reason.is_some());
+
+        let cell = extract_cellular_spatial(&[1e308, 1e308], 0.5, 0.5);
+        assert!(cell.activity.is_finite(), "activity = {}", cell.activity);
+        assert!(cell.d12.iter().all(|v| v.is_finite()));
+
+        let morph = extract_morphological_dendritic(&[1e308, 1e308], 0.5, 0.5);
+        assert!(morph.activity.is_finite(), "activity = {}", morph.activity);
+        assert!(morph.q19.iter().all(|v| v.is_finite()));
     }
 
     #[test]
