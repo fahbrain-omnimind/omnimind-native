@@ -356,7 +356,7 @@ crates:
     run_id: shadow
     binary: omnimind-shadow-service
     binary_source: crates/omnimind-shadow/src/bin/omnimind-shadow-service.rs
-    service_args: --ticks 0 --interval-ms 1000 --project-root ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/gemelo
+    service_args: --ticks 0 --interval-ms 1000 --mode full-twin --project-root ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/gemelo
     db_engine: sqlite
     db_path: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/shadow/state.sqlite
     db_wal: true
