@@ -322,6 +322,167 @@ pub fn build_m_lattice_modulation(
     }
 }
 
+fn invalid_projection(scale: ReadingScale, reason: &str) -> DodecatriadProjection {
+    DodecatriadProjection {
+        d12: [0.0; 12],
+        d13: [0.0; 13],
+        d15: [0.0; 15],
+        d27: [0.0; 27],
+        q19: [0.0; 19],
+        activity: 0.0,
+        coverage: 0.0,
+        signal: TritSignal::Neg,
+        mu_reason: Some(reason.to_string()),
+        scale,
+    }
+}
+
+/// Extracts `neuro_brain_rsn` features (fMRI/EEG/HCP 7-RSN signals) -> D12..Q19.
+pub fn extract_neuro_brain_rsn(rsn_signals: &[f64]) -> DodecatriadProjection {
+    if rsn_signals.len() < 7 || !rsn_signals.iter().all(|v| v.is_finite()) {
+        return invalid_projection(ReadingScale::Relational, "invalid_or_short_neuro_rsn");
+    }
+    let n = rsn_signals.len() as f64;
+    let mean = rsn_signals.iter().sum::<f64>() / n;
+    let var = rsn_signals.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / n;
+    let std = var.sqrt();
+    let max_abs = rsn_signals.iter().map(|v| v.abs()).fold(0.0f64, f64::max).max(1e-12);
+    let boundary = (std / max_abs).clamp(0.0, 1.0);
+    let lateral = [
+        (mean.abs() / max_abs).clamp(0.0, 1.0),
+        boundary,
+        (rsn_signals.first().copied().unwrap_or(0.0) - rsn_signals.last().copied().unwrap_or(0.0))
+            .abs()
+            .min(max_abs)
+            / max_abs,
+    ];
+    let mut d12 = [0.0f64; 12];
+    for (i, slot) in d12.iter_mut().enumerate() {
+        *slot = (rsn_signals[i % rsn_signals.len()].abs() / max_abs).clamp(0.0, 1.0);
+    }
+    let mut phi15 = [0.0f64; 15];
+    for (i, slot) in phi15.iter_mut().enumerate() {
+        let a = rsn_signals[i % rsn_signals.len()];
+        let b = rsn_signals[(i + 1) % rsn_signals.len()];
+        *slot = (0.5 + 0.5 * ((a - b) / max_abs).tanh()).clamp(0.0, 1.0);
+    }
+    assemble_projection(d12, boundary, lateral, phi15, 1.0, ReadingScale::Relational)
+}
+
+/// Extracts `cellular_spatial` features (BICAN/CODEX/Visium densities + entropy) -> D12..Q19.
+pub fn extract_cellular_spatial(
+    densities: &[f64],
+    neighbor_entropy: f64,
+    metabolic_ratio: f64,
+) -> DodecatriadProjection {
+    if densities.is_empty()
+        || !densities.iter().all(|v| v.is_finite() && *v >= 0.0)
+        || !neighbor_entropy.is_finite()
+        || !metabolic_ratio.is_finite()
+    {
+        return invalid_projection(ReadingScale::HomeostasisD12_08, "invalid_cellular_spatial");
+    }
+    let max_d = densities.iter().copied().fold(0.0f64, f64::max).max(1e-12);
+    let boundary = neighbor_entropy.clamp(0.0, 1.0);
+    let lateral = [
+        (densities.iter().sum::<f64>() / (densities.len() as f64 * max_d)).clamp(0.0, 1.0),
+        boundary,
+        metabolic_ratio.clamp(0.0, 1.0),
+    ];
+    let mut d12 = [0.0f64; 12];
+    for (i, slot) in d12.iter_mut().enumerate() {
+        *slot = (densities[i % densities.len()] / max_d).clamp(0.0, 1.0);
+    }
+    let mut phi15 = [0.0f64; 15];
+    for (i, slot) in phi15.iter_mut().enumerate() {
+        let d = densities[i % densities.len()] / max_d;
+        *slot = (0.5 * d + 0.3 * boundary + 0.2 * metabolic_ratio.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    }
+    assemble_projection(d12, boundary, lateral, phi15, 1.0, ReadingScale::HomeostasisD12_08)
+}
+
+/// Extracts `morphological_dendritic` features (`dendritic_scan` / `bio_neuro`) -> D12..Q19.
+pub fn extract_morphological_dendritic(
+    branch_depths: &[f64],
+    morphology_score: f64,
+    twonn_dim: f64,
+) -> DodecatriadProjection {
+    if branch_depths.is_empty()
+        || !branch_depths.iter().all(|v| v.is_finite() && *v >= 0.0)
+        || !morphology_score.is_finite()
+        || !twonn_dim.is_finite()
+    {
+        return invalid_projection(ReadingScale::Symbolic, "invalid_morphological_dendritic");
+    }
+    let max_b = branch_depths.iter().copied().fold(0.0f64, f64::max).max(1e-12);
+    let boundary = morphology_score.clamp(0.0, 1.0);
+    let twonn_norm = (twonn_dim / 16.0).clamp(0.0, 1.0);
+    let lateral = [
+        (branch_depths.iter().sum::<f64>() / (branch_depths.len() as f64 * max_b)).clamp(0.0, 1.0),
+        boundary,
+        twonn_norm,
+    ];
+    let mut d12 = [0.0f64; 12];
+    for (i, slot) in d12.iter_mut().enumerate() {
+        *slot = (branch_depths[i % branch_depths.len()] / max_b).clamp(0.0, 1.0);
+    }
+    let mut phi15 = [0.0f64; 15];
+    for (i, slot) in phi15.iter_mut().enumerate() {
+        let b = branch_depths[i % branch_depths.len()] / max_b;
+        *slot = (0.4 * b + 0.4 * boundary + 0.2 * twonn_norm).clamp(0.0, 1.0);
+    }
+    assemble_projection(d12, boundary, lateral, phi15, 1.0, ReadingScale::Symbolic)
+}
+
+/// Homologous 15-block projection into all 9 clinical networks + 6 regulatory blocks of Mesh 464D
+/// (`Freud`, `Ferenczi`, `Klein`, `Winnicott`, `Dolto`, `Lacan`, `Groddeck`, `NasioPain`, `NasioRev` + Reg).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Mesh464HomologousProfile {
+    pub freud: f64,
+    pub ferenczi: f64,
+    pub klein: f64,
+    pub winnicott: f64,
+    pub dolto: f64,
+    pub lacan: f64,
+    pub groddeck: f64,
+    pub nasio_pain: f64,
+    pub nasio_rev: f64,
+    pub reg_uncertainty: f64,
+    pub reg_conflict: f64,
+    pub reg_fatigue: f64,
+    pub reg_relief: f64,
+    pub reg_confab_alarm: f64,
+    pub reg_social_val: f64,
+    pub scale: ReadingScale,
+    pub signal: TritSignal,
+}
+
+/// Projects any `DodecatriadProjection` (`neuro/brain`, `cellular`, `morphological`, `gw_strain`, `qml_latent`)
+/// homologously across all 15 blocks of `SovereignPsychoanalyticMesh` (464D).
+pub fn project_to_mesh_464(proj: &DodecatriadProjection) -> Mesh464HomologousProfile {
+    let q = &proj.q19;
+    let d15 = &proj.d15;
+    Mesh464HomologousProfile {
+        freud: ((q[0] + q[1]) * 3.5).clamp(0.0, 1.0),
+        ferenczi: ((q[2] + q[3]) * 3.5).clamp(0.0, 1.0),
+        klein: ((q[4] + q[5]) * 3.5).clamp(0.0, 1.0),
+        winnicott: ((q[6] + q[7]) * 3.5).clamp(0.0, 1.0),
+        dolto: ((q[8] + q[9]) * 3.5).clamp(0.0, 1.0),
+        lacan: ((q[10] + q[11]) * 3.5).clamp(0.0, 1.0),
+        groddeck: ((q[12] + q[13]) * 3.5).clamp(0.0, 1.0),
+        nasio_pain: ((q[14] + q[15]) * 3.5).clamp(0.0, 1.0),
+        nasio_rev: ((q[16] + q[17] + q[18]) * 2.5).clamp(0.0, 1.0),
+        reg_uncertainty: d15[9].clamp(0.0, 1.0),
+        reg_conflict: d15[10].clamp(0.0, 1.0),
+        reg_fatigue: d15[11].clamp(0.0, 1.0),
+        reg_relief: d15[12].clamp(0.0, 1.0),
+        reg_confab_alarm: d15[13].clamp(0.0, 1.0),
+        reg_social_val: d15[14].clamp(0.0, 1.0),
+        scale: proj.scale,
+        signal: proj.signal,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,5 +519,20 @@ mod tests {
         assert_eq!(proj.signal, TritSignal::Pos);
         let l1: f64 = proj.q19.iter().sum();
         assert!((l1 - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn neuro_cellular_morphological_map_homologously_to_all_15_mesh_blocks() {
+        let neuro = extract_neuro_brain_rsn(&[0.4, 0.7, 0.2, 0.9, 0.5, 0.3, 0.8]);
+        let cell = extract_cellular_spatial(&[12.0, 25.0, 18.0, 9.0], 0.65, 0.72);
+        let morph = extract_morphological_dendritic(&[2.0, 4.0, 6.0, 3.0], 0.81, 5.4);
+        for proj in [&neuro, &cell, &morph] {
+            assert_eq!(proj.signal, TritSignal::Pos);
+            let m464 = project_to_mesh_464(proj);
+            assert!(m464.freud >= 0.0 && m464.freud <= 1.0);
+            assert!(m464.groddeck >= 0.0 && m464.groddeck <= 1.0);
+            assert!(m464.nasio_pain >= 0.0 && m464.nasio_pain <= 1.0);
+            assert!(m464.nasio_rev >= 0.0 && m464.nasio_rev <= 1.0);
+        }
     }
 }
