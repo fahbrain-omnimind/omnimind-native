@@ -239,3 +239,181 @@ def test_sqlite_limit_capped(tmp_path: Path, monkeypatch) -> None:
     assert result["ok"] is True
     assert result["limit_applied"] == mcp.MAX_SQL_ROWS
     assert result["row_count"] == 1
+
+def test_activation_summary_handles_missing_activation_dir(tmp_path: Path) -> None:
+    # _activation_summary lives in server.erika_status; the MCP surface only
+    # shares the read-only path policy, so verify via the public status report.
+    from server.erika_status import _activation_summary
+
+    summary = _activation_summary(tmp_path / "does_not_exist", None, items=3)
+    assert summary == {
+        "configured_exists": False,
+        "status": "no_data",
+        "reason": f"activation dir not found: {tmp_path / 'does_not_exist'}",
+        "count": 0,
+        "empty": False,
+        "ignored_non_regular": 0,
+        "items": [],
+    }
+
+
+def test_homeostatic_pulse_validates_run_root_and_handles_sqlite_errors(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.delenv("OMNI_STATE_ALLOW_ANY_PATH", raising=False)
+    monkeypatch.setenv("OMNI_STATE_ALLOWED_ROOTS", str(tmp_path / "allowed"))
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    run_root = outside / "run"
+    run_root.mkdir()
+    (run_root / "bus").mkdir()
+
+    result = mcp.homeostatic_pulse_impl(str(run_root))
+    assert result["ok"] is False
+    assert "outside allowed roots" in result["error"]
+
+    (tmp_path / "allowed").mkdir()
+    good_run_root = tmp_path / "allowed" / "run"
+    good_run_root.mkdir()
+    (good_run_root / "bus").mkdir()
+    (good_run_root / "subject_process").mkdir()
+    (good_run_root / "bus" / "bus.sqlite").write_bytes(b"not a sqlite database")
+
+    pulse = mcp.homeostatic_pulse_impl(str(good_run_root))
+    assert pulse["ok"] is True
+    assert pulse["bus_latest"] == {}
+    assert pulse["subject_process"] == {}
+
+
+def test_bus_schema_creates_acks_and_cursors(tmp_path: Path) -> None:
+    from server import bus_client
+
+    db = tmp_path / "bus.sqlite"
+    seq = bus_client.publish_bus_event(
+        topic="t", origin="o", msg_type="turn", payload={"a": 1}, bus_db=db
+    )
+    assert seq is not None
+    conn = sqlite3.connect(db)
+    try:
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert {"bus_events", "bus_acks", "bus_cursors"} <= tables
+        # matching the Rust DDL column types
+        acks_cols = {
+            row[1]: row[2] for row in conn.execute("PRAGMA table_info(bus_acks)")
+        }
+        assert acks_cols == {"seq": "INTEGER", "daemon": "TEXT", "acked_at": "REAL"}
+        cursors_cols = {
+            row[1]: row[2] for row in conn.execute("PRAGMA table_info(bus_cursors)")
+        }
+        assert cursors_cols == {
+            "daemon": "TEXT",
+            "last_seq": "INTEGER",
+            "updated_at": "REAL",
+        }
+        conn.execute(
+            "INSERT INTO bus_acks (seq, daemon, acked_at) VALUES (?, 'daemon', ?)",
+            (seq, 1.0),
+        )
+        conn.execute(
+            "INSERT INTO bus_cursors (daemon, last_seq, updated_at) VALUES ('daemon', ?, 1.0)",
+            (seq,),
+        )
+        conn.commit()
+        assert conn.execute("SELECT COUNT(*) FROM bus_acks").fetchone()[0] == 1
+    finally:
+        conn.close()
+
+
+def test_resolve_bus_db_path_expandsuser(tmp_path: Path, monkeypatch) -> None:
+    from server import bus_client
+
+    monkeypatch.setenv("OMNIMIND_RUN_ROOT", "~/run-root")
+    monkeypatch.delenv("OMNIMIND_BUS_DB", raising=False)
+    assert bus_client.resolve_bus_db_path() == Path("~/run-root").expanduser() / "bus" / "bus.sqlite"
+    assert "~" not in str(bus_client.resolve_bus_db_path())
+
+
+def test_homeostatic_pulse_validates_run_root_and_handles_sqlite_errors(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.delenv("OMNI_STATE_ALLOW_ANY_PATH", raising=False)
+    monkeypatch.setenv("OMNI_STATE_ALLOWED_ROOTS", str(tmp_path / "allowed"))
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    run_root = outside / "run"
+    run_root.mkdir()
+    (run_root / "bus").mkdir()
+
+    result = mcp.homeostatic_pulse_impl(str(run_root))
+    assert result["ok"] is False
+    assert "outside allowed roots" in result["error"]
+
+    (tmp_path / "allowed").mkdir()
+    good_run_root = tmp_path / "allowed" / "run"
+    good_run_root.mkdir()
+    (good_run_root / "bus").mkdir()
+    (good_run_root / "subject_process").mkdir()
+    # Bus DB exists but is not a valid SQLite database -> must not raise.
+    (good_run_root / "bus" / "bus.sqlite").write_bytes(b"not a sqlite database")
+
+    pulse = mcp.homeostatic_pulse_impl(str(good_run_root))
+    assert pulse["ok"] is True
+    assert pulse["bus_latest"] == {}
+    assert pulse["subject_process"] == {}
+
+
+def test_bus_schema_creates_acks_and_cursors(tmp_path: Path) -> None:
+    from server import bus_client
+
+    db = tmp_path / "bus.sqlite"
+    seq = bus_client.publish_bus_event(
+        topic="t", origin="o", msg_type="turn", payload={"a": 1}, bus_db=db
+    )
+    assert seq is not None
+    conn = sqlite3.connect(db)
+    try:
+        tables = {
+            row[0]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        assert {"bus_events", "bus_acks", "bus_cursors"} <= tables
+        acks_cols = {
+            row[1]: row[2] for row in conn.execute("PRAGMA table_info(bus_acks)")
+        }
+        assert acks_cols == {"seq": "INTEGER", "daemon": "TEXT", "acked_at": "REAL"}
+        cursors_cols = {
+            row[1]: row[2] for row in conn.execute("PRAGMA table_info(bus_cursors)")
+        }
+        assert cursors_cols == {
+            "daemon": "TEXT",
+            "last_seq": "INTEGER",
+            "updated_at": "REAL",
+        }
+        conn.execute(
+            "INSERT INTO bus_acks (seq, daemon, acked_at) VALUES (?, 'daemon', ?)",
+            (seq, 1.0),
+        )
+        conn.execute(
+            "INSERT INTO bus_cursors (daemon, last_seq, updated_at) VALUES ('daemon', ?, 1.0)",
+            (seq,),
+        )
+        conn.commit()
+        assert conn.execute("SELECT COUNT(*) FROM bus_acks").fetchone()[0] == 1
+    finally:
+        conn.close()
+
+
+def test_resolve_bus_db_path_expandsuser(tmp_path: Path, monkeypatch) -> None:
+    from server import bus_client
+
+    monkeypatch.setenv("OMNIMIND_RUN_ROOT", "~/run-root")
+    monkeypatch.delenv("OMNIMIND_BUS_DB", raising=False)
+    assert bus_client.resolve_bus_db_path() == (
+        Path("~/run-root").expanduser() / "bus" / "bus.sqlite"
+    )
+    assert "~" not in str(bus_client.resolve_bus_db_path())

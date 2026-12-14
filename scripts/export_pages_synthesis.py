@@ -54,6 +54,19 @@ def sanitize_text(value: Any) -> Any:
     return _PATH_RE.sub("<runtime-path>", value)
 
 
+def _default_audit_dir() -> pathlib.Path:
+    """Diretório padrão de auditorias IIT4 (mesmo do iit4_mesh_offline.py).
+
+    Aceita OMNIMIND_AUDIT_DIR e OMNI_AUDIT_DIR; sem variável, usa
+    ~/.local/share/omnimind/audits — a mesma raiz padrão do exporter, para que
+    os `iit4_mesh_*.json` gerados pelo analisador offline sejam encontrados.
+    """
+    env_dir = os.environ.get("OMNIMIND_AUDIT_DIR") or os.environ.get("OMNI_AUDIT_DIR")
+    if env_dir:
+        return pathlib.Path(env_dir).expanduser()
+    return pathlib.Path.home() / ".local" / "share" / "omnimind" / "audits"
+
+
 def _allowed_read_roots(extra: pathlib.Path | None = None) -> tuple[pathlib.Path, ...]:
     roots = [
         pathlib.Path.home() / ".local" / "share" / "omnimind",
@@ -354,8 +367,10 @@ def main() -> int:
     )
     parser.add_argument(
         "--iit-audits-dir",
-        default=os.environ.get("OMNIMIND_AUDIT_DIR") or str(pathlib.Path.home() / ".local" / "share" / "omnimind" / "audits"),
-        help="Directory containing iit4_mesh_*.json audit files (optional)",
+        default=str(_default_audit_dir()),
+        help="Directory containing iit4_mesh_*.json audit files (optional; "
+        "$OMNIMIND_AUDIT_DIR or $OMNI_AUDIT_DIR, default "
+        "~/.local/share/omnimind/audits)",
     )
     parser.add_argument(
         "--output",

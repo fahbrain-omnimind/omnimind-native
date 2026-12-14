@@ -29,10 +29,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import sqlite3
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_GEMELO_DB = Path(
@@ -45,7 +48,12 @@ DEFAULT_ACTIVATION_DIR = Path(
     os.environ.get("OMNI_ACT_VEC_DIR", str(REPO_ROOT / "data/monitor/activation_vectors"))
 )
 READ_ONLY_PREFIXES = {"SELECT", "WITH", "DESCRIBE", "SHOW", "PRAGMA"}
-DEFAULT_ALLOWED_ROOTS = (REPO_ROOT, Path("/content/models"), Path("/proc"))
+DEFAULT_ALLOWED_ROOTS = (
+    REPO_ROOT,
+    Path("/content/models"),
+    Path("/proc"),
+    Path(os.getenv("OMNIMIND_RUN_ROOT") or str(Path.home() / ".local" / "share" / "omnimind" / "run")),
+)
 MAX_SQL_ROWS = 1000
 MAX_NPZ_BYTES = 512 * 1024 * 1024
 MAX_ACTIVATION_FILES = 50
@@ -177,9 +185,15 @@ def kernel_state_impl(path: str = "") -> dict[str, Any]:
 def _connect_ro(db: Path) -> sqlite3.Connection:
     if not db.is_file():
         raise FileNotFoundError(f"SQLite not found: {db}")
-    uri = db.resolve().as_uri() + "?mode=ro"
+    uri = db.expanduser().resolve().as_uri() + "?mode=ro"
     con = sqlite3.connect(uri, uri=True)
     con.row_factory = sqlite3.Row
+    try:
+        con.execute("PRAGMA query_only=ON;")
+        con.execute("PRAGMA busy_timeout=3000;")
+    except sqlite3.Error:
+        con.close()
+        raise
     return con
 
 
@@ -513,18 +527,25 @@ def homeostatic_pulse_impl(run_root_str: str = "") -> dict[str, Any]:
     run_root = (
         Path(run_root_str).expanduser()
         if run_root_str
-        else Path(os.getenv("OMNIMIND_RUN_ROOT") or str(Path.home() / ".local" / "share" / "omnimind" / "run"))
+        else Path(os.getenv("OMNIMIND_RUN_ROOT") or str(Path.home() / ".local" / "share" / "omnimind" / "run")).expanduser()
     )
+    error = _path_error(run_root, "homeostatic_pulse")
+    if error:
+        return _err(error, run_root=str(run_root))
     bus_db = run_root / "bus" / "bus.sqlite"
     latest_by_topic: dict[str, Any] = {}
     if bus_db.is_file():
         con = _connect_ro(bus_db)
         try:
             for topic in ("integration.cycle", "affect.frame", "mesh.464d", "erika.llm", "erika.subject_process", "cli.interaction"):
-                row = con.execute(
-                    "SELECT seq, origin, payload, created_at FROM bus_events WHERE topic = ? ORDER BY seq DESC LIMIT 1",
-                    (topic,),
-                ).fetchone()
+                try:
+                    row = con.execute(
+                        "SELECT seq, origin, payload, created_at FROM bus_events WHERE topic = ? ORDER BY seq DESC LIMIT 1",
+                        (topic,),
+                    ).fetchone()
+                except sqlite3.Error as exc:
+                    logger.warning("homeostatic_pulse_bus_query_failed topic=%s error=%s", topic, exc)
+                    continue
                 if row:
                     try:
                         payload = json.loads(row["payload"])
@@ -544,10 +565,14 @@ def homeostatic_pulse_impl(run_root_str: str = "") -> dict[str, Any]:
     if sp_db.is_file():
         con = _connect_ro(sp_db)
         try:
-            rows = con.execute(
-                "SELECT enunciation_position, human_mimicry_echo, engagement_level, epistemic_gain_score, retention_tier "
-                "FROM subject_process_events ORDER BY id DESC LIMIT 50"
-            ).fetchall()
+            try:
+                rows = con.execute(
+                    "SELECT enunciation_position, human_mimicry_echo, engagement_level, epistemic_gain_score, retention_tier "
+                    "FROM subject_process_events ORDER BY id DESC LIMIT 50"
+                ).fetchall()
+            except sqlite3.Error as exc:
+                logger.warning("homeostatic_pulse_sp_query_failed error=%s", exc)
+                rows = []
             n = len(rows)
             sp_summary = {
                 "events_sampled": n,

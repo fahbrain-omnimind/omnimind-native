@@ -10,6 +10,7 @@ import tarfile
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from server import erika_server as srv
@@ -628,3 +629,82 @@ def test_auth_uses_client_peer_not_bind_address(monkeypatch) -> None:
     assert _middleware_status(middleware, scope) == 200
     scope["client"] = ["203.0.113.5", 12345]
     assert _middleware_status(middleware, scope) == 503
+
+
+def test_daemon_tick_passes_validated_mode(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    captured: dict[str, object] = {}
+
+    def fake_tick(bridge: bool, mode: str = "observer") -> dict[str, object]:
+        if mode not in {"observer", "full-twin", "auto-failover"}:
+            raise HTTPException(422, f"invalid daemon mode: {mode}")
+        captured["bridge"] = bridge
+        captured["mode"] = mode
+        return {"exit_code": 0, "kernel": "ok", "stdout_tail": "", "stderr_tail": ""}
+
+    monkeypatch.setattr(srv, "_daemon_tick", fake_tick)
+    client = _client()
+    body = client.post("/daemon/tick", json={"bridge": True, "mode": "full-twin"}).json()
+    assert captured == {"bridge": True, "mode": "full-twin"}
+    assert body["mode"] == "full-twin"
+    assert body["ok"] is True
+
+    captured.clear()
+    client.post("/daemon/tick", json={"bridge": False, "mode": "auto-failover"})
+    assert captured == {"bridge": False, "mode": "auto-failover"}
+
+    captured.clear()
+    assert client.post("/daemon/tick", json={"bridge": False}).status_code == 200
+    assert captured == {"bridge": False, "mode": "observer"}
+
+    # Invalid modes must fail closed at the boundary (not reach the daemon).
+    captured.clear()
+    assert client.post("/daemon/tick", json={"bridge": False, "mode": "bogus"}).status_code == 422
+    assert captured == {}
+
+
+def test_kernel_write_uses_unique_temporary_file(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "0")
+    client = _client()
+    assert client.post("/kernel/ternary/write", json={"value": 280}).status_code == 200
+    leftovers = [p.name for p in (tmp_path / "proc").glob("*.tmp*")]
+    assert leftovers == []
+
+
+def test_subject_process_write_failure_fails_open(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "0")
+    monkeypatch.setattr(srv, "UPSTREAM", "http://127.0.0.1:1")
+    monkeypatch.setattr(
+        srv.sp,
+        "record_subject_process_turn",
+        lambda **kwargs: (_ for _ in ()).throw(sqlite3.OperationalError("database is locked")),
+    )
+    monkeypatch.setattr(
+        srv.hc,
+        "discharge_turn",
+        lambda **kwargs: {"state": {"mesh": {}, "affect": {}}, "anchor_edges_written": 0},
+    )
+
+    async def fake_post(url, payload=None, **kwargs):
+        import httpx
+
+        return httpx.Response(
+            200,
+            json={
+                "model": "qwen3-8b",
+                "usage": {"prompt_tokens": 3, "completion_tokens": 4},
+                "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+            },
+        )
+
+    monkeypatch.setattr(srv.httpx.AsyncClient, "post", fake_post)
+    client = _client()
+    resp = client.post(
+        "/v1/chat/completions",
+        json={"model": "qwen3-8b", "messages": [{"role": "user", "content": "hello"}]},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["choices"][0]["message"]["content"] == "ok"
+    assert "X-OmniMind-Enunciation" not in resp.headers

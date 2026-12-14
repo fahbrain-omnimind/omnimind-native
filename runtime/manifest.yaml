@@ -31,7 +31,10 @@ generated_at: "2026-12-12T00:00:00Z"
 #   $OMNIMIND_RUN_ROOT quando definido e não vazio, senão
 #   ~/.local/share/omnimind/run (mesma convenção de
 #   scripts/omnimind_vm_supervisor.sh e scripts/omnimind_boot_restore.sh).
-# `~` é expandido pelo interpretador/supervisor ao carregar o manifest.
+# `~` e `${VAR:-default}` são expandidos por omnimind_runtime_manifest.py
+# (expand_runtime_expr) ao carregar o manifesto, antes de list/get/validate;
+# o supervisor não passa por shell, então não pode confiar em expansão de
+# caminho no `exec`.
 runtime_root: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}
 runtime_root_default: ~/.local/share/omnimind/run
 metrics_aggregate: ${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/metrics_aggregate.json

@@ -14,6 +14,7 @@ import json
 import math
 import os
 import sqlite3
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -245,6 +246,13 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
     }
 
 
+def _open_history_db(path: Path) -> sqlite3.Connection:
+    conn = sqlite3.connect(str(path), timeout=5)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=5000")
+    return conn
+
+
 def update_mesh_anchor(
     anchor_db: Path,
     *,
@@ -329,7 +337,7 @@ def update_mesh_anchor(
                         break
 
     history_db = anchor_db.with_name(f"{anchor_db.stem}_history{anchor_db.suffix}")
-    hconn = sqlite3.connect(str(history_db), timeout=5)
+    hconn = _open_history_db(history_db)
     try:
         hconn.execute(
             "CREATE TABLE IF NOT EXISTS anchor_meta ("
@@ -360,22 +368,28 @@ def update_mesh_anchor(
     finally:
         hconn.close()
 
-    tmp = anchor_db.with_name(f".{anchor_db.name}.tmp.{os.getpid()}")
-    if tmp.exists():
-        tmp.unlink()
-    conn = sqlite3.connect(str(tmp), timeout=5)
+    fd, tmp_name = tempfile.mkstemp(
+        dir=anchor_db.parent, prefix=f".{anchor_db.name}."
+    )
+    tmp = Path(tmp_name)
     try:
-        conn.execute("CREATE TABLE nodes (nid INTEGER PRIMARY KEY, ntype TEXT NOT NULL)")
-        conn.execute("CREATE TABLE edges (src INTEGER, dst INTEGER)")
-        conn.executemany(
-            "INSERT INTO nodes (nid, ntype) VALUES (?, 'area')",
-            ((nid,) for nid in range(MESH_DIM)),
-        )
-        conn.executemany("INSERT INTO edges (src, dst) VALUES (?, ?)", window_edges)
-        conn.commit()
-    finally:
-        conn.close()
-    os.replace(tmp, anchor_db)
+        os.close(fd)
+        conn = sqlite3.connect(str(tmp), timeout=5)
+        try:
+            conn.execute("CREATE TABLE nodes (nid INTEGER PRIMARY KEY, ntype TEXT NOT NULL)")
+            conn.execute("CREATE TABLE edges (src INTEGER, dst INTEGER)")
+            conn.executemany(
+                "INSERT INTO nodes (nid, ntype) VALUES (?, 'area')",
+                ((nid,) for nid in range(MESH_DIM)),
+            )
+            conn.executemany("INSERT INTO edges (src, dst) VALUES (?, ?)", window_edges)
+            conn.commit()
+        finally:
+            conn.close()
+        os.replace(tmp, anchor_db)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     return len(window_edges)
 
 
@@ -425,10 +439,9 @@ def discharge_turn(
     loop = state["integration_loop"]
     ts_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
-    if gemelo_db.parent:
-        gemelo_db.parent.mkdir(parents=True, exist_ok=True)
+    gemelo_db.parent.mkdir(parents=True, exist_ok=True)
+    conn = _open_history_db(gemelo_db)
     try:
-        conn = sqlite3.connect(str(gemelo_db), timeout=5)
         try:
             _ensure_schema(conn)
             conn.execute(

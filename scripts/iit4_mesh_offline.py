@@ -87,10 +87,16 @@ def _default_base_dir() -> Path:
 
 
 def _default_audit_dir() -> Path:
-    env_dir = os.environ.get("OMNI_AUDIT_DIR")
+    """Diretório padrão de auditorias (mesmo do export_pages_synthesis.py).
+
+    Aceita OMNIMIND_AUDIT_DIR e OMNI_AUDIT_DIR; sem variável, usa
+    ~/.local/share/omnimind/audits para que o exporter encontre os
+    `iit4_mesh_*.json` sem argumentos adicionais.
+    """
+    env_dir = os.environ.get("OMNIMIND_AUDIT_DIR") or os.environ.get("OMNI_AUDIT_DIR")
     if env_dir:
-        return Path(env_dir)
-    return Path(tempfile.gettempdir()) / "omnimind" / "audits"
+        return Path(env_dir).expanduser()
+    return Path.home() / ".local" / "share" / "omnimind" / "audits"
 
 
 def _rss_mb() -> float:

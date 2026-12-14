@@ -219,7 +219,9 @@ def load_manifest(root: Path | None = None) -> dict:
         missing = [f for f in REQUIRED_FIELDS if f not in item]
         if missing:
             raise ValueError(f"{path}: crate sem campos {missing}: {item.get('crate')}")
-    return data
+    # Expande ${VAR:-default} / ~ em runtime_root, db_path, metrics_path e
+    # service_args antes de qualquer consumidor (list/get/validate/aggregate).
+    return _expand_manifest_paths(data)
 
 
 def crate_by_run_id(manifest: dict) -> dict:
@@ -232,6 +234,71 @@ def _fmt(value) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     return str(value)
+
+
+# ${VAR:-default} / ${VAR-default}, followed by ~ expansion.  The manifest is
+# the single source of runtime paths, so every consumer (supervisor exec,
+# validator, aggregate) must see the same expanded value instead of a literal
+# `${OMNIMIND_RUN_ROOT:-~/...}` that a non-shell `exec` would not expand.
+_ENV_REF_RE = re.compile(
+    r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*)|-([^}]*))\}"
+)
+
+
+def expand_runtime_expr(raw: str) -> str:
+    """Expand `${VAR:-default}` (and `${VAR-default}`) plus `~` in `raw`.
+
+    An unset *or empty* variable falls back to the default when one is given;
+    without a default it becomes the empty string.  The result is passed
+    through ``os.path.expanduser`` so defaults such as
+    ``${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/gemelo`` resolve the
+    `~` as well.  Non-strings are returned unchanged so callers can apply this
+    to nullable manifest fields (``null`` for libraries/bindings).
+    """
+    if not isinstance(raw, str):
+        return raw
+
+    def _sub(match: re.Match[str]) -> str:
+        name = match.group(1)
+        default = match.group(2) if match.group(2) is not None else match.group(3)
+        value = os.environ.get(name)
+        if value is None or value == "":
+            return "" if default is None else default
+        return value
+
+    return os.path.expanduser(_ENV_REF_RE.sub(_sub, raw))
+
+
+def _expand_manifest_paths(manifest: dict) -> dict:
+    """Return a copy of `manifest` with runtime paths/args expanded.
+
+    Applied symmetrically to ``runtime_root``, ``metrics_aggregate`` and, per
+    crate, ``db_path``, ``metrics_path`` and ``service_args``.  Lists are
+    supported for ``service_args`` even though the current manifest uses a
+    single string.
+    """
+    expanded = dict(manifest)
+    for key in ("runtime_root", "metrics_aggregate"):
+        if key in expanded:
+            expanded[key] = expand_runtime_expr(expanded[key])
+
+    crates = []
+    for entry in manifest.get("crates", []):
+        item = dict(entry)
+        for key in ("db_path", "metrics_path"):
+            value = item.get(key)
+            if isinstance(value, str):
+                item[key] = expand_runtime_expr(value)
+        args = item.get("service_args")
+        if isinstance(args, str):
+            item["service_args"] = expand_runtime_expr(args)
+        elif isinstance(args, list):
+            item["service_args"] = [
+                expand_runtime_expr(arg) if isinstance(arg, str) else arg for arg in args
+            ]
+        crates.append(item)
+    expanded["crates"] = crates
+    return expanded
 
 
 def _fmt_tsv(value) -> str:
@@ -258,13 +325,23 @@ def validate(manifest: dict, root: Path) -> dict:
     def add(bucket, code, crate, detail):
         bucket.append({"code": code, "crate": crate, "detail": detail})
 
-    proc = subprocess.run(
-        ["cargo", "metadata", "--no-deps", "--format-version", "1", "--manifest-path", str(root / "Cargo.toml")],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            ["cargo", "metadata", "--no-deps", "--format-version", "1", "--manifest-path", str(root / "Cargo.toml")],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        # `cargo` ausente do PATH: erro estruturado, sem traceback.
+        add(errors, "cargo_metadata_failed", "-", f"cargo não encontrado: {exc}")
+        return {"ok": False, "errors": errors, "warnings": warnings, "notes": notes,
+                "workspace_members": 0, "manifest_crates": len(manifest["crates"]), "divergences": []}
+    except OSError as exc:
+        add(errors, "cargo_metadata_failed", "-", f"falha ao executar cargo: {exc}")
+        return {"ok": False, "errors": errors, "warnings": warnings, "notes": notes,
+                "workspace_members": 0, "manifest_crates": len(manifest["crates"]), "divergences": []}
     if proc.returncode != 0:
         add(errors, "cargo_metadata_failed", "-", (proc.stderr or proc.stdout).strip()[:800])
         return {"ok": False, "errors": errors, "warnings": warnings, "notes": notes,

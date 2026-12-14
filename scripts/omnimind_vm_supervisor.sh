@@ -130,8 +130,10 @@ pid_alive() {
     [[ "$pid" =~ ^[0-9]+$ ]] || return 1
     kill -0 "$pid" 2>/dev/null || return 1
     if [[ -r "/proc/$pid/stat" ]]; then
+        # O campo state é o 3º campo, mas o comm (entre parênteses) pode conter
+        # espaços/parenteses; removemos até o último ") " para ler o state real.
         local state
-        state="$(awk '{print $3}' "/proc/$pid/stat" 2>/dev/null || true)"
+        state="$(sed 's/.*) //' "/proc/$pid/stat" 2>/dev/null | awk '{print $1}')"
         [[ "$state" == "Z" ]] && return 1
     fi
     return 0
@@ -147,18 +149,42 @@ read_pid() {
 
 find_service_pid() {
     # Recupera o PID pelo cmdline quando o pid file sumiu (limpeza externa do
-    # run dir, crash do supervisor). Só casa binário E --state-dir exatos.
-    local binary="$1" dir="$2" entry cmd pid
+    # run dir, crash do supervisor). Só casa binário E --state-dir exatos,
+    # e ignora zombies (eles ainda têm /proc/<pid>/cmdline, mas não são vivos).
+    local binary="$1" dir="$2" entry pid i found
+    local -a argv=()
     for entry in /proc/[0-9]*/cmdline; do
         [[ -r "$entry" ]] || continue
-        cmd="$(tr '\0' ' ' < "$entry" 2>/dev/null || true)"
-        if [[ "$cmd" == *"$binary"* && "$cmd" == *"--state-dir $dir"* ]]; then
-            pid="${entry#/proc/}"
-            pid="${pid%/cmdline}"
-            [[ "$pid" =~ ^[0-9]+$ ]] || continue
-            printf '%s\n' "$pid"
-            return 0
+        pid="${entry#/proc/}"
+        pid="${pid%/cmdline}"
+        [[ "$pid" =~ ^[0-9]+$ ]] || continue
+        pid_alive "$pid" || continue
+        # argv NUL-separated: delimita --state-dir exatamente, para não casar
+        # /run/shadow com /run/shadow2 nem aceitar o dir como substring.
+        if ! mapfile -d '' -t argv < "$entry" 2>/dev/null; then
+            continue
         fi
+        (( ${#argv[@]} >= 2 )) || continue
+        [[ "${argv[0]##*/}" == "$binary" ]] || continue
+        found=0
+        for ((i = 1; i < ${#argv[@]} - 1; i++)); do
+            if [[ "${argv[i]}" == "--state-dir" && "${argv[i + 1]}" == "$dir" ]]; then
+                found=1
+                break
+            fi
+        done
+        if (( ! found )); then
+            # Forma --state-dir=<dir> (equivalente, com um único token).
+            for arg in "${argv[@]}"; do
+                if [[ "$arg" == "--state-dir=$dir" ]]; then
+                    found=1
+                    break
+                fi
+            done
+        fi
+        (( found )) || continue
+        printf '%s\n' "$pid"
+        return 0
     done
     return 1
 }
@@ -254,7 +280,9 @@ start_one() {
 
     (
         cd "$ROOT" || exit 1
-        # SC2086: R_ARGS é uma lista de flags do manifesto, separação intencional.
+        # R_ARGS já vem expandido do manifesto (`omnimind_runtime_manifest.py
+        # list` aplica expand_runtime_expr em service_args): sem shell no exec,
+        # `~` e ${VAR:-default} chegam já resolvidos ao binário.
         exec "${launcher[@]}" "$bin_path" $R_ARGS --state-dir "$dir"
     ) 9>&- </dev/null >>"$log_file" 2>&1 &
     pid=$!

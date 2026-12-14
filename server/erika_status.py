@@ -545,6 +545,16 @@ def _activation_summary(
             "ignored_non_regular": 0,
             "items": [],
         }
+    if not act_dir.is_dir():
+        return {
+            "configured_exists": False,
+            "status": "no_data",
+            "reason": f"activation dir not found: {act_dir}",
+            "count": 0,
+            "empty": False,
+            "ignored_non_regular": 0,
+            "items": [],
+        }
     count = len(files)
     summarized = [_npz_item(path) for path in files[: max(0, items)]]
     summary: dict[str, Any] = {
@@ -741,10 +751,11 @@ def build_status(
     if last_machine is not None and int(last_machine) < 0:
         warnings.append("machine_negative_health_last")
 
-    if not gemelo_ok or not machine_ok:
-        # Missing required tables is a schema/availability error, not a warning.
+    if not gemelo_ok:
+        # Missing required gemelo tables is a schema/availability error, not a warning.
         if "missing_table:gemelo_snapshots" not in reasons:
             reasons.append("gemelo_schema_incomplete")
+    if not machine_ok:
         if "missing_table:machine_ternary_state" not in reasons:
             reasons.append("machine_schema_incomplete")
 

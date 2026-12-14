@@ -351,23 +351,28 @@ def _write_simulated_kernel_state(
 ) -> dict[str, Any]:
     KERNEL_READ.parent.mkdir(parents=True, exist_ok=True)
     state = _simulated_kernel_state(value, seq, writes)
-    tmp = KERNEL_READ.with_name(f"{KERNEL_READ.name}.tmp{os.getpid()}")
-    tmp.write_text(json.dumps(state))
-    tmp.replace(KERNEL_READ)
+    tmp_path = Path(tempfile.NamedTemporaryFile(dir=KERNEL_READ.parent, delete=False).name)
+    tmp_path.write_text(json.dumps(state))
+    try:
+        tmp_path.replace(KERNEL_READ)
+    finally:
+        tmp_path.unlink(missing_ok=True)
     return state
 
 
-def _daemon_tick(bridge: bool) -> dict[str, Any]:
+def _daemon_tick(bridge: bool, mode: str = "observer") -> dict[str, Any]:
     if not DAEMON_BIN.exists():
         raise HTTPException(
             503,
             f"daemon binary not found: {DAEMON_BIN} (run cargo build -p omnimind-shadow --bin omnimind-gemelo-daemon)",
         )
+    if mode not in {"observer", "full-twin", "auto-failover"}:
+        raise HTTPException(422, f"invalid daemon mode: {mode}")
     cmd = [
         str(DAEMON_BIN),
         "--once",
         "--mode",
-        "observer",
+        mode,
         "--project-root",
         str(ROOT),
         "--kernel-ternary",
@@ -562,9 +567,21 @@ def kernel_write(req: WriteTernaryReq) -> dict[str, Any]:
             # procfs nao suporta rename; escrita direta e unica opcao.
             KERNEL_WRITE.write_text(payload)
         else:
-            tmp = KERNEL_WRITE.with_name(f"{KERNEL_WRITE.name}.tmp{os.getpid()}")
-            tmp.write_text(payload)
-            tmp.replace(KERNEL_WRITE)
+            # Atomic replace via a unique temp file in the same directory
+            # (NamedTemporaryFile is race-safe across threads/processes).
+            tmp = Path(
+                tempfile.NamedTemporaryFile(
+                    dir=KERNEL_WRITE.parent,
+                    prefix=f"{KERNEL_WRITE.name}.",
+                    delete=False,
+                ).name
+            )
+            try:
+                tmp.write_text(payload, encoding="utf-8")
+                tmp.replace(KERNEL_WRITE)
+            except BaseException:
+                tmp.unlink(missing_ok=True)
+                raise
     except OSError as exc:
         raise HTTPException(503, f"cannot write {KERNEL_WRITE}: {exc}")
     time.sleep(0.05)
@@ -617,7 +634,7 @@ def kernel_write(req: WriteTernaryReq) -> dict[str, Any]:
 
 @app.post("/daemon/tick")
 def daemon_tick(req: _TickReq) -> dict[str, Any]:
-    result = _daemon_tick(bridge=req.bridge)
+    result = _daemon_tick(bridge=req.bridge, mode=req.mode)
     result["bridge_enabled"] = req.bridge
     result["mode"] = req.mode
     result["kernel_sync"] = _last_sync()
@@ -1051,7 +1068,7 @@ async def chat_completions(req: Request) -> JSONResponse:
                     gemelo_db=DB_PATH,
                     anchor_db=hc.DEFAULT_ANCHOR_DB,
                     run_root=hc.DEFAULT_RUN_ROOT,
-                    model_id=str(payload.get("model") or body.get("model") or ERIKA_MODEL_ID),
+                    model_id=str(payload.get("model") or body.get("model") or MODEL_ID),
                     prompt_tokens=int(usage.get("prompt_tokens") or 0),
                     completion_tokens=int(usage.get("completion_tokens") or 0),
                     finish_reason=finish_reason,
@@ -1072,25 +1089,36 @@ async def chat_completions(req: Request) -> JSONResponse:
                     if isinstance(m, dict) and m.get("role") == "user"
                 ]
                 msg_obj = ((choices[0] or {}).get("message") or {}) if choices else {}
-                sp_res = sp.record_subject_process_turn(
-                    run_root=hc.DEFAULT_RUN_ROOT,
-                    model_id=str(payload.get("model") or body.get("model") or MODEL_ID),
-                    user_text="\n".join(user_msgs),
-                    assistant_text=str(msg_obj.get("content") or ""),
-                    reasoning_text=str(msg_obj.get("reasoning_content") or ""),
-                    policy_decision=decision,
-                    metadata=raw_metadata,
-                    chi_eff_mean=float(chi_eff) if chi_eff is not None else None,
-                    twonn_dim=bond_curve.get("twonn_dim") if bond_curve else None,
-                    mesh_loss=(discharge.get("state") or {}).get("mesh", {}).get("loss_total"),
-                    mesh_regime=(discharge.get("state") or {}).get("mesh", {}).get("regime"),
-                    affect_dominant=(discharge.get("state") or {}).get("affect", {}).get("dominant_panksepp"),
-                    prompt_tokens=int(usage.get("prompt_tokens") or 0),
-                    completion_tokens=int(usage.get("completion_tokens") or 0),
-                )
-                headers["X-OmniMind-Enunciation"] = str(sp_res["enunciation_position"])
-                headers["X-OmniMind-Mimicry-Echo"] = "1" if sp_res["human_mimicry_echo"] else "0"
-                headers["X-OmniMind-Retention-Tier"] = str(sp_res["retention_tier"])
+                try:
+                    sp_res = sp.record_subject_process_turn(
+                        run_root=hc.DEFAULT_RUN_ROOT,
+                        model_id=str(payload.get("model") or body.get("model") or MODEL_ID),
+                        user_text="\n".join(user_msgs),
+                        assistant_text=str(msg_obj.get("content") or ""),
+                        reasoning_text=str(msg_obj.get("reasoning_content") or ""),
+                        policy_decision=decision,
+                        metadata=raw_metadata,
+                        chi_eff_mean=float(chi_eff) if chi_eff is not None else None,
+                        twonn_dim=bond_curve.get("twonn_dim") if bond_curve else None,
+                        mesh_loss=(discharge.get("state") or {}).get("mesh", {}).get("loss_total"),
+                        mesh_regime=(discharge.get("state") or {}).get("mesh", {}).get("regime"),
+                        affect_dominant=(discharge.get("state") or {}).get("affect", {}).get("dominant_panksepp"),
+                        prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                        completion_tokens=int(usage.get("completion_tokens") or 0),
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    # Fail open: a subject-process SQLite lock/write must never
+                    # break a completed LLM response.
+                    logger.warning(
+                        "subject_process_record_failed model_id=%s error=%s",
+                        payload.get("model") or body.get("model") or MODEL_ID,
+                        exc,
+                    )
+                    sp_res = {}
+                if sp_res:
+                    headers["X-OmniMind-Enunciation"] = str(sp_res["enunciation_position"])
+                    headers["X-OmniMind-Mimicry-Echo"] = "1" if sp_res["human_mimicry_echo"] else "0"
+                    headers["X-OmniMind-Retention-Tier"] = str(sp_res["retention_tier"])
             return JSONResponse(
                 status_code=upstream.status_code,
                 content=payload,
