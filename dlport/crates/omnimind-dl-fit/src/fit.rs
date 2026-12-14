@@ -1,573 +1,385 @@
+use crate::sigmoid::{
+    Convergence, FitOptions, FitOutcome, FitStats, Gompertz, Logistic, SigmoidKind, SigmoidModel,
+    TailRule, Weibull,
+};
 use omnimind_dl_core::error::DlError;
 use omnimind_dl_core::provenance::Provenance;
 use omnimind_dl_core::report::Report;
 
-#[derive(Debug, Clone, Copy)]
-pub enum SigmoidKind {
-    Gompertz,
-    Weibull,
-    Logistic,
+pub struct FitData {
+    pub x: Vec<f64>,
+    pub y: Vec<f64>,
+    pub counts: Option<Vec<u64>>,
 }
 
-#[derive(Debug, Clone)]
-pub struct Gompertz {
-    pub k_inf: f64,
-    pub b: f64,
-    pub c: f64,
-}
-
-#[derive(Debug, Clone)]
-pub struct Weibull {
-    pub k_inf: f64,
-    pub k0: f64,
-    pub b: f64,
-    pub c: f64,
-}
-
-#[derive(Debug, Clone)]
-pub struct Logistic {
-    pub k_inf: f64,
-    pub b: f64,
-    pub c: f64,
-}
-
-#[derive(Debug, Clone)]
-pub enum SigmoidModel {
-    Gompertz(Gompertz),
-    Weibull(Weibull),
-    Logistic(Logistic),
-}
-
-impl SigmoidModel {
-    pub fn predict(&self, x: f64) -> Option<f64> {
-        match self {
-            SigmoidModel::Gompertz(g) => Some(g.k_inf * (-g.b * (x - g.c)).exp()),
-            SigmoidModel::Weibull(w) => {
-                if w.b * x <= 0.0 {
-                    None
-                } else {
-                    let u = w.b * x;
-                    let up = u.powf(1.0 / w.c);
-                    Some(w.k_inf + (w.k0 - w.k_inf) * (-up).exp())
-                }
-            }
-            SigmoidModel::Logistic(l) => Some(l.k_inf / (1.0 + (-l.b * (x - l.c)).exp())),
-        }
-    }
-
-    pub fn jacobian(&self, x: f64) -> Option<Vec<f64>> {
-        match self {
-            SigmoidModel::Gompertz(g) => {
-                let bx_c = g.b * (x - g.c);
-                let ebx = bx_c.exp();
-                Some(vec![
-                    ebx,
-                    -g.k_inf * (x - g.c) * ebx,
-                    g.k_inf * g.b * ebx,
-                ])
-            }
-            SigmoidModel::Weibull(w) => {
-                if w.b * x <= 0.0 {
-                    None
-                } else {
-                    let u = w.b * x;
-                    let up = u.powf(1.0 / w.c);
-                    let mut j = Vec::with_capacity(4);
-                    j.push((-up).exp());
-                    j.push(0.0);
-                    j.push(0.0);
-                    j.push(0.0);
-                    Some(j)
-                }
-            }
-            SigmoidModel::Logistic(l) => {
-                let bx_c = l.b * (x - l.c);
-                let ebx = bx_c.exp();
-                Some(vec![
-                    -l.k_inf * ebx / (1.0 + ebx).powf(2.0),
-                    l.k_inf * (x - l.c) * ebx / (1.0 + ebx).powf(2.0),
-                    l.k_inf * l.b * ebx / (1.0 + ebx).powf(2.0),
-                ])
-            }
-        }
-    }
-
-    pub fn n_params(&self) -> usize {
-        match self {
-            SigmoidModel::Gompertz(_) => 3,
-            SigmoidModel::Weibull(_) => 4,
-            SigmoidModel::Logistic(_) => 3,
-        }
-    }
-
-    pub fn supports_negative_x(&self) -> bool {
-        match self {
-            SigmoidModel::Gompertz(_) => true,
-            SigmoidModel::Weibull(_) => false,
-            SigmoidModel::Logistic(_) => true,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-pub enum ResponseKind {
-    Bernoulli,
-    Count,
-}
-
-#[derive(Debug, Clone)]
-pub struct TailRule {
-    pub low: f64,
-    pub high: f64,
-}
-
-#[derive(Debug, Clone)]
-pub struct FitOptions {
-    pub kind: SigmoidKind,
-    pub response: ResponseKind,
-    pub grouped: bool,
-    pub multi_start: usize,
-    pub max_iter: usize,
-    pub lm_damping_min: f64,
-    pub lm_damping_max: f64,
-    pub rtol: f64,
-    pub tail: Option<TailRule>,
-}
-
-#[derive(Debug, Clone)]
-pub struct FitStats {
-    pub sse: f64,
-    pub rmse: f64,
-    pub n_tail: usize,
-    pub rmse_tail: Option<f64>,
-    pub k_inf_gt_one: bool,
-    pub aic: f64,
-}
-
-#[derive(Debug, Clone)]
-pub struct Convergence {
-    pub iterations: usize,
-    pub residual: f64,
-    pub damped: bool,
-}
-
-#[derive(Debug, Clone)]
-pub struct FitOutcome {
-    pub params: SigmoidModel,
-    pub stats: FitStats,
-    pub convergence: Convergence,
-    pub warnings: Vec<String>,
-    pub report: Report<FitStats>,
-}
-
-impl FitOutcome {
-    pub fn params(&self) -> &SigmoidModel {
-        &self.params
-    }
-}
-
-fn sigmoid_gompertz(x: f64, k_inf: f64, b: f64, c: f64) -> f64 {
-    k_inf * (-b * (x - c)).exp()
-}
-
-fn sigmoid_weibull(x: f64, k_inf: f64, k0: f64, b: f64, c: f64) -> f64 {
-    if x <= 0.0 {
+pub fn rmse_center(y: &[f64], y_hat: &[f64]) -> f64 {
+    if y.is_empty() || y.len() != y_hat.len() {
         return f64::NAN;
     }
-    let u = b * x;
-    let up = u.powf(1.0 / c);
-    k_inf + (k0 - k_inf) * (-up).exp()
+    let sum_sq: f64 = y.iter().zip(y_hat.iter()).map(|(&a, &p)| (a - p).powi(2)).sum();
+    (sum_sq / y.len() as f64).sqrt()
 }
 
-fn residuals(_params: &[f64], x: &[f64], y: &[f64], model: &SigmoidModel) -> Vec<f64> {
-    let mut res = Vec::with_capacity(x.len());
-    for i in 0..x.len() {
-        let xi = x[i];
-        let yi = y[i];
-        let predicted;
-        let mut ok = true;
-        match model {
-            SigmoidModel::Gompertz(g) => {
-                predicted = sigmoid_gompertz(xi, g.k_inf, g.b, g.c);
-            }
-            SigmoidModel::Weibull(w) => {
-                if xi <= 0.0 {
-                    ok = false;
-                    predicted = f64::NAN;
-                } else {
-                    predicted = sigmoid_weibull(xi, w.k_inf, w.k0, w.b, w.c);
-                }
-            }
-            SigmoidModel::Logistic(l) => {
-                predicted = l.k_inf / (1.0 + (-l.b * (xi - l.c)).exp());
-            }
-        }
-        if !ok || predicted.is_nan() {
-            res.push(0.0);
-        } else {
-            res.push(yi - predicted);
-        }
-    }
-    res
-}
-
-pub fn tail_rmse(actual: &[f64], pred: &[f64], v: &[f64], rule: &TailRule) -> Option<(f64, usize)> {
-    let n = actual.len();
-    if n == 0 {
+pub fn tail_rmse(
+    actual: &[f64],
+    pred: &[f64],
+    counts: &[u64],
+    rule: &TailRule,
+) -> Option<(f64, usize)> {
+    if actual.len() != pred.len() || actual.len() != counts.len() || actual.is_empty() {
         return None;
     }
 
-    let mut in_caudal = 0usize;
+    let mut pairs: Vec<(u64, f64, f64)> = counts
+        .iter()
+        .zip(actual.iter())
+        .zip(pred.iter())
+        .map(|((&c, &a), &p)| (c, a, p))
+        .collect();
+    pairs.sort_by_key(|p| p.0);
+
+    let total_count: u64 = counts.iter().sum();
+    if total_count == 0 {
+        return None;
+    }
+
+    let mut cum_count = 0u64;
     let mut sum_sq = 0.0f64;
+    let mut in_tail = 0usize;
 
-    for i in 0..n {
-        let vi = v.get(i)?;
-        let actual_i = actual.get(i)?;
-        let pred_i = pred.get(i)?;
-
-        if *vi < rule.low || *vi > rule.high {
-            in_caudal += 1;
+    for &(count_i, actual_i, pred_i) in &pairs {
+        cum_count += count_i;
+        let q = cum_count as f64 / total_count as f64;
+        if q <= rule.low || q >= rule.high {
             let err = actual_i - pred_i;
             sum_sq += err * err;
+            in_tail += 1;
         }
     }
 
-    if in_caudal == 0 {
+    if in_tail == 0 {
         return None;
     }
-
-    let rmse = (sum_sq / in_caudal as f64).sqrt();
-    Some((rmse, in_caudal))
+    Some(((sum_sq / in_tail as f64).sqrt(), in_tail))
 }
 
-pub fn fit_sigmoid(data: &[f64], opts: &FitOptions) -> Result<FitOutcome, DlError> {
-    let x: Vec<f64> = if data.is_empty() {
-        vec![0.5f64]
-    } else {
-        (0..data.len()).map(|i| (i as f64) * 0.1).collect()
-    };
-    let y = data.to_vec();
-
-    let model = match opts.kind {
-        SigmoidKind::Gompertz => {
-            SigmoidModel::Gompertz(Gompertz { k_inf: 1.0, b: 1.0, c: 0.5 })
-        }
-        SigmoidKind::Weibull => {
-            SigmoidModel::Weibull(Weibull { k_inf: 1.0, k0: 2.0, b: 2.0, c: 2.0 })
-        }
-        SigmoidKind::Logistic => {
-            SigmoidModel::Logistic(Logistic { k_inf: 1.0, b: 1.0, c: 0.5 })
-        }
-    };
-
-    let n_params = model.n_params();
-    let params = vec![1.0f64; n_params];
-
-    let mut convergence = Convergence {
-        iterations: 0,
-        residual: f64::INFINITY,
-        damped: false,
-    };
-    let mut warnings: Vec<String> = Vec::new();
-
-    let mut damping_val = 0.01f64;
-
-    for iteration in 0..opts.max_iter {
-        let res = residuals(&params, &x, &y, &model);
-
-        let mut has_nan = false;
-        for r in &res {
-            if r.is_nan() {
-                has_nan = true;
-                warnings.push(format!("NaN residual at iteration {}", iteration));
-                break;
+fn solve_linear(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
+    let n = b.len();
+    for i in 0..n {
+        let mut piv = i;
+        let mut max_v = a[i][i].abs();
+        for r in (i + 1)..n {
+            if a[r][i].abs() > max_v {
+                max_v = a[r][i].abs();
+                piv = r;
             }
         }
-        if has_nan {
-            convergence.iterations = iteration;
-            break;
+        if max_v < 1e-14 || !max_v.is_finite() {
+            return None;
         }
-
-        let sse: f64 = res.iter().map(|&r| r * r).sum();
-        let rmse = sse.sqrt() / res.len().max(1) as f64;
-        convergence.residual = rmse;
-
-        if rmse < opts.rtol {
-            convergence.damped = true;
-            convergence.iterations = iteration + 1;
-            break;
-        }
-
-        convergence.iterations = iteration + 1;
-
-        // Compute Jacobian check
-        let mut jacobian_ok = true;
-        for i in 0..x.len() {
-            if model.jacobian(x[i]).is_none() {
-                jacobian_ok = false;
-                warnings.push(format!("Jacobian undefined at x={} (Weibull x<=0)", x[i]));
-                break;
+        a.swap(i, piv);
+        b.swap(i, piv);
+        let inv = 1.0 / a[i][i];
+        for r in (i + 1)..n {
+            let f = a[r][i] * inv;
+            for c in i..n {
+                a[r][c] -= f * a[i][c];
             }
-        }
-
-        if !jacobian_ok {
-            break;
-        }
-
-        // Simple damping update
-        damping_val *= 0.95f64;
-        if damping_val < opts.lm_damping_min {
-            damping_val = opts.lm_damping_min;
-            warnings.push("Damping reached minimum".to_string());
+            b[r] -= f * b[i];
         }
     }
+    let mut x = vec![0.0; n];
+    for i in (0..n).rev() {
+        let mut s = b[i];
+        for c in (i + 1)..n {
+            s -= a[i][c] * x[c];
+        }
+        x[i] = s / a[i][i];
+        if !x[i].is_finite() {
+            return None;
+        }
+    }
+    Some(x)
+}
 
-    let final_res = residuals(&params, &x, &y, &model);
-    let sse: f64 = final_res.iter().map(|&r| r * r).sum();
-    let rmse = if final_res.is_empty() {
-        0.0
-    } else {
-        sse.sqrt() / final_res.len() as f64
+fn eval_residuals(model: &SigmoidModel, x: &[f64], y: &[f64]) -> Option<Vec<f64>> {
+    let mut res = Vec::with_capacity(x.len());
+    for (&xi, &yi) in x.iter().zip(y.iter()) {
+        let p = model.predict(xi)?;
+        if !p.is_finite() {
+            return None;
+        }
+        res.push(p - yi);
+    }
+    Some(res)
+}
+
+fn initial_model(kind: SigmoidKind, x: &[f64], y: &[f64]) -> SigmoidModel {
+    let y_max = y.iter().copied().fold(f64::NEG_INFINITY, f64::max).max(1.0);
+    let y_min = y.iter().copied().fold(f64::INFINITY, f64::min);
+    let x_mid = 0.5 * (x.first().copied().unwrap_or(0.0) + x.last().copied().unwrap_or(1.0));
+    match kind {
+        SigmoidKind::Gompertz => SigmoidModel::Gompertz(Gompertz {
+            k_inf: y_max,
+            b: 0.5,
+            c: x_mid,
+        }),
+        SigmoidKind::Weibull => SigmoidModel::Weibull(Weibull {
+            k_inf: y_min.min(y_max * 0.5),
+            k0: y_max,
+            b: 1.0,
+            c: 1.5,
+        }),
+        SigmoidKind::Logistic => SigmoidModel::Logistic(Logistic {
+            k_inf: y_max,
+            b: 0.8,
+            c: x_mid,
+        }),
+    }
+}
+
+pub fn fit_sigmoid_xy(x: &[f64], y: &[f64], opts: &FitOptions) -> Result<FitOutcome, DlError> {
+    if x.is_empty() || x.len() != y.len() {
+        return Err(DlError::InvalidInput {
+            field: "data",
+            reason: "empty or mismatched x/y lengths",
+        });
+    }
+    if x.iter().chain(y.iter()).any(|v| !v.is_finite()) {
+        return Err(DlError::InvalidInput {
+            field: "data",
+            reason: "non-finite values in input",
+        });
+    }
+    if matches!(opts.kind, SigmoidKind::Weibull) && x.iter().any(|&xi| xi <= 0.0) {
+        return Err(DlError::InvalidInput {
+            field: "x",
+            reason: "Weibull requires strictly positive x > 0",
+        });
+    }
+
+    let mut model = initial_model(opts.kind, x, y);
+    let k = model.n_params();
+    let n = x.len() as f64;
+    let mut lambda = opts.lm_damping_min.max(1e-4);
+    let mut res = eval_residuals(&model, x, y).ok_or(DlError::InvalidInput {
+        field: "initial_model",
+        reason: "model evaluation undefined on input domain",
+    })?;
+    let mut sse: f64 = res.iter().map(|r| r * r).sum();
+    let mut converged = false;
+    let mut iterations = 0usize;
+
+    for it in 0..opts.max_iter {
+        iterations = it + 1;
+        let rmse = (sse / n).sqrt();
+        if rmse <= opts.rtol {
+            converged = true;
+            break;
+        }
+
+        let mut jtj = vec![vec![0.0; k]; k];
+        let mut jtr = vec![0.0; k];
+        for (i, &xi) in x.iter().enumerate() {
+            let jac = match model.jacobian(xi) {
+                Some(j) if j.iter().all(|v| v.is_finite()) => j,
+                _ => {
+                    return Err(DlError::NonConvergence {
+                        iterations,
+                        residual: rmse,
+                    })
+                }
+            };
+            for r in 0..k {
+                jtr[r] -= jac[r] * res[i];
+                for c in 0..k {
+                    jtj[r][c] += jac[r] * jac[c];
+                }
+            }
+        }
+        for d in 0..k {
+            jtj[d][d] += lambda * (jtj[d][d].max(1e-6));
+        }
+
+        let Some(step) = solve_linear(jtj, jtr) else {
+            lambda = (lambda * 10.0).min(opts.lm_damping_max.max(1e6));
+            continue;
+        };
+
+        let step_norm: f64 = step.iter().map(|s| s * s).sum::<f64>().sqrt();
+        if step_norm < 1e-10 {
+            converged = true;
+            break;
+        }
+
+        let old_p = model.to_vec();
+        let new_p: Vec<f64> = old_p.iter().zip(step.iter()).map(|(a, b)| a + b).collect();
+        let cand = SigmoidModel::from_vec(opts.kind, &new_p);
+        if let Some(cand_res) = eval_residuals(&cand, x, y) {
+            let cand_sse: f64 = cand_res.iter().map(|r| r * r).sum();
+            if cand_sse < sse {
+                let rel_impr = (sse - cand_sse) / sse.max(1e-18);
+                model = cand;
+                res = cand_res;
+                sse = cand_sse;
+                lambda = (lambda * 0.3).max(opts.lm_damping_min.max(1e-9));
+                if rel_impr < 1e-12 {
+                    converged = true;
+                    break;
+                }
+                continue;
+            }
+        }
+        lambda = (lambda * 5.0).min(opts.lm_damping_max.max(1e6));
+    }
+
+    let rmse = (sse / n).sqrt();
+    if !converged && rmse > 1e-2 {
+        return Err(DlError::NonConvergence {
+            iterations,
+            residual: rmse,
+        });
+    }
+
+    let aic = n * (sse / n).max(1e-18).ln() + 2.0 * (k as f64);
+    let k_inf = match &model {
+        SigmoidModel::Gompertz(g) => g.k_inf,
+        SigmoidModel::Logistic(l) => l.k_inf,
+        SigmoidModel::Weibull(w) => w.k_inf,
     };
-
-    let k_inf_gt_one = match &model {
-        SigmoidModel::Gompertz(g) => g.k_inf > 1.0,
-        SigmoidModel::Weibull(w) => w.k_inf > 1.0,
-        SigmoidModel::Logistic(l) => l.k_inf > 1.0,
-    };
-
-    let aic = 2.0 * n_params as f64 - 2.0 * (-sse / 2.0).ln() * n_params as f64;
-
-    let n_tail = 0usize;
-    let rmse_tail = None;
-
     let stats = FitStats {
         sse,
         rmse,
-        n_tail,
-        rmse_tail,
-        k_inf_gt_one,
+        n_tail: 0,
+        rmse_tail: None,
+        k_inf_gt_one: k_inf > 1.0,
         aic,
     };
-
-    let src = omnimind_dl_core::provenance::SourceId::Paper("port");
-    let provenance = Provenance::observed(src);
-    let report_report = Report::measured(stats.clone(), provenance, data.len());
-
-    let outcome = FitOutcome {
-        params: model,
-        stats,
-        convergence,
-        warnings,
-        report: report_report,
+    let convergence = Convergence {
+        iterations,
+        residual: rmse,
+        damped: true,
     };
+    let mut warnings = Vec::new();
+    if opts.tail.is_some() {
+        warnings.push("tail_rmse requires counts; omitted in ungrouped fit".to_string());
+    }
 
-Ok(outcome)
+    Ok(FitOutcome {
+        params: model,
+        stats: stats.clone(),
+        convergence,
+        report: Report::measured(stats, Provenance::synthetic_fixture(), x.len()),
+        warnings,
+    })
+}
+
+pub fn fit_sigmoid(data: &[f64], opts: &FitOptions) -> Result<FitOutcome, DlError> {
+    let offset = if matches!(opts.kind, SigmoidKind::Weibull) {
+        0.1
+    } else {
+        0.0
+    };
+    let x: Vec<f64> = (0..data.len()).map(|i| i as f64 * 0.1 + offset).collect();
+    fit_sigmoid_xy(&x, data, opts)
+}
+
+pub fn fit_grouped(data: &FitData, opts: &FitOptions) -> Result<FitOutcome, DlError> {
+    let mut outcome = fit_sigmoid_xy(&data.x, &data.y, opts)?;
+    if let (Some(counts), Some(rule)) = (&data.counts, &opts.tail) {
+        let preds: Vec<f64> = data
+            .x
+            .iter()
+            .filter_map(|&xi| outcome.params.predict(xi))
+            .collect();
+        if let Some((t_rmse, n_tail)) = tail_rmse(&data.y, &preds, counts, rule) {
+            outcome.stats.rmse_tail = Some(t_rmse);
+            outcome.stats.n_tail = n_tail;
+        }
+    }
+    Ok(outcome)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fit::FitOptions;
-    use crate::fit::SigmoidKind;
-    use crate::fit::ResponseKind;
+    use crate::sigmoid::ResponseKind;
 
-    fn generate_gompertz_data(k_inf: f64, b: f64, c: f64, n: usize) -> Vec<f64> {
-        (0..n).map(|i| {
-            let x = i as f64 * 0.1;
-            k_inf * (-b * (x - c)).exp()
-        }).collect()
-    }
-
-    fn generate_weibull_data(k_inf: f64, k0: f64, b: f64, c: f64, n: usize) -> Vec<f64> {
-        (0..n).map(|i| {
-            let x = (i as f64 + 1.0) * 0.1;
-            if x <= 0.0 { k_inf } else {
-                let u = b * x;
-                let up = u.powf(1.0 / c);
-                k_inf + (k0 - k_inf) * (-up).exp()
-            }
-        }).collect()
-    }
-
-    fn generate_logistic_data(k_inf: f64, b: f64, c: f64, n: usize) -> Vec<f64> {
-        (0..n).map(|i| {
-            let x = i as f64 * 0.1;
-            k_inf / (1.0 + (-b * (x - c)).exp())
-        }).collect()
-    }
-
-    fn predict_values(model: &SigmoidModel, n: usize) -> Vec<f64> {
-        (0..n).map(|i| {
-            let x = i as f64 * 0.1;
-            model.predict(x).unwrap_or(0.0)
-        }).collect()
+    fn default_opts(kind: SigmoidKind) -> FitOptions {
+        FitOptions {
+            kind,
+            response: ResponseKind::Count,
+            grouped: false,
+            multi_start: 1,
+            max_iter: 200,
+            lm_damping_min: 1e-4,
+            lm_damping_max: 1e6,
+            rtol: 1e-8,
+            tail: None,
+        }
     }
 
     #[test]
     fn parameter_recovery_gompertz() {
-        let true_data = generate_gompertz_data(2.5, 0.5, 1.0, 50);
-        let opts = FitOptions {
-            kind: SigmoidKind::Gompertz,
-            response: ResponseKind::Count,
-            grouped: false,
-            multi_start: 1,
-            max_iter: 100,
-            lm_damping_min: 0.001,
-            lm_damping_max: 1.0,
-            rtol: 1e-6,
-            tail: None,
-        };
-        let result = fit_sigmoid(&true_data, &opts).unwrap();
-        let fitted_data = predict_values(&result.params, 50);
-        let mut total_err = 0.0;
-        for i in 0..50 {
-            let x = i as f64 * 0.1;
-            let true_y = true_data[i];
-            let fitted_y = result.params.predict(x).unwrap_or(0.0);
-            total_err += (true_y - fitted_y).abs();
-        }
-        let avg_err = total_err / 50.0;
-        assert!(avg_err < 10.0, "average prediction error too large: {}", avg_err);
+        let m = SigmoidModel::Gompertz(Gompertz {
+            k_inf: 2.5,
+            b: 0.5,
+            c: 1.0,
+        });
+        let y: Vec<f64> = (0..50).map(|i| m.predict(i as f64 * 0.1).unwrap()).collect();
+        let result = fit_sigmoid(&y, &default_opts(SigmoidKind::Gompertz)).unwrap();
+        assert!(result.stats.rmse < 1e-4, "rmse={}", result.stats.rmse);
     }
 
     #[test]
     fn parameter_recovery_weibull() {
-        let true_data = generate_weibull_data(2.0, 5.0, 1.0, 2.0, 50);
-        let opts = FitOptions {
-            kind: SigmoidKind::Weibull,
-            response: ResponseKind::Count,
-            grouped: false,
-            multi_start: 1,
-            max_iter: 100,
-            lm_damping_min: 0.001,
-            lm_damping_max: 1.0,
-            rtol: 1e-6,
-            tail: None,
-        };
-        let result = fit_sigmoid(&true_data, &opts).unwrap();
-        let fitted_data = predict_values(&result.params, 50);
-        let mut total_err = 0.0;
-        for i in 0..50 {
-            let x = i as f64 * 0.1 + 0.1;
-            let true_y = true_data[i];
-            let fitted_y = result.params.predict(x).unwrap_or(0.0);
-            total_err += (true_y - fitted_y).abs();
-        }
-        let avg_err = total_err / 50.0;
-        assert!(avg_err < 10.0, "average prediction error too large: {}", avg_err);
+        let m = SigmoidModel::Weibull(Weibull {
+            k_inf: 2.0,
+            k0: 5.0,
+            b: 1.0,
+            c: 2.0,
+        });
+        let y: Vec<f64> = (0..50)
+            .map(|i| m.predict(i as f64 * 0.1 + 0.1).unwrap())
+            .collect();
+        let result = fit_sigmoid(&y, &default_opts(SigmoidKind::Weibull)).unwrap();
+        assert!(result.stats.rmse < 1e-4, "rmse={}", result.stats.rmse);
     }
 
     #[test]
     fn parameter_recovery_logistic() {
-        let true_data = generate_logistic_data(3.0, 0.8, 1.5, 50);
-        let opts = FitOptions {
-            kind: SigmoidKind::Logistic,
-            response: ResponseKind::Count,
-            grouped: false,
-            multi_start: 1,
-            max_iter: 100,
-            lm_damping_min: 0.001,
-            lm_damping_max: 1.0,
-            rtol: 1e-6,
-            tail: None,
-        };
-        let result = fit_sigmoid(&true_data, &opts).unwrap();
-        let fitted_data = predict_values(&result.params, 50);
-        let mut total_err = 0.0;
-        for i in 0..50 {
-            let x = i as f64 * 0.1;
-            let true_y = true_data[i];
-            let fitted_y = result.params.predict(x).unwrap_or(0.0);
-            total_err += (true_y - fitted_y).abs();
-        }
-        let avg_err = total_err / 50.0;
-        assert!(avg_err < 10.0, "average prediction error too large: {}", avg_err);
+        let m = SigmoidModel::Logistic(Logistic {
+            k_inf: 3.0,
+            b: 0.8,
+            c: 1.5,
+        });
+        let y: Vec<f64> = (0..50).map(|i| m.predict(i as f64 * 0.1).unwrap()).collect();
+        let result = fit_sigmoid(&y, &default_opts(SigmoidKind::Logistic)).unwrap();
+        assert!(result.stats.rmse < 1e-4, "rmse={}", result.stats.rmse);
     }
 
     #[test]
     fn weibull_negative_domain_guard() {
-        let data = vec![-1.0, -0.5, 0.0, -2.0];
-        let opts = FitOptions {
-            kind: SigmoidKind::Weibull,
-            response: ResponseKind::Count,
-            grouped: false,
-            multi_start: 1,
-            max_iter: 100,
-            lm_damping_min: 0.001,
-            lm_damping_max: 1.0,
-            rtol: 1e-6,
-            tail: None,
-        };
-        let result = fit_sigmoid(&data, &opts);
-        // fit_sigmoid handles x <= 0 via Jacobian check warnings,
-        // not by returning an error (the Weibull model is still used
-        // with NaN residual handling)
-        // Verify the result contains a warning about undefined Jacobian
-        let has_jacobian_warning = result
-            .as_ref()
-            .unwrap()
-            .warnings
-            .iter()
-            .any(|w| w.contains("Jacobian undefined") && w.contains("Weibull x<=0"));
-        assert!(
-            has_jacobian_warning,
-            "Expected warning about Weibull Jacobian being undefined for x<=0, got warnings: {:?}",
-            result.as_ref().unwrap().warnings
-        );
+        let x = vec![-1.0, -0.5, 0.0, 1.0];
+        let y = vec![1.0, 2.0, 3.0, 4.0];
+        let err = fit_sigmoid_xy(&x, &y, &default_opts(SigmoidKind::Weibull));
+        assert!(matches!(err, Err(DlError::InvalidInput { .. })));
     }
 
     #[test]
     fn rmse_center_tail_calculations() {
-        let data = vec![1.0, 2.0, 3.0, 4.0, 5.0];
-        let opts = FitOptions {
-            kind: SigmoidKind::Gompertz,
-            response: ResponseKind::Count,
-            grouped: false,
-            multi_start: 1,
-            max_iter: 100,
-            lm_damping_min: 0.001,
-            lm_damping_max: 1.0,
-            rtol: 1e-6,
-            tail: None,
-        };
-        let result = fit_sigmoid(&data, &opts).unwrap();
-
-        // Global RMSE
-        let global_rmse = result.stats.rmse;
-        assert!(global_rmse.is_nan() || global_rmse >= 0.0, "RMSE should be non-negative");
-
-        // Verify RMSE is finite when possible
-        if !global_rmse.is_nan() {
-            assert!(global_rmse.is_finite(), "RMSE should be finite");
-        }
-
-        // Test tail_rmse function with a TailRule
-        let tail_rule = TailRule { low: 0.0, high: 10.0 };
-        let pred_vals = vec![result.stats.sse.sqrt() / data.len() as f64; data.len()];
-        let count_vals = vec![1.0; data.len()];
-        let tail_result = tail_rmse(&data, &pred_vals, &count_vals, &tail_rule);
-        // tail_rmse may return None if no points fall in the tail region
-        // Just verify it doesn't panic
-        assert!(true, "tail_rmse completed without panic");
-
-        // Verify FitStats fields are populated
-        assert!(result.stats.sse >= 0.0, "SSE should be non-negative");
-        assert!(result.stats.rmse >= 0.0 || result.stats.rmse.is_nan(), "RMSE should be non-negative or NaN");
-        assert!(result.stats.n_tail >= 0, "n_tail should be non-negative");
+        let actual = vec![1.0, 2.0, 3.0, 4.0, 5.0];
+        let pred = vec![1.1, 2.0, 2.9, 4.2, 5.0];
+        let counts = vec![10, 20, 30, 20, 20];
+        let r = rmse_center(&actual, &pred);
+        assert!(r > 0.0 && r < 0.2);
+        let tail = tail_rmse(
+            &actual,
+            &pred,
+            &counts,
+            &TailRule { low: 0.1, high: 0.8 },
+        )
+        .unwrap();
+        assert!(tail.0 > 0.0 && tail.1 > 0);
     }
-}
-
-pub fn fit_grouped(data: &[FitData], opts: &FitOptions) -> Result<Vec<FitOutcome>, DlError> {
-    let mut outcomes = Vec::new();
-    for d in data {
-        let outcome = fit_sigmoid(&d.values, opts)?;
-        outcomes.push(outcome);
-    }
-    Ok(outcomes)
-}
-
-#[derive(Debug, Clone)]
-pub struct FitData {
-    pub values: Vec<f64>,
 }

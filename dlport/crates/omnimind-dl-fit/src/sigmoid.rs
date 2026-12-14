@@ -57,7 +57,7 @@ impl SigmoidModel {
         match self {
             SigmoidModel::Gompertz(g) => {
                 let bx_c = g.b * (x - g.c);
-                let ebx = bx_c.exp();
+                let ebx = (-bx_c).exp();
                 Some(vec![
                     ebx,
                     -g.k_inf * (x - g.c) * ebx,
@@ -65,28 +65,45 @@ impl SigmoidModel {
                 ])
             }
             SigmoidModel::Weibull(w) => {
-                if w.b * x <= 0.0 {
+                if w.b <= 0.0 || w.c.abs() < 1e-12 || w.b * x <= 0.0 {
                     None
                 } else {
                     let u = w.b * x;
                     let up = u.powf(1.0 / w.c);
-                    let mut j = Vec::with_capacity(4);
-                    j.push((-up).exp());
-                    j.push(0.0);
-                    j.push(0.0);
-                    j.push(0.0);
-                    Some(j)
+                    let e = (-up).exp();
+                    let dk_inf = 1.0 - e;
+                    let dk0 = e;
+                    let db = (w.k_inf - w.k0) * e * (up / (w.c * w.b));
+                    let dc = -(w.k_inf - w.k0) * e * up * u.ln() / (w.c * w.c);
+                    Some(vec![dk_inf, dk0, db, dc])
                 }
             }
             SigmoidModel::Logistic(l) => {
-                let bx_c = l.b * (x - l.c);
-                let ebx = bx_c.exp();
+                let z = (-l.b * (x - l.c)).exp();
+                let sig = 1.0 / (1.0 + z);
+                let dsig = sig * (1.0 - sig);
                 Some(vec![
-                    -l.k_inf * ebx / (1.0 + ebx).powf(2.0),
-                    l.k_inf * (x - l.c) * ebx / (1.0 + ebx).powf(2.0),
-                    l.k_inf * l.b * ebx / (1.0 + ebx).powf(2.0),
+                    sig,
+                    l.k_inf * (x - l.c) * dsig,
+                    -l.k_inf * l.b * dsig,
                 ])
             }
+        }
+    }
+
+    pub fn to_vec(&self) -> Vec<f64> {
+        match self {
+            SigmoidModel::Gompertz(g) => vec![g.k_inf, g.b, g.c],
+            SigmoidModel::Logistic(l) => vec![l.k_inf, l.b, l.c],
+            SigmoidModel::Weibull(w) => vec![w.k_inf, w.k0, w.b, w.c],
+        }
+    }
+
+    pub fn from_vec(kind: SigmoidKind, p: &[f64]) -> Self {
+        match kind {
+            SigmoidKind::Gompertz => SigmoidModel::Gompertz(Gompertz { k_inf: p[0], b: p[1], c: p[2] }),
+            SigmoidKind::Logistic => SigmoidModel::Logistic(Logistic { k_inf: p[0], b: p[1], c: p[2] }),
+            SigmoidKind::Weibull => SigmoidModel::Weibull(Weibull { k_inf: p[0], k0: p[1], b: p[2], c: p[3] }),
         }
     }
 
