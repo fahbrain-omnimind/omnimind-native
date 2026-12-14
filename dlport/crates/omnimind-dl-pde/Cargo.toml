@@ -1,0 +1,11 @@
+[package]
+name = "omnimind-dl-pde"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+omnimind-dl-core = { path = "../omnimind-dl-core" }
+omnimind-dl-dyn = { path = "../omnimind-dl-dyn" }
+nalgebra = "0.33"

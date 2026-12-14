@@ -24,7 +24,10 @@ except ImportError:  # pragma: no cover
     np = None  # type: ignore[assignment]
 
 MESH_DIM = 464
-DEFAULT_RUN_ROOT = Path(os.getenv("OMNIMIND_RUN_ROOT", "/tmp/omnimind/run"))
+DEFAULT_RUN_ROOT = Path(
+    os.getenv("OMNIMIND_RUN_ROOT")
+    or str(Path.home() / ".local" / "share" / "omnimind" / "run")
+)
 DEFAULT_ANCHOR_DB = Path(
     os.getenv("OMNI_MESH_ANCHOR_DB", str(DEFAULT_RUN_ROOT / "mesh_anchor.sqlite"))
 )

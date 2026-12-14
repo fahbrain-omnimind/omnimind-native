@@ -16,6 +16,9 @@ omnimind-kernel-core = { path = "../omnimind-kernel-core" }
 omnimind-affect = { path = "../omnimind-affect" }
 omnimind-vector = { path = "../omnimind-vector" }
 omnimind-admissibility = { path = "../omnimind-admissibility" }
+omnimind-dl-dyn = { path = "../../dlport/crates/omnimind-dl-dyn" }
+omnimind-dl-stats = { path = "../../dlport/crates/omnimind-dl-stats" }
+omnimind-dl-mcda = { path = "../../dlport/crates/omnimind-dl-mcda" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "1.0"

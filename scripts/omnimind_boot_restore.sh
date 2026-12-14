@@ -3,7 +3,7 @@
 #
 # Boot restore for the OmniMind runtime: read the newest *valid* backup run
 # from the private GDrive backup root and restore it into the run root
-# (default /tmp/omnimind/run) without ever overwriting live data.
+# (default $HOME/.local/share/omnimind/run) without ever overwriting live data.
 #
 # The heavy lifting (manifest hash, per-file SHA-256, restore_path safety,
 # SQLite integrity_check, Parquet metadata) is done by
@@ -30,7 +30,7 @@ umask 077
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 RESTORE_PY="${SCRIPT_DIR}/omnimind_backup_restore.py"
 
-RUN_ROOT="${OMNIMIND_RUN_ROOT:-/tmp/omnimind/run}"
+RUN_ROOT="${OMNIMIND_RUN_ROOT:-$HOME/.local/share/omnimind/run}"
 GDRIVE_ROOT="${OMNIMIND_GDRIVE_BACKUP_ROOT:-/content/drive/MyDrive/omnimind_native_backups/runtime}"
 LOCAL_ROOT="${OMNIMIND_LOCAL_BACKUP_ROOT:-/tmp/omnimind/omnimind_backups_runtime}"
 PYTHON="${OMNIMIND_PYTHON:-}"

@@ -4,7 +4,7 @@
 
 Envia turnos variados ao endpoint /v1/chat/completions (sem contaminar prompts),
 captura metricas por faixa de profundidade das camadas (early/mid/late) + MPS,
-aguarda o ciclo da Malha 464D (/tmp/omnimind/run/mesh/metrics.json) e computa
+aguarda o ciclo da Malha 464D (${OMNIMIND_RUN_ROOT:-~/.local/share/omnimind/run}/mesh/metrics.json) e computa
 a matriz de correlacao blocos_mesh x camadas_LLM.
 """
 
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import time
 import urllib.request
 from pathlib import Path
@@ -64,7 +65,11 @@ def _post_chat(url: str, prompt: str, max_tokens: int = 128) -> dict[str, Any]:
 
 def main() -> int:
     url = "http://127.0.0.1:8081"
-    mesh_metrics = Path("/tmp/omnimind/run/mesh/metrics.json")
+    run_root = Path(
+        os.getenv("OMNIMIND_RUN_ROOT")
+        or str(Path.home() / ".local" / "share" / "omnimind" / "run")
+    )
+    mesh_metrics = run_root / "mesh" / "metrics.json"
     records: list[dict[str, Any]] = []
 
     for idx, (cat, prompt) in enumerate(PROMPTS, 1):
@@ -119,7 +124,11 @@ def main() -> int:
             xs = [float(r[lk]) for r in records]
             corr_matrix[mk][lk] = _pearson(xs, ys)
 
-    out_dir = Path("/tmp/omnimind/audits")
+    out_dir = Path(
+        os.getenv("OMNIMIND_AUDIT_DIR")
+        or str(Path.home() / ".local" / "share" / "omnimind" / "audits")
+    )
+    out_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     json_path = out_dir / "phase_a_mesh_listen_report.json"
     md_path = out_dir / "phase_a_mesh_listen_report.md"
     json_path.write_text(
