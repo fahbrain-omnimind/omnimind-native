@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/omnimind-dl-core",
+  "crates/omnimind-dl-dyn",
+  "crates/omnimind-dl-fit",
+  "crates/omnimind-dl-stats",
+  "crates/omnimind-dl-bo",
+  "crates/omnimind-dl-pde",
+  "crates/omnimind-dl-mcda"
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["OmniMind Sovereign Federation"]
