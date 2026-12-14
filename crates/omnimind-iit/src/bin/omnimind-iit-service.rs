@@ -14,7 +14,7 @@
 use std::process::ExitCode;
 
 use omnimind_iit::service::{self, ServiceCommand};
-use omnimind_service_cli::{dispatch_exit, env_args, ServiceDispatch};
+use omnimind_service_cli::{dispatch_exit, env_args, format_run_summary, ServiceDispatch};
 
 fn main() -> ExitCode {
     let mapped = service::parse_args(env_args()).map(|cmd| match cmd {
@@ -29,27 +29,14 @@ fn main() -> ExitCode {
         service::SERVICE_NAME,
         service::usage_text(),
         mapped,
-        |summary| {
-            format!(
-                "exit run={} status={} cycles={} ok={} failed={} stopped_by_signal={} phi*={} ceiling={} parquet_partitions={} parquet_rows={}",
-                summary.run_id,
-                summary.run_status,
-                summary.cycles_total,
-                summary.cycles_ok,
-                summary.cycles_failed,
-                summary.stopped_by_signal,
-                summary
-                    .last_phi
-                    .map(|v| format!("{v:.6}"))
-                    .unwrap_or_else(|| "null".into()),
-                summary
-                    .last_ceiling
-                    .map(|v| format!("{v:.6}"))
-                    .unwrap_or_else(|| "null".into()),
-                summary.parquet.partitions,
-                summary.parquet.rows
-            )
+        |s| {
+            let extra = format!(
+                "phi*={} ceiling={}",
+                s.last_phi.map(|v| format!("{v:.6}")).unwrap_or_else(|| "null".into()),
+                s.last_ceiling.map(|v| format!("{v:.6}")).unwrap_or_else(|| "null".into())
+            );
+            format_run_summary(&s.run_id, &s.run_status, s.cycles_total, s.cycles_ok, s.cycles_failed, s.stopped_by_signal, &extra, s.parquet.partitions, s.parquet.rows)
         },
-        |summary| summary.last_error.clone(),
+        |s| s.last_error.clone(),
     )
 }

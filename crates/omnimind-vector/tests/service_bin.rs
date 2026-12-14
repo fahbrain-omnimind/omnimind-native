@@ -3,7 +3,6 @@
 //! Parquet crescendo, `--status` somente leitura e SIGTERM gracioso.
 
 use std::fs;
-use std::path::Path;
 use std::process::{Command, Stdio};
 use std::thread::sleep;
 use std::time::Duration;
@@ -12,29 +11,7 @@ use serde_json::Value;
 
 const BIN: &str = env!("CARGO_BIN_EXE_omnimind-vector-service");
 
-fn count_parquet(root: &Path) -> usize {
-    fn walk(dir: &Path, out: &mut usize) {
-        let Ok(entries) = fs::read_dir(dir) else {
-            return;
-        };
-        for entry in entries.flatten() {
-            let p = entry.path();
-            if p.is_dir() {
-                walk(&p, out);
-            } else if p.extension().and_then(|e| e.to_str()) == Some("parquet") {
-                *out += 1;
-            }
-        }
-    }
-    let mut n = 0;
-    walk(root, &mut n);
-    n
-}
-
-fn metrics(dir: &Path) -> Value {
-    let body = fs::read_to_string(dir.join("metrics.json")).expect("metrics.json");
-    serde_json::from_str(&body).expect("metrics.json válido")
-}
+use omnimind_daemon_core::{count_parquet_files as count_parquet, read_metrics_json as metrics};
 
 #[test]
 fn binary_runs_three_cycles_and_grows_corpus() {

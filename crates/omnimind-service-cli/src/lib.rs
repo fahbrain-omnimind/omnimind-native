@@ -161,6 +161,30 @@ where
     }
 }
 
+/// Formata a linha padrão de resumo na saída de `service::run`.
+#[allow(clippy::too_many_arguments)]
+pub fn format_run_summary(
+    run_id: &str,
+    run_status: &str,
+    cycles_total: u64,
+    cycles_ok: u64,
+    cycles_failed: u64,
+    stopped_by_signal: bool,
+    extra: &str,
+    partitions: u64,
+    rows: u64,
+) -> String {
+    if extra.is_empty() {
+        format!(
+            "exit run={run_id} status={run_status} cycles={cycles_total} ok={cycles_ok} failed={cycles_failed} stopped_by_signal={stopped_by_signal} parquet_partitions={partitions} parquet_rows={rows}"
+        )
+    } else {
+        format!(
+            "exit run={run_id} status={run_status} cycles={cycles_total} ok={cycles_ok} failed={cycles_failed} stopped_by_signal={stopped_by_signal} {extra} parquet_partitions={partitions} parquet_rows={rows}"
+        )
+    }
+}
+
 /// Cursor sobre os tokens da CLI com leitura de valores das flags.
 ///
 /// Substitui o padrão repetido `let mut i = 0; while i < args.len() { ... }`

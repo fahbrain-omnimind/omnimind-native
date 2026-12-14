@@ -12,7 +12,7 @@
 
 use std::process::ExitCode;
 
-use omnimind_service_cli::{dispatch_exit, env_args, ServiceDispatch};
+use omnimind_service_cli::{dispatch_exit, env_args, format_run_summary, ServiceDispatch};
 use omnimind_ternary::service::{self, ServiceCommand};
 
 fn main() -> ExitCode {
@@ -28,19 +28,7 @@ fn main() -> ExitCode {
         service::SERVICE_NAME,
         service::usage_text(),
         mapped,
-        |summary| {
-            format!(
-                "exit run={} status={} cycles={} ok={} failed={} stopped_by_signal={} parquet_partitions={} parquet_rows={}",
-                summary.run_id,
-                summary.run_status,
-                summary.cycles_total,
-                summary.cycles_ok,
-                summary.cycles_failed,
-                summary.stopped_by_signal,
-                summary.parquet.partitions,
-                summary.parquet.rows
-            )
-        },
-        |summary| summary.last_error.clone(),
+        |s| format_run_summary(&s.run_id, &s.run_status, s.cycles_total, s.cycles_ok, s.cycles_failed, s.stopped_by_signal, "", s.parquet.partitions, s.parquet.rows),
+        |s| s.last_error.clone(),
     )
 }

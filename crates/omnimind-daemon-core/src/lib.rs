@@ -569,6 +569,32 @@ pub fn status_from_db(
     doc
 }
 
+/// Conta recursivamente arquivos `.parquet` sob `root` (helper para testes `service_bin`).
+pub fn count_parquet_files(root: &Path) -> usize {
+    fn walk(dir: &Path, out: &mut usize) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_dir() {
+                walk(&p, out);
+            } else if p.extension().and_then(|e| e.to_str()) == Some("parquet") {
+                *out += 1;
+            }
+        }
+    }
+    let mut n = 0;
+    walk(root, &mut n);
+    n
+}
+
+/// Lê e faz parse de `<dir>/metrics.json` (helper para testes `service_bin`).
+pub fn read_metrics_json(dir: &Path) -> Value {
+    let body = std::fs::read_to_string(dir.join("metrics.json")).expect("metrics.json");
+    serde_json::from_str(&body).expect("metrics.json válido")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
