@@ -22,6 +22,7 @@
 //!   native defaults, `IntegrationLoop`.
 
 pub mod compute;
+pub mod dl_dunker_bridge;
 pub mod executors;
 pub mod federation;
 pub mod kuramoto;

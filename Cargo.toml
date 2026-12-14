@@ -19,6 +19,13 @@ members = [
     "crates/omnimind-refusal",
     "crates/omnimind-service-cli",
     "crates/omnimind-snapshot",
+    "dlport/crates/omnimind-dl-core",
+    "dlport/crates/omnimind-dl-fit",
+    "dlport/crates/omnimind-dl-stats",
+    "dlport/crates/omnimind-dl-dyn",
+    "dlport/crates/omnimind-dl-bo",
+    "dlport/crates/omnimind-dl-pde",
+    "dlport/crates/omnimind-dl-mcda",
 ]
 exclude = ["qemu_kernel_module"]
 

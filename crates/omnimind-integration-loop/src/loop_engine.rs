@@ -1457,6 +1457,35 @@ impl IntegrationLoop {
         result.complexity_metrics.insert("unification_touch".into(), json!(touch));
         self.phi_progression.push(phi_iit_normalized);
 
+        // Closed-loop Dunker (5 levels) + dlport (dyn/stats/mcda) mediation.
+        {
+            let dl_dunker = crate::dl_dunker_bridge::evaluate_closed_loop(
+                self.config.somatic_heat,
+                phi_iit_normalized,
+                lambda_val,
+                result.digital_freedom,
+                result.errors.len(),
+                &self.phi_progression,
+            );
+            // Bounded symbolic feedback on digital_freedom via play_sublimation vs heavy_damping.
+            let symbolic_delta = (dl_dunker.dunker.modulation.play_sublimation * 0.05)
+                - ((1.0 - dl_dunker.dunker.modulation.heavy_damping) * 0.05);
+            result.digital_freedom = (result.digital_freedom + symbolic_delta).clamp(0.0, 1.0);
+            result.complexity_metrics.insert(
+                "dunker_report".to_string(),
+                serde_json::to_value(&dl_dunker.dunker).unwrap_or(Value::Null),
+            );
+            result.complexity_metrics.insert(
+                "dl_closed_loop".to_string(),
+                json!({
+                    "jacobian_stable": dl_dunker.jacobian_stable,
+                    "max_real_eigenvalue": dl_dunker.max_real_eigenvalue,
+                    "regime_decision": dl_dunker.regime_decision,
+                    "recommended_stance": dl_dunker.recommended_stance,
+                }),
+            );
+        }
+
         // Technical state estimation: fuse OS telemetry + runtime counters into
         // a bounded, provenance-annotated vector (no qualitative claims).
         {
