@@ -24,8 +24,10 @@ pub use epsilon::compute_epsilon_axes;
 pub use maat::compute_maat_balance;
 pub use neutrosophic::{
     neutrosophic_apply_neo_transformation, neutrosophic_calculate_availability,
-    neutrosophic_construct_quadruple, neutrosophic_phi_hnos,
+    neutrosophic_construct_quadruple, neutrosophic_edge_admissible,
+    neutrosophic_filtration_nested_ok, neutrosophic_phi_hnos,
     neutrosophic_quadruple_topsis, neutrosophic_sarannya_entropy,
+    neutrosophic_three_region_encode,
 };
 pub use phi_constants::{
     calculate_psi_gaussian, clamp_phi_nats, denormalize_phi,
