@@ -87,6 +87,126 @@
       "note": "live run DB + 464D Parquet lake (run= partitions)"
     },
     {
+      "name": "runtime_affect",
+      "paths": [
+        "/tmp/omnimind/run/affect"
+      ],
+      "tree_root": "/tmp/omnimind/run/affect",
+      "restore_root": "affect",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "Dunker/affect cycles DB + Parquet"
+    },
+    {
+      "name": "runtime_bayesian",
+      "paths": [
+        "/tmp/omnimind/run/bayesian"
+      ],
+      "tree_root": "/tmp/omnimind/run/bayesian",
+      "restore_root": "bayesian",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "bayesian cycles DB + Parquet"
+    },
+    {
+      "name": "runtime_consciousness",
+      "paths": [
+        "/tmp/omnimind/run/consciousness"
+      ],
+      "tree_root": "/tmp/omnimind/run/consciousness",
+      "restore_root": "consciousness",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "consciousness cycles DB + Parquet"
+    },
+    {
+      "name": "runtime_septenary",
+      "paths": [
+        "/tmp/omnimind/run/septenary"
+      ],
+      "tree_root": "/tmp/omnimind/run/septenary",
+      "restore_root": "septenary",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "septenary cycles DB + Parquet"
+    },
+    {
+      "name": "runtime_ternary",
+      "paths": [
+        "/tmp/omnimind/run/ternary"
+      ],
+      "tree_root": "/tmp/omnimind/run/ternary",
+      "restore_root": "ternary",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "ternary cycles DB + Parquet"
+    },
+    {
+      "name": "runtime_vector",
+      "paths": [
+        "/tmp/omnimind/run/vector"
+      ],
+      "tree_root": "/tmp/omnimind/run/vector",
+      "restore_root": "vector",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "vector cycles DB + Parquet"
+    },
+    {
+      "name": "runtime_iit",
+      "paths": [
+        "/tmp/omnimind/run/iit"
+      ],
+      "tree_root": "/tmp/omnimind/run/iit",
+      "restore_root": "iit",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "iit cycles DB + Parquet"
+    },
+    {
+      "name": "runtime_shadow",
+      "paths": [
+        "/tmp/omnimind/run/shadow"
+      ],
+      "tree_root": "/tmp/omnimind/run/shadow",
+      "restore_root": "shadow",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "shadow + gemelo_daemon DBs + Parquet"
+    },
+    {
+      "name": "runtime_shm",
+      "paths": [
+        "/tmp/omnimind/run/shm"
+      ],
+      "tree_root": "/tmp/omnimind/run/shm",
+      "restore_root": "shm",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "shm frames DB"
+    },
+    {
+      "name": "runtime_admissibility",
+      "paths": [
+        "/tmp/omnimind/run/admissibility"
+      ],
+      "tree_root": "/tmp/omnimind/run/admissibility",
+      "restore_root": "admissibility",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "admissibility cycles DB + Parquet"
+    },
+    {
       "name": "native_dbs",
       "paths": [
         "/content/omnimind-native/data/monitor/*.sqlite"

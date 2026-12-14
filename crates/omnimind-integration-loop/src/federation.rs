@@ -1091,6 +1091,7 @@ const SNAPSHOT_DDL: &str = "CREATE TABLE IF NOT EXISTS dodecatiad_snapshots (
     omega REAL, gamma REAL, zeta REAL, maat REAL,
     status TEXT,
     machine_id TEXT,
+    run_id TEXT,
     payload_json TEXT NOT NULL
 )";
 
@@ -1147,18 +1148,29 @@ impl FederatedSnapshotStore {
             conn.query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))?;
         conn.execute("PRAGMA synchronous=NORMAL", [])?;
         conn.execute(SNAPSHOT_DDL, [])?;
-        // Migração idempotente para bancos v1 criados sem `machine_id`.
-        let has_machine_id = conn
+        // Migração idempotente para bancos v1/v2 criados sem `machine_id` ou `run_id`.
+        let cols: Vec<String> = conn
             .prepare("PRAGMA table_info(dodecatiad_snapshots)")?
             .query_map([], |r| r.get::<_, String>(1))?
             .filter_map(Result::ok)
-            .any(|name| name == "machine_id");
-        if !has_machine_id {
+            .collect();
+        if !cols.iter().any(|name| name == "machine_id") {
             conn.execute(
                 "ALTER TABLE dodecatiad_snapshots ADD COLUMN machine_id TEXT",
                 [],
             )?;
         }
+        if !cols.iter().any(|name| name == "run_id") {
+            conn.execute(
+                "ALTER TABLE dodecatiad_snapshots ADD COLUMN run_id TEXT",
+                [],
+            )?;
+        }
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_dodecatiad_run_cycle \
+             ON dodecatiad_snapshots(run_id, cycle)",
+            [],
+        )?;
         Ok(conn)
     }
 
@@ -1172,11 +1184,16 @@ impl FederatedSnapshotStore {
         let conn = self.connect_db()?;
         let g = |k: &str| -> Option<f64> { val_f64(snap.houses.get(k)) };
         let phi = g("phi").or_else(|| g("phi_iit_normalized"));
+        let run_id = payload
+            .get("run_id")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&snap.writer_id);
         conn.execute(
-            "INSERT INTO dodecatiad_snapshots
+            "INSERT OR IGNORE INTO dodecatiad_snapshots
              (timestamp_utc, writer_id, cycle, phi, psi, sigma, epsilon,
-              omega, gamma, zeta, maat, status, machine_id, payload_json)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)",
+              omega, gamma, zeta, maat, status, machine_id, run_id, payload_json)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)",
             params![
                 snap.timestamp_utc,
                 snap.writer_id,
@@ -1191,6 +1208,7 @@ impl FederatedSnapshotStore {
                 g("maat"),
                 snap.status,
                 self.machine.id,
+                run_id,
                 serde_json::to_string(payload).unwrap_or_else(|_| "{}".to_string()),
             ],
         )

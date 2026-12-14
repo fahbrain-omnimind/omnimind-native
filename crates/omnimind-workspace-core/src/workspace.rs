@@ -1970,10 +1970,10 @@ impl SharedWorkspace {
             phi = (phi * (1.0 + qf * rf).powf(1.0 / k)).tanh().clamp(0.0, 1.0);
         }
 
-        // Final multiplicative realization fold.
+        // Final multiplicative realization fold (soft-compressed pre-tanh gain to avoid 15-nat ceiling pegging).
         let rf = self.compute_realization_metrics()["realization_factor"];
         let k = 1.5;
-        let phi_final = (phi * (1.0 + rf).powf(1.0 / k)).tanh().clamp(0.0, 1.0);
+        let phi_final = (0.75 * phi * (1.0 + rf).powf(1.0 / k)).tanh().clamp(0.0, 1.0);
         let mut phi_nats = denormalize_phi(phi_final);
 
         // Minimum suture: if below PHI_THRESHOLD, boost with RNN causal.
@@ -1996,6 +1996,8 @@ impl SharedWorkspace {
             }
         }
 
+        let phi_local_nats = phi_nats;
+
         // External phi floor.
         let mut external_source: Option<String> = None;
         if let Some(ext) = self.read_external_phi_value() {
@@ -2005,8 +2007,8 @@ impl SharedWorkspace {
             }
         }
         let source = match external_source {
-            Some(s) => format!("compute_phi_from_integrations|external:{s}"),
-            None => "compute_phi_from_integrations".to_string(),
+            Some(s) => format!("compute_phi_from_integrations|local:{phi_local_nats:.4}|external:{s}"),
+            None => format!("compute_phi_from_integrations|local:{phi_local_nats:.4}"),
         };
         let pv = PhiValue::from_nats(phi_nats, &source);
         *self.phi_cache.lock() = Some(pv.clone());

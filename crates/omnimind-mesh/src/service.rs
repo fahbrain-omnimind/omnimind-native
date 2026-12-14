@@ -329,6 +329,15 @@ where
     cfg.interval_ms = common.interval_ms();
     cfg.state_dir = common.state_dir().to_path_buf();
 
+    // Fail-open auto-discovery of sibling `mesh_anchor.sqlite` when `--anchor-db` is omitted.
+    if cfg.anchor_db.is_none() {
+        if let Some(candidate) = cfg.state_dir.parent().map(|p| p.join("mesh_anchor.sqlite")) {
+            if candidate.is_file() {
+                cfg.anchor_db = Some(candidate);
+            }
+        }
+    }
+
     cfg.validate()?;
     Ok(ServiceCommand::Run(cfg))
 }

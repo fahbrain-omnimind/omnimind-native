@@ -1510,15 +1510,56 @@ impl IntegrationLoop {
                     "symbolic_velocity": self.symbolic_velocity,
                 }),
             );
-            // Also expose the symbolic bias and damping ratio as top-level scalar metrics
-            // so downstream services that flatten scalar complexity metrics still see them.
+            // Also expose the symbolic bias, 2nd-order state, and Dunker/dlport scalars
+            // as top-level complexity metrics so `cycle_engine_metrics` in `service.rs`
+            // propagates them into `metrics.json` (`domain.engine`).
             result.complexity_metrics.insert(
                 "symbolic_modulation_bias".into(),
                 json!(self.symbolic_modulation_bias),
             );
             result.complexity_metrics.insert(
+                "symbolic_velocity".into(),
+                json!(self.symbolic_velocity),
+            );
+            result.complexity_metrics.insert(
                 "damping_ratio_xi".into(),
                 json!(dl_dunker.damping_ratio_xi),
+            );
+            result.complexity_metrics.insert(
+                "natural_period_tau".into(),
+                json!(dl_dunker.natural_period_tau),
+            );
+            result.complexity_metrics.insert(
+                "jacobian_stable".into(),
+                json!(dl_dunker.jacobian_stable),
+            );
+            result.complexity_metrics.insert(
+                "max_real_eigenvalue".into(),
+                json!(dl_dunker.max_real_eigenvalue),
+            );
+            result.complexity_metrics.insert(
+                "dunker_play_sublimation".into(),
+                json!(dl_dunker.dunker.modulation.play_sublimation),
+            );
+            result.complexity_metrics.insert(
+                "dunker_heavy_damping".into(),
+                json!(dl_dunker.dunker.modulation.heavy_damping),
+            );
+            result.complexity_metrics.insert(
+                "dunker_curiosity_boost".into(),
+                json!(dl_dunker.dunker.modulation.curiosity_boost),
+            );
+            result.complexity_metrics.insert(
+                "dunker_witness_boost".into(),
+                json!(dl_dunker.dunker.modulation.witness_boost),
+            );
+            result.complexity_metrics.insert(
+                "dl_regime_decision".into(),
+                json!(dl_dunker.regime_decision),
+            );
+            result.complexity_metrics.insert(
+                "dl_recommended_stance".into(),
+                json!(format!("{:?}", dl_dunker.recommended_stance)),
             );
         }
 
