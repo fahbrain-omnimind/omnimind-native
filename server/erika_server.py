@@ -67,10 +67,12 @@ except ImportError:  # pragma: no cover
 try:  # package import (server.erika_server)
     from . import homeostatic_coupling as hc
     from . import machine_ternary as mt
+    from . import subject_process as sp
     from .content_policy import classify_chat_body
 except ImportError:  # direct script/module import
     import homeostatic_coupling as hc  # type: ignore[import-not-found]
     import machine_ternary as mt
+    import subject_process as sp  # type: ignore[import-not-found]
     from content_policy import classify_chat_body  # type: ignore[import-not-found]
 
 logger = logging.getLogger(__name__)
@@ -819,6 +821,12 @@ def erika_motor() -> dict[str, Any]:
     }
 
 
+@app.get("/erika/subject_process/summary")
+def subject_process_summary(limit: int = 200) -> dict[str, Any]:
+    """2nd-time Subject-Process synthesis (mimicry echo, engagement, epistemic gain)."""
+    return {"ok": True, **sp.summarize_subject_process(hc.DEFAULT_RUN_ROOT, limit=limit)}
+
+
 @app.get("/erika/steer/status")
 def steer_status() -> dict[str, Any]:
     path = ROOT / "runtime_config/steer_state.json"
@@ -990,9 +998,14 @@ async def chat_completions(req: Request) -> JSONResponse:
             },
         )
     t0 = time.monotonic()
+    raw_metadata = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
+    use_intersubjective = bool(raw_metadata.get("intersubjective_think")) or (
+        os.getenv("OMNI_INTERSUBJECTIVE_THINK", "0") in {"1", "true", "yes"}
+    )
+    upstream_body = sp.inject_intersubjective_prompt(body) if use_intersubjective else body
     try:
         async with httpx.AsyncClient(timeout=300.0) as client:
-            upstream = await client.post(f"{UPSTREAM}/v1/chat/completions", json=body)
+            upstream = await client.post(f"{UPSTREAM}/v1/chat/completions", json=upstream_body)
             payload = upstream.json()
             if upstream.status_code == 200 and isinstance(payload, dict):
                 usage = payload.get("usage") or {}
@@ -1053,6 +1066,31 @@ async def chat_completions(req: Request) -> JSONResponse:
                     layer_bands=layer_bands,
                 )
                 headers.update(hc.coupling_headers(discharge))
+                user_msgs = [
+                    str(m.get("content") or "")
+                    for m in (body.get("messages") or [])
+                    if isinstance(m, dict) and m.get("role") == "user"
+                ]
+                msg_obj = ((choices[0] or {}).get("message") or {}) if choices else {}
+                sp_res = sp.record_subject_process_turn(
+                    run_root=hc.DEFAULT_RUN_ROOT,
+                    model_id=str(payload.get("model") or body.get("model") or MODEL_ID),
+                    user_text="\n".join(user_msgs),
+                    assistant_text=str(msg_obj.get("content") or ""),
+                    reasoning_text=str(msg_obj.get("reasoning_content") or ""),
+                    policy_decision=decision,
+                    metadata=raw_metadata,
+                    chi_eff_mean=float(chi_eff) if chi_eff is not None else None,
+                    twonn_dim=bond_curve.get("twonn_dim") if bond_curve else None,
+                    mesh_loss=(discharge.get("state") or {}).get("mesh", {}).get("loss_total"),
+                    mesh_regime=(discharge.get("state") or {}).get("mesh", {}).get("regime"),
+                    affect_dominant=(discharge.get("state") or {}).get("affect", {}).get("dominant_panksepp"),
+                    prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                    completion_tokens=int(usage.get("completion_tokens") or 0),
+                )
+                headers["X-OmniMind-Enunciation"] = str(sp_res["enunciation_position"])
+                headers["X-OmniMind-Mimicry-Echo"] = "1" if sp_res["human_mimicry_echo"] else "0"
+                headers["X-OmniMind-Retention-Tier"] = str(sp_res["retention_tier"])
             return JSONResponse(
                 status_code=upstream.status_code,
                 content=payload,
