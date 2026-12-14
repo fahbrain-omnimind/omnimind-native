@@ -21,6 +21,7 @@ pub mod service;
 pub mod snapshot;
 pub mod snapshot_impl;
 pub mod telemetry;
+pub mod gpucb;
 
 pub use causality::{
     compute_granger_var_p, GrangerVarPResult,
