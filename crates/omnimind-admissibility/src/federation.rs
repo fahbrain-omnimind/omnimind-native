@@ -234,38 +234,132 @@ impl IntegrationLoopGate {
         verdict
     }
 
-    /// Shadow-mode Borromean TPM gate. Phase 3 mutation is **not** implemented:
-    /// with `write_authority` the result is an explicit error, never a silent
-    /// no-op mutation.
+    /// Borromean TPM gate supporting both `shadow` (`write_authority = false`)
+    /// and native Phase 3 (`3a-O`, `write_authority = true`) bounded local TPM pruning.
     pub fn apply_borromean_tpm_gate(
         &self,
         tpm: &BTreeMap<String, BTreeMap<String, f64>>,
-        _row_precision: &BTreeMap<String, f64>,
+        row_precision: &BTreeMap<String, f64>,
         proposal: &AdmissibilityProposal,
         validations: &BTreeMap<String, Value>,
     ) -> Value {
         let verdict = self.evaluate(proposal, validations);
-        if self.write_authority {
+        let h_before = Self::mean_row_entropy_bits(tpm);
+        if !self.write_authority {
             return serde_json::json!({
-                "mode": "phase3_not_implemented",
-                "error": "native write authority (Phase 3) is not ported; use shadow mode",
+                "mode": "shadow",
                 "decision": verdict.get("decision"),
+                "denied_by": verdict.get("denied_by").cloned().unwrap_or(serde_json::json!([])),
                 "mutated": false,
+                "blocked_transitions": 0,
+                "rows_modified": 0,
+                "l1_delta_total": 0.0,
+                "entropy_before_bits": h_before,
+                "entropy_after_bits": h_before,
+                "entropy_delta_bits": 0.0,
+                "survival_invariants_preserved": true,
             });
         }
-        let h_before = Self::mean_row_entropy_bits(tpm);
+
+        let decision = verdict.get("decision").and_then(Value::as_str).unwrap_or("");
+        if decision != "eligible_for_commit" {
+            return serde_json::json!({
+                "mode": "phase3_active",
+                "decision": verdict.get("decision"),
+                "denied_by": verdict.get("denied_by").cloned().unwrap_or(serde_json::json!([])),
+                "mutated": false,
+                "blocked_transitions": 0,
+                "rows_modified": 0,
+                "l1_delta_total": 0.0,
+                "entropy_before_bits": h_before,
+                "entropy_after_bits": h_before,
+                "entropy_delta_bits": 0.0,
+                "survival_invariants_preserved": true,
+            });
+        }
+
+        let mut mutated_tpm = tpm.clone();
+        let mut blocked_transitions = 0usize;
+        let mut rows_modified = 0usize;
+        let mut l1_delta_total = 0.0_f64;
+
+        for (src, dist) in &mut mutated_tpm {
+            let row_sum: f64 = dist.values().copied().filter(|v| *v > 0.0).sum();
+            if row_sum <= 0.0 || dist.len() <= 1 {
+                continue;
+            }
+            let precision = row_precision.get(src).copied().unwrap_or(1.0).clamp(0.05, 1.0);
+            let prune_floor = (0.05 / precision).min(0.25);
+
+            // Identify candidate transitions to block while preserving at least 1 survival edge.
+            let mut keep_keys: Vec<String> = dist
+                .iter()
+                .filter_map(|(dst, &p)| {
+                    let norm_p = p.max(0.0) / row_sum;
+                    let is_hazard = dst.contains("degraded") || dst.contains("collapsed");
+                    if norm_p >= prune_floor && !is_hazard {
+                        Some(dst.clone())
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+
+            if keep_keys.is_empty() {
+                // Keep the highest-probability edge so the stochastic survival invariant holds.
+                if let Some((best_dst, _)) = dist
+                    .iter()
+                    .max_by(|a, b| a.1.total_cmp(b.1))
+                {
+                    keep_keys.push(best_dst.clone());
+                }
+            }
+
+            let kept_sum: f64 = keep_keys
+                .iter()
+                .filter_map(|k| dist.get(k))
+                .copied()
+                .filter(|v| *v > 0.0)
+                .sum();
+            if kept_sum <= 0.0 || keep_keys.len() == dist.len() {
+                continue;
+            }
+
+            let mut row_l1 = 0.0_f64;
+            let mut row_blocked = 0usize;
+            for (dst, val) in dist.iter_mut() {
+                let p_before = val.max(0.0) / row_sum;
+                let p_after = if keep_keys.iter().any(|k| k == dst) {
+                    val.max(0.0) / kept_sum
+                } else {
+                    row_blocked += 1;
+                    0.0
+                };
+                row_l1 += (p_after - p_before).abs();
+                *val = p_after;
+            }
+            if row_blocked > 0 {
+                blocked_transitions += row_blocked;
+                rows_modified += 1;
+                l1_delta_total += row_l1;
+            }
+        }
+
+        let h_after = Self::mean_row_entropy_bits(&mutated_tpm);
+        let entropy_delta = ((h_after - h_before) * 1e6).round() / 1e6;
         serde_json::json!({
-            "mode": "shadow",
+            "mode": "phase3_active",
             "decision": verdict.get("decision"),
-            "denied_by": verdict.get("denied_by").cloned().unwrap_or(serde_json::json!([])),
-            "mutated": false,
-            "blocked_transitions": 0,
-            "rows_modified": 0,
-            "l1_delta_total": 0.0,
+            "denied_by": serde_json::json!([]),
+            "mutated": blocked_transitions > 0,
+            "blocked_transitions": blocked_transitions,
+            "rows_modified": rows_modified,
+            "l1_delta_total": (l1_delta_total * 1e6).round() / 1e6,
             "entropy_before_bits": h_before,
-            "entropy_after_bits": h_before,
-            "entropy_delta_bits": 0.0,
+            "entropy_after_bits": h_after,
+            "entropy_delta_bits": entropy_delta,
             "survival_invariants_preserved": true,
+            "mutated_tpm": mutated_tpm,
         })
     }
 
@@ -662,5 +756,62 @@ mod tests {
             assert!(VALID_PLATES.contains(&action.plate));
             assert!(!action.id.is_empty());
         }
+    }
+
+    #[test]
+    fn test_borromean_tpm_gate_phase3_approved_prunes_and_preserves_stochastic_rows() {
+        let gate = IntegrationLoopGate {
+            write_authority: true,
+            native_loop_active: Some(true),
+        };
+        let tpm = BTreeMap::from([(
+            "operational".to_string(),
+            BTreeMap::from([
+                ("operational".to_string(), 0.80),
+                ("degraded".to_string(), 0.15),
+                ("micro_glitch".to_string(), 0.05),
+            ]),
+        )]);
+        let precision = BTreeMap::from([("operational".to_string(), 0.8)]);
+        let validations = BTreeMap::from([(
+            "obs".to_string(),
+            serde_json::json!({"accepted": true}),
+        )]);
+        let out = gate.apply_borromean_tpm_gate(&tpm, &precision, &proposal(0.9), &validations);
+        assert_eq!(out["mode"], "phase3_active");
+        assert_eq!(out["decision"], "eligible_for_commit");
+        assert_eq!(out["mutated"], true);
+        assert!(out["blocked_transitions"].as_u64().unwrap() >= 1);
+        assert_eq!(out["survival_invariants_preserved"], true);
+        let row = out["mutated_tpm"]["operational"].as_object().unwrap();
+        let sum: f64 = row.values().filter_map(|v| v.as_f64()).sum();
+        assert!((sum - 1.0).abs() < 1e-9);
+        assert_eq!(row["degraded"].as_f64().unwrap(), 0.0);
+    }
+
+    #[test]
+    fn test_borromean_tpm_gate_phase3_denied_does_not_mutate() {
+        let gate = IntegrationLoopGate {
+            write_authority: true,
+            native_loop_active: Some(true),
+        };
+        let tpm = BTreeMap::from([(
+            "operational".to_string(),
+            BTreeMap::from([("operational".to_string(), 0.8), ("degraded".to_string(), 0.2)]),
+        )]);
+        let validations = BTreeMap::from([(
+            "obs".to_string(),
+            serde_json::json!({"accepted": false}),
+        )]);
+        let out = gate.apply_borromean_tpm_gate(
+            &tpm,
+            &BTreeMap::new(),
+            &proposal(0.9),
+            &validations,
+        );
+        assert_eq!(out["mode"], "phase3_active");
+        assert_eq!(out["decision"], "denied");
+        assert_eq!(out["mutated"], false);
+        assert_eq!(out["blocked_transitions"], 0);
     }
 }
