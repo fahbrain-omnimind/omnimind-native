@@ -11,10 +11,14 @@ use std::path::Path;
 use std::sync::Arc;
 
 use omnimind_bus::{BusEvent, BusHandle};
+use omnimind_cn_bridge::{
+    evaluate_cn_cycle, CnCycleInput, CulturalRegister, WaveFeatures,
+};
 use omnimind_phenomenology::{
     DendriticQualiaLayer as PoiraziDendriticLayer, DreamObserver, IgnitionCandidate,
     MeaningMaker, SymbolicQualiaField, ValueCategory, WorkspaceIgnitionEngine,
 };
+use omnimind_qbf_live::{QbfLiveRecord, QbfLiveStore};
 use omnimind_workspace_core::SharedWorkspace;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -59,6 +63,11 @@ pub struct BusFeedbackSummary {
     pub damping_ratio_xi: Option<f64>,
     pub somatic_heat: Option<f64>,
     pub symbolic_modulation_bias: Option<f64>,
+    pub cn_regime: Option<String>,
+    pub cn_concurrence: Option<f64>,
+    pub qbf_bias: Option<f64>,
+    pub wave_theta: Option<f64>,
+    pub qbf_live_persisted: bool,
 }
 
 pub struct PhenomenologyCycleTracker {
@@ -310,6 +319,87 @@ pub fn collect_and_inject(
         engine.config.somatic_heat = (engine.config.somatic_heat + drive * 0.25).clamp(0.0, 1.0);
     }
 
+    // 4. Evaluate CN-Bridge state + persist qbf_live_cache + inject into SharedWorkspace + bus
+    let cn_out = evaluate_cn_cycle(&CnCycleInput {
+        cycle: engine.cycle_count as u64 + 1,
+        raw_concurrence: summary.consciousness_phi_norm.unwrap_or(0.75).clamp(0.1, 1.0),
+        elapsed_ms: 10.0,
+        t1_ms: 120.0,
+        t2_ms: 85.0,
+        temp_c: 45.0 + 35.0 * engine.config.somatic_heat.clamp(0.0, 1.0),
+        impingement: summary.mesh_loss.unwrap_or(0.20).clamp(0.0, 1.0),
+        epsilon: (0.50 + engine.symbolic_modulation_bias).clamp(0.0, 1.0),
+        s_meta: (1.0 - summary.mesh_loss.unwrap_or(0.20)).clamp(0.0, 1.0),
+        adaptive_threshold_norm: 0.65,
+        prev_reduced_load: false,
+        wave: WaveFeatures {
+            centroid_hz: 1850.0,
+            bpm: 120.0,
+            spectral_flux: summary.mesh_loss.unwrap_or(0.25).clamp(0.0, 1.0),
+            harmonicity: summary.consciousness_phi_norm.unwrap_or(0.75).clamp(0.0, 1.0),
+            low_band_energy: 0.60,
+            mid_band_energy: 0.55,
+            high_band_energy: 0.45,
+        },
+        register: CulturalRegister::NeutralPhysical,
+    });
+    summary.cn_regime = Some(cn_out.state.regime.as_str().to_string());
+    summary.cn_concurrence = Some(cn_out.state.concurrence);
+    summary.qbf_bias = Some(cn_out.state.qbf_bias);
+    summary.wave_theta = Some(cn_out.state.wave_theta);
+
+    let cn_emb = build_signal_embedding(
+        dim,
+        cn_out.state.concurrence,
+        cn_out.state.qbf_bias,
+        cn_out.state.wave_theta,
+    );
+    let mut cn_meta = HashMap::new();
+    cn_meta.insert("source".to_string(), json!("omnimind_cn_bridge"));
+    cn_meta.insert("regime".to_string(), json!(cn_out.state.regime.as_str()));
+    cn_meta.insert("qbf_bias".to_string(), json!(cn_out.state.qbf_bias));
+    cn_meta.insert("wave_theta".to_string(), json!(cn_out.state.wave_theta));
+    let _ = shared.write_module_state(
+        "daemon_cn_bridge",
+        &cn_emb,
+        Some(cn_meta),
+        Some("bus_feedback"),
+        Some("omnimind-cn-bridge"),
+        Some(60.0),
+    );
+
+    let qbf_store = QbfLiveStore::new(state_dir.join("qbf_live"));
+    let qbf_rec = QbfLiveRecord::new(
+        (engine.cycle_count as i64) + 1,
+        cn_out.state.qbf_bias,
+        cn_out.state.wave_theta,
+        summary.consciousness_phi_norm.unwrap_or(0.0),
+        cn_out.state.concurrence,
+        summary.iit_phi_star.unwrap_or(0.0),
+        cn_out.state.regime.as_str(),
+        format!("loop-{}", engine.cycle_count + 1),
+        "vm-local",
+        "omnimind-integration-loop",
+    );
+    summary.qbf_live_persisted = qbf_store.write_record(&qbf_rec).is_ok();
+
+    if let Some(bus_handle) = bus {
+        let _ = bus_handle.publish(
+            "cn.state",
+            "integration-loop",
+            "cn_cycle",
+            &json!({
+                "cycle": cn_out.state.cycle,
+                "regime": cn_out.state.regime.as_str(),
+                "concurrence": cn_out.state.concurrence,
+                "qbf_bias": cn_out.state.qbf_bias,
+                "wave_theta": cn_out.state.wave_theta,
+                "safe_mode": cn_out.state.safe_mode,
+            }),
+            None,
+        );
+    }
+
     summary
 }
 
@@ -400,6 +490,11 @@ pub fn publish_cycle(
                 "damping_ratio_xi": summary.damping_ratio_xi,
                 "somatic_heat": summary.somatic_heat,
                 "symbolic_modulation_bias": summary.symbolic_modulation_bias,
+                "cn_regime": summary.cn_regime,
+                "cn_concurrence": summary.cn_concurrence,
+                "qbf_bias": summary.qbf_bias,
+                "wave_theta": summary.wave_theta,
+                "qbf_live_persisted": summary.qbf_live_persisted,
             }),
             None,
         )
@@ -457,6 +552,9 @@ mod tests {
         assert_eq!(summary.erika_chi_eff, Some(11.2));
         assert!(!shared.read_module_state("daemon_mesh").is_empty());
         assert!(!shared.read_module_state("daemon_erika_llm").is_empty());
+        assert!(!shared.read_module_state("daemon_cn_bridge").is_empty());
+        assert!(summary.cn_regime.is_some());
+        assert!(summary.qbf_live_persisted);
         assert!(publish_cycle(Some(&bus), 1, 0.75, 0.64, 12, &summary).is_some());
     }
 }

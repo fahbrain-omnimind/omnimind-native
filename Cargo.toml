@@ -21,6 +21,8 @@ members = [
     "crates/omnimind-snapshot",
     "crates/omnimind-bus",
     "crates/omnimind-cn-bridge",
+    "crates/omnimind-qbf-live",
+    "crates/omnimind-cn-ledger",
     "crates/omnimind-daemon-core",
     "crates/omnimind-phenomenology",
     "dlport/crates/omnimind-dl-core",
