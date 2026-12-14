@@ -27,6 +27,8 @@ from typing import Any
 
 import numpy as np
 
+from path_safety import default_audit_dir
+
 
 DAEMON_ORDER: tuple[str, ...] = (
     "integration-loop",
@@ -51,13 +53,6 @@ def _default_run_root() -> Path:
     if env_root:
         return Path(env_root)
     return Path(tempfile.gettempdir()) / "omnimind" / "run"
-
-
-def _default_audit_dir() -> Path:
-    env_dir = os.environ.get("OMNI_AUDIT_DIR")
-    if env_dir:
-        return Path(env_dir)
-    return Path(tempfile.gettempdir()) / "omnimind" / "audits"
 
 
 def _load_daemon_series(run_root: Path, daemon: str, limit: int = 400) -> np.ndarray | None:
@@ -275,7 +270,7 @@ def evaluate_h2_non_markovianity(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Quantum Darwinism H1/H2 VM Probe")
     parser.add_argument("--run-root", type=Path, default=_default_run_root())
-    parser.add_argument("--audit-dir", type=Path, default=_default_audit_dir())
+    parser.add_argument("--audit-dir", type=Path, default=default_audit_dir())
     args = parser.parse_args()
 
     series_map: dict[str, np.ndarray] = {}

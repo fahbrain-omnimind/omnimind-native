@@ -27,12 +27,7 @@ from typing import Any
 
 import numpy as np
 
-
-def _default_audit_dir() -> Path:
-    env_dir = os.environ.get("OMNI_AUDIT_DIR")
-    if env_dir:
-        return Path(env_dir)
-    return Path(tempfile.gettempdir()) / "omnimind" / "audits"
+from path_safety import default_audit_dir
 
 
 def _singlet_corr(theta_a: float, theta_b: float) -> float:
@@ -123,7 +118,7 @@ def simulate_e91(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="E91/CHSH QKD Falsification Probe")
-    parser.add_argument("--audit-dir", type=Path, default=_default_audit_dir())
+    parser.add_argument("--audit-dir", type=Path, default=default_audit_dir())
     parser.add_argument("--pairs", type=int, default=20000)
     args = parser.parse_args()
 

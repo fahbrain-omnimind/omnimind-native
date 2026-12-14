@@ -18,12 +18,7 @@ from typing import Any
 import numpy as np
 from scipy.special import lambertw
 
-
-def _default_audit_dir() -> Path:
-    env_dir = os.environ.get("OMNI_AUDIT_DIR")
-    if env_dir:
-        return Path(env_dir)
-    return Path(tempfile.gettempdir()) / "omnimind" / "audits"
+from path_safety import default_audit_dir
 
 
 def lambert_tsallis_w(q: float, z: float) -> float:
@@ -83,7 +78,7 @@ def audit_bytes(n: int = 10000) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Disentropy QRNG probe")
-    parser.add_argument("--audit-dir", type=Path, default=_default_audit_dir())
+    parser.add_argument("--audit-dir", type=Path, default=default_audit_dir())
     parser.add_argument("--n", type=int, default=20000)
     parser.add_argument("--q", type=float, default=1.0)
     args = parser.parse_args()

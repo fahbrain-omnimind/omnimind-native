@@ -33,6 +33,8 @@ os.environ.setdefault("PYPHI_WELCOME_OFF", "1")
 import pyphi  # type: ignore  # noqa: E402
 import pyphi.estimate as pyphi_estimate  # type: ignore  # noqa: E402
 
+from path_safety import default_audit_dir
+
 SUPER_CLUSTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("core_loop", ("integration-loop", "kernel-core", "workspace")),
     ("geometry_mesh", ("mesh", "vector", "ternary", "septenary")),
@@ -84,19 +86,6 @@ def _default_base_dir() -> Path:
     if env_root:
         return Path(env_root)
     return Path.home() / ".local" / "share" / "omnimind" / "run"
-
-
-def _default_audit_dir() -> Path:
-    """Diretório padrão de auditorias (mesmo do export_pages_synthesis.py).
-
-    Aceita OMNIMIND_AUDIT_DIR e OMNI_AUDIT_DIR; sem variável, usa
-    ~/.local/share/omnimind/audits para que o exporter encontre os
-    `iit4_mesh_*.json` sem argumentos adicionais.
-    """
-    env_dir = os.environ.get("OMNIMIND_AUDIT_DIR") or os.environ.get("OMNI_AUDIT_DIR")
-    if env_dir:
-        return Path(env_dir).expanduser()
-    return Path.home() / ".local" / "share" / "omnimind" / "audits"
 
 
 def _rss_mb() -> float:
@@ -616,7 +605,7 @@ def run_offline_analysis(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Offline CPU-only IIT 4.0 VM daemon empirical analysis")
     parser.add_argument("--run-root", type=Path, default=_default_base_dir())
-    parser.add_argument("--audit-dir", type=Path, default=_default_audit_dir())
+    parser.add_argument("--audit-dir", type=Path, default=default_audit_dir())
     parser.add_argument("--formalism", choices=("IIT_4_0_2026", "IIT_4_0_2023", "IIT_3_0"), default="IIT_4_0_2026")
     parser.add_argument("--mode", choices=("superclusters", "superclusters5", "daemons"), default="superclusters")
     parser.add_argument("--n-daemons", type=int, default=4)

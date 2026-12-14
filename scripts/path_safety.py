@@ -193,6 +193,19 @@ def ensure_private_dir(path: PathLike, *, create: bool = True) -> Path:
     return raw
 
 
+def default_audit_dir() -> Path:
+    """Return the canonical private 0700 audit directory.
+
+    Honors ``$OMNIMIND_AUDIT_DIR`` then ``$OMNI_AUDIT_DIR``. Without either
+    variable, the trusted temp root's ``audits`` child is used. The directory
+    is created (0700) when missing and validated/failed closed by
+    :func:`ensure_private_dir`.
+    """
+    env_dir = os.environ.get("OMNIMIND_AUDIT_DIR") or os.environ.get("OMNI_AUDIT_DIR")
+    base = Path(env_dir).expanduser() if env_dir else temp_root() / "audits"
+    return ensure_private_dir(base)
+
+
 def safe_input_path(
     path: PathLike,
     roots: Iterable[PathLike] | None = DEFAULT_READ_ROOTS,
