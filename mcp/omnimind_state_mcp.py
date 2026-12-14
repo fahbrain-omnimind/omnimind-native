@@ -508,6 +508,60 @@ def model_inventory_impl(directory: str = "/content/models") -> dict[str, Any]:
     return _ok(directory=str(target), count=len(models), models=models)
 
 
+def homeostatic_pulse_impl(run_root_str: str = "") -> dict[str, Any]:
+    """Read-only snapshot of live bus.sqlite topics and subject-process summary for CLI agents."""
+    run_root = (
+        Path(run_root_str).expanduser()
+        if run_root_str
+        else Path(os.getenv("OMNIMIND_RUN_ROOT") or str(Path.home() / ".local" / "share" / "omnimind" / "run"))
+    )
+    bus_db = run_root / "bus" / "bus.sqlite"
+    latest_by_topic: dict[str, Any] = {}
+    if bus_db.is_file():
+        con = _connect_ro(bus_db)
+        try:
+            for topic in ("integration.cycle", "affect.frame", "mesh.464d", "erika.llm", "erika.subject_process", "cli.interaction"):
+                row = con.execute(
+                    "SELECT seq, origin, payload_json, created_at FROM bus_events WHERE topic = ? ORDER BY seq DESC LIMIT 1",
+                    (topic,),
+                ).fetchone()
+                if row:
+                    try:
+                        payload = json.loads(row["payload_json"])
+                    except Exception:
+                        payload = {}
+                    latest_by_topic[topic] = {
+                        "seq": row["seq"],
+                        "origin": row["origin"],
+                        "created_at": row["created_at"],
+                        "payload": payload,
+                    }
+        finally:
+            con.close()
+
+    sp_summary: dict[str, Any] = {}
+    sp_db = run_root / "subject_process" / "subject_process.sqlite"
+    if sp_db.is_file():
+        con = _connect_ro(sp_db)
+        try:
+            rows = con.execute(
+                "SELECT enunciation_position, human_mimicry_echo, engagement_level, epistemic_gain_score, retention_tier "
+                "FROM subject_process_events ORDER BY id DESC LIMIT 50"
+            ).fetchall()
+            n = len(rows)
+            sp_summary = {
+                "events_sampled": n,
+                "mimicry_echo_rate": round(sum(int(r["human_mimicry_echo"] or 0) for r in rows) / n, 4) if n else 0.0,
+                "epistemic_gain_mean": round(sum(float(r["epistemic_gain_score"] or 0.0) for r in rows) / n, 4) if n else 0.0,
+                "latest_position": rows[0]["enunciation_position"] if n else None,
+                "latest_retention_tier": rows[0]["retention_tier"] if n else None,
+            }
+        finally:
+            con.close()
+
+    return _ok(run_root=str(run_root), bus_latest=latest_by_topic, subject_process=sp_summary)
+
+
 # ---------------------------------------------------------------------------
 # MCP stdio (somente leitura)
 # ---------------------------------------------------------------------------
@@ -559,6 +613,11 @@ def _build_mcp_server():
         """Inventaria GGUF de um diretorio com dimensoes principais."""
         return model_inventory_impl(directory)
 
+    @mcp.tool()
+    def homeostatic_pulse(run_root: str = "") -> dict[str, Any]:
+        """Pulso homeostatico read-only do bus.sqlite (topicos, lexemas, afeto, mesh, sujeito-processo)."""
+        return homeostatic_pulse_impl(run_root)
+
     return mcp
 
 
@@ -580,6 +639,7 @@ def main(argv: list[str] | None = None) -> int:
             "gguf",
             "activations",
             "models",
+            "pulse",
         ],
     )
     parser.add_argument("--path", default="")
@@ -588,6 +648,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument("--directory", default="")
     parser.add_argument("--models-dir", default="/content/models")
+    parser.add_argument("--run-root", default="")
     args = parser.parse_args(argv)
 
     if args.cli == "kernel":
@@ -604,6 +665,8 @@ def main(argv: list[str] | None = None) -> int:
         result = gguf_metadata_impl(args.path)
     elif args.cli == "activations":
         result = activation_npz_impl(args.limit, args.directory)
+    elif args.cli == "pulse":
+        result = homeostatic_pulse_impl(args.run_root)
     else:
         result = model_inventory_impl(args.models_dir)
 
