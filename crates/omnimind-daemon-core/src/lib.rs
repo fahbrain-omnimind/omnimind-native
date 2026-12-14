@@ -29,6 +29,27 @@ pub enum DaemonError {
 }
 
 // ---------------------------------------------------------------------------
+// Common runtime contract (CLI flags shared by every daemon service)
+// ---------------------------------------------------------------------------
+
+/// Validates the common execution flags shared by every daemon service:
+/// `--interval-ms` within the contract bound (1 h) and a non-empty `--state-dir`.
+///
+/// This is the single implementation of the two checks that each
+/// `ServiceConfig::validate` used to repeat; the returned strings are the exact
+/// contract messages, so callers keep mapping them to `ServiceError::Usage`
+/// (CLI exit code 2) unchanged.
+pub fn validate_common_config(interval_ms: u64, state_dir: &Path) -> Result<(), String> {
+    if interval_ms > 3_600_000 {
+        return Err("--interval-ms acima de 3600000 ms não é aceito".to_string());
+    }
+    if state_dir.as_os_str().is_empty() {
+        return Err("--state-dir vazio".to_string());
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
 // Signals & shutdown
 // ---------------------------------------------------------------------------
 
@@ -731,5 +752,19 @@ mod tests {
             .filter(|e| e.file_name().to_string_lossy().contains(".tmp."))
             .collect();
         assert!(leftovers.is_empty(), "tmp órfãos: {leftovers:?}");
+    }
+
+    #[test]
+    fn validate_common_config_bound_and_messages() {
+        assert!(validate_common_config(0, Path::new("/tmp/x")).is_ok());
+        assert!(validate_common_config(3_600_000, Path::new("/tmp/x")).is_ok());
+        assert_eq!(
+            validate_common_config(3_600_001, Path::new("/tmp/x")).unwrap_err(),
+            "--interval-ms acima de 3600000 ms não é aceito"
+        );
+        assert_eq!(
+            validate_common_config(1000, Path::new("")).unwrap_err(),
+            "--state-dir vazio"
+        );
     }
 }

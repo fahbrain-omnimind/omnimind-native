@@ -177,14 +177,8 @@ impl ServiceConfig {
     }
 
     fn validate(&self) -> Result<(), ServiceError> {
-        if self.interval_ms > 3_600_000 {
-            return Err(ServiceError::Usage(
-                "--interval-ms acima de 3600000 ms não é aceito".into(),
-            ));
-        }
-        if self.state_dir.as_os_str().is_empty() {
-            return Err(ServiceError::Usage("--state-dir vazio".into()));
-        }
+        omnimind_daemon_core::validate_common_config(self.interval_ms, &self.state_dir)
+            .map_err(ServiceError::Usage)?;
         if self.window < MIN_WINDOW_ROWS || self.window > 4096 {
             return Err(ServiceError::Usage(format!(
                 "--window deve estar em [{MIN_WINDOW_ROWS}, 4096]"
@@ -2166,6 +2160,13 @@ mod tests {
         assert!(parse_args(["--potency-alpha", "2"]).is_err());
         assert!(parse_args(["--embedding-dim", "0"]).is_err());
         assert!(parse_args(["--nope"]).is_err());
+    }
+
+    #[test]
+    fn cli_rejects_common_out_of_range() {
+        assert!(parse_args(["--interval-ms", "3600001"]).is_err());
+        assert!(parse_args(["--state-dir", ""]).is_err());
+        assert!(parse_args(["--interval-ms", "3600000"]).is_ok());
     }
 
     #[test]

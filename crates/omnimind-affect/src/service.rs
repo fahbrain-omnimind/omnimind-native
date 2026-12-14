@@ -271,14 +271,8 @@ impl ServiceConfig {
     }
 
     fn validate(&self) -> Result<(), ServiceError> {
-        if self.interval_ms > 3_600_000 {
-            return Err(ServiceError::Usage(
-                "--interval-ms acima de 3600000 ms não é aceito".into(),
-            ));
-        }
-        if self.state_dir.as_os_str().is_empty() {
-            return Err(ServiceError::Usage("--state-dir vazio".into()));
-        }
+        omnimind_daemon_core::validate_common_config(self.interval_ms, &self.state_dir)
+            .map_err(ServiceError::Usage)?;
         if !(0.0..=6.0).contains(&self.threshold) || !self.threshold.is_finite() {
             return Err(ServiceError::Usage(
                 "--threshold deve estar em [0, 6] sigmas".into(),
@@ -2022,6 +2016,13 @@ mod tests {
         assert!(parse_args(["--membrane-dim", "0"]).is_err());
         assert!(parse_args(["--ema-alpha", "0"]).is_err());
         assert!(parse_args(["--nope"]).is_err());
+    }
+
+    #[test]
+    fn cli_rejects_common_out_of_range() {
+        assert!(parse_args(["--interval-ms", "3600001"]).is_err());
+        assert!(parse_args(["--state-dir", ""]).is_err());
+        assert!(parse_args(["--interval-ms", "3600000"]).is_ok());
     }
 
     #[test]
