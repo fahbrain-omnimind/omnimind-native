@@ -1053,6 +1053,7 @@ async def chat_completions(req: Request) -> JSONResponse:
                 norm_std = None
                 bond_curve = None
                 layer_bands = None
+                dodecatiad_v2 = None
                 if npz_path is not None and np is not None:
                     arr = _load_npz_vectors(npz_path)
                     if arr is not None and arr.ndim == 2 and len(arr) > 0:
@@ -1061,6 +1062,7 @@ async def chat_completions(req: Request) -> JSONResponse:
                         norm_std = round((sum((n - norm_mean) ** 2 for n in norms) / len(norms)) ** 0.5, 6)
                         bond_curve = hc.mps_bond_curve(arr)
                         layer_bands = hc.layer_band_profile(arr)
+                        dodecatiad_v2 = hc.compute_dodecatiad_v2(arr)
                 if tel is not None and bond_curve is not None:
                     tel["bond_curve"] = bond_curve
                 chi_eff = mps_layer.get("chi_eff_mean")
@@ -1088,7 +1090,16 @@ async def chat_completions(req: Request) -> JSONResponse:
                     contract_drift=mps_layer.get("contract_drift"),
                     fidelity_chi4=fidelity_chi4,
                     layer_bands=layer_bands,
+                    dodecatiad_v2=dodecatiad_v2,
                 )
+                dodeca_live = (discharge.get("state") or {}).get("dodecatiad_live")
+                if tel is None and (dodecatiad_v2 is not None or dodeca_live is not None):
+                    tel = payload.setdefault("telemetry", {})
+                if tel is not None:
+                    if dodecatiad_v2 is not None:
+                        tel["dodecatiad_v2"] = dodecatiad_v2
+                    if dodeca_live is not None:
+                        tel["dodecatiad_live"] = dodeca_live
                 headers.update(hc.coupling_headers(discharge))
                 user_msgs = [
                     str(m.get("content") or "")

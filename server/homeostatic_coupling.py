@@ -66,6 +66,11 @@ _EXTRA_COLUMNS = (
     ("svd_entropy_mean", "REAL"),
     ("contract_drift", "REAL"),
     ("fidelity_chi4", "REAL"),
+    ("dodecatiad_live_cycle", "INTEGER"),
+    ("dodecatiad_live_phi", "REAL"),
+    ("dodecatiad_live_maat", "REAL"),
+    ("dodecatiad_live_json", "TEXT"),
+    ("dodecatiad_v2_json", "TEXT"),
 )
 
 
@@ -191,6 +196,65 @@ def _read_json(path: Path) -> dict[str, Any] | None:
         return None
 
 
+_DODECA_LIVE_KEYS = (
+    "phi",
+    "psi",
+    "sigma",
+    "epsilon",
+    "lambda",
+    "axe",
+    "aleph",
+    "plit_contradiction",
+    "maat",
+    "omega",
+    "gamma",
+    "zeta",
+)
+
+
+def _read_dodecatiad_live(root: Path) -> dict[str, Any] | None:
+    """Le o snapshot vivo da Dodecatiade do servidor (fail-open)."""
+    raw = _read_json(root / "integration-loop" / "federation" / "dodecatiad_live.json")
+    if not isinstance(raw, dict):
+        return None
+    houses_raw = raw.get("houses") if isinstance(raw.get("houses"), dict) else {}
+    houses: dict[str, float] = {}
+    for key in _DODECA_LIVE_KEYS:
+        val = _as_float(houses_raw.get(key))
+        if val is not None:
+            houses[key] = round(val, 6)
+    if not houses:
+        return None
+    return {
+        "cycle": raw.get("cycle"),
+        "timestamp_utc": raw.get("timestamp_utc"),
+        "canonical_source": raw.get("canonical_source"),
+        "houses": houses,
+    }
+
+
+def compute_dodecatiad_v2(
+    vecs: Any,
+    mesh_contract: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Calcula as 12 casas da Dodecatiade V2 a partir de hidden states [n, d]."""
+    if np is None or vecs is None:
+        return None
+    try:
+        from .dodecatiad_v2 import compute_dodecatiad_v2_from_hidden_state
+    except ImportError:
+        from server.dodecatiad_v2 import compute_dodecatiad_v2_from_hidden_state
+
+    try:
+        arr = np.asarray(vecs, dtype=np.float32)
+        if arr.ndim != 2 or arr.shape[0] < 1 or arr.shape[1] < 2:
+            return None
+        houses = compute_dodecatiad_v2_from_hidden_state(arr, mesh_contract=mesh_contract)
+        return {k: round(float(v), 6) for k, v in houses.items()}
+    except Exception:
+        return None
+
+
 def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
     """Le o estado vivo dos daemons homeostaticos em run_root (fail-open)."""
     root = run_root or DEFAULT_RUN_ROOT
@@ -198,6 +262,7 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
     affect_raw = _read_json(root / "affect" / "metrics.json") or {}
     cons_raw = _read_json(root / "consciousness" / "metrics.json") or {}
     loop_raw = _read_json(root / "integration-loop" / "metrics.json") or {}
+    dodeca_live = _read_dodecatiad_live(root)
 
     mesh_dom = mesh_raw.get("domain") or {}
     mesh_loss = mesh_dom.get("loss") or {}
@@ -243,6 +308,7 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
             "status": loop_raw.get("status"),
             "phi": _as_float(loop_dom.get("phi") or loop_raw.get("phi")),
         },
+        "dodecatiad_live": dodeca_live,
     }
 
 
@@ -411,6 +477,7 @@ def discharge_turn(
     contract_drift: float | None = None,
     fidelity_chi4: float | None = None,
     layer_bands: tuple[float, float, float] | None = None,
+    dodecatiad_v2: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Descarrega a assinatura do turno LLM no cerebro homeostatico e no SQLite."""
     edges_written = 0
@@ -437,6 +504,13 @@ def discharge_turn(
     mesh = state["mesh"]
     affect = state["affect"]
     loop = state["integration_loop"]
+    dodeca_live = state.get("dodecatiad_live") or {}
+    dodeca_live_houses = dodeca_live.get("houses") or {}
+    dodeca_live_cycle = dodeca_live.get("cycle")
+    dodeca_live_phi = _as_float(dodeca_live_houses.get("phi"))
+    dodeca_live_maat = _as_float(dodeca_live_houses.get("maat"))
+    dodeca_live_json = json.dumps(dodeca_live, sort_keys=True) if dodeca_live else None
+    dodeca_v2_json = json.dumps(dodecatiad_v2, sort_keys=True) if dodecatiad_v2 else None
     ts_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
     gemelo_db.parent.mkdir(parents=True, exist_ok=True)
@@ -452,8 +526,10 @@ def discharge_turn(
                     chi_eff_mean, twonn_dim, svd_entropy_mean, contract_drift,
                     fidelity_chi4, mesh_regime, mesh_loss, mesh_confidence,
                     mesh_anchor_source, affect_dominant, affect_trytes_sum,
-                    integration_phi, anchor_edges_written
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    integration_phi, anchor_edges_written,
+                    dodecatiad_live_cycle, dodecatiad_live_phi, dodecatiad_live_maat,
+                    dodecatiad_live_json, dodecatiad_v2_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     ts_utc,
@@ -477,6 +553,11 @@ def discharge_turn(
                     affect.get("trytes_sum"),
                     loop.get("phi"),
                     edges_written,
+                    int(dodeca_live_cycle) if dodeca_live_cycle is not None else None,
+                    dodeca_live_phi,
+                    dodeca_live_maat,
+                    dodeca_live_json,
+                    dodeca_v2_json,
                 ),
             )
             conn.commit()
@@ -508,6 +589,10 @@ def discharge_turn(
                 "mesh_regime": mesh.get("regime"),
                 "mesh_loss": mesh.get("loss_total"),
                 "affect_dominant": affect.get("dominant_panksepp"),
+                "dodecatiad_live_cycle": dodeca_live_cycle,
+                "dodecatiad_live_phi": dodeca_live_phi,
+                "dodecatiad_live_maat": dodeca_live_maat,
+                "dodecatiad_v2": dodecatiad_v2,
             },
             correlation_id=f"{model_id}:{ts_utc}",
             run_root=run_root,
@@ -521,6 +606,7 @@ def discharge_turn(
         "chi_eff_mean": chi_eff_mean,
         "twonn_dim": twonn_value,
         "fidelity_chi4": fidelity_chi4,
+        "dodecatiad_v2": dodecatiad_v2,
         "bus_seq": bus_seq,
         "state": state,
     }
@@ -555,6 +641,21 @@ def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
         headers["X-OmniMind-Affect-Trytes"] = str(affect["trytes_sum"])
     if loop.get("phi") is not None:
         headers["X-OmniMind-Integration-Phi"] = f"{float(loop['phi']):.4f}"
+    dodeca_live = state.get("dodecatiad_live") or {}
+    dodeca_houses = dodeca_live.get("houses") or {}
+    if dodeca_live.get("cycle") is not None:
+        headers["X-OmniMind-Dodecatiad-Cycle"] = str(dodeca_live["cycle"])
+    if dodeca_houses.get("phi") is not None:
+        headers["X-OmniMind-Dodecatiad-Phi"] = f"{float(dodeca_houses['phi']):.4f}"
+    if dodeca_houses.get("maat") is not None:
+        headers["X-OmniMind-Dodecatiad-Maat"] = f"{float(dodeca_houses['maat']):.4f}"
+    dodeca_v2 = discharge.get("dodecatiad_v2") or {}
+    if dodeca_v2.get("Phi") is not None:
+        headers["X-OmniMind-DodecatiadV2-Phi"] = f"{float(dodeca_v2['Phi']):.4f}"
+    if dodeca_v2.get("Maat") is not None:
+        headers["X-OmniMind-DodecatiadV2-Maat"] = f"{float(dodeca_v2['Maat']):.4f}"
+    if dodeca_v2.get("Lambda") is not None:
+        headers["X-OmniMind-DodecatiadV2-Lambda"] = f"{float(dodeca_v2['Lambda']):.4f}"
     return headers
 
 

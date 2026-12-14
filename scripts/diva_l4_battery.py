@@ -165,6 +165,19 @@ def main() -> int:
             elif isinstance(tel.get("bond_curve"), dict):
                 bond_info = tel["bond_curve"]
 
+            dodeca_v2 = tel.get("dodecatiad_v2")
+            if dodeca_v2 is None and npz_path and npz_path.exists():
+                try:
+                    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+                    from server.dodecatiad_v2 import compute_dodecatiad_v2_from_hidden_state
+                    with np.load(npz_path) as data:
+                        dodeca_v2 = {
+                            k: round(float(v), 6)
+                            for k, v in compute_dodecatiad_v2_from_hidden_state(data["vectors"]).items()
+                        }
+                except Exception:
+                    dodeca_v2 = None
+
             row = {
                 "run": run_idx,
                 "position": pos,
@@ -178,6 +191,8 @@ def main() -> int:
                 "answer_chars": len(answer_text),
                 "telemetry_mps": tel.get("mps_layer"),
                 "bond_curve": bond_info,
+                "dodecatiad_v2": dodeca_v2,
+                "dodecatiad_live": tel.get("dodecatiad_live"),
                 "npz_file": str(npz_path) if npz_path else None,
             }
             all_rows.append(row)

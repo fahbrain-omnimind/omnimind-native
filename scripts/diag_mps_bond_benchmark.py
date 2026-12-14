@@ -136,6 +136,18 @@ def main() -> int:
                     bond_info = _mps_bond_fidelity_curve(data["vectors"])
 
             tel = resp.get("telemetry") or {}
+            dodeca_v2 = tel.get("dodecatiad_v2")
+            if dodeca_v2 is None and npz_path and npz_path.exists():
+                try:
+                    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+                    from server.dodecatiad_v2 import compute_dodecatiad_v2_from_hidden_state
+                    with np.load(npz_path) as data:
+                        dodeca_v2 = {
+                            k: round(float(v), 6)
+                            for k, v in compute_dodecatiad_v2_from_hidden_state(data["vectors"]).items()
+                        }
+                except Exception:
+                    dodeca_v2 = None
             entry = {
                 "run": run_idx,
                 "task": task,
@@ -151,6 +163,8 @@ def main() -> int:
                 "telemetry_mps": tel.get("mps_layer"),
                 "telemetry_motor": tel.get("motor_layer"),
                 "bond_curve": bond_info,
+                "dodecatiad_v2": dodeca_v2,
+                "dodecatiad_live": tel.get("dodecatiad_live"),
                 "npz_file": str(npz_path) if npz_path else None,
             }
             run_results.append(entry)
@@ -172,6 +186,8 @@ def main() -> int:
                 "latency_s": round(dt, 2),
                 "telemetry_mps": tel.get("mps_layer"),
                 "bond_curve": bond_info,
+                "dodecatiad_v2": dodeca_v2,
+                "dodecatiad_live": tel.get("dodecatiad_live"),
             })
 
         snap_path = snap_dir / f"run_{run_idx:02d}.json"
