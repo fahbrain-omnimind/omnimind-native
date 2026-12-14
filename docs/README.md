@@ -1,0 +1,59 @@
+# OmniMind Native — Documentation Index / Índice de Documentação
+
+[Português](../README.md) | [English](../README.en.md)
+
+Welcome. This page is the single entry point to the **public** documentation of
+`omnimind-native`. It is bilingual: each guide keeps its original language
+(Portuguese or English), and the tables below give both a short title and a
+description in both languages.
+
+Legend: **P1–P7** = `dlport` scientific ports; **Dunker** = 5-level mediation in
+`omnimind-affect`; **IIT 4** = `scripts/iit4_mesh_offline.py`.
+
+## Public Guides / Guias públicos
+
+| Document | Title / Título | What it is / O que é |
+|---|---|---|
+| [`ARCHITECTURE.md`](../ARCHITECTURE.md) | Architecture / Arquitetura | Trinity runtime, crate structure and data flow. |
+| [`DEPLOYMENT.md`](../DEPLOYMENT.md) | Deployment / Implantação | VM (supervisord/dual-mode) and real-machine (systemd) installation, units and troubleshooting. |
+| [`QEMU_KERNEL_MODULE.md`](../QEMU_KERNEL_MODULE.md) | QEMU kernel module / Módulo de kernel QEMU | `qemu_kernel_module`, `ivshmem-plain`, `/proc/omnimind` and eBPF constraints. |
+| [`GIT_SYNC.md`](../GIT_SYNC.md) | Git/HuggingFace sync / Sincronização Git/HF | Repository, parquet and upstream sync rules. |
+| [`PORTING_LOG.md`](../PORTING_LOG.md) | Porting log / Log de port | Phase-by-phase history of the Python → Rust/C++ port. |
+| [`docs/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md) | Runtime contract / Contrato de runtime | Daemon contracts, state layout and boundaries between components. |
+| [`docs/RUNTIME_VM.md`](RUNTIME_VM.md) | VM reality / Realidade da VM | What runs where, VM limits and the native `/proc` mode. |
+| [`docs/PUBLIC_PRIVATE_SEPARATION.md`](PUBLIC_PRIVATE_SEPARATION.md) | Public/private separation / Separação público-privado | Code vs state/backup roots, per-tenant data and secrets. |
+| [`docs/I5_POLICY.md`](I5_POLICY.md) | i5 policy / Política i5 | How i5 hardware is used (and not used) as a reference machine. |
+
+Additional long-form docs live in this directory (e.g. `CONTENT_POLICY.md`,
+`PSYCHOANALYTIC_NETWORK_MAP.md`, `PSYCHOANALYTIC_SYSTEM_MAP.md`, `SUPERVISOR_DUAL_MODE.md`);
+they are public engineering material unless clearly marked archival.
+
+## Archived / Historical & Internal Audit Notes / Arquivados e Notas internas de auditoria
+
+These are **historical research and audit artifacts**, not operating guides. They
+record past decisions, audits and cross-review notes and should not be used as
+current runtime references.
+
+- [`docs/studies/`](studies/) — archival studies and audits:
+  `AUDIT_AGY_CPP_WORKSPACE_PHI.md`, `AUDIT_HERMES_CPP_WORKSPACE_PHI.md`,
+  `AUDIT_HERMES_REMAINING_LAYERS.md`, `STUDY_*`, `CROSS_REVIEW_*`,
+  `MAP_KILO_KERNEL_DAEMONS.md`, `D2_KREYSZIG_KAPLAN_NATIVE_IMPLEMENTATION.md`.
+- [`docs/AUDIT_*.md`](AUDIT_DEVIN_ZENODO_V45_V46.md) — Zenodo/audit reports
+  (e.g. `AUDIT_DEVIN_ZENODO_V45_V46.md`,
+  `AUDIT_HERMES_ZENODO_V45_V46.md`, `AUDIT_KILO_ZENODO_V45_V46.md`,
+  `AUDITORIA_CONSOLIDADA_20261209.md`, `AUDITORIA_DATASET_KAGGLE_PAPER_B_20261209.md`).
+- Files such as `CHANGE_INVENTORY_*`, `STATUS_*` and internal audit notes are
+  snapshots of a point in time.
+
+Treat archival material as evidence of past state, never as the current contract;
+for behavior use `docs/RUNTIME_CONTRACT.md`, `docs/RUNTIME_VM.md` and the README.
+
+## Project files
+
+- [`LICENSE`](../LICENSE) — Apache-2.0.
+- [`SECURITY.md`](../SECURITY.md) — vulnerability reporting and secret hygiene.
+- [`CITATION.cff`](../CITATION.cff) — citation metadata.
+- [`CONTRIBUTING.md`](../CONTRIBUTING.md) — contribution and testing process.
+- [`CHANGELOG.md`](../CHANGELOG.md) — release notes.
+- [`docs/index.html`](index.html) — static public page.
+- [`README.md`](../README.md) / [`README.en.md`](../README.en.md) — main readmes.

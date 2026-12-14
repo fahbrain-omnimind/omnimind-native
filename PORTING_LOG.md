@@ -144,10 +144,24 @@ runtime_config/                   # JSON config
 
 ## Next Steps
 
-1. Complete `omnimind-workspace-core` (SharedWorkspace full port)
-2. Complete `omnimind-integration-loop` (IntegrationLoop port)
-3. Create `omnimind-cxx-bridge` for C++ interop
-4. Create `omnimind-nonbinary` for ternary substrate unification
-5. Set up GitHub Actions CI/CD
-6. Test dual-mode deployment (VM + bare metal)
-7. Validate i5 bare metal installation
+> Status (2026-12-14): the items below are already implemented and verified and
+> are listed here only as historical pending work. They are **not** outstanding
+> tasks:
+
+- [x] `omnimind-bus` — SQLite WAL message bus (`bus.sqlite`).
+- [x] `omnimind-phenomenology` — Poirazi–Koch dendritic qualia, Lacanian
+  symbolic field, `MeaningMaker`, GWT ignition and `DreamObserver`.
+- [x] `dlport` P1–P7 — the full scientific port (`omnimind-dl-core`,
+  `-fit`, `-stats`, `-dyn`, `-bo`, `-pde`, `-mcda`).
+- [x] Dunker 5-level mediation (`crates/omnimind-affect/src/dunker.rs`).
+- [x] `scripts/iit4_mesh_offline.py` — offline empirical IIT 4.0 analysis
+  (`estimate_substrate`, `substrate.complexes`, `phi_posterior`, cost telemetry).
+
+Remaining open work (P0):
+1. Implement 104D (currently documentation only).
+2. Real kernel space (`/proc/omnimind`, `.ko`, eBPF) via QEMU TCG guest or the
+   user's real machine.
+3. Complete the 14-service supervisord configuration in
+   `/etc/supervisor/conf.d/` (privileged turn).
+4. Human-model interaction tutelage native port and content-policy rollout.
+5. Validate i5 bare-metal installation and dual-mode VM+hardware deployment.

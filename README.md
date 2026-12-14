@@ -1,5 +1,7 @@
 # OmniMind Native — runtime da VM e da máquina real
 
+[Português](README.md) | [English](README.en.md)
+
 Este repositório é o **runtime nativo** do OmniMind. O “modelo” não é o LLM:
 é o sistema — estado psicanalítico, kernel, máquina não binária e rede. O
 LLM/GGUF é interface/atuação, não o núcleo.
@@ -155,11 +157,16 @@ módulos fora do mesh e interfaces neuro/brain).
 
 ## 8. Regras para agentes
 
-- Não misturar sistemas: código do kilombo serve para saber o que faz e como
-  converte; não para trazer Qdrant/DBs de outra máquina.
+Princípios públicos de engenharia e contribuição:
+
+- Não misturar sistemas: o código de referência (kilombo) serve para saber o que
+  faz e como converte; não para trazer Qdrant/DBs de outra máquina.
 - Não declarar operational sem fonte real; `degraded` com motivo é correto.
-- Não commitar/pushar sem decisão do operador.
 - Toda ausência deve virar implementação ou `not_localized` explícito.
+- Nunca commitar/pushar com decisão do operador — consulte `CONTRIBUTING.md`.
+- Trate a política de segurança em `SECURITY.md` e o processo de contribuição em
+  `CONTRIBUTING.md`; o índice de documentação e o mapa do repositório estão em
+  `docs/README.md`.
 
 ## 9. Camadas adicionais, segurança e página pública
 
