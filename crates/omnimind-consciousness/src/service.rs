@@ -1945,6 +1945,50 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         .and_then(|b| b.load_cursor(SERVICE_NAME).ok())
         .unwrap_or(0);
 
+    /// P1-1: load the persisted inbound bus trace (phi + cumulative acks) so
+    /// metrics.json and the daemon state survive a restart. The bus cursor is
+    /// always durable in `bus.sqlite`; missing keys yield (None, 0).
+    fn load_bus_trace(conn: &rusqlite::Connection) -> (Option<f64>, usize) {
+        let phi = conn
+            .query_row(
+                "SELECT value FROM service_state WHERE key = 'bus_integration_phi'",
+                [],
+                |r| r.get::<_, String>(0),
+            )
+            .ok()
+            .and_then(|v| v.parse::<f64>().ok())
+            .filter(|v| v.is_finite());
+        let acked: usize = conn
+            .query_row(
+                "SELECT value FROM service_state WHERE key = 'bus_events_acked'",
+                [],
+                |r| r.get::<_, String>(0),
+            )
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(0);
+        (phi, acked)
+    }
+
+    let (mut last_bus_phi, mut last_bus_acked) = load_bus_trace(&conn);
+    let mut last_bus_cursor = bus_cursor;
+
+    /// P1-1: record the inbound integration-bus trace in a metrics document.
+    /// `phi` is the newest inbound phi seen (None if none), `events_acked` is
+    /// the cumulative ack count (persisted across restarts), and `cursor` is
+    /// the bus cursor after the last sync. Values are observations only and
+    /// never override the daemon's own phi.
+    fn enrich_bus_trace(doc: &mut Value, phi: Option<f64>, events_acked: usize, cursor: i64) {
+        if let Some(obj) = doc.as_object_mut() {
+            obj.insert(
+                "bus_integration_phi".into(),
+                phi.map(|p| json!(p)).unwrap_or(Value::Null),
+            );
+            obj.insert("bus_events_acked".into(), json!(events_acked));
+            obj.insert("bus_cursor".into(), json!(cursor));
+        }
+    }
+
     if !stopped_by_signal {
         loop {
             if shutdown_requested() {
@@ -2012,7 +2056,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
                 outcome.reason.as_deref(),
                 cfg,
             );
-            let doc = metrics_document(
+            let mut doc = metrics_document(
                 cfg,
                 pid,
                 started_at,
@@ -2026,16 +2070,34 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
                 last_error.as_deref(),
                 domain,
             );
-            write_metrics(&metrics_path, &doc)?;
-            let _ = omnimind_bus::sync_specialist_doc(
+            // P1-1: keep the inbound integration-bus trace instead of discarding it.
+            let bus_sync = omnimind_bus::sync_specialist_doc_with_outcome(
                 bus_handle.as_ref(),
                 SERVICE_NAME,
                 "consciousness.core",
                 &doc,
                 &mut bus_cursor,
             );
+            // Bounded feedback: `bus_integration_phi` is the phi of the newest
+            // `integration.cycle` event, clamped to the documented IIT [0,1] range,
+            // and is an observation only — it never overrides the daemon's own phi.
+            let inbound_phi = bus_sync.integration_phi.map(|p| p.clamp(0.0, 1.0));
+            if inbound_phi.is_some() {
+                last_bus_phi = inbound_phi;
+            }
+            last_bus_acked += bus_sync.events_acked;
+            last_bus_cursor = bus_sync.cursor;
+            enrich_bus_trace(&mut doc, last_bus_phi, last_bus_acked, last_bus_cursor);
+            write_metrics(&metrics_path, &doc)?;
 
             let ts = now_epoch();
+            state_put(
+                &conn,
+                "bus_integration_phi",
+                &last_bus_phi.map(|p| format!("{p:.9}")).unwrap_or_else(|| "null".into()),
+                ts,
+            )?;
+            state_put(&conn, "bus_events_acked", &last_bus_acked.to_string(), ts)?;
             state_put(&conn, "cycles_total", &total.to_string(), ts)?;
             state_put(&conn, "last_status", status, ts)?;
             state_put(&conn, "last_cycle", &outcome.snap.cycle.to_string(), ts)?;
@@ -2096,7 +2158,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         .as_ref()
         .map(|o| u64::from(o.snap.cycle))
         .unwrap_or(0);
-    let doc = metrics_document(
+    let mut doc = metrics_document(
         cfg,
         pid,
         started_at,
@@ -2113,6 +2175,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         last_error.as_deref(),
         domain,
     );
+    enrich_bus_trace(&mut doc, last_bus_phi, last_bus_acked, last_bus_cursor);
     write_metrics(&metrics_path, &doc)?;
 
     println!(

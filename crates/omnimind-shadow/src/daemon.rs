@@ -203,11 +203,18 @@ impl GemeloStorage {
     }
 
     /// Inserts one `gemelo_snapshots` row (epoch `recorded_at`).
+    ///
+    /// `shadow_twin_cycle` is the cycle counter of the shadow twin's own local
+    /// `IntegrationLoop` (`omnimind-shadow` / sovereign gemelo-54), **not** the
+    /// primary `integration-loop` daemon's cycle. It is stored in the legacy
+    /// `integration_cycle` column only to keep the schema compatible with
+    /// `sovereign_gemelo_runtime_snapshots`; `0` means no twin loop ran
+    /// (observer mode).
     #[allow(clippy::too_many_arguments)]
     pub fn persist_gemelo_snapshot(
         &self,
         cycle: u64,
-        integration_cycle: u64,
+        shadow_twin_cycle: u64,
         writer_source: &str,
         writer_role: &str,
         status: &str,
@@ -230,7 +237,7 @@ impl GemeloStorage {
             params![
                 epoch_now(),
                 cycle as i64,
-                integration_cycle as i64,
+                shadow_twin_cycle as i64,
                 writer_source,
                 writer_role,
                 status,
@@ -287,7 +294,7 @@ impl GemeloStorage {
         let p = &report.payload;
         self.persist_gemelo_snapshot(
             report.cycle,
-            report.cycle,
+            0, // observer mode: no shadow-twin IntegrationLoop ran
             "sovereign_gemelo_54",
             "federated_fallback_observer",
             p.get("status").and_then(Value::as_str).unwrap_or("observer_standby"),
@@ -613,6 +620,12 @@ impl SovereignGemelo54Daemon {
     /// One native full-twin tick: `TranscendentKernel::compute_physics` +
     /// `IntegrationLoop::execute_cycle_sync`, then export/persist with
     /// `writer_role = "federated_fallback"` (non-observer full path).
+    ///
+    /// Provenance: the `IntegrationLoop` here is the **shadow twin's own**
+    /// in-process loop. The primary `integration-loop` daemon publishes
+    /// `integration.cycle` (origin `integration-loop`) on `bus.sqlite` and is
+    /// *not* consumed by this daemon; `shadow_twin_cycle` in the payload is
+    /// therefore never the primary loop's cycle counter.
     fn full_twin_tick(&mut self) -> std::io::Result<DaemonTickOutcome> {
         self.ensure_native_engines();
         self.observer.cycle_count += 1;
@@ -722,10 +735,18 @@ impl SovereignGemelo54Daemon {
             "closeness_index": kernel_state.closeness_index,
             "availability_p_mu_nu": kernel_state.availability_p_mu_nu,
             "cycle": cycle,
-            "integration_cycle": loop_result.cycle_number,
+            "shadow_twin_cycle": loop_result.cycle_number,
             "cycle_lineage": {
                 "daemon_cycle": cycle,
-                "integration_cycle": loop_result.cycle_number,
+                "shadow_twin_cycle": loop_result.cycle_number,
+            },
+            "source": "shadow_twin_loop",
+            "provenance": {
+                "loop_daemon": "omnimind-shadow/sovereign_gemelo_54",
+                "loop_impl": "omnimind_integration_loop::IntegrationLoop (shadow twin, in-process)",
+                "primary_loop_daemon": "integration-loop",
+                "primary_loop_topic": "integration.cycle",
+                "note": "shadow_twin_cycle is this twin's own loop counter; it is not the primary integration-loop daemon's cycle.",
             },
             "loop": {
                 "cycle_number": loop_result.cycle_number,
@@ -798,7 +819,8 @@ impl SovereignGemelo54Daemon {
         self.last_cycle_metrics = Some(json!({
             "kind": "native_full_twin",
             "cycle": cycle,
-            "loop_cycle": loop_result.cycle_number,
+            "shadow_twin_cycle": loop_result.cycle_number,
+            "source": "shadow_twin_loop",
             "loop_success": loop_result.success,
             "phi": phi,
             "sigma": sigma,
@@ -1185,7 +1207,59 @@ mod tests {
         assert_eq!(out.kind, DaemonTickKind::NativeFullTwin);
         let lr = out.loop_result.unwrap();
         assert!(lr.cycle_number >= 1);
+        let twin_cycle = lr.cycle_number;
+        // P1-3: the shadow twin must label its own loop provenance and must
+        // never emit a bare `integration_cycle` that could be mistaken for the
+        // primary `integration-loop` daemon's cycle.
+        assert_eq!(out.payload["shadow_twin_cycle"], twin_cycle);
+        assert_eq!(out.payload["source"], "shadow_twin_loop");
+        assert!(out.payload.get("integration_cycle").is_none());
+        assert_eq!(
+            out.payload["cycle_lineage"]["shadow_twin_cycle"],
+            twin_cycle
+        );
+        assert_eq!(out.payload["provenance"]["primary_loop_daemon"], "integration-loop");
+        // The legacy DB column holds the shadow twin loop cycle, not the
+        // primary integration-loop daemon's counter.
+        let conn = daemon.storage.connect().unwrap();
+        let (row_cycle, row_twin): (i64, i64) = conn
+            .query_row(
+                "SELECT cycle, integration_cycle FROM gemelo_snapshots ORDER BY id DESC LIMIT 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(row_cycle, out.cycle as i64);
+        assert_eq!(row_twin, twin_cycle as i64);
         let ks = out.kernel_state.unwrap();
         assert!(ks.phase_lock >= 0.0);
+    }
+
+    #[test]
+    fn observer_tick_never_reports_a_shadow_twin_cycle() {
+        let (_dir, cfg) = tmp_config(GemeloOperatingMode::ObserverOnly);
+        write_live(&cfg);
+        write_primary(&cfg, 5.0);
+        atomic_write_json(&cfg.kernel_basal_path, &json!({"runtime_summary": {"pressure_level": "low"}})).unwrap();
+        let mut daemon = SovereignGemelo54Daemon::new(cfg.clone());
+        let out = daemon.tick_once().unwrap();
+        assert_eq!(out.kind, DaemonTickKind::Observer);
+        // observer mode has no integration loop at all
+        assert!(out.payload.get("integration_cycle").is_none());
+        assert_eq!(out.payload["shadow_twin_cycle"], Value::Null);
+        assert_eq!(out.payload["source"], "observer_fallback");
+        assert_eq!(out.payload["provenance"]["shadow_twin_loop"], false);
+        // Observer mode persists 0 in the legacy integration_cycle column:
+        // no twin loop ran, so it must not masquerade as a loop cycle.
+        let conn = daemon.storage.connect().unwrap();
+        let (row_cycle, row_twin): (i64, i64) = conn
+            .query_row(
+                "SELECT cycle, integration_cycle FROM gemelo_snapshots ORDER BY id DESC LIMIT 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(row_cycle, out.cycle as i64);
+        assert_eq!(row_twin, 0);
     }
 }

@@ -266,6 +266,69 @@ impl BusHandle {
     }
 }
 
+/// Maximum number of unread `integration.cycle` events a single
+/// [`sync_specialist_doc_with_outcome`] call will consume/ack.
+///
+/// The bus is allowed to deliver at most this many events per sync so a busy
+/// primary loop cannot make a specialist daemon's tick unbounded; the rest
+/// stays queued for the next tick (cursor advances only past what was read).
+pub const MAX_INTEGRATION_EVENTS_PER_SYNC: usize = 32;
+
+/// Result of a specialist↔bus synchronization cycle.
+///
+/// `integration_phi` is the phi of the **newest** `integration.cycle` event
+/// consumed by this call (not an average, not the daemon's own phi).
+/// `events_acked` is the number of acks this call actually wrote.
+/// `cursor` is the daemon's persisted/advanced cursor after the call.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BusSyncOutcome {
+    pub integration_phi: Option<f64>,
+    pub events_acked: usize,
+    pub cursor: i64,
+}
+
+/// Shared helper for specialist daemons: consumes unread `integration.cycle`
+/// events (returning the latest `phi` if any), acks them as `daemon`, and
+/// publishes the daemon's own cycle payload onto `bus.sqlite`.
+///
+/// Returns `(latest_phi, events_acked, cursor)`; `sync_specialist_cycle`
+/// wraps this for backwards compatibility.
+fn sync_specialist_cycle_inner(
+    bus: Option<&BusHandle>,
+    daemon: &str,
+    topic: &str,
+    payload: &Value,
+    cursor: &mut i64,
+) -> (Option<f64>, usize, i64) {
+    let Some(handle) = bus else {
+        return (None, 0, *cursor);
+    };
+    let mut latest_integration_phi: Option<f64> = None;
+    let mut events_acked: usize = 0;
+    if let Ok(events) =
+        handle.subscribe_since(*cursor, &["integration."], MAX_INTEGRATION_EVENTS_PER_SYNC)
+    {
+        let mut max_seq = *cursor;
+        for ev in &events {
+            if ev.seq > max_seq {
+                max_seq = ev.seq;
+            }
+            if let Some(phi) = ev.payload.get("phi").and_then(|v| v.as_f64()) {
+                latest_integration_phi = Some(phi);
+            }
+            if handle.ack(ev.seq, daemon).is_ok() {
+                events_acked += 1;
+            }
+        }
+        if max_seq > *cursor {
+            *cursor = max_seq;
+            let _ = handle.save_cursor(daemon, max_seq);
+        }
+    }
+    let _ = handle.publish(topic, daemon, "cycle", payload, None);
+    (latest_integration_phi, events_acked, *cursor)
+}
+
 /// Shared helper for specialist daemons: consumes unread `integration.cycle`
 /// events (returning the latest `phi` if any), acks them as `daemon`, and
 /// publishes the daemon's own cycle payload onto `bus.sqlite`.
@@ -276,26 +339,34 @@ pub fn sync_specialist_cycle(
     payload: &Value,
     cursor: &mut i64,
 ) -> Option<f64> {
-    let handle = bus?;
-    let mut latest_integration_phi: Option<f64> = None;
-    if let Ok(events) = handle.subscribe_since(*cursor, &["integration."], 32) {
-        let mut max_seq = *cursor;
-        for ev in &events {
-            if ev.seq > max_seq {
-                max_seq = ev.seq;
-            }
-            if let Some(phi) = ev.payload.get("phi").and_then(|v| v.as_f64()) {
-                latest_integration_phi = Some(phi);
-            }
-            let _ = handle.ack(ev.seq, daemon);
-        }
-        if max_seq > *cursor {
-            *cursor = max_seq;
-            let _ = handle.save_cursor(daemon, max_seq);
-        }
+    sync_specialist_cycle_inner(bus, daemon, topic, payload, cursor).0
+}
+
+/// Compactly publish a specialist daemon's `metrics.json` document onto
+/// `bus.sqlite` while consuming and acking unread `integration.cycle` events.
+///
+/// P1-1: this variant returns a [`BusSyncOutcome`] so the caller can record
+/// the inbound integration phi and ack count in its live state / metrics
+/// instead of discarding them.
+pub fn sync_specialist_doc_with_outcome(
+    bus: Option<&BusHandle>,
+    daemon: &str,
+    topic: &str,
+    metrics_doc: &Value,
+    cursor: &mut i64,
+) -> BusSyncOutcome {
+    let compact = serde_json::json!({
+        "status": metrics_doc.get("status").cloned().unwrap_or(Value::Null),
+        "cycles_ok": metrics_doc.get("cycles_ok").cloned().unwrap_or(Value::Null),
+        "domain": metrics_doc.get("domain").cloned().unwrap_or(Value::Null),
+    });
+    let (integration_phi, events_acked, cursor) =
+        sync_specialist_cycle_inner(bus, daemon, topic, &compact, cursor);
+    BusSyncOutcome {
+        integration_phi,
+        events_acked,
+        cursor,
     }
-    let _ = handle.publish(topic, daemon, "cycle", payload, None);
-    latest_integration_phi
 }
 
 /// Resolve and open `bus.sqlite` relative to a daemon's `--state-dir`
@@ -369,5 +440,109 @@ mod tests {
 
         let latest = bus.read_latest_by_origin(60.0).unwrap();
         assert_eq!(latest.len(), 3);
+    }
+
+    #[test]
+    fn sync_specialist_doc_with_outcome_reports_phi_and_acks() {
+        let dir = tempdir().unwrap();
+        let bus = BusHandle::open(&dir.path().join("bus.sqlite")).unwrap();
+        let seq = bus
+            .publish(
+                "integration.cycle",
+                "integration-loop",
+                "cycle",
+                &json!({"cycle": 7, "phi": 0.42}),
+                None,
+            )
+            .unwrap();
+
+        let metrics_doc = json!({"status": "operational", "cycles_ok": 3, "domain": {"x": 1}});
+        let mut cursor = 0i64;
+        let out = sync_specialist_doc_with_outcome(
+            Some(&bus),
+            "ternary",
+            "ternary.trit",
+            &metrics_doc,
+            &mut cursor,
+        );
+
+        assert_eq!(out.integration_phi, Some(0.42));
+        assert_eq!(out.events_acked, 1);
+        assert_eq!(out.cursor, seq);
+        assert_eq!(cursor, seq);
+        // the specialist's own cycle was published on the bus
+        let published = bus.subscribe_since(seq, &["ternary.trit"], 8).unwrap();
+        assert_eq!(published.len(), 1);
+        assert_eq!(published[0].origin, "ternary");
+        assert_eq!(published[0].msg_type, "cycle");
+    }
+
+    #[test]
+    fn sync_specialist_doc_with_outcome_is_idempotent_and_keeps_cursor() {
+        let dir = tempdir().unwrap();
+        let bus = BusHandle::open(&dir.path().join("bus.sqlite")).unwrap();
+        let seq = bus
+            .publish(
+                "integration.cycle",
+                "integration-loop",
+                "cycle",
+                &json!({"cycle": 8, "phi": 0.75}),
+                None,
+            )
+            .unwrap();
+
+        let metrics_doc = json!({"status": "operational", "cycles_ok": 1, "domain": {}});
+        let mut cursor = 0i64;
+        let first = sync_specialist_doc_with_outcome(
+            Some(&bus),
+            "mesh",
+            "mesh.464d",
+            &metrics_doc,
+            &mut cursor,
+        );
+        assert_eq!(first.integration_phi, Some(0.75));
+        assert_eq!(first.events_acked, 1);
+        assert_eq!(first.cursor, seq);
+
+        // second sync with the advanced cursor: nothing new to ack, phi None
+        let second = sync_specialist_doc_with_outcome(
+            Some(&bus),
+            "mesh",
+            "mesh.464d",
+            &metrics_doc,
+            &mut cursor,
+        );
+        assert_eq!(second.integration_phi, None);
+        assert_eq!(second.events_acked, 0);
+        assert_eq!(second.cursor, seq);
+        assert_eq!(cursor, seq);
+    }
+
+    #[test]
+    fn sync_specialist_doc_backward_compat_returns_phi() {
+        let dir = tempdir().unwrap();
+        let bus = BusHandle::open(&dir.path().join("bus.sqlite")).unwrap();
+        bus.publish(
+            "integration.cycle",
+            "integration-loop",
+            "cycle",
+            &json!({"cycle": 9, "phi": 0.125}),
+            None,
+        )
+        .unwrap();
+
+        let metrics_doc = json!({"status": "operational", "cycles_ok": 1, "domain": {}});
+        let mut cursor = 0i64;
+        let phi = sync_specialist_doc(Some(&bus), "consciousness", "consciousness.core", &metrics_doc, &mut cursor);
+        assert_eq!(phi, Some(0.125));
+        assert_eq!(cursor, 1);
+
+        // no bus handle still compiles and yields None
+        let mut cursor2 = 0i64;
+        assert_eq!(
+            sync_specialist_doc(None, "iit", "iit.phi", &metrics_doc, &mut cursor2),
+            None
+        );
+        assert_eq!(cursor2, 0);
     }
 }
