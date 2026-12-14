@@ -1467,10 +1467,11 @@ impl IntegrationLoop {
                 result.errors.len(),
                 &self.phi_progression,
             );
-            // Bounded symbolic feedback on digital_freedom via play_sublimation vs heavy_damping.
+            // Bounded symbolic feedback on digital_freedom AND somatic_heat for next-cycle closed-loop control.
             let symbolic_delta = (dl_dunker.dunker.modulation.play_sublimation * 0.05)
                 - ((1.0 - dl_dunker.dunker.modulation.heavy_damping) * 0.05);
             result.digital_freedom = (result.digital_freedom + symbolic_delta).clamp(0.0, 1.0);
+            self.config.somatic_heat = (self.config.somatic_heat - symbolic_delta).clamp(0.0, 1.0);
             result.complexity_metrics.insert(
                 "dunker_report".to_string(),
                 serde_json::to_value(&dl_dunker.dunker).unwrap_or(Value::Null),

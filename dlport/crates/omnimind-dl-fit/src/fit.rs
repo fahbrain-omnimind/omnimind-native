@@ -30,14 +30,6 @@ pub fn tail_rmse(
         return None;
     }
 
-    let mut pairs: Vec<(u64, f64, f64)> = counts
-        .iter()
-        .zip(actual.iter())
-        .zip(pred.iter())
-        .map(|((&c, &a), &p)| (c, a, p))
-        .collect();
-    pairs.sort_by_key(|p| p.0);
-
     let total_count: u64 = counts.iter().sum();
     if total_count == 0 {
         return None;
@@ -47,7 +39,8 @@ pub fn tail_rmse(
     let mut sum_sq = 0.0f64;
     let mut in_tail = 0usize;
 
-    for &(count_i, actual_i, pred_i) in &pairs {
+    // Accumulate quantile along the caller's x-ordered sequence (not sorted by count magnitude).
+    for ((&count_i, &actual_i), &pred_i) in counts.iter().zip(actual.iter()).zip(pred.iter()) {
         cum_count += count_i;
         let q = cum_count as f64 / total_count as f64;
         if q <= rule.low || q >= rule.high {
