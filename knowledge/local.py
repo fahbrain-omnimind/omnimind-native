@@ -191,25 +191,52 @@ def _has_private_component(path: Path, stop: Path) -> bool:
         current = current.parent
 
 
+def _allowed_base_roots() -> tuple[Path, ...]:
+    bases: list[Path] = [
+        Path("/content").resolve(),
+        (Path.home() / ".local" / "share" / "omnimind").resolve(),
+    ]
+    for root in DEFAULT_ROOTS:
+        bases.append(Path(root).resolve())
+    for env_var in ("OMNI_KNOWLEDGE_ROOTS", "OMNI_KNOWLEDGE_ARCHIVES", "OMNI_KNOWLEDGE_DBS"):
+        raw_env = os.environ.get(env_var, "")
+        for part in raw_env.split(os.pathsep):
+            if part:
+                try:
+                    bases.append(Path(os.path.abspath(os.path.expanduser(part))).resolve())
+                except OSError:
+                    continue
+    return tuple(dict.fromkeys(bases))
+
+
+def _is_within_root(candidate: Path, base: Path) -> bool:
+    try:
+        return os.path.commonpath([str(candidate), str(base)]) == str(base)
+    except ValueError:
+        return False
+
+
 def _validated_read_path(raw: str | Path, *, expect_dir: bool) -> Path | None:
     """Resolve and validate an existing read-only input path.
 
-    Paths below the system temporary directory are accepted only when a
-    directory on the path is private (0700, owned by the current user). This
-    avoids reading through shared, attacker-writable directories while still
-    allowing explicit opt-in to a private temp path.
+    Paths must reside within an explicitly allowed base root, or within a
+    private (0700, owned by the current user) directory under the system
+    temporary directory.
     """
     raw_str = str(raw)
-    if "\x00" in raw_str or ".." in Path(raw_str).parts:
+    if not raw_str or "\x00" in raw_str or ".." in Path(raw_str).parts:
         return None
+    expanded = os.path.abspath(os.path.expanduser(raw_str))
     try:
-        resolved = Path(raw_str).expanduser().resolve()
+        resolved = Path(os.path.realpath(expanded))
     except OSError:
         return None
+    temp = Path(tempfile.gettempdir()).resolve()
     if _is_public_temp_path(resolved):
-        temp = Path(tempfile.gettempdir()).resolve()
         if not _has_private_component(resolved, temp):
             return None
+    elif not any(_is_within_root(resolved, base) for base in _allowed_base_roots()):
+        return None
     if expect_dir:
         return resolved if resolved.is_dir() else None
     return resolved if resolved.is_file() else None
@@ -237,13 +264,13 @@ def _priority(name: str) -> int:
 
 def _resolve_roots(roots: Sequence[str] | None) -> list[Path]:
     if roots:
-        candidates = [Path(p).expanduser() for p in roots if p]
+        candidates: Sequence[str | Path] = [p for p in roots if p]
     else:
         env = os.environ.get("OMNI_KNOWLEDGE_ROOTS")
         if env:
-            candidates = [Path(p).expanduser() for p in env.split(os.pathsep) if p]
+            candidates = [p for p in env.split(os.pathsep) if p]
         else:
-            candidates = [Path(p) for p in DEFAULT_ROOTS]
+            candidates = list(DEFAULT_ROOTS)
     validated: list[Path] = []
     for candidate in candidates:
         resolved = _validated_read_path(candidate, expect_dir=True)
@@ -383,11 +410,11 @@ def search_text(
 
 def _archive_paths(archives: Sequence[str] | None) -> list[Path]:
     if archives:
-        candidates = [Path(p).expanduser() for p in archives if p]
+        candidates: Sequence[str | Path] = [p for p in archives if p]
     else:
         env = os.environ.get("OMNI_KNOWLEDGE_ARCHIVES")
         if env:
-            candidates = [Path(p).expanduser() for p in env.split(os.pathsep) if p]
+            candidates = [p for p in env.split(os.pathsep) if p]
         else:
             found: set[Path] = set()
             for pattern in DEFAULT_ARCHIVE_GLOBS:
@@ -584,7 +611,7 @@ def search_sqlite(
     db_paths: list[Path] = []
     errors: list[dict[str, str]] = []
     for raw in dbs or _default_dbs():
-        db = _validated_read_path(Path(raw).expanduser(), expect_dir=False)
+        db = _validated_read_path(raw, expect_dir=False)
         if db is None:
             errors.append({"db": str(raw), "error": "not found or not a safe read path"})
             continue

@@ -505,7 +505,7 @@ def _npz_item(path: Path) -> dict[str, Any]:
                     info["nan"] = 0
                 item["vectors"] = info
     except Exception as exc:  # noqa: BLE001
-        item["error"] = f"{type(exc).__name__}: {exc}"
+        item["error"] = type(exc).__name__
     return item
 
 
@@ -539,7 +539,7 @@ def _activation_summary(
         return {
             "configured_exists": False,
             "status": "no_data",
-            "reason": f"activation dir unavailable: {exc}",
+            "reason": f"activation_dir_unavailable:{type(exc).__name__}",
             "count": 0,
             "empty": False,
             "ignored_non_regular": 0,
@@ -596,7 +596,7 @@ def _steer_summary(path: Path) -> dict[str, Any]:
             "ok": False,
             "active": None,
             "source": "path_rejected",
-            "error": f"{type(exc).__name__}: {exc}",
+            "error": type(exc).__name__,
         }
     if not resolved.exists():
         return {
@@ -623,7 +623,7 @@ def _steer_summary(path: Path) -> dict[str, Any]:
             "ok": False,
             "active": None,
             "source": "corrupt",
-            "error": f"{type(exc).__name__}: {exc}",
+            "error": type(exc).__name__,
         }
     if not isinstance(state, dict):
         return {

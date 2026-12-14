@@ -15,7 +15,15 @@ RUN_ROOT = Path(
     os.getenv("OMNIMIND_RUN_ROOT")
     or str(Path.home() / ".local" / "share" / "omnimind" / "run")
 )
-OUT_PATH = Path("/tmp/omnimind/audits/LIVE_TIME_SERIES_ANALYSIS.md")
+OUT_PATH = (
+    Path(
+        os.getenv(
+            "OMNIMIND_AUDIT_DIR",
+            str(Path.home() / ".local" / "share" / "omnimind" / "audits"),
+        )
+    )
+    / "LIVE_TIME_SERIES_ANALYSIS.md"
+)
 
 
 def _ro(rel: str) -> sqlite3.Connection:
