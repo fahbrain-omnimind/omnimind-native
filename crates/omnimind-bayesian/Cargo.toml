@@ -12,6 +12,7 @@ system-blas = []
 
 [dependencies]
 omnimind-service-cli = { path = "../omnimind-service-cli" }
+omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-bus = { path = "../omnimind-bus" }
 nalgebra = "0.33"
 statrs = "0.18"

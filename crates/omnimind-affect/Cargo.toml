@@ -8,6 +8,7 @@ description = "Dual-track (f64 + Kleene Trit/Tryte) psychoaffective port: Dunker
 
 [dependencies]
 omnimind-service-cli = { path = "../omnimind-service-cli" }
+omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-bus = { path = "../omnimind-bus" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }

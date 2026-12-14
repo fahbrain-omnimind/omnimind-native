@@ -31,11 +31,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Once;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::{
     bayesian_risk_decide, compute_cross_prediction_pair, compute_exact_elbo,
@@ -95,51 +91,25 @@ pub enum ServiceError {
     Substrate(String),
 }
 
-// ---------------------------------------------------------------------------
-// Sinais
-// ---------------------------------------------------------------------------
-
-static SHUTDOWN: AtomicBool = AtomicBool::new(false);
-static SIGNALS: Once = Once::new();
-
-extern "C" fn handle_signal(_sig: libc::c_int) {
-    SHUTDOWN.store(true, Ordering::Release);
+impl From<omnimind_daemon_core::DaemonError> for ServiceError {
+    fn from(err: omnimind_daemon_core::DaemonError) -> Self {
+        match err {
+            omnimind_daemon_core::DaemonError::Io(e) => Self::Io(e),
+            omnimind_daemon_core::DaemonError::Sqlite(e) => Self::Sqlite(e),
+            omnimind_daemon_core::DaemonError::Json(e) => Self::Json(e),
+            omnimind_daemon_core::DaemonError::Usage(s) => Self::Usage(s),
+        }
+    }
 }
 
-/// `true` quando SIGTERM/SIGINT (ou [`request_shutdown`]) pediu parada.
-pub fn shutdown_requested() -> bool {
-    SHUTDOWN.load(Ordering::Acquire)
-}
-
-/// Pede parada graciosa programaticamente (mesma via do sinal).
-pub fn request_shutdown() {
-    SHUTDOWN.store(true, Ordering::Release);
-}
-
-/// Limpa o pedido de parada (usado por testes in-process).
-pub fn clear_shutdown() {
-    SHUTDOWN.store(false, Ordering::Release);
-}
+pub use omnimind_daemon_core::{
+    clear_shutdown, enrich_bus_trace, journal_mode, load_bus_trace, metric, metric_or_null,
+    now_epoch, pid_alive, request_shutdown, shutdown_requested, sleep_interruptible, state_get,
+};
 
 /// Instala handlers de SIGTERM/SIGINT (idempotente).
 pub fn install_signal_handlers() -> Result<(), ServiceError> {
-    let mut result = Ok(());
-    SIGNALS.call_once(|| {
-        for sig in [libc::SIGTERM, libc::SIGINT] {
-            let previous = unsafe {
-                libc::signal(
-                    sig,
-                    handle_signal as extern "C" fn(libc::c_int) as usize as libc::sighandler_t,
-                )
-            };
-            if previous == libc::SIG_ERR {
-                result = Err(ServiceError::Usage(format!(
-                    "não foi possível instalar handler para o sinal {sig}"
-                )));
-            }
-        }
-    });
-    result
+    Ok(omnimind_daemon_core::install_signal_handlers()?)
 }
 
 // ---------------------------------------------------------------------------
@@ -340,13 +310,6 @@ where
 // Utilidades
 // ---------------------------------------------------------------------------
 
-fn now_epoch() -> f64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-}
-
 /// SHA curto do build (injetado por `build.rs`).
 pub fn build_id() -> &'static str {
     option_env!("OMNIMIND_BUILD_SHA").unwrap_or("unknown")
@@ -354,35 +317,7 @@ pub fn build_id() -> &'static str {
 
 /// Escrita atômica (`.tmp` + fsync + rename + fsync do diretório).
 pub fn atomic_write(path: &Path, body: &str) -> Result<(), ServiceError> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let tmp = PathBuf::from(format!("{}.tmp", path.display()));
-    {
-        let mut file = fs::File::create(&tmp)?;
-        file.write_all(body.as_bytes())?;
-        file.sync_all()?;
-    }
-    fs::rename(&tmp, path)?;
-    if let Some(parent) = path.parent() {
-        if let Ok(dir) = fs::File::open(parent) {
-            let _ = dir.sync_all();
-        }
-    }
-    Ok(())
-}
-
-fn sleep_interruptible(total_ms: u64) -> bool {
-    let mut remaining = total_ms;
-    while remaining > 0 {
-        if shutdown_requested() {
-            return true;
-        }
-        let slice = remaining.min(20);
-        std::thread::sleep(Duration::from_millis(slice));
-        remaining -= slice;
-    }
-    shutdown_requested()
+    Ok(omnimind_daemon_core::atomic_write(path, body)?)
 }
 
 // ---------------------------------------------------------------------------
@@ -460,72 +395,27 @@ CREATE INDEX IF NOT EXISTS idx_bayesian_cycles_cycle ON bayesian_cycles(cycle);
 
 /// Abre o SQLite do serviço com WAL e `synchronous=NORMAL`, aplicando o schema.
 pub fn init_db(path: &Path) -> Result<Connection, ServiceError> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let conn = Connection::open(path)?;
-    conn.pragma_update(None, "journal_mode", "WAL")?;
-    conn.pragma_update(None, "synchronous", "NORMAL")?;
-    conn.pragma_update(None, "busy_timeout", 5000i64)?;
-    conn.execute_batch(SCHEMA_SQL)?;
-    Ok(conn)
+    Ok(omnimind_daemon_core::init_db(path, SCHEMA_SQL)?)
 }
 
 /// Abre o SQLite em modo somente leitura **sem criar `-shm`/`-wal`**.
 pub fn open_read_only(path: &Path) -> Result<Connection, ServiceError> {
-    use rusqlite::OpenFlags;
-    let uri = format!(
-        "file:{}?immutable=1",
-        path.display().to_string().replace('?', "%3F").replace('#', "%23")
-    );
-    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
-        | OpenFlags::SQLITE_OPEN_NO_MUTEX
-        | OpenFlags::SQLITE_OPEN_URI;
-    Ok(Connection::open_with_flags(uri, flags)?)
-}
-
-/// Modo de journal efetivo.
-pub fn journal_mode(conn: &Connection) -> Option<String> {
-    conn.query_row("PRAGMA journal_mode", [], |r| r.get::<_, String>(0))
-        .ok()
+    Ok(omnimind_daemon_core::open_read_only(path)?)
 }
 
 /// Inicia um run lógico.
 pub fn start_run(conn: &Connection, run_id: &str, started_at: f64, build: &str) -> Result<(), ServiceError> {
-    conn.execute(
-        "INSERT INTO service_runs (run_id, started_at, ended_at, status, build) VALUES (?1, ?2, NULL, 'running', ?3)",
-        rusqlite::params![run_id, started_at, build],
-    )?;
-    Ok(())
+    Ok(omnimind_daemon_core::start_run(conn, run_id, started_at, build)?)
 }
 
 /// Finaliza um run lógico.
 pub fn finish_run(conn: &Connection, run_id: &str, ended_at: f64, status: &str) -> Result<(), ServiceError> {
-    conn.execute(
-        "UPDATE service_runs SET ended_at = ?2, status = ?3 WHERE run_id = ?1",
-        rusqlite::params![run_id, ended_at, status],
-    )?;
-    Ok(())
+    Ok(omnimind_daemon_core::finish_run(conn, run_id, ended_at, status)?)
 }
 
 /// Grava um par chave/valor de estado do serviço.
 pub fn state_put(conn: &Connection, key: &str, value: &str, ts: f64) -> Result<(), ServiceError> {
-    conn.execute(
-        "INSERT INTO service_state (key, value, updated_at) VALUES (?1, ?2, ?3)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-        rusqlite::params![key, value, ts],
-    )?;
-    Ok(())
-}
-
-/// Lê um par chave/valor de estado do serviço.
-pub fn state_get(conn: &Connection, key: &str) -> Option<String> {
-    conn.query_row("SELECT value FROM service_state WHERE key = ?1", [key], |r| {
-        r.get(0)
-    })
-    .optional()
-    .ok()
-    .flatten()
+    Ok(omnimind_daemon_core::state_put(conn, key, value, ts)?)
 }
 
 fn insert_metric(
@@ -536,11 +426,7 @@ fn insert_metric(
     value: Option<f64>,
     text: Option<&str>,
 ) -> Result<(), ServiceError> {
-    conn.execute(
-        "INSERT INTO service_metrics (ts, cycle, key, value, text_value) VALUES (?1, ?2, ?3, ?4, ?5)",
-        rusqlite::params![ts, cycle as i64, key, value, text],
-    )?;
-    Ok(())
+    Ok(omnimind_daemon_core::insert_metric(conn, ts, cycle, key, value, text)?)
 }
 
 fn model_state_put(conn: &Connection, key: &str, value: &str, ts: f64) -> Result<(), ServiceError> {
@@ -554,20 +440,17 @@ fn model_state_put(conn: &Connection, key: &str, value: &str, ts: f64) -> Result
 
 /// Contagens de tabela (evidência e testes).
 pub fn table_counts(path: &Path) -> Result<BTreeMap<String, i64>, ServiceError> {
-    let conn = open_read_only(path)?;
-    let mut out = BTreeMap::new();
-    for table in [
-        "service_runs",
-        "service_metrics",
-        "service_state",
-        "signal_rows",
-        "model_state",
-        "bayesian_cycles",
-    ] {
-        let n: i64 = conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))?;
-        out.insert(table.to_string(), n);
-    }
-    Ok(out)
+    Ok(omnimind_daemon_core::table_counts(
+        path,
+        &[
+            "service_runs",
+            "service_metrics",
+            "service_state",
+            "signal_rows",
+            "model_state",
+            "bayesian_cycles",
+        ],
+    )?)
 }
 
 // ---------------------------------------------------------------------------
@@ -1318,22 +1201,6 @@ fn store_cycle(conn: &Connection, outcome: &CycleOutcome, ts: f64) -> Result<(),
 // Métricas publicadas
 // ---------------------------------------------------------------------------
 
-fn metric(value: Value, unit: &str, source: &str) -> Value {
-    json!({ "value": value, "unit": unit, "source": source })
-}
-
-fn metric_or_null(value: Option<f64>, unit: &str, source: &str, reason: Option<&str>) -> Value {
-    match value {
-        Some(v) if v.is_finite() => metric(json!(v), unit, source),
-        _ => json!({
-            "value": Value::Null,
-            "unit": unit,
-            "source": source,
-            "reason": reason.unwrap_or("sem medição disponível"),
-        }),
-    }
-}
-
 fn run_map(run_id: &str, run_status: &str, cfg: &ServiceConfig, cycles: u64) -> Value {
     json!({
         "run_id": run_id,
@@ -1545,6 +1412,7 @@ fn domain_doc(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn metrics_document(
     cfg: &ServiceConfig,
     pid: u32,
@@ -1559,28 +1427,32 @@ fn metrics_document(
     last_error: Option<&str>,
     domain: Value,
 ) -> Value {
-    json!({
-        "service": SERVICE_NAME,
-        "status": status,
-        "pid": pid,
-        "started_at": started_at,
-        "updated_at": updated_at,
-        "build": build_id(),
-        "state_dir": cfg.state_dir.display().to_string(),
-        "db_path": cfg.db_path().display().to_string(),
-        "cycles_total": cycles_total,
-        "cycles_ok": cycles_ok,
-        "cycles_failed": cycles_failed,
-        "last_cycle": last_cycle,
-        "last_success": last_success,
-        "last_error": last_error,
-        "domain": domain,
-        "schema_version": METRICS_SCHEMA,
-    })
+    let db_path = cfg.db_path();
+    let meta = omnimind_daemon_core::MetricsMeta {
+        service_name: SERVICE_NAME,
+        schema_version: METRICS_SCHEMA,
+        build: build_id(),
+        state_dir: &cfg.state_dir,
+        db_path: &db_path,
+    };
+    omnimind_daemon_core::metrics_document(
+        &meta,
+        pid,
+        started_at,
+        updated_at,
+        status,
+        cycles_total,
+        cycles_ok,
+        cycles_failed,
+        last_cycle,
+        last_success,
+        last_error,
+        domain,
+    )
 }
 
 fn write_metrics(path: &Path, doc: &Value) -> Result<(), ServiceError> {
-    atomic_write(path, &serde_json::to_string_pretty(doc)?)
+    Ok(omnimind_daemon_core::write_metrics(path, doc)?)
 }
 
 /// Resumo da execução (retornado por [`run`]).
@@ -1711,49 +1583,8 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         .and_then(|b| b.load_cursor(SERVICE_NAME).ok())
         .unwrap_or(0);
 
-    /// P1-1: load the persisted inbound bus trace (phi + cumulative acks) so
-    /// metrics.json and the daemon state survive a restart. The bus cursor is
-    /// always durable in `bus.sqlite`; missing keys yield (None, 0).
-    fn load_bus_trace(conn: &rusqlite::Connection) -> (Option<f64>, usize) {
-        let phi = conn
-            .query_row(
-                "SELECT value FROM service_state WHERE key = 'bus_integration_phi'",
-                [],
-                |r| r.get::<_, String>(0),
-            )
-            .ok()
-            .and_then(|v| v.parse::<f64>().ok())
-            .filter(|v| v.is_finite());
-        let acked: usize = conn
-            .query_row(
-                "SELECT value FROM service_state WHERE key = 'bus_events_acked'",
-                [],
-                |r| r.get::<_, String>(0),
-            )
-            .ok()
-            .and_then(|v| v.parse::<usize>().ok())
-            .unwrap_or(0);
-        (phi, acked)
-    }
-
     let (mut last_bus_phi, mut last_bus_acked) = load_bus_trace(&conn);
     let mut last_bus_cursor = bus_cursor;
-
-    /// P1-1: record the inbound integration-bus trace in a metrics document.
-    /// `phi` is the newest inbound phi seen (None if none), `events_acked` is
-    /// the cumulative ack count (persisted across restarts), and `cursor` is
-    /// the bus cursor after the last sync. Values are observations only and
-    /// never override the daemon's own phi.
-    fn enrich_bus_trace(doc: &mut Value, phi: Option<f64>, events_acked: usize, cursor: i64) {
-        if let Some(obj) = doc.as_object_mut() {
-            obj.insert(
-                "bus_integration_phi".into(),
-                phi.map(|p| json!(p)).unwrap_or(Value::Null),
-            );
-            obj.insert("bus_events_acked".into(), json!(events_acked));
-            obj.insert("bus_cursor".into(), json!(cursor));
-        }
-    }
 
     if !stopped_by_signal {
         loop {
@@ -2025,13 +1856,6 @@ fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
                 })),
             }),
         );
-    }
-}
-
-fn pid_alive(pid: Option<u64>) -> bool {
-    match pid {
-        Some(pid) => Path::new(&format!("/proc/{pid}")).exists(),
-        None => false,
     }
 }
 

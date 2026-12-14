@@ -8,6 +8,7 @@ description = "Pure-Rust consciousness primitives: Welford RunningStats, PhiEnve
 
 [dependencies]
 omnimind-service-cli = { path = "../omnimind-service-cli" }
+omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-bus = { path = "../omnimind-bus" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }

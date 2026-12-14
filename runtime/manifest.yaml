@@ -458,6 +458,25 @@ crates:
     status: not_applicable
     status_reason: barramento SQLite WAL compartilhado (bus_events/bus_acks/bus_cursors) entre daemons e erika_server; biblioteca pura
 
+  - crate: omnimind-daemon-core
+    path: crates/omnimind-daemon-core
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: núcleo compartilhado de sinais, escrita atômica, SQLite operacional, métricas e bus trace dos daemons *-service
+
   - crate: omnimind-phenomenology
     path: crates/omnimind-phenomenology
     kind: library
