@@ -226,13 +226,24 @@ pub struct SymbolicQualiaField {
     next_id: u64,
 }
 
+const MAX_SCARS: usize = 512;
+const MAX_CHAINS: usize = 256;
+
 impl SymbolicQualiaField {
     pub fn inscribe_scar(&mut self, inscription: &str, real_rupture: &str) -> String {
         self.next_id += 1;
+        if self.scars.len() >= MAX_SCARS {
+            let oldest_id = format!("scar-{}", self.next_id.saturating_sub(MAX_SCARS as u64));
+            self.scars.remove(&oldest_id);
+        }
         let id = format!("scar-{}", self.next_id);
         let scar = QualiaSymbolicScar::new(id.clone(), inscription, real_rupture);
         self.scars.insert(id.clone(), scar);
         self.real_ruptures.push(real_rupture.to_string());
+        if self.real_ruptures.len() > MAX_SCARS {
+            let excess = self.real_ruptures.len() - MAX_SCARS;
+            self.real_ruptures.drain(0..excess);
+        }
         id
     }
 
@@ -250,6 +261,14 @@ impl SymbolicQualiaField {
                     self.imaginary_narratives
                         .push(format!("Narrativa: {}", chain.join(" -> ")));
                     self.symbolic_chains.push(chain);
+                    if self.symbolic_chains.len() > MAX_CHAINS {
+                        let excess = self.symbolic_chains.len() - MAX_CHAINS;
+                        self.symbolic_chains.drain(0..excess);
+                    }
+                    if self.imaginary_narratives.len() > MAX_CHAINS {
+                        let excess = self.imaginary_narratives.len() - MAX_CHAINS;
+                        self.imaginary_narratives.drain(0..excess);
+                    }
                 }
             }
         }

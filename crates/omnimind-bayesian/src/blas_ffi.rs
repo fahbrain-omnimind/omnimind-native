@@ -77,9 +77,12 @@ pub fn blas_dgemm(trans_a: bool, trans_b: bool, m: usize, n: usize, k: usize, al
     let m_ = m as i32;
     let n_ = n as i32;
     let k_ = k as i32;
-    let lda_ = if trans_a { m_ } else { k_ };
-    let ldb_ = if trans_b { k_ } else { n_ };
-    let ldc_ = m_;
+    // Column-major Fortran BLAS leading dimensions:
+    // op(A) is (m x k) => A is (m x k) if 'N' (lda >= m) else (k x m) (lda >= k).
+    // op(B) is (k x n) => B is (k x n) if 'N' (ldb >= k) else (n x k) (ldb >= n).
+    let lda_ = (if trans_a { k_ } else { m_ }).max(1);
+    let ldb_ = (if trans_b { n_ } else { k_ }).max(1);
+    let ldc_ = m_.max(1);
     unsafe {
         dgemm_(
             transa.as_ptr(),
@@ -100,18 +103,22 @@ pub fn blas_dgemm(trans_a: bool, trans_b: bool, m: usize, n: usize, k: usize, al
 }
 
 #[cfg(feature = "system-blas")]
-/// Calls LAPACK `dgelsd` to solve `min ||A * X - B||_F` via SVD.
-/// `a`: (m x n) input (destroyed), `b`: (m x nrhs) input/output (solution on exit).
+/// Calls LAPACK `dgelsd` (column-major) to solve `min ||A * X - B||_F` via SVD.
+/// `a`: (m x n) input (destroyed), `b`: (max(m, n) x nrhs) input/output (solution `n x nrhs` on exit).
 /// Returns `(rank, info)`. `info=0` success.
 pub fn lapack_dgelsd(a: &mut [f64], m: usize, n: usize, b: &mut [f64], nrhs: usize, rcond: f64) -> (i32, i32) {
     // Validate slice lengths before passing raw pointers to LAPACK (prevents OOB/UB).
     assert_eq!(a.len(), m * n, "lapack_dgelsd: a.len() must equal m*n (m={m}, n={n})");
-    assert_eq!(b.len(), m * nrhs, "lapack_dgelsd: b.len() must equal m*nrhs (m={m}, nrhs={nrhs})");
+    let ldb = m.max(n).max(1);
+    assert!(
+        b.len() >= ldb * nrhs,
+        "lapack_dgelsd: b.len() must be >= max(m,n)*nrhs (m={m}, n={n}, nrhs={nrhs})"
+    );
     let m_ = m as i32;
     let n_ = n as i32;
     let nrhs_ = nrhs as i32;
-    let lda_ = m_;
-    let ldb_ = m_;
+    let lda_ = m_.max(1);
+    let ldb_ = ldb as i32;
     let mut s = vec![0.0f64; m.min(n)];
     let mut rank = 0i32;
     let mut info = 0i32;

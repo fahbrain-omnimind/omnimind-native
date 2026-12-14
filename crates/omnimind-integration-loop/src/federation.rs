@@ -1144,6 +1144,7 @@ impl FederatedSnapshotStore {
             )
         })?;
         let conn = Connection::open(&self.config.sqlite_path)?;
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         let _mode: String =
             conn.query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))?;
         conn.execute("PRAGMA synchronous=NORMAL", [])?;

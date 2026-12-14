@@ -1465,6 +1465,10 @@ impl IntegrationLoop {
         result.complexity_metrics.insert("hnos_resonance".into(), json!(hnos_res));
         result.complexity_metrics.insert("unification_touch".into(), json!(touch));
         self.phi_progression.push(phi_iit_normalized);
+        if self.phi_progression.len() > 512 {
+            let excess = self.phi_progression.len() - 512;
+            self.phi_progression.drain(0..excess);
+        }
 
         // Closed-loop Dunker (5 levels) + dlport (dyn/stats/mcda) mediation.
         {
@@ -1511,7 +1515,6 @@ impl IntegrationLoop {
                     "regime_decision": dl_dunker.regime_decision,
                     "recommended_stance": dl_dunker.recommended_stance,
                     "symbolic_modulation_bias": self.symbolic_modulation_bias,
-            "symbolic_velocity": self.symbolic_velocity,
                     "symbolic_velocity": self.symbolic_velocity,
                 }),
             );

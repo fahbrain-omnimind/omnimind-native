@@ -165,6 +165,8 @@ pub struct NarrativeConstructor {
     next_id: u64,
 }
 
+const MAX_NARRATIVE_EVENTS: usize = 1024;
+
 impl NarrativeConstructor {
     pub fn add_event(
         &mut self,
@@ -184,6 +186,10 @@ impl NarrativeConstructor {
             narrative_role: narrative_role.to_string(),
             significance: significance.clamp(0.0, 1.0),
         });
+        if self.events.len() > MAX_NARRATIVE_EVENTS {
+            let excess = self.events.len() - MAX_NARRATIVE_EVENTS;
+            self.events.drain(0..excess);
+        }
         id
     }
 

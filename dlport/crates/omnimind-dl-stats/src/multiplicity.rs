@@ -12,10 +12,10 @@ pub fn adjust_pvalues(p: &[f64], method: Multiplicity) -> Result<Vec<f64>, DlErr
         return Ok(vec![]);
     }
     for &pi in p {
-        if pi < 0.0 || pi > 1.0 {
+        if !pi.is_finite() || !(0.0..=1.0).contains(&pi) {
             return Err(DlError::InvalidInput {
                 field: "p-value",
-                reason: "must be in [0, 1]",
+                reason: "must be finite and in [0, 1]",
             });
         }
     }
@@ -32,7 +32,7 @@ pub fn adjust_pvalues(p: &[f64], method: Multiplicity) -> Result<Vec<f64>, DlErr
         }
         Multiplicity::Holm => {
             let mut sorted_idx: Vec<usize> = (0..n).collect();
-            sorted_idx.sort_by(|&i, &j| p[i].partial_cmp(&p[j]).unwrap());
+            sorted_idx.sort_by(|&i, &j| p[i].total_cmp(&p[j]));
             for (rank, &i) in sorted_idx.iter().enumerate() {
                 let h_adj = (p[i] * ((n - rank) as f64)).min(1.0);
                 adjusted[i] = h_adj;

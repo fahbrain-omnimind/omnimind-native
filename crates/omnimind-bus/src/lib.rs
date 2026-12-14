@@ -115,7 +115,7 @@ impl BusHandle {
             &path,
             OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
-        conn.execute_batch("PRAGMA busy_timeout = 2000;")?;
+        conn.execute_batch("PRAGMA busy_timeout = 2000; PRAGMA query_only = ON;")?;
         Ok(Some(Self { path, conn }))
     }
 
@@ -149,14 +149,36 @@ impl BusHandle {
         topic_prefixes: &[&str],
         limit: usize,
     ) -> Result<Vec<BusEvent>, BusError> {
-        let mut stmt = self.conn.prepare(
+        let mut params_vec: Vec<rusqlite::types::Value> =
+            vec![rusqlite::types::Value::Integer(last_seq)];
+        let sql = if topic_prefixes.is_empty() {
+            params_vec.push(rusqlite::types::Value::Integer(limit as i64));
             "SELECT seq, ts, topic, origin, msg_type, payload, correlation_id
              FROM bus_events
              WHERE seq > ?1
              ORDER BY seq ASC
-             LIMIT ?2",
-        )?;
-        let rows = stmt.query_map(params![last_seq, limit as i64], |r| {
+             LIMIT ?2"
+                .to_string()
+        } else {
+            let mut clauses = Vec::with_capacity(topic_prefixes.len());
+            for (idx, p) in topic_prefixes.iter().enumerate() {
+                clauses.push(format!("instr(topic, ?{}) = 1", idx + 2));
+                params_vec.push(rusqlite::types::Value::Text((*p).to_string()));
+            }
+            let limit_idx = topic_prefixes.len() + 2;
+            params_vec.push(rusqlite::types::Value::Integer(limit as i64));
+            format!(
+                "SELECT seq, ts, topic, origin, msg_type, payload, correlation_id
+                 FROM bus_events
+                 WHERE seq > ?1 AND ({})
+                 ORDER BY seq ASC
+                 LIMIT ?{}",
+                clauses.join(" OR "),
+                limit_idx
+            )
+        };
+        let mut stmt = self.conn.prepare(&sql)?;
+        let rows = stmt.query_map(rusqlite::params_from_iter(params_vec), |r| {
             let payload_raw: String = r.get(5)?;
             let payload: Value = serde_json::from_str(&payload_raw).unwrap_or(Value::Null);
             Ok(BusEvent {
@@ -171,12 +193,7 @@ impl BusHandle {
         })?;
         let mut out = Vec::new();
         for row in rows {
-            let ev = row?;
-            if topic_prefixes.is_empty()
-                || topic_prefixes.iter().any(|p| ev.topic.starts_with(p))
-            {
-                out.push(ev);
-            }
+            out.push(row?);
         }
         Ok(out)
     }
@@ -544,5 +561,44 @@ mod tests {
             None
         );
         assert_eq!(cursor2, 0);
+    }
+
+    #[test]
+    fn subscribe_since_no_starvation_past_many_unrelated_events() {
+        let dir = tempdir().unwrap();
+        let bus = BusHandle::open(&dir.path().join("bus.sqlite")).unwrap();
+        for i in 0..50 {
+            bus.publish(
+                "other.tick",
+                "noise-daemon",
+                "cycle",
+                &json!({"cycle": i}),
+                None,
+            )
+            .unwrap();
+        }
+        let target_seq = bus
+            .publish(
+                "integration.cycle",
+                "integration-loop",
+                "cycle",
+                &json!({"cycle": 51, "phi": 0.91}),
+                None,
+            )
+            .unwrap();
+
+        let metrics_doc = json!({"status": "operational", "cycles_ok": 1, "domain": {}});
+        let mut cursor = 0i64;
+        let out = sync_specialist_doc_with_outcome(
+            Some(&bus),
+            "affect",
+            "affect.trit",
+            &metrics_doc,
+            &mut cursor,
+        );
+        assert_eq!(out.integration_phi, Some(0.91));
+        assert_eq!(out.events_acked, 1);
+        assert_eq!(out.cursor, target_seq);
+        assert_eq!(cursor, target_seq);
     }
 }
