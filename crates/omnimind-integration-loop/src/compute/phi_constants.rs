@@ -13,8 +13,6 @@
 
 // Constantes necessárias para as funções (duplicadas do Python — manter sincronizado)
 const PHI_THRESHOLD: f64 = 0.01;
-const PHI_OPTIMAL: f64 = 0.06;
-const SIGMA_PHI: f64 = 0.015;
 pub const PHI_CONTROL_SETPOINT_CEILING: f64 = 774480.0;
 pub const PHI_NATS_ABSOLUTE_CEILING: f64 = PHI_CONTROL_SETPOINT_CEILING;
 const PHI_RANGE_NATS_MIN: f64 = 0.0;
@@ -126,36 +124,8 @@ pub fn denormalize_phi(phi_norm: f64) -> f64 {
 ///
 /// Returns:
 ///   Componente gaussiano de Ψ [0, 1]
-pub fn calculate_psi_gaussian(phi_raw: f64) -> f64 {
-    if SIGMA_PHI <= 0.0 || !phi_raw.is_finite() {
-        return 0.5; // Fallback neutro
-    }
-
-    let lin_val = {
-        let diff = (phi_raw - PHI_OPTIMAL) / SIGMA_PHI;
-        (-0.5 * diff * diff).exp().clamp(0.0, 1.0)
-    };
-    if phi_raw <= 0.15 {
-        return lin_val;
-    }
-
-    let log_val = {
-        let phi_log = phi_raw.max(1e-30).log10();
-        let phi_optimal_log = PHI_OPTIMAL.max(1e-30).log10();
-        let sigma_log = 2.0; // 2 ordens de magnitude de tolerância
-        let diff = (phi_log - phi_optimal_log) / sigma_log;
-        (-0.5 * diff * diff).exp().clamp(0.0, 1.0)
-    };
-    if phi_raw >= 1.0 {
-        return log_val;
-    }
-
-    // C1 cubic Hermite smoothstep blend on (0.15, 1.0) removes the step discontinuity
-    // at 1.0 while keeping [0, 0.15] (incl. 0.06 -> 1.0) and [1.0, inf) invariants exact.
-    let t = (phi_raw - 0.15) / 0.85;
-    let s = t * t * (3.0 - 2.0 * t);
-    (lin_val * (1.0 - s) + log_val * s).clamp(0.0, 1.0)
-}
+/// Canonical implementation lives in `omnimind_kernel_core::constants::calculate_psi_gaussian`.
+pub use omnimind_kernel_core::constants::calculate_psi_gaussian;
 
 #[cfg(test)]
 mod tests {
