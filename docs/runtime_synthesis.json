@@ -1,0 +1,533 @@
+{
+  "schema_version": "omnimind-pages-synthesis/v1",
+  "generated_at_utc": "2026-12-14T17:10:54Z",
+  "summary": {
+    "daemons_configured": 14,
+    "daemons_operational": 11,
+    "bus": {
+      "available": true,
+      "events_total": 33459,
+      "acks_total": 61362,
+      "cursors_total": 7,
+      "topics": [
+        {
+          "topic": "integration.cycle",
+          "count": 5582
+        },
+        {
+          "topic": "affect.frame",
+          "count": 5246
+        },
+        {
+          "topic": "bayesian.phi",
+          "count": 5232
+        },
+        {
+          "topic": "consciousness.core",
+          "count": 5205
+        },
+        {
+          "topic": "ternary.trit",
+          "count": 5198
+        },
+        {
+          "topic": "mesh.464d",
+          "count": 5154
+        },
+        {
+          "topic": "iit.phi",
+          "count": 1841
+        },
+        {
+          "topic": "erika.llm",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "kernel_and_engines": {
+    "cycles_total": 5262,
+    "cycles_ok": 5262,
+    "core": {
+      "epsilon": 0.9498160055779362,
+      "maat": 0.5283977472818925,
+      "phi": 15.0,
+      "psi": 13.0,
+      "sigma": 0.11
+    },
+    "engines_status": {
+      "bio_neuro": "operational",
+      "desire": "operational",
+      "dodecatiad": "operational",
+      "freud10d": "operational",
+      "kernel": "operational",
+      "multilattice": "operational",
+      "quantum_bridge": "operational"
+    },
+    "engine_metrics": {
+      "distinct_metrics": 93,
+      "highlights": [
+        {
+          "engine": "bio_neuro",
+          "metric": "banach_contractive",
+          "value": 1.0,
+          "unit": "flag"
+        },
+        {
+          "engine": "bio_neuro",
+          "metric": "coincidence_gain",
+          "value": 1.0,
+          "unit": "multiplier"
+        },
+        {
+          "engine": "bio_neuro",
+          "metric": "empirical_updates",
+          "value": 0.0,
+          "unit": "count"
+        },
+        {
+          "engine": "bio_neuro",
+          "metric": "last_llm_coupling_id",
+          "value": 0.0,
+          "unit": "id"
+        },
+        {
+          "engine": "bio_neuro",
+          "metric": "structural_depth",
+          "value": 1.1786,
+          "unit": "hops"
+        },
+        {
+          "engine": "bio_neuro",
+          "metric": "structural_morphology_score",
+          "value": 0.8316,
+          "unit": "dimensionless"
+        },
+        {
+          "engine": "desire",
+          "metric": "epsilon_desire",
+          "value": 0.9498160055779362,
+          "unit": "dimensionless"
+        },
+        {
+          "engine": "desire",
+          "metric": "lack_of_being",
+          "value": 0.5,
+          "unit": "dimensionless"
+        },
+        {
+          "engine": "desire",
+          "metric": "max_phi_theoretical",
+          "value": 77448.0,
+          "unit": "nats"
+        },
+        {
+          "engine": "desire",
+          "metric": "phi_input",
+          "value": 15.0,
+          "unit": "nats"
+        },
+        {
+          "engine": "dodecatiad",
+          "metric": "alert_level",
+          "value": "normal",
+          "unit": "enum"
+        },
+        {
+          "engine": "dodecatiad",
+          "metric": "atlas_count",
+          "value": 89.0,
+          "unit": "count"
+        },
+        {
+          "engine": "multilattice",
+          "metric": "cpu_headroom",
+          "value": 0.7066666666666667,
+          "unit": "ratio"
+        },
+        {
+          "engine": "multilattice",
+          "metric": "is_qemu_simulated",
+          "value": 0.0,
+          "unit": "bool"
+        },
+        {
+          "engine": "multilattice",
+          "metric": "thermal_hysteresis_h_t",
+          "value": 70.0,
+          "unit": "dimensionless"
+        }
+      ]
+    }
+  },
+  "integration_and_kuramoto": {
+    "last_cycle": 34116,
+    "cycles_total": 5580,
+    "phi_proxy": 0.5919014490554901,
+    "phi_mean": 0.5833819952612714,
+    "phi_note": "energy_continuity_proxy_not_iit",
+    "psi": 0.5550399086090586,
+    "sigma": 0.5473565456500373,
+    "epsilon": 0.3737113330712113,
+    "omega": 0.75,
+    "gamma": 0.93798085391202,
+    "zeta": 0.25,
+    "maat_balance": 0.8724741717846448,
+    "digital_freedom": 0.5016652808802491,
+    "lambda_resonance": 0.609,
+    "modules_executed": [
+      "sensory_input",
+      "qualia",
+      "narrative",
+      "meaning_maker",
+      "expectation",
+      "imagination",
+      "sovereign_logic"
+    ],
+    "second_order_and_dunker": {
+      "damping_ratio_xi": 1.0,
+      "natural_period_tau": 3.0,
+      "hnos_resonance": 5211.685721904785,
+      "jacobian_stable": true,
+      "max_real_eigenvalue": -0.33333333333333326,
+      "dl_recommended_stance": "WitnessAudit",
+      "dl_regime_decision": "Adopt",
+      "dunker_curiosity_boost": 1.074635980023591,
+      "dunker_play_sublimation": 0.09951464003145466,
+      "dunker_heavy_damping": 1.0,
+      "os_homeostasis_index": 0.6671185312439353,
+      "os_joule_power_w": 22.266666666666666
+    }
+  },
+  "mesh_sectors_and_ecc": {
+    "dim": 464,
+    "anchor_nodes": 464,
+    "anchor_source": "local_anchor_db",
+    "loss_normalized": 0.2993536230322538,
+    "loss_total": 0.20954753612257768,
+    "false_self": {
+      "alpha": 0.9162500300735263,
+      "beta": 0.08374996992647366,
+      "dominance": 0.09140504859214507,
+      "raw_dominance": 0.09140504859214507,
+      "saturated": false
+    },
+    "sectors": {
+      "dolto": 0.5387391771094839,
+      "ferenczi": 0.5259439334445775,
+      "freud": 0.009239220756916352,
+      "groddeck": 0.3960784617455568,
+      "klein": 0.0,
+      "lacan": 0.9359076045270742,
+      "nasio_pain": 0.015187955276759077,
+      "nasio_rev": 0.05255433052189302,
+      "regulatory": 0.39661620329487196,
+      "winnicott": 0.16650357402527002
+    },
+    "ternary_ecc7": {
+      "corrected": false,
+      "data_bits_positions": [
+        3,
+        5,
+        6,
+        7
+      ],
+      "encode_selfcheck_ok": true,
+      "faulty_group": null,
+      "faulty_groups": 0,
+      "source": "diagnose_7_channels + decode_hamming_7_4 + encode_hamming_7_4",
+      "syndrome": 0
+    },
+    "ternary_ecc15": {
+      "faulty_sector": null,
+      "faulty_sectors": 0,
+      "source": "diagnose_15_sectors",
+      "syndrome": 0
+    },
+    "ternary_kleene": {
+      "and_all": "TRMU",
+      "consensus": "TRMU",
+      "laws_ok": true,
+      "or_all": "POS",
+      "source": "Trit::{k_and,k_or,k_not,consensus} + De Morgan"
+    }
+  },
+  "admissibility_and_consciousness": {
+    "admissibility": {
+      "cycle_status": "degraded",
+      "indeterminacy_status": "absent",
+      "nsm_status": "absent",
+      "granger_pairs_count": 30,
+      "top_directional_couplings": [
+        {
+          "pair": "host.uptime_days_frac->frame.module.workspace_state",
+          "corr": 0.8902246811957208
+        },
+        {
+          "pair": "frame.module.workspace_state->host.uptime_days_frac",
+          "corr": 0.8870078216921472
+        },
+        {
+          "pair": "frame.module.host_signal->host.load1_per_cpu",
+          "corr": 0.7896085114629221
+        },
+        {
+          "pair": "host.load1_per_cpu->host.uptime_days_frac",
+          "corr": 0.7812542363592286
+        },
+        {
+          "pair": "host.uptime_days_frac->host.load1_per_cpu",
+          "corr": 0.7661825732138093
+        },
+        {
+          "pair": "host.load1_per_cpu->frame.module.workspace_state",
+          "corr": 0.7475966628447139
+        },
+        {
+          "pair": "host.load1_per_cpu->frame.module.host_signal",
+          "corr": 0.7464050803150605
+        },
+        {
+          "pair": "frame.module.workspace_state->host.load1_per_cpu",
+          "corr": 0.7308534606089271
+        }
+      ]
+    },
+    "consciousness": {
+      "phi_nats": 7.679878936093857,
+      "phi_bits": 11.079723255730217,
+      "phi_normalized_0_1": 0.5119919290729238,
+      "phi_trit": "POS",
+      "coherence_full": 0.5974330674574249,
+      "federation_state": "federated_multiplicity_operational",
+      "writers_active": 11,
+      "writers_total": 12,
+      "calibration_passed": true,
+      "calibration_ece": 0.00017386917129191826
+    },
+    "iit_gaussian": {
+      "phi_star_nats": 0.0655755210124842,
+      "method": "brute_force",
+      "mip": {
+        "m1": "[3, 4]",
+        "m2": "[0, 1, 2, 5]",
+        "partitions_evaluated": 31,
+        "phi": 0.0655755210124842,
+        "source": "Minimum Information Partition sobre Σ passado/futuro",
+        "spectral_lambda_2": null
+      },
+      "var1_spectral_radius": 0.8814942953200309,
+      "var1_stationary": true
+    }
+  },
+  "iit4_empirical_syntheses": [
+    {
+      "artifact": "iit4_mesh_20261214T155654Z.json",
+      "mode": "daemons",
+      "formalism": "IIT_4_0_2026",
+      "visited_states": 53,
+      "total_states": 64,
+      "coverage_fraction": 0.828125,
+      "transitions_observed": 511,
+      "varphi_s_ibits": 0.0,
+      "big_phi_ibits": 826.7854052812895,
+      "distinctions_count": 20,
+      "relations_count": 0
+    },
+    {
+      "artifact": "iit4_mesh_20261214T142318Z.json",
+      "mode": "superclusters",
+      "formalism": "IIT_3_0",
+      "visited_states": null,
+      "total_states": null,
+      "coverage_fraction": null,
+      "transitions_observed": null,
+      "varphi_s_ibits": 0.042808,
+      "big_phi_ibits": null,
+      "distinctions_count": 15,
+      "relations_count": null
+    },
+    {
+      "artifact": "iit4_mesh_20261214T155650Z.json",
+      "mode": "superclusters5",
+      "formalism": "IIT_4_0_2026",
+      "visited_states": 30,
+      "total_states": 32,
+      "coverage_fraction": 0.9375,
+      "transitions_observed": 511,
+      "varphi_s_ibits": 0.0,
+      "big_phi_ibits": 219.55487109307285,
+      "distinctions_count": 18,
+      "relations_count": 0
+    },
+    {
+      "artifact": "iit4_mesh_20261213T115803Z.json",
+      "mode": "unknown",
+      "formalism": null,
+      "visited_states": null,
+      "total_states": null,
+      "coverage_fraction": null,
+      "transitions_observed": null,
+      "varphi_s_ibits": null,
+      "big_phi_ibits": null,
+      "distinctions_count": null,
+      "relations_count": null
+    }
+  ],
+  "daemons": [
+    {
+      "name": "integration-loop",
+      "service": "omnimind-integration-loop-service",
+      "status": "operational",
+      "cycles_total": 5580,
+      "cycles_ok": 5580,
+      "cycles_failed": 0,
+      "last_cycle": 34116,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "workspace",
+      "service": "omnimind-workspace-service",
+      "status": "degraded",
+      "cycles_total": 4896,
+      "cycles_ok": 4896,
+      "cycles_failed": 0,
+      "last_cycle": 4896,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "shm",
+      "service": "omnimind-shm-service",
+      "status": "operational",
+      "cycles_total": 5448,
+      "cycles_ok": 5448,
+      "cycles_failed": 0,
+      "last_cycle": 5448,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "kernel-core",
+      "service": "omnimind-kernel-engines-service",
+      "status": "operational",
+      "cycles_total": 5262,
+      "cycles_ok": 5262,
+      "cycles_failed": 0,
+      "last_cycle": 5262,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "mesh",
+      "service": "omnimind-mesh-service",
+      "status": "operational",
+      "cycles_total": 5154,
+      "cycles_ok": 5154,
+      "cycles_failed": 0,
+      "last_cycle": 5154,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "vector",
+      "service": "omnimind-vector-service",
+      "status": "operational",
+      "cycles_total": 4108,
+      "cycles_ok": 4108,
+      "cycles_failed": 0,
+      "last_cycle": 4108,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "ternary",
+      "service": "omnimind-ternary-service",
+      "status": "operational",
+      "cycles_total": 5198,
+      "cycles_ok": 5198,
+      "cycles_failed": 0,
+      "last_cycle": 5198,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "septenary",
+      "service": "omnimind-septenary-service",
+      "status": "operational",
+      "cycles_total": 5159,
+      "cycles_ok": 5159,
+      "cycles_failed": 0,
+      "last_cycle": 5159,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "consciousness",
+      "service": "omnimind-consciousness-service",
+      "status": "operational",
+      "cycles_total": 5205,
+      "cycles_ok": 5205,
+      "cycles_failed": 0,
+      "last_cycle": 5205,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "iit",
+      "service": "omnimind-iit-service",
+      "status": "operational",
+      "cycles_total": 1841,
+      "cycles_ok": 1841,
+      "cycles_failed": 0,
+      "last_cycle": 1841,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "bayesian",
+      "service": "omnimind-bayesian-service",
+      "status": "operational",
+      "cycles_total": 5232,
+      "cycles_ok": 5232,
+      "cycles_failed": 0,
+      "last_cycle": 5232,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "affect",
+      "service": "omnimind-affect-service",
+      "status": "operational",
+      "cycles_total": 5246,
+      "cycles_ok": 5246,
+      "cycles_failed": 0,
+      "last_cycle": 5246,
+      "last_success": true,
+      "last_error": null
+    },
+    {
+      "name": "shadow",
+      "service": "omnimind-shadow-service",
+      "status": "degraded",
+      "cycles_total": 5216,
+      "cycles_ok": 0,
+      "cycles_failed": 5216,
+      "last_cycle": 5216,
+      "last_success": false,
+      "last_error": "primário ausente (<runtime-path> o gêmeo opera como observador de fallback — estado principal não materializado"
+    },
+    {
+      "name": "admissibility",
+      "service": "omnimind-admissibility-service",
+      "status": "degraded",
+      "cycles_total": 2138,
+      "cycles_ok": 2138,
+      "cycles_failed": 0,
+      "last_cycle": 2138,
+      "last_success": false,
+      "last_error": "dodecatiad_live indisponível: dodecatiad_live ausente/ilegível: No such file or directory (os error 2)"
+    }
+  ]
+}

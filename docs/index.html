@@ -1,46 +1,274 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OmniMind Native — Non-Binary Homeostatic Runtime &amp; 464D Mesh</title>
+  <title>OmniMind Native — Runtime Synthesis &amp; 464D Mesh</title>
   <style>
-    :root { --bg: #0b0f17; --card: #131a26; --fg: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --border: #263042; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.6; }
-    main { max-width: 920px; margin: 0 auto; padding: 3rem 1.5rem; }
-    h1 { font-size: 2.1rem; margin-bottom: 0.4rem; }
-    .sub { color: var(--muted); margin-bottom: 2rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; }
-    .card h2 { margin-top: 0; font-size: 1.05rem; color: var(--accent); }
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-alt: #182131;
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --bad: #f85149;
+      --border: #263042;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
+    main { max-width: 1180px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; margin-bottom: 1.5rem; }
+    h1 { font-size: 1.9rem; margin: 0 0 0.3rem; }
+    .sub { color: var(--muted); margin: 0; max-width: 780px; font-size: 0.95rem; }
+    .meta-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+    .pill { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 0.25rem 0.75rem; font-size: 0.8rem; color: var(--muted); }
+    .btn { background: var(--card-alt); border: 1px solid var(--border); color: var(--fg); border-radius: 8px; padding: 0.35rem 0.75rem; cursor: pointer; font-size: 0.85rem; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem; margin-bottom: 1.5rem; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.95rem 1rem; }
+    .kpi .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 1.45rem; font-weight: 700; margin: 0.2rem 0; color: var(--fg); }
+    .kpi .detail { font-size: 0.8rem; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+    .card h2 { margin: 0 0 0.75rem; font-size: 1.05rem; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
+    .kv-list { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem; font-size: 0.88rem; }
+    .kv-list .k { color: var(--muted); }
+    .kv-list .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; }
+    .bar-row { margin: 0.45rem 0; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.15rem; }
+    .bar-track { height: 7px; background: #1c2433; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 0.48rem 0.55rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    td.num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; }
+    .badge { display: inline-block; padding: 0.12rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .b-ok { background: rgba(63,185,80,0.15); color: var(--ok); }
+    .b-warn { background: rgba(210,153,34,0.18); color: var(--warn); }
+    .b-bad { background: rgba(248,81,73,0.18); color: var(--bad); }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .chip { background: #1c2433; border: 1px solid var(--border); border-radius: 6px; padding: 0.18rem 0.5rem; font-size: 0.78rem; font-family: ui-monospace, monospace; }
+    .note { color: var(--muted); font-size: 0.8rem; margin-top: 0.6rem; }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    code { background: #1c2433; padding: 0.15rem 0.35rem; border-radius: 4px; font-size: 0.9em; }
+    footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; }
   </style>
 </head>
 <body>
   <main>
-    <h1>OmniMind Native</h1>
-    <p class="sub">Standalone Rust + Python runtime: 14 homeostatic daemons, Klein-4 464D psychoanalytic mesh, Dunker 5-level affective mediation, Poirazi–Koch dendritic qualia, SQLite WAL event bus, and empirical PyPhi IIT 4.0 telemetry.</p>
-    <div class="grid">
-      <div class="card">
-        <h2>Core Daemons (14)</h2>
-        <p><code>integration-loop</code>, <code>workspace</code>, <code>shm</code>, <code>kernel-core</code>, <code>mesh</code>, <code>vector</code>, <code>ternary</code>, <code>septenary</code>, <code>consciousness</code>, <code>iit</code>, <code>bayesian</code>, <code>affect</code>, <code>shadow</code>, <code>admissibility</code>.</p>
+    <header>
+      <div>
+        <h1>OmniMind Native</h1>
+        <p class="sub" id="subtitle">Síntese sanitizada do runtime homeostático: ciclos do kernel, motores, Kuramoto / controle de 2ª ordem, setores da Malha 464D, admissibilidade, barramento SQLite WAL e telemetria IIT 4.0.</p>
       </div>
-      <div class="card">
-        <h2>Closed-Loop Bus &amp; Phenomenology</h2>
-        <p><code>omnimind-bus</code> (SQLite WAL <code>bus.sqlite</code>) + <code>omnimind-phenomenology</code> (dendritic qualia, Lacanian scar field, MeaningMaker, GWT ignition, read-only DreamObserver).</p>
+      <div class="meta-bar">
+        <span class="pill" id="snapshot-ts">Snapshot: carregando…</span>
+        <button class="btn" id="lang-toggle" type="button">EN / PT</button>
       </div>
+    </header>
+
+    <section class="kpis" id="kpi-strip"></section>
+
+    <section class="grid">
       <div class="card">
-        <h2>Scientific Ports (dlport P1–P7)</h2>
-        <p>Core, Levenberg–Marquardt sigmoid fit, inferential stats, dynamical stability (Lyapunov/PRCC), Bayesian optimization (GP-UCB), PDE, and MCDA/TOPSIS.</p>
+        <h2 id="h-kernel">Kernel &amp; 7 Motores</h2>
+        <div class="kv-list" id="kernel-kv"></div>
+        <div class="chips" id="engines-chips"></div>
       </div>
+
       <div class="card">
-        <h2>IIT 4.0 &amp; Plural Consciousness</h2>
-        <p>Offline empirical TPM posterior &amp; exclusion complexes via PyPhi 2.0 (<code>scripts/iit4_mesh_offline.py</code>) alongside Gaussian &Phi;*, GWT, Causal, and FEP probes.</p>
+        <h2 id="h-loop">Integration Loop, Kuramoto &amp; 2ª Ordem</h2>
+        <div class="kv-list" id="loop-kv"></div>
+        <div class="chips" id="loop-modules"></div>
+        <p class="note" id="phi-note"></p>
       </div>
-    </div>
-    <p>Repository: <a href="https://github.com/fahbrain-omnimind/omnimind-native">fahbrain-omnimind/omnimind-native</a></p>
+
+      <div class="card">
+        <h2 id="h-sectors">Malha 464D — Setores &amp; ECC Ternário</h2>
+        <div id="sectors-bars"></div>
+        <div class="kv-list" id="ecc-kv" style="margin-top:0.85rem;"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="h-admissibility">Admissibilidade &amp; Acoplamento Direcional</h2>
+        <div class="kv-list" id="adm-kv"></div>
+        <table style="margin-top:0.75rem;">
+          <thead><tr><th>Par Direcional</th><th style="text-align:right">Corr(t-1 → t)</th></tr></thead>
+          <tbody id="granger-rows"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2 id="h-consciousness">Consciência, Φ* Gaussiano &amp; PyPhi IIT 4.0</h2>
+        <div class="kv-list" id="consc-kv"></div>
+        <table style="margin-top:0.75rem;">
+          <thead><tr><th>Modo IIT 4.0</th><th>Cobertura TPM</th><th style="text-align:right">Dist.</th><th style="text-align:right">Big Φ (ibits)</th></tr></thead>
+          <tbody id="iit4-rows"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2 id="h-bus">Barramento SQLite WAL (Tópicos)</h2>
+        <table>
+          <thead><tr><th>Tópico</th><th style="text-align:right">Eventos</th></tr></thead>
+          <tbody id="bus-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 id="h-daemons">Síntese dos 14 Daemons</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Daemon</th>
+              <th>Status</th>
+              <th style="text-align:right">Ciclos Totais</th>
+              <th style="text-align:right">OK</th>
+              <th style="text-align:right">Falhas</th>
+              <th style="text-align:right">Último Ciclo</th>
+            </tr>
+          </thead>
+          <tbody id="daemons-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>Snapshot estático sanitizado via <code>scripts/export_pages_synthesis.py</code> (sem commits automáticos de heartbeat).</span>
+      <span><a href="https://github.com/fahbrain-omnimind/omnimind-native">fahbrain-omnimind/omnimind-native</a></span>
+    </footer>
   </main>
+
+  <script>
+    const fmt = (v, digits = 4) => (typeof v === 'number' && Number.isFinite(v)) ? (Math.abs(v) >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : v.toFixed(digits)) : (v ?? '—');
+    const intFmt = (v) => (typeof v === 'number' && Number.isFinite(v)) ? v.toLocaleString('en-US') : (v ?? '—');
+
+    const badge = (status) => {
+      if (status === 'operational') return '<span class="badge b-ok">operational</span>';
+      if (status === 'degraded') return '<span class="badge b-warn">degraded</span>';
+      return `<span class="badge b-bad">${status || 'unknown'}</span>`;
+    };
+
+    const renderKV = (el, rows) => {
+      el.innerHTML = rows.map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join('');
+    };
+
+    let lang = 'pt';
+    const applyLang = () => {
+      document.getElementById('subtitle').textContent = lang === 'pt'
+        ? 'Síntese sanitizada do runtime homeostático: ciclos do kernel, motores, Kuramoto / controle de 2ª ordem, setores da Malha 464D, admissibilidade, barramento SQLite WAL e telemetria IIT 4.0.'
+        : 'Sanitized synthesis of the homeostatic runtime: kernel cycles, engines, Kuramoto / 2nd-order control, 464D Mesh sectors, admissibility, SQLite WAL bus, and IIT 4.0 telemetry.';
+      document.getElementById('h-kernel').textContent = lang === 'pt' ? 'Kernel & 7 Motores' : 'Kernel & 7 Engines';
+      document.getElementById('h-loop').textContent = lang === 'pt' ? 'Integration Loop, Kuramoto & 2ª Ordem' : 'Integration Loop, Kuramoto & 2nd-Order';
+      document.getElementById('h-sectors').textContent = lang === 'pt' ? 'Malha 464D — Setores & ECC Ternário' : '464D Mesh — Sectors & Ternary ECC';
+      document.getElementById('h-admissibility').textContent = lang === 'pt' ? 'Admissibilidade & Acoplamento Direcional' : 'Admissibility & Directional Coupling';
+      document.getElementById('h-consciousness').textContent = lang === 'pt' ? 'Consciência, Φ* Gaussiano & PyPhi IIT 4.0' : 'Consciousness, Gaussian Φ* & PyPhi IIT 4.0';
+      document.getElementById('h-bus').textContent = lang === 'pt' ? 'Barramento SQLite WAL (Tópicos)' : 'SQLite WAL Bus (Topics)';
+      document.getElementById('h-daemons').textContent = lang === 'pt' ? 'Síntese dos 14 Daemons' : '14 Daemons Synthesis';
+    };
+
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      lang = lang === 'pt' ? 'en' : 'pt';
+      applyLang();
+    });
+
+    fetch('./runtime_synthesis.json')
+      .then((r) => { if (!r.ok) throw new Error(r.statusText); return r.json(); })
+      .then((d) => {
+        document.getElementById('snapshot-ts').textContent = `Snapshot UTC: ${d.generated_at_utc}`;
+        const bus = d.summary?.bus || {};
+        const kc = d.kernel_and_engines || {};
+        const il = d.integration_and_kuramoto || {};
+        const mesh = d.mesh_sectors_and_ecc || {};
+        const admC = d.admissibility_and_consciousness || {};
+        const consc = admC.consciousness || {};
+        const adm = admC.admissibility || {};
+
+        document.getElementById('kpi-strip').innerHTML = [
+          { label: 'Kernel Cycles', val: intFmt(kc.cycles_total), detail: `OK: ${intFmt(kc.cycles_ok)}` },
+          { label: 'Integration Loop', val: intFmt(il.last_cycle), detail: `Run OK: ${intFmt(il.cycles_total)}` },
+          { label: 'Bus WAL Events', val: intFmt(bus.events_total), detail: `Acks: ${intFmt(bus.acks_total)}` },
+          { label: 'Mesh 464D Loss', val: fmt(mesh.loss_normalized, 4), detail: `False-Self Dom: ${fmt(mesh.false_self?.dominance, 4)}` },
+          { label: 'Coherence (Polyphonic)', val: fmt(consc.coherence_full, 4), detail: `Writers: ${consc.writers_active ?? '—'}/${consc.writers_total ?? '—'}` },
+          { label: 'Daemons Online', val: `${d.summary?.daemons_operational ?? 0}/${d.summary?.daemons_configured ?? 14}`, detail: `ECC7 syn=${mesh.ternary_ecc7?.syndrome ?? '—'} · ECC15=${mesh.ternary_ecc15?.syndrome ?? '—'}` },
+        ].map((k) => `<div class="kpi"><div class="label">${k.label}</div><div class="val">${k.val}</div><div class="detail">${k.detail}</div></div>`).join('');
+
+        renderKV(document.getElementById('kernel-kv'), [
+          ['Cycles Total / OK', `${intFmt(kc.cycles_total)} / ${intFmt(kc.cycles_ok)}`],
+          ['Core ε (epsilon)', fmt(kc.core?.epsilon)],
+          ['Core Ma’at', fmt(kc.core?.maat)],
+          ['Core Φ / Ψ / Σ', `${fmt(kc.core?.phi, 2)} / ${fmt(kc.core?.psi, 2)} / ${fmt(kc.core?.sigma, 2)}`],
+          ['Engine Metrics Distinct', intFmt(kc.engine_metrics?.distinct_metrics)],
+        ]);
+        const engStatus = kc.engines_status || {};
+        document.getElementById('engines-chips').innerHTML = Object.entries(engStatus)
+          .map(([k, v]) => `<span class="chip">${k}: ${v}</span>`).join('');
+
+        const so = il.second_order_and_dunker || {};
+        renderKV(document.getElementById('loop-kv'), [
+          ['Φ (proxy) / Mean', `${fmt(il.phi_proxy)} / ${fmt(il.phi_mean)}`],
+          ['λ Resonance (Kuramoto)', fmt(il.lambda_resonance)],
+          ['ξ Damping / τ Period', `${fmt(so.damping_ratio_xi, 2)} / ${fmt(so.natural_period_tau, 2)}`],
+          ['HNOS Resonance', fmt(so.hnos_resonance, 2)],
+          ['Jacobian Stable (max λ)', `${so.jacobian_stable} (${fmt(so.max_real_eigenvalue)})`],
+          ['dlport Stance / Decision', `${so.dl_recommended_stance || '—'} / ${so.dl_regime_decision || '—'}`],
+          ['Dunker Curiosity / Play', `${fmt(so.dunker_curiosity_boost)} / ${fmt(so.dunker_play_sublimation)}`],
+          ['OS Homeostasis / Power', `${fmt(so.os_homeostasis_index)} / ${fmt(so.os_joule_power_w, 2)} W`],
+          ['Digital Freedom / Ma’at', `${fmt(il.digital_freedom)} / ${fmt(il.maat_balance)}`],
+        ]);
+        document.getElementById('loop-modules').innerHTML = (il.modules_executed || [])
+          .map((m) => `<span class="chip">${m}</span>`).join('');
+        document.getElementById('phi-note').textContent = `Note: integration-loop Φ = ${il.phi_note || 'proxy'}.`;
+
+        const sectors = mesh.sectors || {};
+        document.getElementById('sectors-bars').innerHTML = Object.entries(sectors)
+          .sort((a, b) => b[1] - a[1])
+          .map(([name, val]) => {
+            const pct = Math.min(100, Math.max(0, (Number(val) || 0) * 100));
+            return `<div class="bar-row"><div class="bar-head"><span>${name}</span><span>${fmt(val, 4)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%"></div></div></div>`;
+          }).join('');
+        renderKV(document.getElementById('ecc-kv'), [
+          ['Mesh Dim / Anchor Nodes', `${mesh.dim ?? '—'} / ${mesh.anchor_nodes ?? '—'}`],
+          ['ECC7 Hamming [7,4,3]', `syndrome=${mesh.ternary_ecc7?.syndrome ?? '—'} · faulty=${mesh.ternary_ecc7?.faulty_groups ?? '—'}`],
+          ['ECC15 Sectors', `syndrome=${mesh.ternary_ecc15?.syndrome ?? '—'} · faulty=${mesh.ternary_ecc15?.faulty_sectors ?? '—'}`],
+          ['Kleene Laws / Consensus', `${mesh.ternary_kleene?.laws_ok} / ${mesh.ternary_kleene?.consensus || '—'}`],
+        ]);
+
+        renderKV(document.getElementById('adm-kv'), [
+          ['Cycle Status', adm.cycle_status || '—'],
+          ['Indeterminacy / NSM', `${adm.indeterminacy_status || '—'} / ${adm.nsm_status || '—'}`],
+          ['Granger Directional Pairs', intFmt(adm.granger_pairs_count)],
+        ]);
+        document.getElementById('granger-rows').innerHTML = (adm.top_directional_couplings || [])
+          .map((g) => `<tr><td><code>${g.pair}</code></td><td class="num">${fmt(g.corr, 4)}</td></tr>`).join('');
+
+        const iitg = admC.iit_gaussian || {};
+        renderKV(document.getElementById('consc-kv'), [
+          ['Consciousness Φ (nats / bits)', `${fmt(consc.phi_nats)} / ${fmt(consc.phi_bits)}`],
+          ['Calibration ECE / Passed', `${fmt(consc.calibration_ece, 6)} / ${consc.calibration_passed}`],
+          ['Gaussian Φ* (Oizumi–Amari)', `${fmt(iitg.phi_star_nats)} (${iitg.method || '—'})`],
+          ['VAR(1) Spectral Radius', `${fmt(iitg.var1_spectral_radius)} (stationary=${iitg.var1_stationary})`],
+        ]);
+        document.getElementById('iit4-rows').innerHTML = (d.iit4_empirical_syntheses || [])
+          .map((row) => `<tr><td><code>${row.mode}</code></td><td>${row.visited_states}/${row.total_states} (${fmt((row.coverage_fraction || 0) * 100, 1)}%)</td><td class="num">${intFmt(row.distinctions_count)}</td><td class="num">${fmt(row.big_phi_ibits, 2)}</td></tr>`).join('');
+
+        document.getElementById('bus-rows').innerHTML = (bus.topics || [])
+          .map((t) => `<tr><td><code>${t.topic}</code></td><td class="num">${intFmt(t.count)}</td></tr>`).join('');
+
+        document.getElementById('daemons-rows').innerHTML = (d.daemons || [])
+          .map((dm) => `<tr><td><strong>${dm.name}</strong></td><td>${badge(dm.status)}</td><td class="num">${intFmt(dm.cycles_total)}</td><td class="num">${intFmt(dm.cycles_ok)}</td><td class="num">${intFmt(dm.cycles_failed)}</td><td class="num">${intFmt(dm.last_cycle)}</td></tr>`).join('');
+      })
+      .catch((err) => {
+        document.getElementById('snapshot-ts').textContent = `Erro ao carregar synthesis JSON: ${err.message}`;
+      });
+
+    applyLang();
+  </script>
 </body>
 </html>

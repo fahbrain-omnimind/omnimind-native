@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "docs/index.html"
+      - "docs/runtime_synthesis.json"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -30,6 +31,7 @@ jobs:
         run: |
           mkdir -p _site
           cp docs/index.html _site/index.html
+          cp docs/runtime_synthesis.json _site/runtime_synthesis.json
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
