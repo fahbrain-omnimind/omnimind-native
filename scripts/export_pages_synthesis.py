@@ -15,8 +15,18 @@ import os
 import pathlib
 import re
 import sqlite3
+import tempfile
 from datetime import datetime, timezone
 from typing import Any
+
+from path_safety import (
+    UnsafePathError,
+    read_regular_text,
+    safe_directory_path,
+    safe_input_path,
+    safe_output_path,
+    temp_root,
+)
 
 DAEMONS = [
     "integration-loop",
@@ -44,22 +54,38 @@ def sanitize_text(value: Any) -> Any:
     return _PATH_RE.sub("<runtime-path>", value)
 
 
-def _read_json(path: pathlib.Path) -> dict[str, Any] | None:
-    if not path.exists():
-        return None
+def _allowed_read_roots(extra: pathlib.Path | None = None) -> tuple[pathlib.Path, ...]:
+    roots = [
+        pathlib.Path.home() / ".local" / "share" / "omnimind",
+        pathlib.Path.cwd(),
+        temp_root(),
+    ]
+    if extra is not None:
+        roots.append(extra)
+    return tuple(roots)
+
+
+def _read_json(path: pathlib.Path, allowed_roots: tuple[pathlib.Path, ...] | None = None) -> dict[str, Any] | None:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        roots = allowed_roots or _allowed_read_roots(path.parent)
+        safe = safe_input_path(path, roots, must_exist=True, allow_symlink=False)
+        data = json.loads(read_regular_text(safe, roots))
         return data if isinstance(data, dict) else None
-    except Exception:
+    except (OSError, ValueError, UnsafePathError):
         return None
 
 
-def _connect_ro(db_path: pathlib.Path) -> sqlite3.Connection | None:
-    if not db_path.exists():
+def _connect_ro(db_path: pathlib.Path, allowed_roots: tuple[pathlib.Path, ...] | None = None) -> sqlite3.Connection | None:
+    raw = str(db_path)
+    if any(ch in raw for ch in ("?", "#", "\n", "\r", "\x00")) or raw.startswith("file:"):
         return None
     try:
-        return sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2.0)
-    except Exception:
+        roots = allowed_roots or _allowed_read_roots(db_path.parent)
+        safe = safe_input_path(db_path, roots, must_exist=True, allow_symlink=False)
+        con = sqlite3.connect(f"{safe.as_uri()}?mode=ro", uri=True, timeout=2.0)
+        con.execute("PRAGMA query_only=ON")
+        return con
+    except (OSError, ValueError, sqlite3.Error, UnsafePathError):
         return None
 
 
@@ -143,11 +169,12 @@ def _collect_kernel_engine_highlights(run_root: pathlib.Path) -> dict[str, Any]:
 def _collect_iit4_audits(audits_dir: pathlib.Path | None) -> list[dict[str, Any]]:
     if audits_dir is None or not audits_dir.exists():
         return []
+    roots = _allowed_read_roots(audits_dir)
     out: list[dict[str, Any]] = []
     # Pick the latest run per mode (superclusters5, daemons)
     by_mode: dict[str, tuple[str, dict[str, Any]]] = {}
     for p in sorted(audits_dir.glob("iit4_mesh_*.json")):
-        data = _read_json(p)
+        data = _read_json(p, allowed_roots=roots)
         if not data:
             continue
         mode = str(data.get("mode") or "unknown")
@@ -327,7 +354,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--iit-audits-dir",
-        default="/tmp/omnimind/audits",
+        default=os.environ.get("OMNIMIND_AUDIT_DIR") or str(pathlib.Path.home() / ".local" / "share" / "omnimind" / "audits"),
         help="Directory containing iit4_mesh_*.json audit files (optional)",
     )
     parser.add_argument(
@@ -337,13 +364,28 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    run_root = pathlib.Path(args.run_root)
-    audits_dir = pathlib.Path(args.iit_audits_dir) if args.iit_audits_dir else None
-    out_path = pathlib.Path(args.output)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+    trusted_roots = _allowed_read_roots()
+    run_root = safe_directory_path(args.run_root, trusted_roots, must_exist=True)
+    audits_dir = None
+    if args.iit_audits_dir:
+        audits_candidate = pathlib.Path(args.iit_audits_dir).expanduser()
+        if audits_candidate.exists():
+            audits_dir = safe_directory_path(audits_candidate, trusted_roots, must_exist=True)
+    write_roots = (pathlib.Path.cwd(), temp_root(), temp_root() / "omnimind")
+    out_path = safe_output_path(args.output, write_roots, private_parent=False)
 
     synthesis = build_synthesis(run_root, audits_dir=audits_dir)
-    out_path.write_text(json.dumps(synthesis, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    payload = json.dumps(synthesis, indent=2, ensure_ascii=False) + "\n"
+    fd, tmp_name = tempfile.mkstemp(prefix=".synthesis-", suffix=".tmp", dir=str(out_path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, out_path)
+    except BaseException:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
     print(f"Wrote {out_path} ({out_path.stat().st_size} bytes)")
     return 0
 
