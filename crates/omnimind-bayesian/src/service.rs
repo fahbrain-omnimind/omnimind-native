@@ -1861,114 +1861,22 @@ fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
 
 /// Lê o status **sem escrever nada** (`metrics.json` + SQLite `mode=ro`).
 pub fn read_status(state_dir: &Path) -> Value {
-    let db_path = state_dir.join(DB_FILE);
-    let metrics_path = state_dir.join(METRICS_FILE);
-    let parsed = fs::read_to_string(&metrics_path)
-        .ok()
-        .and_then(|body| serde_json::from_str::<Value>(&body).ok())
-        .filter(|v| v.get("service").and_then(Value::as_str) == Some(SERVICE_NAME));
     let lake = snapshot::scan(state_dir);
-
-    if let Some(mut doc) = parsed {
-        let service_alive = pid_alive(doc.get("pid").and_then(Value::as_u64));
-        if db_path.exists() && !service_alive {
-            if let Ok(conn) = open_read_only(&db_path) {
-                enrich_status_from_db(&conn, &mut doc);
-            }
-        }
-        if let Value::Object(map) = &mut doc {
-            if service_alive {
-                map.insert(
-                    "db".into(),
-                    json!({
-                        "path": db_path.display().to_string(),
-                        "mode": "not_opened_service_alive",
-                        "note": "metrics.json é a fonte fresca enquanto o processo publica",
-                    }),
-                );
-            }
-            map.insert("read_only".into(), json!(true));
-            map.insert("writes".into(), json!(0));
-            map.insert(
-                "source".into(),
-                json!(if db_path.exists() {
-                    "metrics.json+sqlite"
-                } else {
-                    "metrics.json"
-                }),
-            );
-            map.insert("db_path".into(), json!(db_path.display().to_string()));
-            map.insert("checked_at".into(), json!(now_epoch()));
-            map.entry("parquet".to_string()).or_insert_with(|| {
-                json!({
-                    "root": lake.root.display().to_string(),
-                    "partitions": lake.partitions,
-                    "rows_total": lake.rows,
-                    "last_file": lake.last_file.as_ref().map(|p| p.display().to_string()),
-                })
-            });
-        }
-        return doc;
-    }
-
-    status_from_db(state_dir, db_path, metrics_path, lake)
-}
-
-fn status_from_db(
-    state_dir: &Path,
-    db_path: PathBuf,
-    metrics_path: PathBuf,
-    lake: LakeSummary,
-) -> Value {
-    let mut doc = json!({
-        "service": SERVICE_NAME,
-        "status": "absent",
-        "pid": Value::Null,
-        "started_at": Value::Null,
-        "updated_at": now_epoch(),
-        "build": build_id(),
-        "state_dir": state_dir.display().to_string(),
-        "db_path": db_path.display().to_string(),
-        "metrics_path": metrics_path.display().to_string(),
-        "cycles_total": Value::Null,
-        "cycles_ok": Value::Null,
-        "cycles_failed": Value::Null,
-        "last_cycle": Value::Null,
-        "last_success": Value::Null,
-        "last_error": json!("sem metrics.json e sem state.sqlite: serviço nunca executou neste state_dir"),
-        "domain": {
-            "degraded_reasons": json!(["serviço nunca executou neste state_dir"]),
-            "source": "status_from_db",
-        },
-        "read_only": true,
-        "writes": 0,
-        "source": "absent",
-        "schema_version": METRICS_SCHEMA,
-        "parquet": {
-            "root": lake.root.display().to_string(),
-            "partitions": lake.partitions,
-            "rows_total": lake.rows,
-            "last_file": lake.last_file.as_ref().map(|p| p.display().to_string()),
-        },
-    });
-    if db_path.exists() {
-        if let Ok(conn) = open_read_only(&db_path) {
-            enrich_status_from_db(&conn, &mut doc);
-            let cycles: Option<i64> = conn
-                .query_row("SELECT COUNT(*) FROM bayesian_cycles", [], |r| r.get(0))
-                .ok();
-            if let Value::Object(map) = &mut doc {
-                map.insert("status".into(), json!("stopped"));
-                map.insert("cycles_total".into(), json!(cycles));
-                map.insert("source".into(), json!("sqlite"));
-                map.insert(
-                    "last_error".into(),
-                    json!("serviço não está publicando metrics.json; estado lido do SQLite"),
-                );
-            }
-        }
-    }
-    doc
+    let lake_info = omnimind_daemon_core::LakeInfo {
+        root: &lake.root,
+        partitions: lake.partitions,
+        rows: lake.rows,
+        last_file: lake.last_file.as_deref(),
+    };
+    let spec = omnimind_daemon_core::StatusSpec {
+        service_name: SERVICE_NAME,
+        db_file: DB_FILE,
+        metrics_file: METRICS_FILE,
+        schema_version: Some(METRICS_SCHEMA),
+        build: build_id(),
+        cycle_table: "bayesian_cycles",
+    };
+    omnimind_daemon_core::read_status(state_dir, &spec, &lake_info, enrich_status_from_db)
 }
 
 #[cfg(test)]

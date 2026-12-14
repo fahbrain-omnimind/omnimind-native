@@ -352,6 +352,149 @@ pub fn enrich_bus_trace(doc: &mut Value, phi: Option<f64>, events_acked: usize, 
     }
 }
 
+// ---------------------------------------------------------------------------
+// Read-only status (--status)
+// ---------------------------------------------------------------------------
+
+/// Parquet lake summary passed into [`read_status`] / [`status_from_db`].
+pub struct LakeInfo<'a> {
+    pub root: &'a Path,
+    pub partitions: u64,
+    pub rows: u64,
+    pub last_file: Option<&'a Path>,
+}
+
+/// Static contract specification for [`read_status`].
+pub struct StatusSpec<'a> {
+    pub service_name: &'a str,
+    pub db_file: &'a str,
+    pub metrics_file: &'a str,
+    pub schema_version: Option<&'a str>,
+    pub build: &'a str,
+    pub cycle_table: &'a str,
+}
+
+fn lake_json(lake: &LakeInfo<'_>) -> Value {
+    json!({
+        "root": lake.root.display().to_string(),
+        "partitions": lake.partitions,
+        "rows_total": lake.rows,
+        "last_file": lake.last_file.map(|p| p.display().to_string()),
+    })
+}
+
+/// Read-only `--status` implementation (`metrics.json` + immutable SQLite fallback).
+pub fn read_status(
+    state_dir: &Path,
+    spec: &StatusSpec<'_>,
+    lake: &LakeInfo<'_>,
+    enrich: impl FnOnce(&Connection, &mut Value),
+) -> Value {
+    let db_path = state_dir.join(spec.db_file);
+    let metrics_path = state_dir.join(spec.metrics_file);
+    let parsed = fs::read_to_string(&metrics_path)
+        .ok()
+        .and_then(|body| serde_json::from_str::<Value>(&body).ok())
+        .filter(|v| v.get("service").and_then(Value::as_str) == Some(spec.service_name));
+
+    if let Some(mut doc) = parsed {
+        let service_alive = pid_alive(doc.get("pid").and_then(Value::as_u64));
+        if db_path.exists() && !service_alive {
+            if let Ok(conn) = open_read_only(&db_path) {
+                enrich(&conn, &mut doc);
+            }
+        }
+        if let Value::Object(map) = &mut doc {
+            if service_alive {
+                map.insert(
+                    "db".into(),
+                    json!({
+                        "path": db_path.display().to_string(),
+                        "mode": "not_opened_service_alive",
+                        "note": "metrics.json é a fonte fresca enquanto o processo publica",
+                    }),
+                );
+            }
+            map.insert("read_only".into(), json!(true));
+            map.insert("writes".into(), json!(0));
+            map.insert(
+                "source".into(),
+                json!(if db_path.exists() {
+                    "metrics.json+sqlite"
+                } else {
+                    "metrics.json"
+                }),
+            );
+            map.insert("db_path".into(), json!(db_path.display().to_string()));
+            map.insert("checked_at".into(), json!(now_epoch()));
+            map.entry("parquet".to_string())
+                .or_insert_with(|| lake_json(lake));
+        }
+        return doc;
+    }
+
+    status_from_db(state_dir, &db_path, &metrics_path, spec, lake, enrich)
+}
+
+/// Build an `absent` or `stopped` (SQLite read-only) status document.
+pub fn status_from_db(
+    state_dir: &Path,
+    db_path: &Path,
+    metrics_path: &Path,
+    spec: &StatusSpec<'_>,
+    lake: &LakeInfo<'_>,
+    enrich: impl FnOnce(&Connection, &mut Value),
+) -> Value {
+    let mut doc = json!({
+        "service": spec.service_name,
+        "status": "absent",
+        "pid": Value::Null,
+        "started_at": Value::Null,
+        "updated_at": now_epoch(),
+        "build": spec.build,
+        "state_dir": state_dir.display().to_string(),
+        "db_path": db_path.display().to_string(),
+        "metrics_path": metrics_path.display().to_string(),
+        "cycles_total": Value::Null,
+        "cycles_ok": Value::Null,
+        "cycles_failed": Value::Null,
+        "last_cycle": Value::Null,
+        "last_success": Value::Null,
+        "last_error": json!("sem metrics.json e sem state.sqlite: serviço nunca executou neste state_dir"),
+        "domain": {
+            "degraded_reasons": json!(["serviço nunca executou neste state_dir"]),
+            "source": "status_from_db",
+        },
+        "read_only": true,
+        "writes": 0,
+        "source": "absent",
+        "parquet": lake_json(lake),
+    });
+    if let (Some(sv), Some(map)) = (spec.schema_version, doc.as_object_mut()) {
+        map.insert("schema_version".into(), json!(sv));
+    }
+    if db_path.exists() {
+        if let Ok(conn) = open_read_only(db_path) {
+            enrich(&conn, &mut doc);
+            let cycles: Option<i64> = conn
+                .query_row(&format!("SELECT COUNT(*) FROM {}", spec.cycle_table), [], |r| {
+                    r.get(0)
+                })
+                .ok();
+            if let Value::Object(map) = &mut doc {
+                map.insert("status".into(), json!("stopped"));
+                map.insert("cycles_total".into(), json!(cycles));
+                map.insert("source".into(), json!("sqlite"));
+                map.insert(
+                    "last_error".into(),
+                    json!("serviço não está publicando metrics.json; estado lido do SQLite"),
+                );
+            }
+        }
+    }
+    doc
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
