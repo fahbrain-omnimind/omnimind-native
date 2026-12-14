@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from l4_battery_common import extract_thinking_and_answer, safe_chat_url  # noqa: E402
+from path_safety import ensure_private_dir, temp_root  # noqa: E402
 from server import subject_process as sp  # noqa: E402
 
 DATASETS = {
@@ -36,13 +37,20 @@ DATASETS = {
     "multichallenge": "https://raw.githubusercontent.com/ekwinox117/multi-challenge/main/data/benchmark_questions.jsonl",
 }
 
-CACHE_DIR = pathlib.Path("/tmp/omnimind/benchmarks_cache")
-AUDIT_DIR = pathlib.Path("/tmp/omnimind/audits")
+
+def _cache_dir() -> pathlib.Path:
+    return ensure_private_dir(temp_root() / "benchmarks_cache")
+
+
+def _audit_dir() -> pathlib.Path:
+    raw = os.environ.get("OMNIMIND_AUDIT_DIR") or os.environ.get("OMNI_AUDIT_DIR")
+    base = pathlib.Path(raw).expanduser() if raw else (temp_root() / "audits")
+    return ensure_private_dir(base)
 
 
 def _load_jsonl_cached(name: str, url: str) -> list[dict[str, Any]]:
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache_path = CACHE_DIR / f"{name}.jsonl"
+    cache_dir = _cache_dir()
+    cache_path = cache_dir / f"{name}.jsonl"
     if not cache_path.exists() or cache_path.stat().st_size == 0:
         req = urllib.request.Request(url, headers={"User-Agent": "omnimind-benchmark-runner/1.0"})
         with urllib.request.urlopen(req, timeout=60) as resp:
@@ -321,10 +329,10 @@ def run_mtbench101(
 
 
 def _write_reports(report: dict[str, Any]) -> tuple[pathlib.Path, pathlib.Path]:
-    AUDIT_DIR.mkdir(parents=True, exist_ok=True)
+    audit_dir = _audit_dir()
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    json_path = AUDIT_DIR / f"public_interaction_benchmark_{ts}.json"
-    md_path = AUDIT_DIR / f"public_interaction_benchmark_{ts}.md"
+    json_path = audit_dir / f"public_interaction_benchmark_{ts}.json"
+    md_path = audit_dir / f"public_interaction_benchmark_{ts}.md"
 
     json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     os.chmod(json_path, 0o600)
