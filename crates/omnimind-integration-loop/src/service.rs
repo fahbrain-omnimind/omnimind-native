@@ -1392,6 +1392,16 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             snap.epsilon.unwrap_or(0.5),
             &mut bus_summary,
         );
+        if let Some(dl) = result.complexity_metrics.get("dl_closed_loop") {
+            bus_summary.recommended_stance = dl
+                .get("recommended_stance")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            bus_summary.damping_ratio_xi = dl.get("damping_ratio_xi").and_then(|v| v.as_f64());
+            bus_summary.symbolic_modulation_bias =
+                dl.get("symbolic_modulation_bias").and_then(|v| v.as_f64());
+        }
+        bus_summary.somatic_heat = Some(engine.config.somatic_heat);
         crate::bus_feedback::publish_cycle(
             bus_handle.as_ref(),
             snap.cycle,
@@ -1400,6 +1410,11 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             workspace_modules,
             &bus_summary,
         );
+        if total > 0 && total % 256 == 0 {
+            if let Some(ref b) = bus_handle {
+                let _ = b.prune_older_than(86_400.0);
+            }
+        }
 
         total += 1;
         cycles_this_invocation += 1;

@@ -154,14 +154,21 @@ pub fn evaluate_closed_loop(
         weights: vec![0.4, 0.3, 0.3],
         bounds: vec![(0.0, 0.0); 3],
     };
-    let recommended_stance = matass_normalize(&dm)
+    let mut recommended_stance = matass_normalize(&dm)
         .and_then(|nm| matass_topsis(&nm))
-        .map(|top| match top.ranking.first().copied().unwrap_or(0) {
+        .map(|top| match top.ranking.first().copied().unwrap_or(1) {
             0 => ClosedLoopStance::ExplorePlay,
             1 => ClosedLoopStance::WitnessAudit,
             _ => ClosedLoopStance::ConsolidateDamp,
         })
-        .unwrap_or(ClosedLoopStance::ExplorePlay);
+        .unwrap_or(ClosedLoopStance::WitnessAudit);
+
+    // Statistical gate: prevent ExplorePlay when DecisionGate explicitly rejects/blocks.
+    if recommended_stance == ClosedLoopStance::ExplorePlay
+        && (regime_decision == "Reject" || regime_decision == "Blocked")
+    {
+        recommended_stance = ClosedLoopStance::WitnessAudit;
+    }
 
     // 4. Second-order damping ratio (xi) and natural period (tau) from Dunker + stance:
     //    - ExplorePlay: underdamped (0 < xi < 1) -> controlled creative overshoot / PLAY

@@ -55,6 +55,10 @@ pub struct BusFeedbackSummary {
     pub dream_novelty: f64,
     pub meaning_overall: f64,
     pub scars_emerged: usize,
+    pub recommended_stance: Option<String>,
+    pub damping_ratio_xi: Option<f64>,
+    pub somatic_heat: Option<f64>,
+    pub symbolic_modulation_bias: Option<f64>,
 }
 
 pub struct PhenomenologyCycleTracker {
@@ -392,6 +396,10 @@ pub fn publish_cycle(
                 "dream_sleep_state": summary.dream_sleep_state,
                 "meaning_overall": summary.meaning_overall,
                 "scars_emerged": summary.scars_emerged,
+                "recommended_stance": summary.recommended_stance,
+                "damping_ratio_xi": summary.damping_ratio_xi,
+                "somatic_heat": summary.somatic_heat,
+                "symbolic_modulation_bias": summary.symbolic_modulation_bias,
             }),
             None,
         )

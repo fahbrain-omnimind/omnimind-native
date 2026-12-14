@@ -89,6 +89,35 @@ pub fn read_sqlite_rows(conn: &Connection, table: &str) -> Result<Vec<Vec<String
         .map_err(|e| format!("sqlite rows {table}: {e}"))
 }
 
+/// Restaura o último ciclo persistido na tabela `<table>` (ordenado por `rowid DESC`).
+pub fn restore_latest_cycle(conn: &Connection, table: &str) -> Result<Option<Vec<String>>, String> {
+    let mut stmt = conn
+        .prepare(&format!("SELECT * FROM {table} ORDER BY rowid DESC LIMIT 1"))
+        .map_err(|e| format!("sqlite prepare restore {table}: {e}"))?;
+    let cols = stmt.column_count();
+    let mut rows = stmt
+        .query_map([], |row| {
+            let mut out = Vec::with_capacity(cols);
+            for i in 0..cols {
+                let value: rusqlite::types::Value = row.get(i)?;
+                out.push(match value {
+                    rusqlite::types::Value::Null => String::new(),
+                    rusqlite::types::Value::Integer(v) => v.to_string(),
+                    rusqlite::types::Value::Real(f) => f.to_string(),
+                    rusqlite::types::Value::Text(t) => t,
+                    rusqlite::types::Value::Blob(b) => format!("{b:?}"),
+                });
+            }
+            Ok(out)
+        })
+        .map_err(|e| format!("sqlite query restore {table}: {e}"))?;
+    match rows.next() {
+        Some(Ok(r)) => Ok(Some(r)),
+        Some(Err(e)) => Err(format!("sqlite restore row {table}: {e}")),
+        None => Ok(None),
+    }
+}
+
 /// Lista os nomes das tabelas do banco (ordem alfabética).
 pub fn collect_sqlite_tables(conn: &Connection) -> Result<Vec<String>, String> {
     let mut stmt = conn
@@ -208,5 +237,23 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM t", [], |r| r.get(0))
             .unwrap();
         assert_eq!(n, 1, "dados sobrevivem ao reopen");
+    }
+
+    #[test]
+    fn restore_latest_cycle_returns_last_inserted_row() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open_state_db(dir.path()).unwrap();
+        let table = snapshot_table("mesh");
+        conn.execute_batch(&format!(
+            "CREATE TABLE {table} (cycle INTEGER PRIMARY KEY, status TEXT NOT NULL, phi REAL NOT NULL);"
+        ))
+        .unwrap();
+        assert_eq!(restore_latest_cycle(&conn, &table).unwrap(), None);
+
+        insert_cycle(&conn, &table, &[&1i64, &"operational", &0.41f64]).unwrap();
+        insert_cycle(&conn, &table, &[&2i64, &"operational", &0.79f64]).unwrap();
+
+        let latest = restore_latest_cycle(&conn, &table).unwrap().unwrap();
+        assert_eq!(latest, vec!["2", "operational", "0.79"]);
     }
 }

@@ -1261,8 +1261,8 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             last_error.as_deref(),
             domain,
         );
-        // P1-1: keep the inbound integration-bus trace instead of discarding it.
-        let bus_sync = omnimind_bus::sync_specialist_doc_with_outcome(
+        // P1-1: keep the inbound integration-bus trace and close Fluxo 3 feedback.
+        let (bus_sync, bus_payload) = omnimind_bus::sync_specialist_doc_with_payload(
             bus_handle.as_ref(),
             SERVICE_NAME,
             "mesh.464d",
@@ -1270,11 +1270,33 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             &mut bus_cursor,
         );
         // Bounded feedback: `bus_integration_phi` is the phi of the newest
-        // `integration.cycle` event, clamped to the documented IIT [0,1] range,
-        // and is an observation only — it never overrides the daemon's own phi.
+        // `integration.cycle` event, clamped to the documented IIT [0,1] range.
         let inbound_phi = bus_sync.integration_phi.map(|p| p.clamp(0.0, 1.0));
         if inbound_phi.is_some() {
             last_bus_phi = inbound_phi;
+        }
+        let mut dl_stance_str: Option<String> = None;
+        let mut dl_xi_val: Option<f64> = None;
+        let mut dl_bias_val: Option<f64> = None;
+        if let Some(ref payload) = bus_payload {
+            dl_stance_str = payload
+                .get("recommended_stance")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            dl_xi_val = payload.get("damping_ratio_xi").and_then(|v| v.as_f64());
+            dl_bias_val = payload
+                .get("symbolic_modulation_bias")
+                .and_then(|v| v.as_f64());
+            if let Some(ref stance) = dl_stance_str {
+                let op = match stance.as_str() {
+                    "ConsolidateDamp" => crate::mesh::Operator::C,
+                    "WitnessAudit" => crate::mesh::Operator::N,
+                    "ExplorePlay" => crate::mesh::Operator::R,
+                    _ => crate::mesh::Operator::I,
+                };
+                structured_state =
+                    structured_mesh.evolve(&structured_state, &Default::default(), op);
+            }
         }
         last_bus_acked += bus_sync.events_acked;
         last_bus_cursor = bus_sync.cursor;
@@ -1282,6 +1304,15 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         write_metrics(&metrics_path, &doc)?;
 
         let ts = now_epoch();
+        if let Some(ref stance) = dl_stance_str {
+            store::state_put(&conn, "dl_stance", stance, ts)?;
+        }
+        if let Some(xi) = dl_xi_val {
+            store::state_put(&conn, "dl_xi", &format!("{xi:.6}"), ts)?;
+        }
+        if let Some(bias) = dl_bias_val {
+            store::state_put(&conn, "dl_bias", &format!("{bias:.6}"), ts)?;
+        }
         store::state_put(
             &conn,
             "bus_integration_phi",

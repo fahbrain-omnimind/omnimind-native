@@ -316,11 +316,12 @@ fn sync_specialist_cycle_inner(
     topic: &str,
     payload: &Value,
     cursor: &mut i64,
-) -> (Option<f64>, usize, i64) {
+) -> (Option<f64>, usize, i64, Option<Value>) {
     let Some(handle) = bus else {
-        return (None, 0, *cursor);
+        return (None, 0, *cursor, None);
     };
     let mut latest_integration_phi: Option<f64> = None;
+    let mut latest_integration_payload: Option<Value> = None;
     let mut events_acked: usize = 0;
     if let Ok(events) =
         handle.subscribe_since(*cursor, &["integration."], MAX_INTEGRATION_EVENTS_PER_SYNC)
@@ -333,6 +334,7 @@ fn sync_specialist_cycle_inner(
             if let Some(phi) = ev.payload.get("phi").and_then(|v| v.as_f64()) {
                 latest_integration_phi = Some(phi);
             }
+            latest_integration_payload = Some(ev.payload.clone());
             if handle.ack(ev.seq, daemon).is_ok() {
                 events_acked += 1;
             }
@@ -343,7 +345,12 @@ fn sync_specialist_cycle_inner(
         }
     }
     let _ = handle.publish(topic, daemon, "cycle", payload, None);
-    (latest_integration_phi, events_acked, *cursor)
+    (
+        latest_integration_phi,
+        events_acked,
+        *cursor,
+        latest_integration_payload,
+    )
 }
 
 /// Shared helper for specialist daemons: consumes unread `integration.cycle`
@@ -365,6 +372,30 @@ pub fn sync_specialist_cycle(
 /// P1-1: this variant returns a [`BusSyncOutcome`] so the caller can record
 /// the inbound integration phi and ack count in its live state / metrics
 /// instead of discarding them.
+pub fn sync_specialist_doc_with_payload(
+    bus: Option<&BusHandle>,
+    daemon: &str,
+    topic: &str,
+    metrics_doc: &Value,
+    cursor: &mut i64,
+) -> (BusSyncOutcome, Option<Value>) {
+    let compact = serde_json::json!({
+        "status": metrics_doc.get("status").cloned().unwrap_or(Value::Null),
+        "cycles_ok": metrics_doc.get("cycles_ok").cloned().unwrap_or(Value::Null),
+        "domain": metrics_doc.get("domain").cloned().unwrap_or(Value::Null),
+    });
+    let (integration_phi, events_acked, cursor, latest_payload) =
+        sync_specialist_cycle_inner(bus, daemon, topic, &compact, cursor);
+    (
+        BusSyncOutcome {
+            integration_phi,
+            events_acked,
+            cursor,
+        },
+        latest_payload,
+    )
+}
+
 pub fn sync_specialist_doc_with_outcome(
     bus: Option<&BusHandle>,
     daemon: &str,
@@ -372,18 +403,7 @@ pub fn sync_specialist_doc_with_outcome(
     metrics_doc: &Value,
     cursor: &mut i64,
 ) -> BusSyncOutcome {
-    let compact = serde_json::json!({
-        "status": metrics_doc.get("status").cloned().unwrap_or(Value::Null),
-        "cycles_ok": metrics_doc.get("cycles_ok").cloned().unwrap_or(Value::Null),
-        "domain": metrics_doc.get("domain").cloned().unwrap_or(Value::Null),
-    });
-    let (integration_phi, events_acked, cursor) =
-        sync_specialist_cycle_inner(bus, daemon, topic, &compact, cursor);
-    BusSyncOutcome {
-        integration_phi,
-        events_acked,
-        cursor,
-    }
+    sync_specialist_doc_with_payload(bus, daemon, topic, metrics_doc, cursor).0
 }
 
 /// Resolve and open `bus.sqlite` relative to a daemon's `--state-dir`
