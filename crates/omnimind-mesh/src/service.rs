@@ -27,11 +27,8 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Once;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 
 use omnimind_service_cli::{ArgScanner, CommonArgs};
 use rusqlite::{Connection, OptionalExtension};
@@ -90,51 +87,25 @@ pub enum ServiceError {
     Malha(String),
 }
 
-// ---------------------------------------------------------------------------
-// Sinais
-// ---------------------------------------------------------------------------
-
-static SHUTDOWN: AtomicBool = AtomicBool::new(false);
-static SIGNALS: Once = Once::new();
-
-extern "C" fn handle_signal(_sig: libc::c_int) {
-    SHUTDOWN.store(true, Ordering::Release);
+impl From<omnimind_daemon_core::DaemonError> for ServiceError {
+    fn from(err: omnimind_daemon_core::DaemonError) -> Self {
+        match err {
+            omnimind_daemon_core::DaemonError::Io(e) => Self::Io(e),
+            omnimind_daemon_core::DaemonError::Sqlite(e) => Self::Sqlite(e),
+            omnimind_daemon_core::DaemonError::Json(e) => Self::Json(e),
+            omnimind_daemon_core::DaemonError::Usage(s) => Self::Usage(s),
+        }
+    }
 }
 
-/// `true` quando SIGTERM/SIGINT (ou [`request_shutdown`]) pediu parada.
-pub fn shutdown_requested() -> bool {
-    SHUTDOWN.load(Ordering::Acquire)
-}
-
-/// Pede parada graciosa programaticamente (mesma via do sinal).
-pub fn request_shutdown() {
-    SHUTDOWN.store(true, Ordering::Release);
-}
-
-/// Limpa o pedido de parada (usado por testes in-process).
-pub fn clear_shutdown() {
-    SHUTDOWN.store(false, Ordering::Release);
-}
+pub use omnimind_daemon_core::{
+    clear_shutdown, enrich_bus_trace, load_bus_trace, metric, metric_or_null, now_epoch,
+    pid_alive, request_shutdown, shutdown_requested, sleep_interruptible,
+};
 
 /// Instala handlers de SIGTERM/SIGINT (idempotente).
 pub fn install_signal_handlers() -> Result<(), ServiceError> {
-    let mut result = Ok(());
-    SIGNALS.call_once(|| {
-        for sig in [libc::SIGTERM, libc::SIGINT] {
-            let previous = unsafe {
-                libc::signal(
-                    sig,
-                    handle_signal as extern "C" fn(libc::c_int) as usize as libc::sighandler_t,
-                )
-            };
-            if previous == libc::SIG_ERR {
-                result = Err(ServiceError::Usage(format!(
-                    "não foi possível instalar handler para o sinal {sig}"
-                )));
-            }
-        }
-    });
-    result
+    Ok(omnimind_daemon_core::install_signal_handlers()?)
 }
 
 // ---------------------------------------------------------------------------
@@ -346,13 +317,6 @@ where
 // Utilidades
 // ---------------------------------------------------------------------------
 
-fn now_epoch() -> f64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-}
-
 /// SHA curto do build (injetado por `build.rs`; `unknown` sem git).
 pub fn build_id() -> &'static str {
     option_env!("OMNIMIND_BUILD_SHA").unwrap_or("unknown")
@@ -393,35 +357,7 @@ pub fn read_vector_hash(path: &Path) -> Result<Value, ServiceError> {
 
 /// Escrita atômica (`.tmp` + fsync + rename + fsync do diretório).
 pub fn atomic_write(path: &Path, body: &str) -> Result<(), ServiceError> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let tmp = PathBuf::from(format!("{}.tmp", path.display()));
-    {
-        let mut file = fs::File::create(&tmp)?;
-        file.write_all(body.as_bytes())?;
-        file.sync_all()?;
-    }
-    fs::rename(&tmp, path)?;
-    if let Some(parent) = path.parent() {
-        if let Ok(dir) = fs::File::open(parent) {
-            let _ = dir.sync_all();
-        }
-    }
-    Ok(())
-}
-
-fn sleep_interruptible(total_ms: u64) -> bool {
-    let mut remaining = total_ms;
-    while remaining > 0 {
-        if shutdown_requested() {
-            return true;
-        }
-        let slice = remaining.min(20);
-        std::thread::sleep(Duration::from_millis(slice));
-        remaining -= slice;
-    }
-    shutdown_requested()
+    Ok(omnimind_daemon_core::atomic_write(path, body)?)
 }
 
 /// Métricas publicadas de um ciclo (começa `None` antes do 1º ciclo).
@@ -560,22 +496,6 @@ pub struct RunSummary {
 // ---------------------------------------------------------------------------
 // Domínio
 // ---------------------------------------------------------------------------
-
-fn metric(value: Value, unit: &str, source: &str) -> Value {
-    json!({ "value": value, "unit": unit, "source": source })
-}
-
-fn metric_or_null(value: Option<f64>, unit: &str, source: &str, reason: Option<&str>) -> Value {
-    match value {
-        Some(v) if v.is_finite() => metric(json!(v), unit, source),
-        _ => json!({
-            "value": Value::Null,
-            "unit": unit,
-            "source": source,
-            "reason": reason.unwrap_or("sem medição disponível"),
-        }),
-    }
-}
 
 fn run_map(run_id: &str, run_status: &str, cfg: &ServiceConfig, cycles: u64) -> Value {
     json!({
@@ -797,7 +717,7 @@ fn metrics_document(
 }
 
 fn write_metrics(path: &Path, doc: &Value) -> Result<(), ServiceError> {
-    atomic_write(path, &serde_json::to_string_pretty(doc)?)
+    Ok(omnimind_daemon_core::write_metrics(path, doc)?)
 }
 
 // ---------------------------------------------------------------------------
@@ -1211,49 +1131,8 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         .and_then(|b| b.load_cursor(SERVICE_NAME).ok())
         .unwrap_or(0);
 
-    /// P1-1: load the persisted inbound bus trace (phi + cumulative acks) so
-    /// metrics.json and the daemon state survive a restart. The bus cursor is
-    /// always durable in `bus.sqlite`; missing keys yield (None, 0).
-    fn load_bus_trace(conn: &rusqlite::Connection) -> (Option<f64>, usize) {
-        let phi = conn
-            .query_row(
-                "SELECT value FROM service_state WHERE key = 'bus_integration_phi'",
-                [],
-                |r| r.get::<_, String>(0),
-            )
-            .ok()
-            .and_then(|v| v.parse::<f64>().ok())
-            .filter(|v| v.is_finite());
-        let acked: usize = conn
-            .query_row(
-                "SELECT value FROM service_state WHERE key = 'bus_events_acked'",
-                [],
-                |r| r.get::<_, String>(0),
-            )
-            .ok()
-            .and_then(|v| v.parse::<usize>().ok())
-            .unwrap_or(0);
-        (phi, acked)
-    }
-
     let (mut last_bus_phi, mut last_bus_acked) = load_bus_trace(&conn);
     let mut last_bus_cursor = bus_cursor;
-
-    /// P1-1: record the inbound integration-bus trace in a metrics document.
-    /// `phi` is the newest inbound phi seen (None if none), `events_acked` is
-    /// the cumulative ack count (persisted across restarts), and `cursor` is
-    /// the bus cursor after the last sync. Values are observations only and
-    /// never override the daemon's own phi.
-    fn enrich_bus_trace(doc: &mut Value, phi: Option<f64>, events_acked: usize, cursor: i64) {
-        if let Some(obj) = doc.as_object_mut() {
-            obj.insert(
-                "bus_integration_phi".into(),
-                phi.map(|p| json!(p)).unwrap_or(Value::Null),
-            );
-            obj.insert("bus_events_acked".into(), json!(events_acked));
-            obj.insert("bus_cursor".into(), json!(cursor));
-        }
-    }
 
     loop {
         if shutdown_requested() {

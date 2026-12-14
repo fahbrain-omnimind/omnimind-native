@@ -8,6 +8,7 @@ description = "Parquet-first + Dual Qdrant + SQLite + JSONL + Postgres vector st
 
 [dependencies]
 omnimind-service-cli = { path = "../omnimind-service-cli" }
+omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }
 arrow = "53"

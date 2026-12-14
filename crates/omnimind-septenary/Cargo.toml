@@ -8,6 +8,7 @@ description = "Rust port & non-binary shadow substrate for SeptenaryNavigator (3
 
 [dependencies]
 omnimind-service-cli = { path = "../omnimind-service-cli" }
+omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-snapshot = { path = "../omnimind-snapshot" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }
