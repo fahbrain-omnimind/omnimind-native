@@ -716,7 +716,20 @@ fn run_cycle(
     }
 
     let mut reasons: Vec<String> = Vec::new();
-    let embedding = machine_embedding(&z, cfg.dim);
+    let mut embedding = machine_embedding(&z, cfg.dim);
+    if embedding.is_none() && channels_seen > 0 {
+        // On fast/headless runners tick-1 telemetry can match the warmup sample
+        // identically (z == 0); fall back to bounded raw channel magnitudes.
+        let mut fallback_z = [0.0f64; CHANNEL_COUNT];
+        for (idx, value) in values.iter().enumerate() {
+            if let Some(v) = value {
+                if v.is_finite() {
+                    fallback_z[idx] = v.clamp(-3.0, 3.0);
+                }
+            }
+        }
+        embedding = machine_embedding(&fallback_z, cfg.dim);
+    }
     let mut inserted = 0usize;
     let mut query_id = String::new();
     let mut query: Option<Vec<f32>> = None;
