@@ -1,0 +1,534 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Acoplamento homeostatico bidirecional: Cerebro Simbolico <-> Cerebro Homeostatico <-> Corpo.
+
+Fecha o hiato entre o modelo LLM (cerebro simbolico), os daemons Rust
+(mesh 464D, affect Panksepp/Soler, consciousness, integration-loop) e o
+banco do gemeo soberano (sovereign_gemelo_runtime.sqlite), sem contaminar
+o prompt em modo observador.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import sqlite3
+import time
+from pathlib import Path
+from typing import Any
+
+try:
+    import numpy as np
+except ImportError:  # pragma: no cover
+    np = None  # type: ignore[assignment]
+
+MESH_DIM = 464
+DEFAULT_RUN_ROOT = Path(os.getenv("OMNIMIND_RUN_ROOT", "/tmp/omnimind/run"))
+DEFAULT_ANCHOR_DB = Path(
+    os.getenv("OMNI_MESH_ANCHOR_DB", str(DEFAULT_RUN_ROOT / "mesh_anchor.sqlite"))
+)
+
+_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS llm_coupling_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts_utc TEXT NOT NULL,
+    model_id TEXT NOT NULL,
+    prompt_tokens INTEGER NOT NULL,
+    completion_tokens INTEGER NOT NULL,
+    finish_reason TEXT NOT NULL,
+    latency_s REAL NOT NULL,
+    hidden_norm_mean REAL,
+    hidden_norm_std REAL,
+    chi_eff_mean REAL,
+    twonn_dim REAL,
+    svd_entropy_mean REAL,
+    contract_drift REAL,
+    fidelity_chi4 REAL,
+    mesh_regime TEXT,
+    mesh_loss REAL,
+    mesh_confidence REAL,
+    mesh_anchor_source TEXT,
+    affect_dominant TEXT,
+    affect_trytes_sum INTEGER,
+    integration_phi REAL,
+    anchor_edges_written INTEGER NOT NULL
+);
+"""
+
+_EXTRA_COLUMNS = (
+    ("chi_eff_mean", "REAL"),
+    ("twonn_dim", "REAL"),
+    ("svd_entropy_mean", "REAL"),
+    ("contract_drift", "REAL"),
+    ("fidelity_chi4", "REAL"),
+)
+
+
+def _ensure_schema(conn: sqlite3.Connection) -> None:
+    conn.executescript(_SCHEMA_SQL)
+    existing = {
+        row[1]
+        for row in conn.execute("PRAGMA table_info(llm_coupling_events)").fetchall()
+    }
+    for col, col_type in _EXTRA_COLUMNS:
+        if col not in existing:
+            conn.execute(f"ALTER TABLE llm_coupling_events ADD COLUMN {col} {col_type}")
+
+
+def twonn_dim(vecs: Any) -> float | None:
+    """TwoNN intrinsic dimension estimator (Facco et al. 2017) over layer trajectory."""
+    if np is None or vecs is None:
+        return None
+    x = np.asarray(vecs, dtype=np.float64)
+    if x.ndim != 2 or x.shape[0] < 4:
+        return None
+    x = x[np.isfinite(x).all(axis=1)]
+    if x.shape[0] < 4:
+        return None
+    diffs = x[:, None, :] - x[None, :, :]
+    dists = np.linalg.norm(diffs, axis=-1)
+    np.fill_diagonal(dists, np.inf)
+    sorted_d = np.sort(dists, axis=1)
+    r1 = sorted_d[:, 0]
+    r2 = sorted_d[:, 1]
+    mask = np.isfinite(r1) & np.isfinite(r2) & (r1 > 1e-12) & (r2 >= r1)
+    if int(mask.sum()) < 3:
+        return None
+    log_mus = np.log(r2[mask] / r1[mask])
+    s = float(np.sum(log_mus))
+    if s <= 1e-12:
+        return None
+    return round(float(len(log_mus) / s), 4)
+
+
+def mps_bond_curve(
+    vecs: Any, chis: tuple[int, ...] = (1, 2, 4, 8, 16, 32)
+) -> dict[str, Any] | None:
+    """Extrai eff_rank_mean, TwoNN e curva de fidelidade MPS sobre vetores 2D."""
+    if np is None or vecs is None:
+        return None
+    arr = np.asarray(vecs)
+    if arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] == 0:
+        return None
+    n_layers, d_dim = arr.shape
+    d1 = math.isqrt(d_dim)
+    while d1 > 1 and (d_dim % d1) != 0:
+        d1 -= 1
+    d2 = d_dim // max(1, d1)
+    hub_idxs = sorted({0, n_layers // 4, n_layers // 2, (3 * n_layers) // 4, n_layers - 1})
+
+    curve: dict[str, list[float]] = {f"chi_{c}": [] for c in chis}
+    eff_ranks: list[float] = []
+    for idx in hub_idxs:
+        mat = arr[idx].astype(np.float32).reshape(d1, d2)
+        s = np.linalg.svd(mat, compute_uv=False)
+        p = s ** 2
+        total = float(p.sum())
+        if total <= 1e-12:
+            continue
+        p_norm = p / total
+        p_pos = p_norm[p_norm > 1e-12]
+        eff_ranks.append(float(math.exp(-(p_pos * np.log(p_pos)).sum())))
+        for c in chis:
+            k = min(c, len(p))
+            curve[f"chi_{c}"].append(float(p[:k].sum() / total))
+
+    return {
+        "n_layers": int(n_layers),
+        "hidden_dim": int(d_dim),
+        "matrix_shape": [int(d1), int(d2)],
+        "eff_rank_mean": round(float(np.mean(eff_ranks)), 4) if eff_ranks else None,
+        "twonn_dim": twonn_dim(arr),
+        "twonn_valid": bool(n_layers >= 200 and d_dim * 10 < n_layers),
+        "fidelity_by_chi": {
+            k: round(float(np.mean(v)), 6) if v else None for k, v in curve.items()
+        },
+    }
+
+
+def layer_band_profile(vecs: Any) -> tuple[float, float, float] | None:
+    """Extrai energia normalizada por faixa de profundidade (early, mid, late)."""
+    if np is None or vecs is None:
+        return None
+    arr = np.asarray(vecs)
+    if arr.ndim != 2 or arr.shape[0] < 3:
+        return None
+    norms = [float(abs(row).mean()) for row in arr]
+    n = len(norms)
+    t1 = max(1, n // 3)
+    t2 = max(t1 + 1, (2 * n) // 3)
+    early = sum(norms[:t1]) / t1
+    mid = sum(norms[t1:t2]) / max(1, t2 - t1)
+    late = sum(norms[t2:]) / max(1, n - t2)
+    total = early + mid + late
+    if total <= 1e-12:
+        return (1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0)
+    return (round(early / total, 6), round(mid / total, 6), round(late / total, 6))
+
+
+def _as_float(val: Any) -> float | None:
+    if isinstance(val, dict):
+        val = val.get("value")
+    if val is None:
+        return None
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return None
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    try:
+        if not path.exists():
+            return None
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
+    """Le o estado vivo dos daemons homeostaticos em run_root (fail-open)."""
+    root = run_root or DEFAULT_RUN_ROOT
+    mesh_raw = _read_json(root / "mesh" / "metrics.json") or {}
+    affect_raw = _read_json(root / "affect" / "metrics.json") or {}
+    cons_raw = _read_json(root / "consciousness" / "metrics.json") or {}
+    loop_raw = _read_json(root / "integration-loop" / "metrics.json") or {}
+
+    mesh_dom = mesh_raw.get("domain") or {}
+    mesh_loss = mesh_dom.get("loss") or {}
+    mesh_fs = mesh_loss.get("false_self") or {}
+    mesh_anchor = mesh_dom.get("anchor_source") or {}
+
+    affect_dom = affect_raw.get("domain") or {}
+    panksepp = (affect_dom.get("panksepp") or {}).get("systems") or []
+    dominant_panksepp = None
+    if panksepp:
+        top = max(panksepp, key=lambda s: float(s.get("intensity") or 0.0))
+        dominant_panksepp = top.get("system")
+    soler = affect_dom.get("soler") or {}
+    trytes = affect_dom.get("trytes") or {}
+
+    loop_dom = loop_raw.get("domain") or {}
+
+    return {
+        "mesh": {
+            "cycles_total": mesh_raw.get("cycles_total"),
+            "regime": (mesh_loss.get("regime") or {}).get("value"),
+            "loss_total": (mesh_loss.get("loss_total") or {}).get("value"),
+            "false_self_dominance": mesh_fs.get("dominance"),
+            "operational_confidence": (mesh_loss.get("operational_confidence") or {}).get("value"),
+            "anchor_source": mesh_anchor.get("value"),
+            "state_source": mesh_anchor.get("state_source"),
+            "norm_s": (mesh_dom.get("norm_s") or {}).get("value"),
+        },
+        "affect": {
+            "cycles_total": affect_raw.get("cycles_total"),
+            "dominant_panksepp": dominant_panksepp,
+            "soler_neg": soler.get("neg"),
+            "soler_pos": soler.get("pos"),
+            "soler_negated": soler.get("negated"),
+            "trytes_sum": trytes.get("sum"),
+        },
+        "consciousness": {
+            "cycles_total": cons_raw.get("cycles_total"),
+            "status": cons_raw.get("status"),
+        },
+        "integration_loop": {
+            "cycles_total": loop_raw.get("cycles_total"),
+            "status": loop_raw.get("status"),
+            "phi": _as_float(loop_dom.get("phi") or loop_raw.get("phi")),
+        },
+    }
+
+
+def update_mesh_anchor(
+    anchor_db: Path,
+    *,
+    model_id: str,
+    prompt_tokens: int,
+    completion_tokens: int,
+    finish_reason: str,
+    latency_s: float,
+    hidden_norm_mean: float | None = None,
+    hidden_norm_std: float | None = None,
+    chi_eff_mean: float | None = None,
+    twonn_value: float | None = None,
+    contract_drift: float | None = None,
+    layer_bands: tuple[float, float, float] | None = None,
+) -> int:
+    """Atualiza o SQLite da ancora local da malha 464D com o rastro do turno LLM."""
+    anchor_db.parent.mkdir(parents=True, exist_ok=True)
+    # Arestas escalam com tokens, chi_eff e drift do turno (min 12, max 128).
+    energy = max(1, completion_tokens) + (prompt_tokens // 8)
+    if finish_reason == "length":
+        energy += 256
+    if chi_eff_mean is not None:
+        energy += int(chi_eff_mean * 8)
+    if contract_drift is not None:
+        energy += int(contract_drift * 32)
+    n_edges = max(12, min(128, 12 + energy // 24))
+
+    sig = (
+        f"{model_id}|{prompt_tokens}|{completion_tokens}|{finish_reason}|"
+        f"{latency_s:.3f}|{hidden_norm_mean or 0.0:.6f}|{hidden_norm_std or 0.0:.6f}|"
+        f"{chi_eff_mean or 0.0:.4f}|{twonn_value or 0.0:.4f}|{contract_drift or 0.0:.4f}"
+    ).encode("utf-8")
+
+    edges: list[tuple[int, int]] = []
+    seen: set[tuple[int, int]] = set()
+    if layer_bands is not None:
+        # Projeta cada faixa de camada no subespaco canonico correspondente de structure.rs:
+        # early -> Ferenczi(64..128) + Groddeck(272..304) + NasioPain(304..336)
+        # mid   -> Klein(128..160) + Winnicott(160..192) + NasioRev(336..368)
+        # late  -> Freud(0..64) + Dolto(192..256) + Lacan(256..272)
+        # reg   -> Regulatorios(368..464) modulados por drift/length
+        early_pool = list(range(64, 128)) + list(range(272, 336))
+        mid_pool = list(range(128, 192)) + list(range(336, 368))
+        late_pool = list(range(0, 64)) + list(range(192, 272))
+        reg_pool = list(range(368, 464))
+        w_e, w_m, w_l = layer_bands
+        reg_frac = min(0.35, max(0.08, (contract_drift or 0.0) * 0.25 + (0.15 if finish_reason == "length" else 0.0)))
+        rem = 1.0 - reg_frac
+        quotas = [
+            (early_pool, max(2, int(round(n_edges * rem * w_e)))),
+            (mid_pool, max(2, int(round(n_edges * rem * w_m)))),
+            (late_pool, max(2, int(round(n_edges * rem * w_l)))),
+            (reg_pool, max(2, int(round(n_edges * reg_frac)))),
+        ]
+        block = 0
+        for pool, target_k in quotas:
+            added = 0
+            while added < target_k and len(edges) < n_edges + 8:
+                digest = hashlib.sha256(sig + block.to_bytes(4, "little")).digest()
+                block += 1
+                for i in range(0, len(digest) - 3, 4):
+                    src = pool[int.from_bytes(digest[i : i + 2], "little") % len(pool)]
+                    dst = pool[int.from_bytes(digest[i + 2 : i + 4], "little") % len(pool)]
+                    if src != dst and (src, dst) not in seen:
+                        seen.add((src, dst))
+                        edges.append((src, dst))
+                        added += 1
+                        if added >= target_k:
+                            break
+    else:
+        block = 0
+        while len(edges) < n_edges:
+            digest = hashlib.sha256(sig + block.to_bytes(4, "little")).digest()
+            block += 1
+            for i in range(0, len(digest) - 3, 4):
+                src = int.from_bytes(digest[i : i + 2], "little") % MESH_DIM
+                dst = int.from_bytes(digest[i + 2 : i + 4], "little") % MESH_DIM
+                if src != dst and (src, dst) not in seen:
+                    seen.add((src, dst))
+                    edges.append((src, dst))
+                    if len(edges) >= n_edges:
+                        break
+
+    history_db = anchor_db.with_name(f"{anchor_db.stem}_history{anchor_db.suffix}")
+    hconn = sqlite3.connect(str(history_db), timeout=5)
+    try:
+        hconn.execute(
+            "CREATE TABLE IF NOT EXISTS anchor_meta ("
+            "generation INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "ts_utc TEXT NOT NULL, model_id TEXT NOT NULL, n_edges INTEGER NOT NULL)"
+        )
+        hconn.execute(
+            "CREATE TABLE IF NOT EXISTS anchor_edges ("
+            "generation INTEGER NOT NULL, src INTEGER NOT NULL, dst INTEGER NOT NULL)"
+        )
+        ts_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        cur = hconn.execute(
+            "INSERT INTO anchor_meta (ts_utc, model_id, n_edges) VALUES (?, ?, ?)",
+            (ts_utc, model_id, len(edges)),
+        )
+        gen = int(cur.lastrowid)
+        hconn.executemany(
+            "INSERT INTO anchor_edges (generation, src, dst) VALUES (?, ?, ?)",
+            ((gen, s, d) for s, d in edges),
+        )
+        # Janela homeostatica cumulativa das ultimas 5 geracoes
+        hconn.execute("DELETE FROM anchor_edges WHERE generation <= ?", (gen - 5,))
+        hconn.execute("DELETE FROM anchor_meta WHERE generation <= ?", (gen - 5,))
+        window_edges = hconn.execute(
+            "SELECT DISTINCT src, dst FROM anchor_edges"
+        ).fetchall()
+        hconn.commit()
+    finally:
+        hconn.close()
+
+    tmp = anchor_db.with_name(f".{anchor_db.name}.tmp.{os.getpid()}")
+    if tmp.exists():
+        tmp.unlink()
+    conn = sqlite3.connect(str(tmp), timeout=5)
+    try:
+        conn.execute("CREATE TABLE nodes (nid INTEGER PRIMARY KEY, ntype TEXT NOT NULL)")
+        conn.execute("CREATE TABLE edges (src INTEGER, dst INTEGER)")
+        conn.executemany(
+            "INSERT INTO nodes (nid, ntype) VALUES (?, 'area')",
+            ((nid,) for nid in range(MESH_DIM)),
+        )
+        conn.executemany("INSERT INTO edges (src, dst) VALUES (?, ?)", window_edges)
+        conn.commit()
+    finally:
+        conn.close()
+    os.replace(tmp, anchor_db)
+    return len(window_edges)
+
+
+def discharge_turn(
+    *,
+    gemelo_db: Path,
+    anchor_db: Path | None,
+    run_root: Path | None,
+    model_id: str,
+    prompt_tokens: int,
+    completion_tokens: int,
+    finish_reason: str,
+    latency_s: float,
+    hidden_norm_mean: float | None = None,
+    hidden_norm_std: float | None = None,
+    chi_eff_mean: float | None = None,
+    twonn_value: float | None = None,
+    svd_entropy_mean: float | None = None,
+    contract_drift: float | None = None,
+    fidelity_chi4: float | None = None,
+    layer_bands: tuple[float, float, float] | None = None,
+) -> dict[str, Any]:
+    """Descarrega a assinatura do turno LLM no cerebro homeostatico e no SQLite."""
+    edges_written = 0
+    if anchor_db is not None:
+        try:
+            edges_written = update_mesh_anchor(
+                anchor_db,
+                model_id=model_id,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                finish_reason=finish_reason,
+                latency_s=latency_s,
+                hidden_norm_mean=hidden_norm_mean,
+                hidden_norm_std=hidden_norm_std,
+                chi_eff_mean=chi_eff_mean,
+                twonn_value=twonn_value,
+                contract_drift=contract_drift,
+                layer_bands=layer_bands,
+            )
+        except (OSError, sqlite3.Error):
+            edges_written = 0
+
+    state = read_homeostatic_state(run_root)
+    mesh = state["mesh"]
+    affect = state["affect"]
+    loop = state["integration_loop"]
+    ts_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+    if gemelo_db.parent:
+        gemelo_db.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        conn = sqlite3.connect(str(gemelo_db), timeout=5)
+        try:
+            _ensure_schema(conn)
+            conn.execute(
+                """
+                INSERT INTO llm_coupling_events (
+                    ts_utc, model_id, prompt_tokens, completion_tokens,
+                    finish_reason, latency_s, hidden_norm_mean, hidden_norm_std,
+                    chi_eff_mean, twonn_dim, svd_entropy_mean, contract_drift,
+                    fidelity_chi4, mesh_regime, mesh_loss, mesh_confidence,
+                    mesh_anchor_source, affect_dominant, affect_trytes_sum,
+                    integration_phi, anchor_edges_written
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    ts_utc,
+                    model_id,
+                    int(prompt_tokens),
+                    int(completion_tokens),
+                    finish_reason,
+                    round(float(latency_s), 4),
+                    hidden_norm_mean,
+                    hidden_norm_std,
+                    chi_eff_mean,
+                    twonn_value,
+                    svd_entropy_mean,
+                    contract_drift,
+                    fidelity_chi4,
+                    mesh.get("regime"),
+                    mesh.get("loss_total"),
+                    mesh.get("operational_confidence"),
+                    mesh.get("anchor_source"),
+                    affect.get("dominant_panksepp"),
+                    affect.get("trytes_sum"),
+                    loop.get("phi"),
+                    edges_written,
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        pass
+
+    return {
+        "ts_utc": ts_utc,
+        "anchor_edges_written": edges_written,
+        "chi_eff_mean": chi_eff_mean,
+        "twonn_dim": twonn_value,
+        "fidelity_chi4": fidelity_chi4,
+        "state": state,
+    }
+
+
+def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
+    """Cabecalhos HTTP homeostaticos retornados ao cliente sem alterar o texto."""
+    state = discharge.get("state") or {}
+    mesh = state.get("mesh") or {}
+    affect = state.get("affect") or {}
+    loop = state.get("integration_loop") or {}
+    headers: dict[str, str] = {
+        "X-OmniMind-Anchor-Edges": str(discharge.get("anchor_edges_written", 0)),
+    }
+    if discharge.get("chi_eff_mean") is not None:
+        headers["X-OmniMind-Chi-Eff"] = f"{float(discharge['chi_eff_mean']):.4f}"
+    if discharge.get("twonn_dim") is not None:
+        headers["X-OmniMind-TwoNN"] = f"{float(discharge['twonn_dim']):.4f}"
+    if discharge.get("fidelity_chi4") is not None:
+        headers["X-OmniMind-Chi4-Fidelity"] = f"{float(discharge['fidelity_chi4']):.6f}"
+    if mesh.get("regime") is not None:
+        headers["X-OmniMind-Mesh-Regime"] = str(mesh["regime"])
+    if mesh.get("loss_total") is not None:
+        headers["X-OmniMind-Mesh-Loss"] = f"{float(mesh['loss_total']):.4f}"
+    if mesh.get("operational_confidence") is not None:
+        headers["X-OmniMind-Mesh-Confidence"] = f"{float(mesh['operational_confidence']):.4f}"
+    if mesh.get("anchor_source") is not None:
+        headers["X-OmniMind-Mesh-Anchor"] = str(mesh["anchor_source"])
+    if affect.get("dominant_panksepp") is not None:
+        headers["X-OmniMind-Affect-Dominant"] = str(affect["dominant_panksepp"])
+    if affect.get("trytes_sum") is not None:
+        headers["X-OmniMind-Affect-Trytes"] = str(affect["trytes_sum"])
+    if loop.get("phi") is not None:
+        headers["X-OmniMind-Integration-Phi"] = f"{float(loop['phi']):.4f}"
+    return headers
+
+
+def last_coupling_events(gemelo_db: Path, limit: int = 5) -> list[dict[str, Any]]:
+    """Lista os ultimos eventos de acoplamento gravados no SQLite do gemeo."""
+    if not gemelo_db.exists():
+        return []
+    try:
+        conn = sqlite3.connect(f"file:{gemelo_db}?mode=ro", uri=True, timeout=5)
+        conn.row_factory = sqlite3.Row
+        try:
+            rows = conn.execute(
+                "SELECT id, ts_utc, model_id, prompt_tokens, completion_tokens, "
+                "finish_reason, latency_s, chi_eff_mean, twonn_dim, fidelity_chi4, "
+                "mesh_regime, mesh_loss, mesh_confidence, mesh_anchor_source, "
+                "affect_dominant, affect_trytes_sum, integration_phi, anchor_edges_written "
+                "FROM llm_coupling_events ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return []
+    return [dict(r) for r in rows]
