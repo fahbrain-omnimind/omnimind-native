@@ -3,11 +3,13 @@
 """Offline IIT 4.0 (PyPhi 2.0, Albantakis et al. 2023 / Mayner, Marshall & Tononi 2026)
 empirical inter-daemon analysis for the OmniMind runtime (CPU-only).
 
-Reads real aligned time series from active/restored daemon SQLite databases
-under ``run_root`` (``state.sqlite`` via read-only URI), binarizes each node
-trajectory around its empirical median, estimates the empirical state-by-node
-TPM P(X_{i,t+1}=1 | S_t) from observed transitions (with Laplace smoothing),
-and executes ``pyphi.analyze(..., formalism="IIT_4_0_2026")``.
+Reads aligned scalar time series from active/restored daemon SQLite databases
+under ``run_root`` (``state.sqlite`` via read-only URI), filters each daemon to
+its canonical physical metric key, aligns trajectories onto a shared timestamp
+grid, binarizes against a fixed baseline reference threshold, estimates an
+observational TPM posterior via ``pyphi.estimate.estimate_substrate``, reports
+TPM state coverage, evaluates ``pyphi.analyze`` and ``substrate.complexes``,
+and optionally runs ``phi_posterior`` Monte Carlo uncertainty propagation.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import logging
 import os
 import resource
 import sqlite3
+import sys
 import tempfile
 import time
 from datetime import datetime, timezone
@@ -28,7 +31,7 @@ import numpy as np
 
 os.environ.setdefault("PYPHI_WELCOME_OFF", "1")
 import pyphi  # type: ignore  # noqa: E402
-
+import pyphi.estimate as pyphi_estimate  # type: ignore  # noqa: E402
 
 SUPER_CLUSTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("core_loop", ("integration-loop", "kernel-core", "workspace")),
@@ -56,6 +59,25 @@ DEFAULT_DAEMON_NODES: tuple[str, ...] = (
     "bayesian",
 )
 
+# Explicit canonical metric key per daemon so multi-metric tables never interleave
+# unrelated physical quantities into a single series.
+CANONICAL_DAEMON_KEYS: dict[str, str] = {
+    "integration-loop": "cycle_summary",
+    "kernel-core": "maat",
+    "workspace": "workspace.cycle",
+    "mesh": "norm_s",
+    "vector": "nonzero_trit_ratio",
+    "ternary": "tryte_sum",
+    "septenary": "thermo_entropy_bits",
+    "consciousness": "phi_normalized",
+    "iit": "phi_star",
+    "bayesian": "phi_star_nats",
+    "affect": "tryte_sum",
+    "shadow": "mem_used_pct",
+    "admissibility": "admissibility.duration_ms",
+    "shm": "shm.mem_used_fraction",
+}
+
 
 def _default_base_dir() -> Path:
     env_root = os.environ.get("OMNIMIND_RUN_ROOT")
@@ -69,6 +91,13 @@ def _default_audit_dir() -> Path:
     if env_dir:
         return Path(env_dir)
     return Path(tempfile.gettempdir()) / "omnimind" / "audits"
+
+
+def _rss_mb() -> float:
+    raw = float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    # macOS reports ru_maxrss in bytes; Linux reports KiB.
+    divisor = (1024.0 * 1024.0) if sys.platform == "darwin" else 1024.0
+    return raw / divisor
 
 
 def _read_daemon_metrics(run_root: Path, daemon: str) -> dict[str, Any]:
@@ -90,71 +119,167 @@ def _read_daemon_metrics(run_root: Path, daemon: str) -> dict[str, Any]:
         "cycles_ok": cycles_ok,
         "cycles_total": cycles_total,
         "ok_ratio": (cycles_ok / cycles_total) if cycles_total > 0 else 0.0,
+        "metric_key": CANONICAL_DAEMON_KEYS.get(daemon, "auto"),
     }
 
 
-def _read_daemon_series(run_root: Path, daemon: str, limit: int = 512) -> np.ndarray:
-    """Read a real scalar metric time series from `<run_root>/<daemon>/state.sqlite` (mode=ro)."""
+def _read_daemon_series(
+    run_root: Path, daemon: str, limit: int = 2048
+) -> tuple[np.ndarray, np.ndarray, str]:
+    """Read timestamped canonical metric series from `<run_root>/<daemon>/state.sqlite`."""
     db_path = run_root / daemon / "state.sqlite"
     if not db_path.is_file():
-        return np.array([], dtype=float)
+        return np.array([], dtype=float), np.array([], dtype=float), ""
     try:
         uri = f"{db_path.resolve().as_uri()}?mode=ro"
         con = sqlite3.connect(uri, uri=True, timeout=2.0)
     except sqlite3.Error:
-        return np.array([], dtype=float)
+        return np.array([], dtype=float), np.array([], dtype=float), ""
     try:
-        # Prefer service_metrics numeric values (present across all 14 services)
-        rows = con.execute(
-            "SELECT value FROM service_metrics WHERE value IS NOT NULL ORDER BY cycle DESC LIMIT ?",
-            (limit,),
-        ).fetchall()
-        vals = [float(r[0]) for r in reversed(rows) if r[0] is not None and np.isfinite(float(r[0]))]
-        return np.asarray(vals, dtype=float)
+        key = CANONICAL_DAEMON_KEYS.get(daemon)
+        rows: list[tuple[Any, Any]] = []
+        if key:
+            rows = con.execute(
+                "SELECT ts, value FROM service_metrics "
+                "WHERE key = ? AND ts IS NOT NULL AND value IS NOT NULL "
+                "ORDER BY ts DESC LIMIT ?",
+                (key, limit),
+            ).fetchall()
+        if not rows:
+            # Fallback to the most frequent non-constant key if canonical key is missing
+            key_row = con.execute(
+                "SELECT key FROM service_metrics "
+                "WHERE ts IS NOT NULL AND value IS NOT NULL "
+                "GROUP BY key HAVING MAX(value) > MIN(value) "
+                "ORDER BY COUNT(*) DESC LIMIT 1"
+            ).fetchone()
+            if key_row is not None:
+                key = str(key_row[0])
+                rows = con.execute(
+                    "SELECT ts, value FROM service_metrics "
+                    "WHERE key = ? AND ts IS NOT NULL AND value IS NOT NULL "
+                    "ORDER BY ts DESC LIMIT ?",
+                    (key, limit),
+                ).fetchall()
+            else:
+                key = ""
+        pts = [
+            (float(r[0]), float(r[1]))
+            for r in reversed(rows)
+            if r[0] is not None and r[1] is not None and np.isfinite(float(r[0])) and np.isfinite(float(r[1]))
+        ]
+        if not pts:
+            return np.array([], dtype=float), np.array([], dtype=float), key or ""
+        ts_arr = np.asarray([p[0] for p in pts], dtype=float)
+        val_arr = np.asarray([p[1] for p in pts], dtype=float)
+        return ts_arr, val_arr, key or ""
     except sqlite3.Error:
-        return np.array([], dtype=float)
+        return np.array([], dtype=float), np.array([], dtype=float), ""
     finally:
         con.close()
 
 
-def _binarize_series(series: np.ndarray) -> np.ndarray:
-    if series.size == 0:
-        return np.array([], dtype=int)
-    med = float(np.median(series))
-    bits = (series > med).astype(int)
-    if bits.sum() == 0 or bits.sum() == bits.size:
-        mean = float(np.mean(series))
-        bits = (series >= mean).astype(int)
-    return bits
+def _align_timestamp_series(
+    raw_series: list[tuple[np.ndarray, np.ndarray]],
+    window: int,
+    bucket_s: float = 1.0,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Align timestamped series onto a common uniform timestamp grid.
+
+    Returns `(aligned_values_matrix, alignment_metadata)` where `aligned_values_matrix`
+    has shape `(T, N)` with `T <= window` covering the overlapping time span across nodes,
+    and each node also preserves its full baseline statistics for fixed thresholding.
+    """
+    valid = [(ts, val) for ts, val in raw_series if ts.size >= 4 and val.size >= 4]
+    if len(valid) != len(raw_series):
+        raise ValueError("One or more nodes have insufficient timestamped samples (< 4)")
+
+    t_start = max(float(ts[0]) for ts, _ in valid)
+    t_end = min(float(ts[-1]) for ts, _ in valid)
+    if t_end <= t_start:
+        raise ValueError(f"No overlapping timestamp range across nodes ({t_start} >= {t_end})")
+
+    # Build a uniform grid ending at t_end with spacing bucket_s, capped to `window` steps
+    n_steps = min(int(np.floor((t_end - t_start) / bucket_s)) + 1, window)
+    if n_steps < 4:
+        raise ValueError(f"Insufficient overlapping buckets (n_steps={n_steps})")
+    grid = t_end - np.arange(n_steps - 1, -1, -1, dtype=float) * bucket_s
+
+    aligned_cols = []
+    for ts, val in valid:
+        # Stepwise causal sample-and-hold (zero-order hold) onto each timestamp bucket
+        idx = np.searchsorted(ts, grid, side="right") - 1
+        idx = np.clip(idx, 0, len(val) - 1)
+        aligned_cols.append(val[idx])
+
+    aligned = np.column_stack(aligned_cols)
+    meta = {
+        "bucket_s": float(bucket_s),
+        "overlap_start_ts": float(grid[0]),
+        "overlap_end_ts": float(grid[-1]),
+        "overlap_span_s": float(grid[-1] - grid[0]),
+        "aligned_steps": int(n_steps),
+    }
+    return aligned, meta
 
 
-def _estimate_empirical_tpm(
-    node_series: list[np.ndarray],
-    alpha: float = 0.5,
-) -> tuple[np.ndarray, tuple[int, ...], int]:
-    """Estimate state-by-node TPM P(X_{i,t+1}=1 | S_t) directly from empirical transitions."""
-    n = len(node_series)
-    min_len = min((len(s) for s in node_series), default=0)
-    if min_len < 4:
-        raise ValueError(f"Insufficient aligned samples across nodes (min_len={min_len})")
+def _binarize_with_fixed_baseline(
+    aligned: np.ndarray,
+    baseline_series: list[np.ndarray],
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
+    """Binarize aligned `(T, N)` matrix using a fixed baseline median per node.
 
-    aligned = np.column_stack([_binarize_series(s[-min_len:]) for s in node_series])
+    Because the threshold comes from the full baseline (`baseline_series`), changing
+    `--window` does not shift the threshold or flip the current state label.
+    Constant series remain all-0 instead of flipping between 0 and 1.
+    """
+    n = aligned.shape[1]
+    bits = np.zeros_like(aligned, dtype=int)
+    node_stats: list[dict[str, Any]] = []
+    for i in range(n):
+        ref = baseline_series[i] if baseline_series[i].size > 0 else aligned[:, i]
+        r_min = float(np.min(ref))
+        r_max = float(np.max(ref))
+        if abs(r_max - r_min) < 1e-12:
+            # Constant channel has no causal variance: keep stable 0 state
+            bits[:, i] = 0
+            node_stats.append({"threshold": r_min, "constant": True, "ones_fraction": 0.0})
+        else:
+            thresh = float(np.median(ref))
+            col_bits = (aligned[:, i] > thresh).astype(int)
+            if col_bits.sum() == 0 or col_bits.sum() == col_bits.size:
+                thresh = float(np.mean(ref))
+                col_bits = (aligned[:, i] > thresh).astype(int)
+            bits[:, i] = col_bits
+            node_stats.append({
+                "threshold": round(thresh, 6),
+                "constant": False,
+                "ones_fraction": round(float(np.mean(col_bits)), 4),
+            })
+    return bits, node_stats
+
+
+def _compute_tpm_coverage(bits: np.ndarray) -> dict[str, Any]:
+    """Compute empirical state visitation coverage across the 2^N state space."""
+    t_len, n = bits.shape
     n_states = 1 << n
-    ones = np.zeros((n_states, n), dtype=float)
-    counts = np.zeros(n_states, dtype=float)
-
-    for t in range(min_len - 1):
+    counts = np.zeros(n_states, dtype=np.int64)
+    for t in range(t_len - 1):
         s_idx = 0
         for i in range(n):
-            if aligned[t, i]:
+            if bits[t, i]:
                 s_idx |= 1 << i
-        counts[s_idx] += 1.0
-        ones[s_idx, :] += aligned[t + 1, :]
-
-    # Laplace/Dirichlet smoothing ensures well-defined conditional probabilities [0, 1]
-    tpm = (ones + alpha) / (counts[:, None] + 2.0 * alpha)
-    current_state = tuple(int(aligned[-1, i]) for i in range(n))
-    return tpm, current_state, min_len - 1
+        counts[s_idx] += 1
+    visited = int(np.count_nonzero(counts))
+    nonzero_counts = counts[counts > 0]
+    return {
+        "visited_states": visited,
+        "total_states": n_states,
+        "coverage_fraction": round(visited / n_states, 6),
+        "transitions_observed": int(max(0, t_len - 1)),
+        "mean_samples_per_visited": round(float(np.mean(nonzero_counts)), 3) if visited > 0 else 0.0,
+        "max_samples_per_state": int(np.max(counts)) if n_states > 0 else 0,
+    }
 
 
 def _build_empirical_substrate(
@@ -162,33 +287,46 @@ def _build_empirical_substrate(
     mode: str = "superclusters",
     n_daemons: int = 4,
     window: int = 512,
-) -> tuple[pyphi.Substrate, tuple[int, ...], dict[str, Any], int]:
+    baseline_limit: int = 2048,
+    bucket_s: float = 1.0,
+) -> tuple[pyphi.Substrate, Any, tuple[int, ...], dict[str, Any], dict[str, Any], dict[str, Any]]:
+    fetch_limit = max(baseline_limit, window + 256)
     if mode == "daemons":
         nodes = DEFAULT_DAEMON_NODES[: max(2, min(n_daemons, len(DEFAULT_DAEMON_NODES)))]
         labels = nodes
-        node_series = [_read_daemon_series(run_root, d, limit=window) for d in nodes]
-        summaries = {d: _read_daemon_metrics(run_root, d) for d in nodes}
+        raw_series = []
+        summaries: dict[str, Any] = {}
+        for d in nodes:
+            ts_arr, val_arr, key_used = _read_daemon_series(run_root, d, limit=fetch_limit)
+            raw_series.append((ts_arr, val_arr))
+            info = _read_daemon_metrics(run_root, d)
+            info["resolved_key"] = key_used
+            info["baseline_samples"] = int(val_arr.size)
+            summaries[d] = info
+        aligned_vals, align_meta = _align_timestamp_series(raw_series, window=window, bucket_s=bucket_s)
+        baseline_vals = [val_arr for _, val_arr in raw_series]
     else:
         clusters = SUPER_CLUSTERS_5 if mode == "superclusters5" else SUPER_CLUSTERS
         labels = tuple(name for name, _ in clusters)
-        node_series = []
+        cluster_series: list[tuple[np.ndarray, np.ndarray]] = []
         summaries = {}
         for cname, members in clusters:
             member_infos = [_read_daemon_metrics(run_root, m) for m in members]
-            member_series = [_read_daemon_series(run_root, m, limit=window) for m in members]
-            valid = [s for s in member_series if len(s) > 0]
-            if valid:
-                m_min = min(len(s) for s in valid)
-                # Aggregate standardized z-scores across cluster members
-                z_stack = []
-                for s in valid:
-                    seg = s[-m_min:]
-                    std = float(np.std(seg))
-                    z_stack.append((seg - float(np.mean(seg))) / (std if std > 1e-12 else 1.0))
-                agg_series = np.mean(np.column_stack(z_stack), axis=1)
-            else:
-                agg_series = np.array([], dtype=float)
-            node_series.append(agg_series)
+            member_raw = [_read_daemon_series(run_root, m, limit=fetch_limit) for m in members]
+            valid_raw = [(ts_arr, val_arr) for ts_arr, val_arr, _ in member_raw if ts_arr.size >= 4]
+            if not valid_raw:
+                raise ValueError(f"Cluster {cname} has no valid timestamped member series")
+            c_aligned, _ = _align_timestamp_series(valid_raw, window=fetch_limit, bucket_s=bucket_s)
+            # Standardize each member over its baseline before averaging into cluster signal
+            z_cols = []
+            for j in range(c_aligned.shape[1]):
+                col = c_aligned[:, j]
+                std = float(np.std(col))
+                z_cols.append((col - float(np.mean(col))) / (std if std > 1e-12 else 1.0))
+            agg_val = np.mean(np.column_stack(z_cols), axis=1)
+            t_end = min(float(ts_arr[-1]) for ts_arr, _ in valid_raw)
+            agg_ts = t_end - np.arange(len(agg_val) - 1, -1, -1, dtype=float) * bucket_s
+            cluster_series.append((agg_ts, agg_val))
             op_count = sum(1 for info in member_infos if info.get("operational"))
             avg_ok_ratio = float(np.mean([float(info.get("ok_ratio", 0.0)) for info in member_infos]))
             summaries[cname] = {
@@ -196,16 +334,28 @@ def _build_empirical_substrate(
                 "operational_count": op_count,
                 "total_members": len(members),
                 "avg_ok_ratio": round(avg_ok_ratio, 4),
-                "samples_used": int(len(agg_series)),
+                "baseline_samples": int(len(agg_val)),
             }
+        aligned_vals, align_meta = _align_timestamp_series(cluster_series, window=window, bucket_s=bucket_s)
+        baseline_vals = [val_arr for _, val_arr in cluster_series]
 
-    tpm, current_state, transitions = _estimate_empirical_tpm(node_series)
-    substrate = pyphi.Substrate(tpm, node_labels=labels)
-    return substrate, current_state, summaries, transitions
+    bits, bin_stats = _binarize_with_fixed_baseline(aligned_vals, baseline_vals)
+    coverage = _compute_tpm_coverage(bits)
+    align_meta["binarization"] = dict(zip(labels, bin_stats))
+
+    posterior = pyphi_estimate.estimate_substrate(
+        bits,
+        regime="observational",
+        prior=0.5,
+        node_labels=labels,
+    )
+    substrate = posterior.mean_substrate()
+    current_state = tuple(int(bits[-1, i]) for i in range(bits.shape[1]))
+    return substrate, posterior, current_state, summaries, coverage, align_meta
 
 
 def _extract_sia_telemetry(analysis: Any) -> dict[str, Any]:
-    """Safely extract System Integrated Information (SIA) and cut telemetry from a PyPhi analysis."""
+    """Safely extract System Integrated Information (SIA) and cut telemetry."""
     sia = getattr(analysis, "sia", None)
     if sia is None:
         return {"available": False}
@@ -222,6 +372,28 @@ def _extract_sia_telemetry(analysis: Any) -> dict[str, Any]:
     }
 
 
+def _extract_ces_metrics(analysis: Any, formalism: str) -> tuple[int, int, float, float | None]:
+    """Extract distinctions and relations safely from `analysis.ces` (PyPhi 2.0)."""
+    ces = getattr(analysis, "ces", None)
+    target = ces if ces is not None else analysis
+    distinctions_obj = getattr(target, "distinctions", getattr(analysis, "distinctions", None))
+    distinctions_count = len(distinctions_obj) if distinctions_obj is not None and hasattr(distinctions_obj, "__len__") else 0
+
+    if formalism == "IIT_3_0":
+        return distinctions_count, 0, 0.0, None
+
+    rel_obj = getattr(target, "relations", getattr(analysis, "relations", None))
+    relations_count = len(rel_obj) if rel_obj is not None and hasattr(rel_obj, "__len__") else 0
+    sum_rel_attr = getattr(target, "sum_phi_relations", None)
+    if sum_rel_attr is None and rel_obj is not None:
+        sum_rel_attr = getattr(rel_obj, "sum_phi", 0.0)
+    rel_phi = float(sum_rel_attr() if callable(sum_rel_attr) else (sum_rel_attr or 0.0))
+
+    big_phi_raw = getattr(analysis, "big_phi", None)
+    big_phi = float(big_phi_raw) if big_phi_raw is not None else None
+    return distinctions_count, relations_count, rel_phi, big_phi
+
+
 def run_offline_analysis(
     run_root: Path,
     audit_dir: Path,
@@ -229,8 +401,12 @@ def run_offline_analysis(
     mode: str = "superclusters",
     n_daemons: int = 4,
     window: int = 512,
+    baseline_limit: int = 2048,
+    bucket_s: float = 1.0,
     parallel: bool = False,
     progress: bool = False,
+    with_complexes: bool = False,
+    posterior_samples: int = 0,
     log_file: Path | None = None,
 ) -> dict[str, Any]:
     pyphi_logger = logging.getLogger("pyphi")
@@ -247,21 +423,33 @@ def run_offline_analysis(
         pyphi_logger.setLevel(logging.INFO)
 
     try:
-        rss_before_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+        rss_before_mb = _rss_mb()
         wall_start = time.perf_counter()
         cpu_start = time.process_time()
 
-        substrate, state, summaries, transitions = _build_empirical_substrate(
-            run_root, mode=mode, n_daemons=n_daemons, window=window
+        substrate, posterior, state, summaries, coverage, align_meta = _build_empirical_substrate(
+            run_root,
+            mode=mode,
+            n_daemons=n_daemons,
+            window=window,
+            baseline_limit=baseline_limit,
+            bucket_s=bucket_s,
         )
+        n_nodes = len(substrate.node_labels)
+        if n_nodes >= 7:
+            pyphi_logger.warning(
+                "High combinatorial cost: nodes=%d (tpm_states=%d) in CPU-only mode",
+                n_nodes,
+                1 << n_nodes,
+            )
         pyphi_logger.info(
-            "Starting pyphi.analyze formalism=%s mode=%s nodes=%d tpm_states=%d window=%d parallel=%s",
+            "Starting pyphi.analyze formalism=%s mode=%s nodes=%d tpm_states=%d window=%d coverage=%.4f",
             formalism,
             mode,
-            len(substrate.node_labels),
-            1 << len(substrate.node_labels),
+            n_nodes,
+            1 << n_nodes,
             window,
-            parallel,
+            coverage["coverage_fraction"],
         )
         analysis = pyphi.analyze(
             substrate,
@@ -270,9 +458,56 @@ def run_offline_analysis(
             parallel=parallel,
             progress=progress,
         )
+
+        complexes_data: list[dict[str, Any]] | None = None
+        if with_complexes:
+            cxs = list(
+                substrate.complexes(
+                    state,
+                    formalism=formalism,
+                    parallel=parallel,
+                    progress=False,
+                )
+            )
+            complexes_data = []
+            for cx in cxs:
+                indices = getattr(cx, "node_indices", None)
+                if indices is not None:
+                    cx_labels = [str(substrate.node_labels[idx]) for idx in indices]
+                else:
+                    sub = getattr(cx, "subsystem", None)
+                    raw_labels = getattr(cx, "node_labels", None) or getattr(sub, "node_labels", None)
+                    cx_labels = [str(x) for x in raw_labels] if raw_labels is not None else []
+                complexes_data.append({
+                    "node_indices": list(indices) if indices is not None else [],
+                    "node_labels": cx_labels,
+                    "phi": float(getattr(cx, "phi", 0.0)),
+                    "is_maximal": bool(getattr(cx, "is_maximal", False)),
+                })
+
+        posterior_data: dict[str, Any] | None = None
+        if posterior_samples > 0:
+            pp = pyphi_estimate.phi_posterior(
+                posterior,
+                state,
+                n_samples=posterior_samples,
+                seed=42,
+                formalism=formalism,
+                parallel=parallel,
+                progress=False,
+            )
+            q_fn = getattr(pp, "quantiles", None)
+            q_vals = q_fn((0.05, 0.5, 0.95)) if callable(q_fn) else None
+            posterior_data = {
+                "n_samples": int(posterior_samples),
+                "p_positive": float(getattr(pp, "p_positive", 0.0)),
+                "p_unreachable": float(getattr(pp, "p_unreachable", 0.0)),
+                "quantiles_05_50_95": [float(v) for v in q_vals] if q_vals is not None else None,
+            }
+
         wall_time_s = time.perf_counter() - wall_start
         cpu_time_s = time.process_time() - cpu_start
-        peak_rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+        peak_rss_mb = _rss_mb()
         pyphi_logger.info(
             "Completed pyphi.analyze wall_time_s=%.4f cpu_time_s=%.4f peak_rss_mb=%.2f",
             wall_time_s,
@@ -286,16 +521,15 @@ def run_offline_analysis(
         pyphi_logger.setLevel(prev_level)
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    distinctions_count = len(analysis.distinctions) if hasattr(analysis, "distinctions") else 0
-    rel_obj = getattr(analysis, "relations", None)
-    relations_count = len(rel_obj) if rel_obj is not None and hasattr(rel_obj, "__len__") else 0
-    rel_attr = getattr(rel_obj, "sum_phi", 0.0) if rel_obj is not None else 0.0
-    rel_phi = float(rel_attr() if callable(rel_attr) else rel_attr)
+    distinctions_count, relations_count, rel_phi, big_phi = _extract_ces_metrics(analysis, formalism)
     sia_telemetry = _extract_sia_telemetry(analysis)
+    unit = "bits" if formalism == "IIT_3_0" else "ibits"
     resource_telemetry = {
         "n_nodes": len(substrate.node_labels),
         "tpm_states": 1 << len(substrate.node_labels),
         "window": int(window),
+        "baseline_limit": int(baseline_limit),
+        "bucket_s": float(bucket_s),
         "parallel": bool(parallel),
         "cpu_count": os.cpu_count(),
         "wall_time_s": round(wall_time_s, 4),
@@ -306,27 +540,31 @@ def run_offline_analysis(
 
     result: dict[str, Any] = {
         "timestamp_utc": ts,
-        "metric_id": f"iit4_pyphi_{formalism.lower()}_empirical_tpm_v2",
+        "metric_id": f"iit4_pyphi_{formalism.lower()}_empirical_tpm_v3",
         "formalism": formalism,
-        "unit": "ibits",
+        "unit": unit,
         "pyphi_version": str(getattr(pyphi, "__version__", "unknown")),
         "run_root": str(run_root),
         "mode": mode,
         "node_labels": list(substrate.node_labels),
         "state": list(state),
-        "transitions_observed": int(transitions),
+        "transitions_observed": int(coverage["transitions_observed"]),
         "varphi_s_ibits": float(analysis.phi),
-        "big_phi_ibits": float(analysis.big_phi) if getattr(analysis, "big_phi", None) is not None else None,
+        "big_phi_ibits": big_phi,
         "distinctions_count": int(distinctions_count),
         "relations_count": int(relations_count),
         "relations_sum_phi_ibits": rel_phi,
+        "tpm_coverage": coverage,
+        "alignment_meta": align_meta,
         "sia_telemetry": sia_telemetry,
+        "complexes": complexes_data,
+        "phi_posterior": posterior_data,
         "resource_telemetry": resource_telemetry,
         "log_file": str(log_file) if log_file is not None else None,
         "nodes_summary": summaries,
         "scope_note": (
-            "Offline CPU-only IIT 4.0 analysis over empirical state transitions from daemon SQLite DBs "
-            "(Albantakis et al. 2023; Mayner, Marshall & Tononi 2026)."
+            "Offline CPU-only IIT 4.0 observational TPM posterior analysis over timestamp-aligned "
+            "daemon SQLite DBs with fixed baseline thresholding (Albantakis et al. 2023; Mayner et al. 2026)."
         ),
     }
 
@@ -349,15 +587,18 @@ def run_offline_analysis(
     lines = [
         f"# IIT 4.0 Offline Empirical Analysis — {ts}",
         "",
-        f"- **PyPhi**: `{result['pyphi_version']}` | **Formalism**: `{formalism}` | **Unit**: `ibits`",
-        f"- **Run root**: `{run_root}` | **Mode**: `{mode}` | **Transitions**: `{transitions}`",
+        f"- **PyPhi**: `{result['pyphi_version']}` | **Formalism**: `{formalism}` | **Unit**: `{unit}`",
+        f"- **Run root**: `{run_root}` | **Mode**: `{mode}` | **Transitions**: `{coverage['transitions_observed']}`",
         f"- **State**: `{result['state']}` over `{result['node_labels']}`",
-        f"- **System Integrated Information (varphi_s)**: `{result['varphi_s_ibits']:.6f} ibits`",
+        f"- **TPM Coverage**: `{coverage['visited_states']}/{coverage['total_states']}` (`{coverage['coverage_fraction']:.2%}`, mean `{coverage['mean_samples_per_visited']}` samples/visited)",
+        f"- **System Integrated Information (varphi_s)**: `{result['varphi_s_ibits']:.6f} {unit}`",
         f"- **Structure Integrated Information (Phi)**: `{result['big_phi_ibits']}`",
-        f"- **Distinctions**: `{distinctions_count}` | **Relations**: `{relations_count}` (sum(phi)=`{rel_phi:.6f} ibits`)",
+        f"- **Distinctions**: `{distinctions_count}` | **Relations**: `{relations_count}` (sum(phi)=`{rel_phi:.6f} {unit}`)",
         f"- **Cost Telemetry**: `wall={resource_telemetry['wall_time_s']}s` | `cpu={resource_telemetry['cpu_time_s']}s` | `peak_rss={resource_telemetry['peak_rss_mb']} MB` | `tpm_states={resource_telemetry['tpm_states']}`",
         f"- **SIA Cut**: `{sia_telemetry.get('cut')}`",
     ]
+    if complexes_data is not None:
+        lines.append(f"- **Exclusion Complexes (`substrate.complexes`)**: `{len(complexes_data)}` found")
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     os.chmod(md_path, 0o600)
 
@@ -374,8 +615,12 @@ def main() -> int:
     parser.add_argument("--mode", choices=("superclusters", "superclusters5", "daemons"), default="superclusters")
     parser.add_argument("--n-daemons", type=int, default=4)
     parser.add_argument("--window", type=int, default=512)
+    parser.add_argument("--baseline-limit", type=int, default=2048)
+    parser.add_argument("--bucket-s", type=float, default=1.0)
     parser.add_argument("--parallel", action="store_true")
     parser.add_argument("--progress", action="store_true")
+    parser.add_argument("--with-complexes", action="store_true")
+    parser.add_argument("--posterior-samples", type=int, default=0)
     parser.add_argument("--log-file", type=Path, default=None)
     args = parser.parse_args()
 
@@ -386,8 +631,12 @@ def main() -> int:
         mode=args.mode,
         n_daemons=args.n_daemons,
         window=args.window,
+        baseline_limit=args.baseline_limit,
+        bucket_s=args.bucket_s,
         parallel=args.parallel,
         progress=args.progress,
+        with_complexes=args.with_complexes,
+        posterior_samples=args.posterior_samples,
         log_file=args.log_file,
     )
     print(json.dumps({
@@ -402,8 +651,11 @@ def main() -> int:
         "big_phi_ibits": res["big_phi_ibits"],
         "distinctions_count": res["distinctions_count"],
         "relations_count": res["relations_count"],
+        "relations_sum_phi_ibits": res["relations_sum_phi_ibits"],
+        "tpm_coverage": res["tpm_coverage"],
+        "complexes": res["complexes"],
+        "phi_posterior": res["phi_posterior"],
         "resource_telemetry": res["resource_telemetry"],
-        "sia_telemetry": res["sia_telemetry"],
         "json_report": res["json_report"],
         "md_report": res["md_report"],
     }, indent=2))
