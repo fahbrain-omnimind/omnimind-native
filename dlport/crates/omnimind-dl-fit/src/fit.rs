@@ -278,16 +278,35 @@ pub fn fit_sigmoid(data: &[f64], opts: &FitOptions) -> Result<FitOutcome, DlErro
 }
 
 pub fn fit_grouped(data: &FitData, opts: &FitOptions) -> Result<FitOutcome, DlError> {
-    let mut outcome = fit_sigmoid_xy(&data.x, &data.y, opts)?;
+    if data.x.len() != data.y.len() || data.x.is_empty() {
+        return Err(DlError::InvalidInput {
+            field: "data",
+            reason: "empty or mismatched x/y lengths",
+        });
+    }
+    if data.x.iter().any(|v| !v.is_finite()) {
+        return Err(DlError::InvalidInput {
+            field: "x",
+            reason: "non-finite x values",
+        });
+    }
+    let mut order: Vec<usize> = (0..data.x.len()).collect();
+    order.sort_by(|&a, &b| data.x[a].total_cmp(&data.x[b]));
+    let sorted_x: Vec<f64> = order.iter().map(|&i| data.x[i]).collect();
+    let sorted_y: Vec<f64> = order.iter().map(|&i| data.y[i]).collect();
+
+    let mut outcome = fit_sigmoid_xy(&sorted_x, &sorted_y, opts)?;
     if let (Some(counts), Some(rule)) = (&data.counts, &opts.tail) {
-        let preds: Vec<f64> = data
-            .x
-            .iter()
-            .filter_map(|&xi| outcome.params.predict(xi))
-            .collect();
-        if let Some((t_rmse, n_tail)) = tail_rmse(&data.y, &preds, counts, rule) {
-            outcome.stats.rmse_tail = Some(t_rmse);
-            outcome.stats.n_tail = n_tail;
+        if counts.len() == data.x.len() {
+            let sorted_counts: Vec<u64> = order.iter().map(|&i| counts[i]).collect();
+            let preds: Vec<f64> = sorted_x
+                .iter()
+                .filter_map(|&xi| outcome.params.predict(xi))
+                .collect();
+            if let Some((t_rmse, n_tail)) = tail_rmse(&sorted_y, &preds, &sorted_counts, rule) {
+                outcome.stats.rmse_tail = Some(t_rmse);
+                outcome.stats.n_tail = n_tail;
+            }
         }
     }
     Ok(outcome)

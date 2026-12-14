@@ -21,7 +21,7 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${OMNIMIND_ROOT:-$(cd -- "$SCRIPT_DIR/.." && pwd)}"
-RUN_ROOT="${OMNIMIND_RUN_ROOT:-/tmp/omnimind/run}"
+RUN_ROOT="${OMNIMIND_RUN_ROOT:-$HOME/.local/share/omnimind/run}"
 PYTHON="${OMNIMIND_PYTHON:-python3}"
 MANIFEST_PY="$SCRIPT_DIR/omnimind_runtime_manifest.py"
 AGG_PY="$SCRIPT_DIR/omnimind_metrics_aggregate.py"

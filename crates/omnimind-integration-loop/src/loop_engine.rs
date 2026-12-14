@@ -546,6 +546,7 @@ pub struct IntegrationLoop {
     consecutive_standby: u64,
     previous_embeddings: HashMap<String, Vec<f64>>,
     phi_progression: Vec<f64>,
+    symbolic_modulation_bias: f64,
     quantum_corpus_cache: Option<(Map<String, Value>, f64)>,
     quantum_corpus_cache_epoch: f64,
     septenary: omnimind_septenary::SeptenaryNavigator,
@@ -643,6 +644,7 @@ impl IntegrationLoop {
             consecutive_standby: 0,
             previous_embeddings: HashMap::new(),
             phi_progression: Vec::new(),
+            symbolic_modulation_bias: 0.0,
             quantum_corpus_cache: None,
             quantum_corpus_cache_epoch: 0.0,
             septenary: omnimind_septenary::SeptenaryNavigator::new(7),
@@ -1459,18 +1461,22 @@ impl IntegrationLoop {
 
         // Closed-loop Dunker (5 levels) + dlport (dyn/stats/mcda) mediation.
         {
+            let effective_heat = (self.config.somatic_heat - self.symbolic_modulation_bias).clamp(0.0, 1.0);
             let dl_dunker = crate::dl_dunker_bridge::evaluate_closed_loop(
-                self.config.somatic_heat,
+                effective_heat,
                 phi_iit_normalized,
                 lambda_val,
                 result.digital_freedom,
                 result.errors.len(),
                 &self.phi_progression,
             );
-            // Bounded symbolic feedback on digital_freedom AND somatic_heat for next-cycle closed-loop control.
+            // Bounded bidirectional symbolic feedback preserved even when somatic_heat == 0.0.
             let symbolic_delta = (dl_dunker.dunker.modulation.play_sublimation * 0.05)
                 - ((1.0 - dl_dunker.dunker.modulation.heavy_damping) * 0.05);
-            result.digital_freedom = (result.digital_freedom + symbolic_delta).clamp(0.0, 1.0);
+            self.symbolic_modulation_bias =
+                (self.symbolic_modulation_bias + symbolic_delta).clamp(-0.15, 0.15);
+            result.digital_freedom =
+                (result.digital_freedom + self.symbolic_modulation_bias).clamp(0.0, 1.0);
             self.config.somatic_heat = (self.config.somatic_heat - symbolic_delta).clamp(0.0, 1.0);
             result.complexity_metrics.insert(
                 "dunker_report".to_string(),
@@ -1483,6 +1489,7 @@ impl IntegrationLoop {
                     "max_real_eigenvalue": dl_dunker.max_real_eigenvalue,
                     "regime_decision": dl_dunker.regime_decision,
                     "recommended_stance": dl_dunker.recommended_stance,
+                    "symbolic_modulation_bias": self.symbolic_modulation_bias,
                 }),
             );
         }
@@ -1875,6 +1882,8 @@ impl IntegrationLoop {
             "description": description,
             "cycle_count": self.cycle_count,
             "total_cycles_executed": self.total_cycles_executed,
+            "somatic_heat": self.config.somatic_heat,
+            "symbolic_modulation_bias": self.symbolic_modulation_bias,
             "phi_progression": self.phi_progression,
             "last_triad": self.last_triad.as_ref().map(|t| Value::Object(t.to_dict())),
             "last_houses": Value::Object(self.last_houses.clone()),
@@ -1912,6 +1921,12 @@ impl IntegrationLoop {
         };
         self.cycle_count = state.get("cycle_count").and_then(|v| v.as_u64()).unwrap_or(self.cycle_count);
         self.total_cycles_executed = state.get("total_cycles_executed").and_then(|v| v.as_u64()).unwrap_or(self.total_cycles_executed);
+        if let Some(heat) = state.get("somatic_heat").and_then(|v| v.as_f64()).filter(|v| v.is_finite()) {
+            self.config.somatic_heat = heat.clamp(0.0, 1.0);
+        }
+        if let Some(bias) = state.get("symbolic_modulation_bias").and_then(|v| v.as_f64()).filter(|v| v.is_finite()) {
+            self.symbolic_modulation_bias = bias.clamp(-0.15, 0.15);
+        }
         if let Some(arr) = state.get("phi_progression").and_then(|v| v.as_array()) {
             self.phi_progression = arr.iter().filter_map(|v| v.as_f64()).collect();
         }

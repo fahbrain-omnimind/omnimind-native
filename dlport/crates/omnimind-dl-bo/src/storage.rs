@@ -316,7 +316,13 @@ fn save_json(path: &Path, state: &StoredState) -> Result<(), DlError> {
         }
     }
     let bytes = serde_json::to_vec_pretty(state).map_err(DlError::Json)?;
-    let tmp = path.with_extension("json.tmp");
+    static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("checkpoint");
+    let tmp = path.with_file_name(format!("{}.{}.{}.tmp", file_name, std::process::id(), seq));
     std::fs::write(&tmp, bytes).map_err(DlError::Io)?;
     std::fs::rename(&tmp, path).map_err(DlError::Io)
 }
