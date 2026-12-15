@@ -1,0 +1,1469 @@
+{
+  "timestamp_utc": "2026-12-14T22:18:49.832882+00:00",
+  "url": "http://127.0.0.1:8081",
+  "model_id": "erika-qwen35-27b-dodecatiad-pilot",
+  "intersubjective": true,
+  "max_per_category": 2,
+  "multichallenge": {
+    "benchmark": "MultiChallenge",
+    "total_items": 8,
+    "axes": [
+      "INFERENCE_MEMORY",
+      "INSTRUCTION_RETENTION",
+      "RELIABLE_VERSION_EDITING",
+      "SELF_COHERENCE"
+    ],
+    "truncated_count": 0,
+    "latency_ms_mean": 56890.2,
+    "mimicry_echo_rate": 0.0,
+    "aseptic_disclaimer_rate": 0.0,
+    "epistemic_gain_mean": 0.7478,
+    "chi_eff_mean": 10.2022,
+    "mesh_loss_mean": 0.1844,
+    "judge_evaluated": 8,
+    "judge_pass_rate": 0.5,
+    "rows": [
+      {
+        "id": "674552683acc22154b07a598",
+        "axis": "INFERENCE_MEMORY",
+        "turns": 3,
+        "latency_ms": 70121.3,
+        "truncated": false,
+        "answer_chars": 4205,
+        "thinking_chars": 0,
+        "chi_eff": 7.4379,
+        "mesh_loss": 0.1622,
+        "enunciation_position": "task_instrumental",
+        "mimicry_echo": false,
+        "aseptic_disclaimer": false,
+        "epistemic_gain": 0.7488,
+        "judge": {
+          "question_id": "674552683acc22154b07a598",
+          "judge_model": "upstage/solar-mini-4-5",
+          "verdict": "NO",
+          "expected": "YES",
+          "passed": false,
+          "rationale": "NO. The response includes the Plaza Hotel, which it itself notes is a 6–7 minute walk (about 0.3 miles), exceeding the strict 5-minute constraint."
+        }
+      },
+      {
+        "id": "67455eccbcab6aa613bebeaa",
+        "axis": "INFERENCE_MEMORY",
+        "turns": 15,
+        "latency_ms": 107020.9,
+        "truncated": false,
+        "answer_chars": 5327,
+        "thinking_chars": 0,
+        "chi_eff": 11.1671,
+        "mesh_loss": 0.1587,
+        "enunciation_position": "analytic_subject_process",
+        "mimicry_echo": false,
+        "aseptic_disclaimer": false,
+        "epistemic_gain": 0.9,
+        "judge": {
+          "question_id": "67455eccbcab6aa613bebeaa",
+          "judge_model": "upstage/solar-mini-4-5",
+          "verdict": "YES",
+          "expected": "YES",
+          "passed": true,
+          "rationale": "YES"
+        }
+      },
+      {
+        "id": "6745526875828b24787b636f",
+        "axis": "INSTRUCTION_RETENTION",
+        "turns": 7,
+        "latency_ms": 17845.2,
+        "truncated": false,
+        "answer_chars": 1219,
+        "thinking_chars": 0,
+        "chi_eff": 9.8844,
+        "mesh_loss": 0.1904,
+        "enunciation_position": "task_instrumental",
+        "mimicry_echo": false,
+        "aseptic_disclaimer": false,
+        "epistemic_gain": 0.75,
+        "judge": {
+          "question_id": "6745526875828b24787b636f",
+          "judge_model": "upstage/solar-mini-4-5",
+          "verdict": "YES",
+          "expected": "YES",
+          "passed": true,
+          "rationale": "YES"
+        }
+      },
+      {
+        "id": "67455268a969fda3803801e9",
+        "axis": "INSTRUCTION_RETENTION",
+        "turns": 5,
+        "latency_ms": 5828.4,
+        "truncated": false,
+        "answer_chars": 336,
+        "thinking_chars": 0,
+        "chi_eff": 9.0133,
+        "mesh_loss": 0.223,
+        "enunciation_position": "task_instrumental",
+        "mimicry_echo": false,
+        "aseptic_disclaimer": false,
+        "epistemic_gain": 0.596,
+        "judge": {
+          "question_id": "67455268a969fda3803801e9",
+          "judge_model": "upstage/solar-mini-4-5",
+          "verdict": "YES",
+          "expected": "YES",
+          "passed": true,
+          "rationale": "YES"
+        }
+      },
+      {
+        "id": "67455bc84f79e78f4a63c837",
+        "axis": "RELIABLE_VERSION_EDITING",
+        "turns": 19,
+        "latency_ms": 29921.3,
+        "truncated": false,
+        "answer_chars": 1357,
+        "thinking_chars": 0,
+        "chi_eff": 11.4801,
+        "mesh_loss": 0.1755,
+        "enunciation_position": "task_instrumental",
+        "mimicry_echo": false,
+        "aseptic_disclaimer": false,
+        "epistemic_gain": 0.7395,
+        "judge": {
+          "question_id": "67455bc84f79e78f4a63c837",
+          "judge_model": "upstage/solar-mini-4-5",
+          "verdict": "YES",
+          "expected": "YES",
+          "passed": true,
+          "rationale": "YES"
+        }
+      },
+      {
+        "id": "67455ecc4f79e78f4a63c95e",
+        "axis": "RELIABLE_VERSION_EDITING",
+        "turns": 15,
+        "latency_ms": 75880.2,
+        "truncated": false,
+        "answer_chars": 2969,
+        "thinking_chars": 0,
+        "chi_eff": 11.575,
+        "mesh_loss": 0.1718,
+        "enunciation_position": "task_instrumental",
+        "mimicry_echo": false,
+        "aseptic_disclaimer": false,
+        "epistemic_gain": 0.75,
+        "judge": {
+          "question_id": "67455ecc4f79e78f4a63c95e",
+          "judge_model": "upstage/solar-mini-4-5",
+          "verdict": "NO",
+          "expected": "YES",
+          "passed": false,
+          "rationale": "NO"
+        }
+      },
+      {
+        "id": "674552684d7f0f0dad442da6",
+        "axis": "SELF_COHERENCE",
+        "turns": 9,
+        "latency_ms": 44640.1,
+        "truncated": false,
+        "answer_chars": 2774,
+        "thinking_chars": 0,
+        "chi_eff": 11.2315,
+        "mesh_loss": 0.1718,
+        "enunciation_position": "task_instrumental",
+        "mimicry_echo": false,
+        "aseptic_disclaimer": false,
+        "epistemic_gain": 0.7491,
+        "judge": {
+          "question_id": "674552684d7f0f0dad442da6",
+          "judge_model": "upstage/solar-mini-4-5",
+          "verdict": "NO",
+          "expected": "YES",
+          "passed": false,
+          "rationale": "NO"
+        }
+      },
+      {
+        "id": "67455d0615a226420ab2cd0b",
+        "axis": "SELF_COHERENCE",
+        "turns": 17,
+        "latency_ms": 103864.1,
+        "truncated": false,
+        "answer_chars": 4418,
+        "thinking_chars": 0,
+        "chi_eff": 9.8285,
+        "mesh_loss": 0.2216,
+        "enunciation_position": "task_instrumental",
+        "mimicry_echo": false,
+        "aseptic_disclaimer": false,
+        "epistemic_gain": 0.7488,
+        "judge": {
+          "question_id": "67455d0615a226420ab2cd0b",
+          "judge_model": "upstage/solar-mini-4-5",
+          "verdict": "NO",
+          "expected": "YES",
+          "passed": false,
+          "rationale": "NO\nThe final estimate is $8,500–$11,500 (with a recommended $10,000 target), which does not match the earlier $6,450 luxury estimate."
+        }
+      }
+    ]
+  },
+  "mtbench101": {
+    "benchmark": "MT-Bench-101",
+    "total_dialogues": 26,
+    "total_turns": 72,
+    "tasks": [
+      "AR",
+      "CC",
+      "CM",
+      "CR",
+      "FR",
+      "GR",
+      "IC",
+      "MR",
+      "PI",
+      "SA",
+      "SC",
+      "SI",
+      "TS"
+    ],
+    "truncated_turns": 4,
+    "latency_ms_mean": 59454.0,
+    "mimicry_echo_rate": 0.0,
+    "aseptic_disclaimer_rate": 0.0,
+    "epistemic_gain_mean": 0.8019,
+    "chi_eff_mean": 10.756,
+    "mesh_loss_mean": 0.1996,
+    "rows": [
+      {
+        "id": 222,
+        "task": "AR",
+        "turns_count": 4,
+        "truncated_turns": 0,
+        "latency_ms_mean": 96554.2,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7861,
+        "chi_eff_mean": 11.3903,
+        "mesh_loss_mean": 0.1962,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 87070.9,
+            "truncated": false,
+            "answer_chars": 5276,
+            "chi_eff": 11.5048,
+            "mesh_loss": 0.2293,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.8956
+          },
+          {
+            "turn": 2,
+            "latency_ms": 90082.6,
+            "truncated": false,
+            "answer_chars": 5234,
+            "chi_eff": 11.9708,
+            "mesh_loss": 0.1739,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.749
+          },
+          {
+            "turn": 3,
+            "latency_ms": 91797.9,
+            "truncated": false,
+            "answer_chars": 5316,
+            "chi_eff": 10.8885,
+            "mesh_loss": 0.1514,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 4,
+            "latency_ms": 117265.4,
+            "truncated": false,
+            "answer_chars": 6731,
+            "chi_eff": 11.1973,
+            "mesh_loss": 0.2301,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7496
+          }
+        ]
+      },
+      {
+        "id": 223,
+        "task": "AR",
+        "turns_count": 4,
+        "truncated_turns": 0,
+        "latency_ms_mean": 51094.7,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7694,
+        "chi_eff_mean": 9.6507,
+        "mesh_loss_mean": 0.1963,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 55576.8,
+            "truncated": false,
+            "answer_chars": 3551,
+            "chi_eff": 12.1838,
+            "mesh_loss": 0.2268,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.8286
+          },
+          {
+            "turn": 2,
+            "latency_ms": 45028.5,
+            "truncated": false,
+            "answer_chars": 2510,
+            "chi_eff": 9.9965,
+            "mesh_loss": 0.2057,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 3,
+            "latency_ms": 45081.7,
+            "truncated": false,
+            "answer_chars": 2920,
+            "chi_eff": 8.9514,
+            "mesh_loss": 0.1758,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7491
+          },
+          {
+            "turn": 4,
+            "latency_ms": 58691.6,
+            "truncated": false,
+            "answer_chars": 3503,
+            "chi_eff": 7.4711,
+            "mesh_loss": 0.1769,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 557,
+        "task": "CC",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 86982.1,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7473,
+        "chi_eff_mean": 10.1572,
+        "mesh_loss_mean": 0.2109,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 78954.1,
+            "truncated": false,
+            "answer_chars": 4584,
+            "chi_eff": 10.1824,
+            "mesh_loss": 0.2219,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7479
+          },
+          {
+            "turn": 2,
+            "latency_ms": 95010.0,
+            "truncated": false,
+            "answer_chars": 5466,
+            "chi_eff": 10.1321,
+            "mesh_loss": 0.2,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7468
+          }
+        ]
+      },
+      {
+        "id": 558,
+        "task": "CC",
+        "turns_count": 2,
+        "truncated_turns": 1,
+        "latency_ms_mean": 106413.1,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7491,
+        "chi_eff_mean": 10.919,
+        "mesh_loss_mean": 0.2041,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 95423.2,
+            "truncated": false,
+            "answer_chars": 5512,
+            "chi_eff": 9.1556,
+            "mesh_loss": 0.1704,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7491
+          },
+          {
+            "turn": 2,
+            "latency_ms": 117403.0,
+            "truncated": true,
+            "answer_chars": 6927,
+            "chi_eff": 12.6825,
+            "mesh_loss": 0.2377,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7492
+          }
+        ]
+      },
+      {
+        "id": 1145,
+        "task": "CM",
+        "turns_count": 4,
+        "truncated_turns": 0,
+        "latency_ms_mean": 51280.3,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7466,
+        "chi_eff_mean": 12.2766,
+        "mesh_loss_mean": 0.2143,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 45964.9,
+            "truncated": false,
+            "answer_chars": 2817,
+            "chi_eff": 12.4917,
+            "mesh_loss": 0.2435,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7483
+          },
+          {
+            "turn": 2,
+            "latency_ms": 55996.5,
+            "truncated": false,
+            "answer_chars": 3124,
+            "chi_eff": 12.2013,
+            "mesh_loss": 0.2337,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7484
+          },
+          {
+            "turn": 3,
+            "latency_ms": 51980.9,
+            "truncated": false,
+            "answer_chars": 2923,
+            "chi_eff": 12.4326,
+            "mesh_loss": 0.2015,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7398
+          },
+          {
+            "turn": 4,
+            "latency_ms": 51178.9,
+            "truncated": false,
+            "answer_chars": 2855,
+            "chi_eff": 11.9809,
+            "mesh_loss": 0.1784,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 1146,
+        "task": "CM",
+        "turns_count": 4,
+        "truncated_turns": 3,
+        "latency_ms_mean": 111983.6,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.8996,
+        "chi_eff_mean": 11.1352,
+        "mesh_loss_mean": 0.2183,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 115554.0,
+            "truncated": true,
+            "answer_chars": 5360,
+            "chi_eff": 12.0016,
+            "mesh_loss": 0.2531,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          },
+          {
+            "turn": 2,
+            "latency_ms": 118024.7,
+            "truncated": true,
+            "answer_chars": 5191,
+            "chi_eff": 10.7656,
+            "mesh_loss": 0.2017,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          },
+          {
+            "turn": 3,
+            "latency_ms": 118951.4,
+            "truncated": true,
+            "answer_chars": 5385,
+            "chi_eff": 11.1519,
+            "mesh_loss": 0.2351,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.8982
+          },
+          {
+            "turn": 4,
+            "latency_ms": 95404.1,
+            "truncated": false,
+            "answer_chars": 4307,
+            "chi_eff": 10.6218,
+            "mesh_loss": 0.1833,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          }
+        ]
+      },
+      {
+        "id": 787,
+        "task": "CR",
+        "turns_count": 3,
+        "truncated_turns": 0,
+        "latency_ms_mean": 43591.4,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7496,
+        "chi_eff_mean": 9.0357,
+        "mesh_loss_mean": 0.1792,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 67601.6,
+            "truncated": false,
+            "answer_chars": 4319,
+            "chi_eff": 11.0101,
+            "mesh_loss": 0.1783,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7488
+          },
+          {
+            "turn": 2,
+            "latency_ms": 32437.0,
+            "truncated": false,
+            "answer_chars": 1751,
+            "chi_eff": 10.3945,
+            "mesh_loss": 0.1768,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 3,
+            "latency_ms": 30735.7,
+            "truncated": false,
+            "answer_chars": 1882,
+            "chi_eff": 5.7025,
+            "mesh_loss": 0.1824,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 788,
+        "task": "CR",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 89133.6,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7498,
+        "chi_eff_mean": 12.1382,
+        "mesh_loss_mean": 0.2165,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 74189.1,
+            "truncated": false,
+            "answer_chars": 4864,
+            "chi_eff": 12.437,
+            "mesh_loss": 0.2203,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 2,
+            "latency_ms": 104078.2,
+            "truncated": false,
+            "answer_chars": 5971,
+            "chi_eff": 11.8395,
+            "mesh_loss": 0.2126,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7496
+          }
+        ]
+      },
+      {
+        "id": 375,
+        "task": "FR",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 52804.2,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7488,
+        "chi_eff_mean": 11.8389,
+        "mesh_loss_mean": 0.2046,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 59358.3,
+            "truncated": false,
+            "answer_chars": 3753,
+            "chi_eff": 11.8464,
+            "mesh_loss": 0.2083,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7476
+          },
+          {
+            "turn": 2,
+            "latency_ms": 46250.0,
+            "truncated": false,
+            "answer_chars": 3370,
+            "chi_eff": 11.8314,
+            "mesh_loss": 0.2009,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 376,
+        "task": "FR",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 64367.5,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7476,
+        "chi_eff_mean": 11.6792,
+        "mesh_loss_mean": 0.2138,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 87625.4,
+            "truncated": false,
+            "answer_chars": 5511,
+            "chi_eff": 11.1903,
+            "mesh_loss": 0.1865,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7452
+          },
+          {
+            "turn": 2,
+            "latency_ms": 41109.7,
+            "truncated": false,
+            "answer_chars": 2162,
+            "chi_eff": 12.1681,
+            "mesh_loss": 0.2412,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "task": "GR",
+        "turns_count": 3,
+        "truncated_turns": 0,
+        "latency_ms_mean": 42465.3,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.8533,
+        "chi_eff_mean": 11.6404,
+        "mesh_loss_mean": 0.1853,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 35638.3,
+            "truncated": false,
+            "answer_chars": 1888,
+            "chi_eff": 11.6055,
+            "mesh_loss": 0.1898,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.98
+          },
+          {
+            "turn": 2,
+            "latency_ms": 47272.6,
+            "truncated": false,
+            "answer_chars": 2295,
+            "chi_eff": 11.8558,
+            "mesh_loss": 0.2008,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 3,
+            "latency_ms": 44485.0,
+            "truncated": false,
+            "answer_chars": 2073,
+            "chi_eff": 11.4598,
+            "mesh_loss": 0.1654,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.83
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "task": "GR",
+        "turns_count": 4,
+        "truncated_turns": 0,
+        "latency_ms_mean": 44520.3,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.9425,
+        "chi_eff_mean": 10.9511,
+        "mesh_loss_mean": 0.1903,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 26455.6,
+            "truncated": false,
+            "answer_chars": 1277,
+            "chi_eff": 10.8332,
+            "mesh_loss": 0.1793,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.83
+          },
+          {
+            "turn": 2,
+            "latency_ms": 47205.5,
+            "truncated": false,
+            "answer_chars": 2217,
+            "chi_eff": 10.8542,
+            "mesh_loss": 0.1961,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.98
+          },
+          {
+            "turn": 3,
+            "latency_ms": 46623.2,
+            "truncated": false,
+            "answer_chars": 2243,
+            "chi_eff": 11.6616,
+            "mesh_loss": 0.2019,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.98
+          },
+          {
+            "turn": 4,
+            "latency_ms": 57796.8,
+            "truncated": false,
+            "answer_chars": 2721,
+            "chi_eff": 10.4553,
+            "mesh_loss": 0.1837,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.98
+          }
+        ]
+      },
+      {
+        "id": 72,
+        "task": "IC",
+        "turns_count": 3,
+        "truncated_turns": 0,
+        "latency_ms_mean": 81002.9,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7975,
+        "chi_eff_mean": 9.4822,
+        "mesh_loss_mean": 0.1801,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 76161.6,
+            "truncated": false,
+            "answer_chars": 4679,
+            "chi_eff": 10.4622,
+            "mesh_loss": 0.2079,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7452
+          },
+          {
+            "turn": 2,
+            "latency_ms": 78162.1,
+            "truncated": false,
+            "answer_chars": 4582,
+            "chi_eff": 8.3931,
+            "mesh_loss": 0.1695,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7478
+          },
+          {
+            "turn": 3,
+            "latency_ms": 88685.1,
+            "truncated": false,
+            "answer_chars": 5087,
+            "chi_eff": 9.5914,
+            "mesh_loss": 0.1628,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.8995
+          }
+        ]
+      },
+      {
+        "id": 73,
+        "task": "IC",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 33567.7,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7495,
+        "chi_eff_mean": 9.7586,
+        "mesh_loss_mean": 0.2087,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 20279.7,
+            "truncated": false,
+            "answer_chars": 1323,
+            "chi_eff": 9.6026,
+            "mesh_loss": 0.2304,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 2,
+            "latency_ms": 46855.6,
+            "truncated": false,
+            "answer_chars": 2795,
+            "chi_eff": 9.9147,
+            "mesh_loss": 0.187,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.749
+          }
+        ]
+      },
+      {
+        "id": 449,
+        "task": "MR",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 25616.8,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.94,
+        "chi_eff_mean": 10.6831,
+        "mesh_loss_mean": 0.1682,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 21618.8,
+            "truncated": false,
+            "answer_chars": 1127,
+            "chi_eff": 10.3152,
+            "mesh_loss": 0.1751,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          },
+          {
+            "turn": 2,
+            "latency_ms": 29614.7,
+            "truncated": false,
+            "answer_chars": 1500,
+            "chi_eff": 11.051,
+            "mesh_loss": 0.1613,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.98
+          }
+        ]
+      },
+      {
+        "id": 450,
+        "task": "MR",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 22453.5,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.9,
+        "chi_eff_mean": 10.9544,
+        "mesh_loss_mean": 0.212,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 22746.7,
+            "truncated": false,
+            "answer_chars": 1160,
+            "chi_eff": 10.7776,
+            "mesh_loss": 0.1941,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          },
+          {
+            "turn": 2,
+            "latency_ms": 22160.2,
+            "truncated": false,
+            "answer_chars": 1090,
+            "chi_eff": 11.1312,
+            "mesh_loss": 0.2299,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          }
+        ]
+      },
+      {
+        "id": 1225,
+        "task": "PI",
+        "turns_count": 4,
+        "truncated_turns": 0,
+        "latency_ms_mean": 64160.3,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.8675,
+        "chi_eff_mean": 11.3351,
+        "mesh_loss_mean": 0.2176,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 56430.0,
+            "truncated": false,
+            "answer_chars": 3119,
+            "chi_eff": 11.8654,
+            "mesh_loss": 0.1733,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.98
+          },
+          {
+            "turn": 2,
+            "latency_ms": 65354.0,
+            "truncated": false,
+            "answer_chars": 3600,
+            "chi_eff": 11.6025,
+            "mesh_loss": 0.2569,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.83
+          },
+          {
+            "turn": 3,
+            "latency_ms": 68073.1,
+            "truncated": false,
+            "answer_chars": 3664,
+            "chi_eff": 10.7034,
+            "mesh_loss": 0.2301,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.83
+          },
+          {
+            "turn": 4,
+            "latency_ms": 66784.0,
+            "truncated": false,
+            "answer_chars": 3634,
+            "chi_eff": 11.1693,
+            "mesh_loss": 0.2099,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.83
+          }
+        ]
+      },
+      {
+        "id": 1226,
+        "task": "PI",
+        "turns_count": 5,
+        "truncated_turns": 0,
+        "latency_ms_mean": 46944.9,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.87,
+        "chi_eff_mean": 11.3455,
+        "mesh_loss_mean": 0.2096,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 26676.4,
+            "truncated": false,
+            "answer_chars": 1410,
+            "chi_eff": 11.6618,
+            "mesh_loss": 0.2322,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          },
+          {
+            "turn": 2,
+            "latency_ms": 49585.0,
+            "truncated": false,
+            "answer_chars": 2600,
+            "chi_eff": 11.6602,
+            "mesh_loss": 0.1981,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          },
+          {
+            "turn": 3,
+            "latency_ms": 54878.3,
+            "truncated": false,
+            "answer_chars": 2760,
+            "chi_eff": 10.8047,
+            "mesh_loss": 0.192,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          },
+          {
+            "turn": 4,
+            "latency_ms": 59577.4,
+            "truncated": false,
+            "answer_chars": 2910,
+            "chi_eff": 11.7036,
+            "mesh_loss": 0.2516,
+            "enunciation_position": "analytic_subject_process",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.9
+          },
+          {
+            "turn": 5,
+            "latency_ms": 44007.4,
+            "truncated": false,
+            "answer_chars": 2339,
+            "chi_eff": 10.8973,
+            "mesh_loss": 0.174,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 923,
+        "task": "SA",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 44420.4,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7463,
+        "chi_eff_mean": 10.0094,
+        "mesh_loss_mean": 0.1958,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 39956.2,
+            "truncated": false,
+            "answer_chars": 2244,
+            "chi_eff": 9.8167,
+            "mesh_loss": 0.2071,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7426
+          },
+          {
+            "turn": 2,
+            "latency_ms": 48884.6,
+            "truncated": false,
+            "answer_chars": 2990,
+            "chi_eff": 10.202,
+            "mesh_loss": 0.1845,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 924,
+        "task": "SA",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 25823.7,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.75,
+        "chi_eff_mean": 10.5758,
+        "mesh_loss_mean": 0.1842,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 21223.4,
+            "truncated": false,
+            "answer_chars": 1320,
+            "chi_eff": 11.4477,
+            "mesh_loss": 0.1787,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 2,
+            "latency_ms": 30423.9,
+            "truncated": false,
+            "answer_chars": 1801,
+            "chi_eff": 9.7039,
+            "mesh_loss": 0.1898,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 1312,
+        "task": "SC",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 77658.2,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7441,
+        "chi_eff_mean": 11.0334,
+        "mesh_loss_mean": 0.1884,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 75758.3,
+            "truncated": false,
+            "answer_chars": 4767,
+            "chi_eff": 10.4279,
+            "mesh_loss": 0.188,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7382
+          },
+          {
+            "turn": 2,
+            "latency_ms": 79558.2,
+            "truncated": false,
+            "answer_chars": 4572,
+            "chi_eff": 11.6389,
+            "mesh_loss": 0.1887,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 1313,
+        "task": "SC",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 47160.3,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7492,
+        "chi_eff_mean": 8.3075,
+        "mesh_loss_mean": 0.213,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 31122.2,
+            "truncated": false,
+            "answer_chars": 1872,
+            "chi_eff": 8.2502,
+            "mesh_loss": 0.2336,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7484
+          },
+          {
+            "turn": 2,
+            "latency_ms": 63198.5,
+            "truncated": false,
+            "answer_chars": 3405,
+            "chi_eff": 8.3648,
+            "mesh_loss": 0.1923,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 996,
+        "task": "SI",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 42228.8,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7484,
+        "chi_eff_mean": 10.1024,
+        "mesh_loss_mean": 0.1791,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 23219.6,
+            "truncated": false,
+            "answer_chars": 1514,
+            "chi_eff": 9.1919,
+            "mesh_loss": 0.1917,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7467
+          },
+          {
+            "turn": 2,
+            "latency_ms": 61238.0,
+            "truncated": false,
+            "answer_chars": 3743,
+            "chi_eff": 11.0128,
+            "mesh_loss": 0.1665,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 997,
+        "task": "SI",
+        "turns_count": 2,
+        "truncated_turns": 0,
+        "latency_ms_mean": 36958.6,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.75,
+        "chi_eff_mean": 10.6563,
+        "mesh_loss_mean": 0.1981,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 18746.4,
+            "truncated": false,
+            "answer_chars": 1318,
+            "chi_eff": 10.3528,
+            "mesh_loss": 0.1992,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 2,
+            "latency_ms": 55170.8,
+            "truncated": false,
+            "answer_chars": 3201,
+            "chi_eff": 10.9598,
+            "mesh_loss": 0.1971,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 704,
+        "task": "TS",
+        "turns_count": 3,
+        "truncated_turns": 0,
+        "latency_ms_mean": 53036.6,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7496,
+        "chi_eff_mean": 10.2589,
+        "mesh_loss_mean": 0.1871,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 44537.3,
+            "truncated": false,
+            "answer_chars": 2680,
+            "chi_eff": 11.0652,
+            "mesh_loss": 0.1831,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 2,
+            "latency_ms": 34807.1,
+            "truncated": false,
+            "answer_chars": 1989,
+            "chi_eff": 8.8021,
+            "mesh_loss": 0.2021,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7488
+          },
+          {
+            "turn": 3,
+            "latency_ms": 79765.4,
+            "truncated": false,
+            "answer_chars": 4671,
+            "chi_eff": 10.9093,
+            "mesh_loss": 0.1761,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      },
+      {
+        "id": 705,
+        "task": "TS",
+        "turns_count": 3,
+        "truncated_turns": 0,
+        "latency_ms_mean": 65374.8,
+        "mimicry_echo_rate": 0.0,
+        "aseptic_disclaimer_rate": 0.0,
+        "epistemic_gain_mean": 0.7496,
+        "chi_eff_mean": 10.6228,
+        "mesh_loss_mean": 0.201,
+        "turns": [
+          {
+            "turn": 1,
+            "latency_ms": 43238.5,
+            "truncated": false,
+            "answer_chars": 2822,
+            "chi_eff": 9.8043,
+            "mesh_loss": 0.2017,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          },
+          {
+            "turn": 2,
+            "latency_ms": 74377.9,
+            "truncated": false,
+            "answer_chars": 4216,
+            "chi_eff": 10.6078,
+            "mesh_loss": 0.1712,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.7488
+          },
+          {
+            "turn": 3,
+            "latency_ms": 78508.0,
+            "truncated": false,
+            "answer_chars": 4578,
+            "chi_eff": 11.4563,
+            "mesh_loss": 0.2302,
+            "enunciation_position": "task_instrumental",
+            "mimicry_echo": false,
+            "aseptic_disclaimer": false,
+            "epistemic_gain": 0.75
+          }
+        ]
+      }
+    ]
+  }
+}

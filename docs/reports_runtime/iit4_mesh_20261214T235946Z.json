@@ -1,0 +1,278 @@
+{
+  "timestamp_utc": "20261214T235946Z",
+  "metric_id": "iit4_pyphi_iit_4_0_2026_empirical_tpm_v3",
+  "formalism": "IIT_4_0_2026",
+  "unit": "ibits",
+  "pyphi_version": "2.0.0rc5.dev74+ga01f8e9e",
+  "run_root": "$OMNIMIND_RUN_ROOT",
+  "mode": "superclusters5",
+  "node_labels": [
+    "core_loop",
+    "geometry_mesh",
+    "cognition_iit",
+    "affect_dunker",
+    "guardian_shadow"
+  ],
+  "state": [
+    0,
+    0,
+    1,
+    0,
+    0
+  ],
+  "transitions_observed": 511,
+  "varphi_s_ibits": 0.0,
+  "big_phi_ibits": 1082998.3700400547,
+  "distinctions_count": 30,
+  "relations_count": 0,
+  "relations_sum_phi_ibits": 1082994.208444709,
+  "tpm_coverage": {
+    "visited_states": 22,
+    "total_states": 32,
+    "coverage_fraction": 0.6875,
+    "transitions_observed": 511,
+    "mean_samples_per_visited": 23.227,
+    "max_samples_per_state": 84
+  },
+  "alignment_meta": {
+    "bucket_s": 1.0,
+    "overlap_start_ts": 1797292259.5347457,
+    "overlap_end_ts": 1797292770.5347457,
+    "overlap_span_s": 511.0,
+    "aligned_steps": 512,
+    "binarization": {
+      "core_loop": {
+        "threshold": 0.0,
+        "constant": false,
+        "ones_fraction": 0.0918
+      },
+      "geometry_mesh": {
+        "threshold": -0.026622,
+        "constant": false,
+        "ones_fraction": 0.5605
+      },
+      "cognition_iit": {
+        "threshold": -0.094098,
+        "constant": false,
+        "ones_fraction": 0.582
+      },
+      "affect_dunker": {
+        "threshold": -0.131347,
+        "constant": false,
+        "ones_fraction": 0.4316
+      },
+      "guardian_shadow": {
+        "threshold": 0.225653,
+        "constant": false,
+        "ones_fraction": 0.0605
+      }
+    }
+  },
+  "sia_telemetry": {
+    "available": true,
+    "sia_phi_ibits": 0.0,
+    "cut": null,
+    "cause_state": "\u256d\u2500 RepertoireIrreducibilityAnalysis \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 \u03c6                                 0.0                                                                                                                                                                                               \u2502\n\u2502 Normalized \u03c6                      0.0                                                                                                                                                                                               \u2502\n\u2502 Direction                         CAUSE                                                                                                                                                                                             \u2502\n\u2502 Mechanism                         [core_loop,geometry_mesh,cognition_iit,affect_dunker,guardian_shadow]                                                                                                                             \u2502\n\u2502 Purview                           [core_loop,geometry_mesh,cognition_iit,affect_dunker,guardian_shadow]                                                                                                                             \u2502\n\u2502 Specified state                   (0, 0, 1, 0, 0)                                                                                                                                                                                   \u2502\n\u2502 Intrinsic specification           0.596672                                                                                                                                                                                          \u2502\n\u2502 Selectivity                       0.214634                                                                                                                                                                                          \u2502\n\u251c\u2500 Repertoire \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 Forward probability               0.404089                                                                                                                                                                                          \u2502\n\u2502 Partitioned forward probability   0.409353                                                                                                                                                                                          \u2502\n\u251c\u2500 MIP \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 Partition                         2 parts: {geometry_mesh,core_loopcognition_iitaffect_dunkerguardian_shadow}; cut geometry_mesh\u2192core_loop, geometry_mesh\u2192cognition_iit, geometry_mesh\u2192affect_dunker, geometry_mesh\u2192guardian_shadow \u2502\n\u251c\u2500 Ties \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 State ties                        0                                                                                                                                                                                                 \u2502\n\u2502 Partition ties                    0                                                                                                                                                                                                 \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f",
+    "effect_state": "\u256d\u2500 RepertoireIrreducibilityAnalysis \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 \u03c6                                 0.0                                                                                                                                                                                               \u2502\n\u2502 Normalized \u03c6                      0.0                                                                                                                                                                                               \u2502\n\u2502 Direction                         EFFECT                                                                                                                                                                                            \u2502\n\u2502 Mechanism                         [core_loop,geometry_mesh,cognition_iit,affect_dunker,guardian_shadow]                                                                                                                             \u2502\n\u2502 Purview                           [core_loop,geometry_mesh,cognition_iit,affect_dunker,guardian_shadow]                                                                                                                             \u2502\n\u2502 Specified state                   (0, 0, 1, 0, 0)                                                                                                                                                                                   \u2502\n\u2502 Intrinsic specification           1.12335                                                                                                                                                                                           \u2502\n\u2502 Selectivity                       0.404089                                                                                                                                                                                          \u2502\n\u251c\u2500 Repertoire \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 Forward probability               0.404089                                                                                                                                                                                          \u2502\n\u2502 Partitioned forward probability   0.409353                                                                                                                                                                                          \u2502\n\u251c\u2500 MIP \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 Partition                         2 parts: {geometry_mesh,core_loopcognition_iitaffect_dunkerguardian_shadow}; cut geometry_mesh\u2192core_loop, geometry_mesh\u2192cognition_iit, geometry_mesh\u2192affect_dunker, geometry_mesh\u2192guardian_shadow \u2502\n\u251c\u2500 Ties \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 State ties                        0                                                                                                                                                                                                 \u2502\n\u2502 Partition ties                    0                                                                                                                                                                                                 \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f",
+    "partition": "\u256d\u2500 DirectedSetPartition \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 2 parts: {geometry_mesh,core_loopcognition_iitaffect_dunkerguardian_shadow}; cut geometry_mesh\u2192core_loop, geometry_mesh\u2192cognition_iit, geometry_mesh\u2192affect_dunker, geometry_mesh\u2192guardian_shadow \u2502\n\u251c\u2500 Severed connections \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 Connections cut   4                                                                                                                                                                               \u2502\n\u2502                   core_loop   geometry_mesh   cognition_iit   affect_dunker   guardian_shadow                                                                                                     \u2502\n\u2502 core_loop         \u00b7           \u00b7               \u00b7               \u00b7               \u00b7                                                                                                                   \u2502\n\u2502 geometry_mesh     \u2715           \u00b7               \u2715               \u2715               \u2715                                                                                                                   \u2502\n\u2502 cognition_iit     \u00b7           \u00b7               \u00b7               \u00b7               \u00b7                                                                                                                   \u2502\n\u2502 affect_dunker     \u00b7           \u00b7               \u00b7               \u00b7               \u00b7                                                                                                                   \u2502\n\u2502 guardian_shadow   \u00b7           \u00b7               \u00b7               \u00b7               \u00b7                                                                                                                   \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f"
+  },
+  "complexes": null,
+  "phi_posterior": null,
+  "resource_telemetry": {
+    "n_nodes": 5,
+    "tpm_states": 32,
+    "window": 512,
+    "baseline_limit": 2048,
+    "bucket_s": 1.0,
+    "parallel": false,
+    "cpu_count": 12,
+    "wall_time_s": 15.3397,
+    "cpu_time_s": 3.1794,
+    "rss_before_mb": 811.77,
+    "peak_rss_mb": 811.77
+  },
+  "log_file": null,
+  "nodes_summary": {
+    "core_loop": {
+      "members": [
+        {
+          "daemon": "integration-loop",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 19116,
+          "cycles_total": 19116,
+          "ok_ratio": 1.0,
+          "metric_key": "cycle_summary"
+        },
+        {
+          "daemon": "kernel-core",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 431,
+          "cycles_total": 431,
+          "ok_ratio": 1.0,
+          "metric_key": "maat"
+        },
+        {
+          "daemon": "workspace",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 228,
+          "cycles_total": 228,
+          "ok_ratio": 1.0,
+          "metric_key": "workspace.cycle"
+        }
+      ],
+      "operational_count": 3,
+      "total_members": 3,
+      "avg_ok_ratio": 1.0,
+      "baseline_samples": 2048
+    },
+    "geometry_mesh": {
+      "members": [
+        {
+          "daemon": "mesh",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 426,
+          "cycles_total": 426,
+          "ok_ratio": 1.0,
+          "metric_key": "norm_s"
+        },
+        {
+          "daemon": "vector",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 280,
+          "cycles_total": 280,
+          "ok_ratio": 1.0,
+          "metric_key": "nonzero_trit_ratio"
+        },
+        {
+          "daemon": "ternary",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 405,
+          "cycles_total": 405,
+          "ok_ratio": 1.0,
+          "metric_key": "tryte_sum"
+        },
+        {
+          "daemon": "septenary",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 404,
+          "cycles_total": 404,
+          "ok_ratio": 1.0,
+          "metric_key": "thermo_entropy_bits"
+        }
+      ],
+      "operational_count": 4,
+      "total_members": 4,
+      "avg_ok_ratio": 1.0,
+      "baseline_samples": 2048
+    },
+    "cognition_iit": {
+      "members": [
+        {
+          "daemon": "consciousness",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 419,
+          "cycles_total": 419,
+          "ok_ratio": 1.0,
+          "metric_key": "phi_normalized"
+        },
+        {
+          "daemon": "iit",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 144,
+          "cycles_total": 144,
+          "ok_ratio": 1.0,
+          "metric_key": "phi_star"
+        },
+        {
+          "daemon": "bayesian",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 424,
+          "cycles_total": 424,
+          "ok_ratio": 1.0,
+          "metric_key": "phi_star_nats"
+        }
+      ],
+      "operational_count": 3,
+      "total_members": 3,
+      "avg_ok_ratio": 1.0,
+      "baseline_samples": 2048
+    },
+    "affect_dunker": {
+      "members": [
+        {
+          "daemon": "affect",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 435,
+          "cycles_total": 435,
+          "ok_ratio": 1.0,
+          "metric_key": "tryte_sum"
+        }
+      ],
+      "operational_count": 1,
+      "total_members": 1,
+      "avg_ok_ratio": 1.0,
+      "baseline_samples": 2048
+    },
+    "guardian_shadow": {
+      "members": [
+        {
+          "daemon": "shadow",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 393,
+          "cycles_total": 393,
+          "ok_ratio": 1.0,
+          "metric_key": "mem_used_pct"
+        },
+        {
+          "daemon": "admissibility",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 134,
+          "cycles_total": 134,
+          "ok_ratio": 1.0,
+          "metric_key": "admissibility.duration_ms"
+        },
+        {
+          "daemon": "shm",
+          "present": true,
+          "status": "operational",
+          "operational": true,
+          "cycles_ok": 435,
+          "cycles_total": 435,
+          "ok_ratio": 1.0,
+          "metric_key": "shm.mem_used_fraction"
+        }
+      ],
+      "operational_count": 3,
+      "total_members": 3,
+      "avg_ok_ratio": 1.0,
+      "baseline_samples": 2048
+    }
+  },
+  "scope_note": "Offline CPU-only IIT 4.0 observational TPM posterior analysis over timestamp-aligned daemon SQLite DBs with fixed baseline thresholding (Albantakis et al. 2023; Mayner et al. 2026)."
+}

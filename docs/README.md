@@ -23,6 +23,8 @@ Legend: **P1–P7** = `dlport` scientific ports; **Dunker** = 5-level mediation 
 | [`docs/design/RUNTIME_VM.md`](design/RUNTIME_VM.md) | VM reality / Realidade da VM | What runs where, VM limits and the native `/proc` mode. |
 | [`docs/design/PUBLIC_PRIVATE_SEPARATION.md`](design/PUBLIC_PRIVATE_SEPARATION.md) | Public/private separation / Separação público-privado | Code vs state/backup roots, per-tenant data and secrets. |
 | [`docs/design/I5_POLICY.md`](design/I5_POLICY.md) | i5 policy / Política i5 | How i5 hardware is used (and not used) as a reference machine. |
+| [`docs/studies/PUBLIC_REFERENCES_AND_DOIS.md`](studies/PUBLIC_REFERENCES_AND_DOIS.md) | Public References & DOIs / Referências Públicas e DOIs | Published Zenodo DOIs, HuggingFace public datasets, analyzed works, and recent report classification. |
+| [`docs/reports_runtime/`](reports_runtime/) | Runtime Reports / Relatórios de Runtime | Sanitized live probes, IIT 4.0 offline snapshots, MPS benchmarks, and wave resonance study outputs. |
 
 Additional long-form docs live in this directory (e.g. `design/CONTENT_POLICY.md`,
 `design/PSYCHOANALYTIC_NETWORK_MAP.md`, `design/PSYCHOANALYTIC_SYSTEM_MAP.md`, `design/SUPERVISOR_DUAL_MODE.md`);

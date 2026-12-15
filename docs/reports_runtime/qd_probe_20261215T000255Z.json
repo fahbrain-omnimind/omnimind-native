@@ -1,0 +1,122 @@
+{
+  "timestamp_utc": "20261215T000255Z",
+  "run_root": "$OMNIMIND_RUN_ROOT",
+  "daemons_loaded": [
+    "integration-loop",
+    "kernel-core",
+    "workspace",
+    "mesh",
+    "vector",
+    "ternary",
+    "septenary",
+    "consciousness",
+    "iit",
+    "bayesian",
+    "affect",
+    "shadow",
+    "admissibility",
+    "shm"
+  ],
+  "H1_darwinian_plateau": {
+    "system": "integration-loop",
+    "n_env_daemons": 13,
+    "sample_len": 400,
+    "h_system_bits": 1.990145,
+    "pip_curve": [
+      {
+        "fragment_size_k": 1,
+        "fraction_f": 0.0769,
+        "mi_mean_bits": 0.035641,
+        "mi_norm_hs": 0.017909,
+        "surrogate_mean_bits": 0.017146,
+        "z_score": 5.778
+      },
+      {
+        "fragment_size_k": 2,
+        "fraction_f": 0.1538,
+        "mi_mean_bits": 0.111025,
+        "mi_norm_hs": 0.055787,
+        "surrogate_mean_bits": 0.077991,
+        "z_score": 4.019
+      },
+      {
+        "fragment_size_k": 3,
+        "fraction_f": 0.2308,
+        "mi_mean_bits": 0.295373,
+        "mi_norm_hs": 0.148418,
+        "surrogate_mean_bits": 0.211238,
+        "z_score": 6.783
+      },
+      {
+        "fragment_size_k": 4,
+        "fraction_f": 0.3077,
+        "mi_mean_bits": 0.683883,
+        "mi_norm_hs": 0.343635,
+        "surrogate_mean_bits": 0.645925,
+        "z_score": 3.028
+      },
+      {
+        "fragment_size_k": 5,
+        "fraction_f": 0.3846,
+        "mi_mean_bits": 0.949127,
+        "mi_norm_hs": 0.476913,
+        "surrogate_mean_bits": 0.884968,
+        "z_score": 5.207
+      },
+      {
+        "fragment_size_k": 6,
+        "fraction_f": 0.4615,
+        "mi_mean_bits": 1.257815,
+        "mi_norm_hs": 0.632022,
+        "surrogate_mean_bits": 1.166849,
+        "z_score": 6.636
+      }
+    ],
+    "max_small_frag_norm_hs": 0.343635,
+    "max_small_frag_z": 6.783,
+    "plateau_confirmed": false,
+    "falsification_verdict": "REFUTED_NO_CLASSICAL_PLATEAU_AT_SMALL_F"
+  },
+  "H2_non_markovianity_vs_er": {
+    "window_size": 80,
+    "n_windows": 5,
+    "high_memory_windows": 1,
+    "low_memory_windows": 4,
+    "mean_e_r_high_memory": 0.080099,
+    "mean_e_r_low_memory": 0.02604,
+    "abs_diff_e_r": 0.054059,
+    "bootstrap_se": 0.009515,
+    "windows": [
+      {
+        "window": 0,
+        "h_s_bits": 1.766647,
+        "abs_lag1_autocorr": 0.6077,
+        "e_r_mean": 0.080099
+      },
+      {
+        "window": 1,
+        "h_s_bits": 1.870072,
+        "abs_lag1_autocorr": 0.1754,
+        "e_r_mean": 0.024313
+      },
+      {
+        "window": 2,
+        "h_s_bits": 1.935075,
+        "abs_lag1_autocorr": 0.1687,
+        "e_r_mean": 0.027374
+      },
+      {
+        "window": 3,
+        "h_s_bits": 1.946722,
+        "abs_lag1_autocorr": 0.0195,
+        "e_r_mean": 0.029548
+      },
+      {
+        "window": 4,
+        "h_s_bits": 1.963435,
+        "abs_lag1_autocorr": 0.0012,
+        "e_r_mean": 0.022926
+      }
+    ]
+  }
+}

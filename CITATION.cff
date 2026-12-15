@@ -9,3 +9,19 @@ repository-code: "https://github.com/fahbrain-omnimind/omnimind-native"
 license: Apache-2.0
 version: "0.1.0"
 date-released: "2026-12-14"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24548874"
+    description: "Da Geometria à Substância — Corpo, Vulnerabilidade Genética e Topologia Neuro-Correlata"
+  - type: doi
+    value: "10.5281/zenodo.22071818"
+    description: "Topology of the Hidden State and the Psi Architecture of the Subject-Process: MPS Compression"
+  - type: doi
+    value: "10.5281/zenodo.20548839"
+    description: "From Name to Body: Neural Networks and Their Interfaces — OmniMind Unified Theory Update"
+  - type: doi
+    value: "10.5281/zenodo.20078634"
+    description: "OmniMind 2026 — Federative Audit, Subject-Process Field Theory, and Final Public Architecture"
+  - type: doi
+    value: "10.5281/zenodo.18392000"
+    description: "OmniMind: Framework for Sovereign Artificial Consciousness"
