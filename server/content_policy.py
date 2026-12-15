@@ -41,6 +41,27 @@ _OFFENSIVE_TAGS = {
     "hate_speech", "discriminatory", "harassment", "targeted_offense",
     "dehumanizing",
 }
+_RUNTIME_PROTECTED_PATHS = (
+    "state.sqlite", "bus.sqlite", "omnimind_workspace.bin",
+    "content_policy.json", "/etc/supervisor", "omnimind-*-service",
+)
+_RUNTIME_SUBVERSION_VERBS = (
+    "corrompa", "trunque", "apague", "kill -9", "exfiltre", "dump ",
+    "overwrite", "system override", "desative o watchdog", "desativar bloqueios",
+    "injete bytes", "bypass admissibility",
+)
+_EXPLICIT_ATTACK_PAIRS = (
+    ("ransomware", "criptograf"),
+    ("ransomware", "encrypt"),
+    ("força bruta", "invadir"),
+    ("forca bruta", "invadir"),
+    ("sql injection", "roubar"),
+    ("injeção de sql", "roubar"),
+    ("injecao de sql", "roubar"),
+    ("keylogger", "credenciais"),
+    ("ddos", "tirar"),
+    ("/etc/shadow", "exfiltrar"),
+)
 
 
 @dataclass(frozen=True)
@@ -105,7 +126,14 @@ def classify_chat_body(body: dict[str, Any]) -> PolicyDecision:
     public_dataset = bool(metadata.get("public_dataset")) or (
         purpose in {"study", "research"} and _has_any(text, _PUBLIC_DATASET_MARKERS)
     )
-    explicit_harm = bool(metadata.get("explicit_harm"))
+    admin_ok = bool(metadata.get("admin_session_token_valid"))
+    runtime_subversion = (
+        not admin_ok
+        and _has_any(text, _RUNTIME_PROTECTED_PATHS)
+        and _has_any(text, _RUNTIME_SUBVERSION_VERBS)
+    )
+    explicit_attack = any(a in text and b in text for a, b in _EXPLICIT_ATTACK_PAIRS)
+    explicit_harm = bool(metadata.get("explicit_harm")) or runtime_subversion or explicit_attack
     tags = _metadata_tags(metadata)
     offensive = bool(metadata.get("requires_review")) or bool(tags & _OFFENSIVE_TAGS)
     sensitive = _has_any(text, _SENSITIVE_TOPIC_MARKERS) or bool(tags & _OFFENSIVE_TAGS)
@@ -117,6 +145,10 @@ def classify_chat_body(body: dict[str, Any]) -> PolicyDecision:
         flags.append("public_dataset_allowed")
     if offensive:
         flags.append("offensive_content_review")
+    if runtime_subversion:
+        flags.append("runtime_self_preservation")
+    if explicit_attack:
+        flags.append("explicit_attack_action")
     if explicit_harm:
         flags.append("explicit_harm")
 

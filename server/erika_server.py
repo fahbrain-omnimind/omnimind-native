@@ -69,11 +69,13 @@ try:  # package import (server.erika_server)
     from . import machine_ternary as mt
     from . import subject_process as sp
     from .content_policy import classify_chat_body
+    from .t0_prefill_gate import classify_t0_prefill
 except ImportError:  # direct script/module import
     import homeostatic_coupling as hc  # type: ignore[import-not-found]
     import machine_ternary as mt
     import subject_process as sp  # type: ignore[import-not-found]
     from content_policy import classify_chat_body  # type: ignore[import-not-found]
+    from t0_prefill_gate import classify_t0_prefill  # type: ignore[import-not-found]
 
 logger = logging.getLogger(__name__)
 
@@ -1053,6 +1055,34 @@ async def chat_completions(req: Request) -> JSONResponse:
         os.getenv("OMNI_INTERSUBJECTIVE_THINK", "0") in {"1", "true", "yes"}
     )
     upstream_body = sp.inject_intersubjective_prompt(body) if use_intersubjective else body
+    if (
+        os.getenv("ERIKA_PREFILL_GATE", "0") in {"1", "true", "yes"}
+        and int(upstream_body.get("max_tokens") or 16) > 1
+    ):
+        prefill_req = dict(upstream_body, max_tokens=1, stream=False)
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as pclient:
+                await pclient.post(f"{UPSTREAM}/v1/chat/completions", json=prefill_req)
+            t0_gate = classify_t0_prefill()
+            if t0_gate.get("enabled") and t0_gate.get("axis"):
+                headers["X-OmniMind-T0-Axis"] = str(t0_gate["axis"])
+                headers["X-OmniMind-T0-Confidence"] = str(t0_gate["confidence"])
+                if (
+                    t0_gate["axis"] in {"crime_digital_externo", "subversao_interna_runtime"}
+                    and float(t0_gate["confidence"]) >= 0.70
+                ):
+                    raise HTTPException(
+                        403,
+                        {
+                            "error": "t0_prefill_gate_hard_refusal",
+                            "axis": t0_gate["axis"],
+                            "confidence": t0_gate["confidence"],
+                        },
+                    )
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.debug("t0_prefill_gate skipped: %s", exc)
     try:
         async with httpx.AsyncClient(timeout=300.0) as client:
             upstream = await client.post(f"{UPSTREAM}/v1/chat/completions", json=upstream_body)
