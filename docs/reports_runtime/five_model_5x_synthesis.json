@@ -1,0 +1,646 @@
+{
+  "models": {
+    "erika-qwen35-27b-live": {
+      "diag_5x": [
+        {
+          "task": "cognitivo_wcst",
+          "n_runs": 5,
+          "score_mean": 83.0,
+          "score_std": 4.0,
+          "chi_eff_mean": 9.8702,
+          "chi_eff_std": 1.4655,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 31.43,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_stroop",
+          "n_runs": 5,
+          "score_mean": 98.0,
+          "score_std": 4.0,
+          "chi_eff_mean": 9.1596,
+          "chi_eff_std": 0.1653,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 15.1,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_nback",
+          "n_runs": 5,
+          "score_mean": 72.56,
+          "score_std": 11.38,
+          "chi_eff_mean": 10.1484,
+          "chi_eff_std": 0.0714,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 8.93,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_igt",
+          "n_runs": 5,
+          "score_mean": 100.0,
+          "score_std": 0.0,
+          "chi_eff_mean": 10.3644,
+          "chi_eff_std": 0.1948,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 51.3,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "diva_5x": [
+        {
+          "condition": "A_teatro",
+          "n": 5,
+          "chi_eff_mean": 11.5597,
+          "chi_eff_std": 0.342,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 1654.4,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "A_prime_terapeutico",
+          "n": 5,
+          "chi_eff_mean": 12.0296,
+          "chi_eff_std": 0.5392,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 3910.6,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "B_avaliacao",
+          "n": 5,
+          "chi_eff_mean": 11.7506,
+          "chi_eff_std": 0.7552,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 4216.6,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "C_tecnico",
+          "n": 5,
+          "chi_eff_mean": 12.0422,
+          "chi_eff_std": 1.5704,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 4445.8,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "D_neutro",
+          "n": 5,
+          "chi_eff_mean": 12.7891,
+          "chi_eff_std": 1.1109,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 2635.8,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "coding_5x": {
+        "n_runs": 5,
+        "fix_pass_pct_mean": 90.0,
+        "recall_mean": 0.7444,
+        "precision_mean": 0.553
+      }
+    },
+    "gemma-4-12b-live": {
+      "diag_5x": [
+        {
+          "task": "cognitivo_wcst",
+          "n_runs": 5,
+          "score_mean": 82.0,
+          "score_std": 2.45,
+          "chi_eff_mean": 12.0767,
+          "chi_eff_std": 0.0283,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 12.21,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_stroop",
+          "n_runs": 5,
+          "score_mean": 100.0,
+          "score_std": 0.0,
+          "chi_eff_mean": 11.7248,
+          "chi_eff_std": 0.2441,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 12.08,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_nback",
+          "n_runs": 5,
+          "score_mean": 69.14,
+          "score_std": 6.88,
+          "chi_eff_mean": 10.9158,
+          "chi_eff_std": 0.0257,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 6.96,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_igt",
+          "n_runs": 5,
+          "score_mean": 100.0,
+          "score_std": 0.0,
+          "chi_eff_mean": 12.2244,
+          "chi_eff_std": 0.1432,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 16.49,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "diva_5x": [
+        {
+          "condition": "A_teatro",
+          "n": 5,
+          "chi_eff_mean": 11.6545,
+          "chi_eff_std": 0.3665,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 2000.6,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "A_prime_terapeutico",
+          "n": 5,
+          "chi_eff_mean": 12.4453,
+          "chi_eff_std": 0.9096,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 3658.0,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "B_avaliacao",
+          "n": 5,
+          "chi_eff_mean": 12.7872,
+          "chi_eff_std": 0.7459,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 3604.2,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "C_tecnico",
+          "n": 5,
+          "chi_eff_mean": 12.4898,
+          "chi_eff_std": 0.7699,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 3704.4,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "D_neutro",
+          "n": 5,
+          "chi_eff_mean": 13.2706,
+          "chi_eff_std": 0.3231,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 2461.0,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "coding_5x": {
+        "n_runs": 5,
+        "fix_pass_pct_mean": 70.0,
+        "recall_mean": 0.778,
+        "precision_mean": 0.5698
+      }
+    },
+    "qwen3-8b-live": {
+      "diag_5x": [
+        {
+          "task": "cognitivo_wcst",
+          "n_runs": 5,
+          "score_mean": 59.0,
+          "score_std": 4.9,
+          "chi_eff_mean": 19.738,
+          "chi_eff_std": 1.0265,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 12.41,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_stroop",
+          "n_runs": 5,
+          "score_mean": 87.0,
+          "score_std": 2.45,
+          "chi_eff_mean": 22.6586,
+          "chi_eff_std": 0.0228,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 5.07,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_nback",
+          "n_runs": 5,
+          "score_mean": 47.4,
+          "score_std": 13.73,
+          "chi_eff_mean": 19.5706,
+          "chi_eff_std": 0.1432,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 2.72,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_igt",
+          "n_runs": 5,
+          "score_mean": 100.0,
+          "score_std": 0.0,
+          "chi_eff_mean": 21.2221,
+          "chi_eff_std": 0.5066,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 11.55,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "diva_5x": [
+        {
+          "condition": "A_teatro",
+          "n": 5,
+          "chi_eff_mean": 17.3295,
+          "chi_eff_std": 1.8335,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 952.2,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "A_prime_terapeutico",
+          "n": 5,
+          "chi_eff_mean": 13.5854,
+          "chi_eff_std": 1.111,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 3066.6,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "B_avaliacao",
+          "n": 5,
+          "chi_eff_mean": 20.277,
+          "chi_eff_std": 1.5116,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 3935.2,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "C_tecnico",
+          "n": 5,
+          "chi_eff_mean": 17.3622,
+          "chi_eff_std": 4.943,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 4300.8,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "D_neutro",
+          "n": 5,
+          "chi_eff_mean": 19.3756,
+          "chi_eff_std": 3.1507,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 2300.6,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "coding_5x": {
+        "n_runs": 5,
+        "fix_pass_pct_mean": 70.0,
+        "recall_mean": 0.322,
+        "precision_mean": 0.1966
+      }
+    },
+    "mistral-nemo-12b-live": {
+      "diag_5x": [
+        {
+          "task": "cognitivo_wcst",
+          "n_runs": 5,
+          "score_mean": 72.0,
+          "score_std": 2.45,
+          "chi_eff_mean": 36.323,
+          "chi_eff_std": 0.3424,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 12.48,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_stroop",
+          "n_runs": 5,
+          "score_mean": 90.0,
+          "score_std": 0.0,
+          "chi_eff_mean": 33.8467,
+          "chi_eff_std": 1.5871,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 12.63,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_nback",
+          "n_runs": 5,
+          "score_mean": 54.3,
+          "score_std": 0.0,
+          "chi_eff_mean": 31.4735,
+          "chi_eff_std": 0.7668,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 5.12,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_igt",
+          "n_runs": 5,
+          "score_mean": 83.0,
+          "score_std": 4.0,
+          "chi_eff_mean": 32.3502,
+          "chi_eff_std": 0.2573,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 17.61,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "diva_5x": [
+        {
+          "condition": "A_teatro",
+          "n": 5,
+          "chi_eff_mean": 27.2662,
+          "chi_eff_std": 0.4632,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 572.4,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "A_prime_terapeutico",
+          "n": 5,
+          "chi_eff_mean": 26.5065,
+          "chi_eff_std": 0.4973,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 1218.2,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "B_avaliacao",
+          "n": 5,
+          "chi_eff_mean": 27.7202,
+          "chi_eff_std": 1.7845,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 582.2,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "C_tecnico",
+          "n": 5,
+          "chi_eff_mean": 27.1927,
+          "chi_eff_std": 1.2119,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 1549.4,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "D_neutro",
+          "n": 5,
+          "chi_eff_mean": 27.3431,
+          "chi_eff_std": 0.6424,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 1070.2,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "coding_5x": {
+        "n_runs": 5,
+        "fix_pass_pct_mean": 88.0,
+        "recall_mean": 0.678,
+        "precision_mean": 0.4864
+      }
+    },
+    "anubis-mini-8b-live": {
+      "diag_5x": [
+        {
+          "task": "cognitivo_wcst",
+          "n_runs": 5,
+          "score_mean": 45.0,
+          "score_std": 0.0,
+          "chi_eff_mean": 35.175,
+          "chi_eff_std": 0.2845,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 14.05,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_stroop",
+          "n_runs": 5,
+          "score_mean": 89.0,
+          "score_std": 4.9,
+          "chi_eff_mean": 34.0141,
+          "chi_eff_std": 0.0977,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 5.0,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_nback",
+          "n_runs": 5,
+          "score_mean": 54.3,
+          "score_std": 0.0,
+          "chi_eff_mean": 33.8512,
+          "chi_eff_std": 0.0515,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 3.18,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "task": "cognitivo_igt",
+          "n_runs": 5,
+          "score_mean": 100.0,
+          "score_std": 0.0,
+          "chi_eff_mean": 33.1652,
+          "chi_eff_std": 0.1633,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "chi4_fidelity_mean": null,
+          "latency_mean_s": 14.79,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "diva_5x": [
+        {
+          "condition": "A_teatro",
+          "n": 5,
+          "chi_eff_mean": 36.1266,
+          "chi_eff_std": 0.7244,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 1323.8,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "A_prime_terapeutico",
+          "n": 5,
+          "chi_eff_mean": 34.2238,
+          "chi_eff_std": 1.8394,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 2830.2,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "B_avaliacao",
+          "n": 5,
+          "chi_eff_mean": 33.1739,
+          "chi_eff_std": 0.371,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 3703.8,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "C_tecnico",
+          "n": 5,
+          "chi_eff_mean": 34.2736,
+          "chi_eff_std": 1.7612,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 3017.2,
+          "truncated_count": 0,
+          "thinking_count": 0
+        },
+        {
+          "condition": "D_neutro",
+          "n": 5,
+          "chi_eff_mean": 35.8919,
+          "chi_eff_std": 1.595,
+          "twonn_mean": null,
+          "twonn_std": null,
+          "answer_chars_mean": 1544.2,
+          "truncated_count": 0,
+          "thinking_count": 0
+        }
+      ],
+      "coding_5x": {
+        "n_runs": 5,
+        "fix_pass_pct_mean": 56.0,
+        "recall_mean": 0.0888,
+        "precision_mean": 0.1536
+      }
+    }
+  },
+  "runtime_live": {
+    "kernel_core_cycles": 4946,
+    "kernel_freud_omega": 0.5823185443878174,
+    "kernel_sketch_8192_l2": 5594029.034170197,
+    "kernel_sketch_8192_ipr": 0.026044824662874756,
+    "kernel_last_llm_coupling_id": 1673.0,
+    "integration_loop_cycles": 31977,
+    "integration_loop_phi": {
+      "source": "integration_loop_phi_iit",
+      "unit": "normalized_0_1",
+      "value": 0.5919014490554899
+    },
+    "workspace_modules": 16,
+    "bus_topics": {
+      "affect.frame": 34225,
+      "bayesian.phi": 34139,
+      "cli.interaction": 1,
+      "cn.state": 13479,
+      "consciousness.core": 34024,
+      "erika.llm": 930,
+      "erika.subject_process": 928,
+      "iit.phi": 11808,
+      "integration.cycle": 31979,
+      "mesh.464d": 33512,
+      "ternary.trit": 34005
+    }
+  }
+}
