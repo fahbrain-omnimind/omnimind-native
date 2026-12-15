@@ -443,7 +443,7 @@ def _mode_for(path: Path, requested: str) -> str:
         return "text" if _looks_text(path) else "binary"
     if suffix == ".npz":
         return "npz"
-    if suffix in TEXT_SUFFIXES:
+    if suffix in TEXT_SUFFIXES or (".log." in path.name.lower() and _looks_text(path)):
         return "text"
     return "binary"
 
@@ -1767,6 +1767,34 @@ def execute(config: dict[str, Any], *, dry_run: bool = False, upload_override: b
         os.close(lock_fd)
 
 
+def _emit_backup_alert(ok: bool, detail: str) -> None:
+    """Write backup_alert.json and publish to bus.sqlite so failures are never silent."""
+    run_root = Path(os.environ.get("OMNIMIND_RUN_ROOT", str(Path.home() / ".local" / "share" / "omnimind" / "run")))
+    try:
+        run_root.mkdir(parents=True, exist_ok=True)
+        alert_path = run_root / "backup_alert.json"
+        payload = {
+            "ts": time.time(),
+            "ok": ok,
+            "detail": detail[:2000],
+        }
+        _atomic_write(alert_path, (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8"), mode=0o600)
+        bus_db = run_root / "bus" / "bus.sqlite"
+        if bus_db.is_file():
+            import sqlite3
+            conn = sqlite3.connect(str(bus_db), timeout=2.0)
+            try:
+                conn.execute(
+                    "INSERT INTO bus_events (ts, topic, origin, kind, payload_json) VALUES (?, ?, ?, ?, ?)",
+                    (time.time(), "backup.alert", "backup_supervisor", "ok" if ok else "error", json.dumps(payload, ensure_ascii=False)),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+    except Exception:
+        pass
+
+
 def loop(config: dict[str, Any], *, interval: int | None = None) -> int:
     wait = interval or int(config["interval_seconds"])
     print(
@@ -1784,8 +1812,11 @@ def loop(config: dict[str, Any], *, interval: int | None = None) -> int:
         started = time.time()
         code = execute(config)
         if code != 0:
-            # A failed run must not stop the supervisor; log and retry next tick.
+            # A failed run must not stop the supervisor; alert loudly and retry next tick.
             print(f"BACKUP_RUN_FAILED code={code}", file=sys.stderr)
+            _emit_backup_alert(False, f"backup loop run failed with exit code {code}")
+        else:
+            _emit_backup_alert(True, "backup loop run succeeded")
         elapsed = time.time() - started
         time.sleep(max(0, wait - elapsed))
 

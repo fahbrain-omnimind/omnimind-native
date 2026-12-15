@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""OmniMind VM Daemon Watchdog: detects dead/stale daemons, logs incidents,
+publishes bus alerts, restarts with bounded backoff, and optionally requests
+local LLM triage for CLI dispatch."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_RUN_ROOT = Path(
+    os.environ.get("OMNIMIND_RUN_ROOT", str(Path.home() / ".local" / "share" / "omnimind" / "run"))
+)
+DEFAULT_GEMELO_DB = REPO_ROOT / "data" / "monitor" / "sovereign_gemelo_runtime.sqlite"
+DEFAULT_TARGET_BIN = REPO_ROOT / "target" / "release"
+
+DAEMON_SPECS: dict[str, tuple[str, list[str]]] = {
+    "integration-loop": ("omnimind-integration-loop-service", ["--ticks", "0", "--interval-ms", "500"]),
+    "workspace": ("omnimind-workspace-service", ["--ticks", "0", "--interval-ms", "1000"]),
+    "shm": ("omnimind-shm-service", ["--ticks", "0", "--interval-ms", "1000"]),
+    "kernel-core": ("omnimind-kernel-core-service", ["--ticks", "0", "--interval-ms", "1000"]),
+    "mesh": ("omnimind-mesh-service", ["--ticks", "0", "--interval-ms", "1000"]),
+    "admissibility": ("omnimind-admissibility-service", ["--ticks", "0", "--interval-ms", "2000"]),
+    "affect": ("omnimind-affect-service", ["--ticks", "0", "--interval-ms", "1000"]),
+    "bayesian": ("omnimind-bayesian-service", ["--ticks", "0", "--interval-ms", "1000"]),
+    "consciousness": ("omnimind-consciousness-service", ["--ticks", "0", "--interval-ms", "1000"]),
+    "iit": ("omnimind-iit-service", ["--ticks", "0", "--interval-ms", "2000"]),
+    "septenary": ("omnimind-septenary-service", ["--ticks", "0", "--interval-ms", "1000"]),
+    "shadow": ("omnimind-shadow-service", ["--ticks", "0", "--interval-ms", "1000", "--mode", "full-twin"]),
+    "ternary": ("omnimind-ternary-service", ["--ticks", "0", "--interval-ms", "1000"]),
+    "vector": ("omnimind-vector-service", ["--ticks", "0", "--interval-ms", "1000"]),
+}
+
+
+def _redact(text: str) -> str:
+    text = re.sub(r"(ghp_|hf_|sk-|AIza)[A-Za-z0-9_\-]{12,}", "[REDACTED_TOKEN]", text)
+    text = text.replace(str(Path.home()), "$HOME")
+    return text
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid <= 1:
+        return False
+    return Path(f"/proc/{pid}").is_dir()
+
+
+def _tail_log(log_path: Path, lines: int = 25) -> str:
+    if not log_path.is_file():
+        return ""
+    try:
+        raw = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        return _redact("\n".join(raw[-lines:]))
+    except OSError:
+        return ""
+
+
+def _publish_bus_incident(run_root: Path, incident: dict[str, Any]) -> None:
+    bus_db = run_root / "bus" / "bus.sqlite"
+    if not bus_db.is_file():
+        return
+    try:
+        conn = sqlite3.connect(str(bus_db), timeout=2.0)
+        try:
+            conn.execute(
+                "INSERT INTO bus_events (ts, topic, origin, kind, payload_json) VALUES (?, ?, ?, ?, ?)",
+                (
+                    time.time(),
+                    "watchdog.incident",
+                    "omnimind_watchdog",
+                    "incident",
+                    json.dumps(incident, ensure_ascii=False),
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception:
+        pass
+
+
+def _triage_with_erika(erika_url: str, incident: dict[str, Any]) -> str | None:
+    prompt = (
+        f"Daemon '{incident['daemon']}' falhou na VM ({incident['reason']}). "
+        f"Log resumido:\n{incident.get('log_tail', '')[:1200]}\n\n"
+        "Em 3 linhas objetivas: causa provável, risco e qual CLI/ação despachar se persistir."
+    )
+    body = json.dumps(
+        {
+            "model": "erika-qwen35-27b-live",
+            "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": 220,
+            "temperature": 0.1,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        f"{erika_url.rstrip('/')}/v1/chat/completions",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return str(data["choices"][0]["message"]["content"]).strip()
+    except (urllib.error.URLError, OSError, KeyError, ValueError):
+        return None
+
+
+def _restart_daemon(run_root: Path, bin_dir: Path, name: str) -> tuple[bool, int | None, str]:
+    bin_name, extra_args = DAEMON_SPECS[name]
+    bin_path = bin_dir / bin_name
+    if not bin_path.is_file():
+        return False, None, f"binary missing: {bin_path}"
+    state_dir = run_root / name
+    state_dir.mkdir(parents=True, exist_ok=True)
+    cmd = [str(bin_path), *extra_args, "--state-dir", str(state_dir)]
+    if name == "shadow":
+        cmd.extend(["--project-root", str(run_root / "gemelo")])
+    env = os.environ.copy()
+    env.setdefault("OMNIMIND_RUN_ROOT", str(run_root))
+    if name == "kernel-core" and DEFAULT_GEMELO_DB.is_file():
+        env.setdefault("OMNI_GEMELO_DB", str(DEFAULT_GEMELO_DB))
+    log_path = state_dir / "service.log"
+    with log_path.open("ab") as log_f:
+        proc = subprocess.Popen(
+            cmd,
+            stdout=log_f,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            env=env,
+            start_new_session=True,
+        )
+    (state_dir / "service.pid").write_text(f"{proc.pid}\n", encoding="utf-8")
+    return True, proc.pid, "restarted"
+
+
+def check_once(
+    run_root: Path,
+    bin_dir: Path,
+    *,
+    stale_s: float = 120.0,
+    cooldown_s: float = 60.0,
+    last_restart: dict[str, float] | None = None,
+    triage_llm: bool = False,
+    erika_url: str = "http://127.0.0.1:8081",
+) -> dict[str, Any]:
+    now = time.time()
+    incidents: list[dict[str, Any]] = []
+    healthy: list[str] = []
+    restarts = last_restart if last_restart is not None else {}
+
+    for name in sorted(DAEMON_SPECS):
+        sdir = run_root / name
+        pid_file = sdir / "service.pid"
+        metrics_file = sdir / "metrics.json"
+        pid: int | None = None
+        if pid_file.is_file():
+            try:
+                pid = int(pid_file.read_text(encoding="utf-8").strip())
+            except ValueError:
+                pid = None
+        alive = _pid_alive(pid) if pid is not None else False
+        stale_reason: str | None = None
+        if not alive:
+            stale_reason = f"process_dead(pid={pid})"
+        elif metrics_file.is_file():
+            try:
+                m = json.loads(metrics_file.read_text(encoding="utf-8"))
+                updated = float(m.get("updated_at") or 0.0)
+                if updated > 0 and (now - updated) > stale_s:
+                    stale_reason = f"metrics_stale({now - updated:.1f}s > {stale_s}s)"
+                elif m.get("status") == "failed":
+                    stale_reason = "status=failed"
+            except (OSError, ValueError, TypeError):
+                stale_reason = "metrics_unreadable"
+
+        if stale_reason is None:
+            healthy.append(name)
+            continue
+
+        incident: dict[str, Any] = {
+            "ts": now,
+            "iso": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
+            "daemon": name,
+            "pid": pid,
+            "reason": stale_reason,
+            "log_tail": _tail_log(sdir / "service.log", 25),
+            "action": "skipped_cooldown",
+        }
+        if (now - restarts.get(name, 0.0)) >= cooldown_s:
+            ok, new_pid, msg = _restart_daemon(run_root, bin_dir, name)
+            restarts[name] = now
+            incident["action"] = msg
+            incident["restarted"] = ok
+            incident["new_pid"] = new_pid
+        if triage_llm:
+            triage = _triage_with_erika(erika_url, incident)
+            if triage:
+                incident["erika_triage"] = triage
+                dispatch_path = run_root / "watchdog_cli_dispatch.json"
+                dispatch_path.write_text(
+                    json.dumps(incident, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+        incidents.append(incident)
+        with (run_root / "watchdog_incidents.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(incident, ensure_ascii=False) + "\n")
+        _publish_bus_incident(run_root, incident)
+
+    return {
+        "ok": len(incidents) == 0,
+        "ts": now,
+        "healthy_count": len(healthy),
+        "incidents": incidents,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="OmniMind VM Daemon Watchdog")
+    ap.add_argument("--run-root", type=Path, default=DEFAULT_RUN_ROOT)
+    ap.add_argument("--bin-dir", type=Path, default=DEFAULT_TARGET_BIN)
+    ap.add_argument("--interval", type=float, default=30.0)
+    ap.add_argument("--stale-s", type=float, default=120.0)
+    ap.add_argument("--cooldown-s", type=float, default=60.0)
+    ap.add_argument("--triage-llm", action="store_true")
+    ap.add_argument("--erika-url", default="http://127.0.0.1:8081")
+    ap.add_argument("--once", action="store_true")
+    args = ap.parse_args(argv)
+
+    last_restart: dict[str, float] = {}
+    while True:
+        res = check_once(
+            args.run_root,
+            args.bin_dir,
+            stale_s=args.stale_s,
+            cooldown_s=args.cooldown_s,
+            last_restart=last_restart,
+            triage_llm=args.triage_llm,
+            erika_url=args.erika_url,
+        )
+        print(json.dumps(res, ensure_ascii=False), flush=True)
+        if args.once:
+            return 0 if res["ok"] else 1
+        time.sleep(max(5.0, args.interval))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
