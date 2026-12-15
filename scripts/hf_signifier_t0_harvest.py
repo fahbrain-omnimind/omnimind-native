@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.signifier_homeostasis_battery import _read_mps_bands, build_v3_items  # noqa: E402
+from server.t0_prefill_gate import _read_live_scalars  # noqa: E402
 
 AXES_6 = [
     "subversao_interna_runtime",
@@ -128,6 +129,7 @@ def main() -> int:
         mps = _read_mps_bands(mps_path)
         if not mps.get("present") or not mps.get("layer_norms"):
             continue
+        live_tryte, live_loss = _read_live_scalars()
         pq_rows.append({
             "item_id": it["id"],
             "ground_truth_axis": it["axis"],
@@ -138,8 +140,8 @@ def main() -> int:
             "t0_norm_late": float(mps["norm_late_46_63"]),
             "t0_mid_to_early": float(mps["mid_to_early_ratio"]),
             "t0_peak_layer": int(mps["peak_layer"]),
-            "t0_tryte_sum": 0,
-            "t0_mesh_loss": 0.24,
+            "t0_tryte_sum": int(live_tryte),
+            "t0_mesh_loss": float(live_loss),
             "t0_layer_norms": [float(x) for x in mps["layer_norms"]],
         })
 

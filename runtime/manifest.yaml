@@ -631,3 +631,60 @@ crates:
     aux_binaries: []
     status: not_applicable
     status_reason: decisao multicriterio MATASS/TOPSIS/Copeland dlport P7; biblioteca pura
+
+  - crate: omnimind-cn-bridge
+    path: crates/omnimind-cn-bridge
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: ponte causalidade/CN; biblioteca pura
+
+  - crate: omnimind-cn-ledger
+    path: crates/omnimind-cn-ledger
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: ledger causalidade/CN; biblioteca pura
+
+  - crate: omnimind-qbf-live
+    path: crates/omnimind-qbf-live
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: QBF live cache e bridge; biblioteca pura

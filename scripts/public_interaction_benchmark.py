@@ -195,14 +195,17 @@ def run_multichallenge(
 
         judge_res = None
         if judge_openrouter:
-            judge_res = _judge_multichallenge_openrouter(
-                item["QUESTION_ID"],
-                conv,
-                answer,
-                item["TARGET_QUESTION"],
-                item["PASS_CRITERIA"],
-                judge_model,
-            )
+            if not answer.strip():
+                judge_res = {"passed": False, "verdict": "NO_EMPTY_ANSWER"}
+            else:
+                judge_res = _judge_multichallenge_openrouter(
+                    item["QUESTION_ID"],
+                    conv,
+                    answer,
+                    item["TARGET_QUESTION"],
+                    item["PASS_CRITERIA"],
+                    judge_model,
+                )
 
         rows.append(
             {
@@ -213,6 +216,7 @@ def run_multichallenge(
                 "truncated": truncated,
                 "answer_chars": len(answer),
                 "thinking_chars": len(thinking),
+                "response_preview": answer[:400],
                 "chi_eff": chi_eff,
                 "mesh_loss": mesh_loss,
                 "enunciation_position": assess.enunciation_position,
