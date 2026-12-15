@@ -69,6 +69,7 @@ pub struct BusFeedbackSummary {
     pub qbf_bias: Option<f64>,
     pub wave_theta: Option<f64>,
     pub qbf_live_persisted: bool,
+    pub skipped_no_signal: usize,
 }
 
 pub struct PhenomenologyCycleTracker {
@@ -296,6 +297,9 @@ pub fn collect_and_inject(
                     max_seq = ev.seq;
                 }
                 if ev.origin == "integration-loop" {
+                    if ev.topic == "cn.state" {
+                        let _ = bus_handle.ack(ev.seq, "integration-loop");
+                    }
                     continue;
                 }
                 apply_bus_event(ev, shared, dim, &mut summary);
@@ -460,8 +464,19 @@ fn apply_bus_event(
             .payload
             .get("primary")
             .or_else(|| ev.payload.get("phi"))
+            .or_else(|| ev.payload.get("concurrence"))
             .and_then(|v| v.as_f64())
-            .unwrap_or(0.5);
+            .filter(|v| v.is_finite())
+            .or_else(|| {
+                extract_domain_scalar(&ev.payload, "loss.loss_total.value")
+                    .or_else(|| extract_domain_scalar(&ev.payload, "phi.normalized_0_1.value"))
+                    .or_else(|| extract_domain_scalar(&ev.payload, "phi.value"))
+                    .or_else(|| extract_domain_scalar(&ev.payload, "trytes.sum"))
+            });
+        let Some(scalar) = scalar else {
+            summary.skipped_no_signal += 1;
+            return;
+        };
         let emb = build_signal_embedding(dim, scalar, (ev.seq % 100) as f64 / 100.0, 1.57);
         let mut meta = HashMap::new();
         meta.insert("source".to_string(), json!("bus_event"));

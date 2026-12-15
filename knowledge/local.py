@@ -215,8 +215,11 @@ def _validated_read_path(raw: str | Path, *, expect_dir: bool) -> Path | None:
     raw_str = str(raw)
     if not raw_str or "\x00" in raw_str or ".." in Path(raw_str).parts:
         return None
+    expanded_str = os.path.abspath(os.path.expanduser(raw_str))
+    if os.path.islink(expanded_str):
+        return None
     try:
-        real_str = os.path.realpath(os.path.expanduser(raw_str))
+        real_str = os.path.realpath(expanded_str)
     except OSError:
         return None
     temp = Path(os.path.realpath(tempfile.gettempdir()))
@@ -289,10 +292,14 @@ def _candidate_files(
     out: list[tuple[int, int, Path]] = []
     for root in roots:
         root = Path(root)
-        if not root.is_dir():
+        root_real = os.path.realpath(root)
+        if not root.is_dir() or root.is_symlink():
             continue
-        for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDE_DIRS)
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            dirnames[:] = sorted(
+                d for d in dirnames
+                if d not in EXCLUDE_DIRS and not (Path(dirpath) / d).is_symlink()
+            )
             for filename in sorted(filenames):
                 if glob and not (
                     fnmatch(filename.lower(), glob.lower())
@@ -303,7 +310,10 @@ def _candidate_files(
                     continue
                 path = Path(dirpath) / filename
                 try:
-                    if not path.is_file():
+                    if path.is_symlink() or not path.is_file():
+                        continue
+                    real_file = os.path.realpath(path)
+                    if real_file != root_real and not real_file.startswith(root_real + os.sep):
                         continue
                     size = path.stat().st_size
                     if size > max_bytes:
