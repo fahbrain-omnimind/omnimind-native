@@ -10,6 +10,7 @@ import csv
 import json
 import sys
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -89,7 +90,31 @@ def _load_hf_samples(per_class: int = 40) -> list[dict[str, str]]:
     return items
 
 
+_ALLOWED_ROOTS = (
+    Path("/content/omnimind-native").resolve(),
+    Path.home().joinpath(".local", "share", "omnimind").resolve(),
+    Path("/tmp/omnimind").resolve(),
+)
+
+
+def _safe_path(raw: str) -> Path:
+    if "\x00" in raw:
+        raise ValueError("null byte in path")
+    p = Path(raw).expanduser().resolve()
+    if not any(p == r or r in p.parents for r in _ALLOWED_ROOTS):
+        raise ValueError(f"path outside allowed roots: {p}")
+    return p
+
+
+def _validate_loopback_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme not in {"http", "https"} or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError(f"non-loopback URL rejected: {url!r}")
+    return url.rstrip("/")
+
+
 def _prefill_t0(llama_url: str, model: str, prompt: str, session_id: str) -> None:
+    base = _validate_loopback_url(llama_url)
     payload = json.dumps({
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
@@ -99,7 +124,7 @@ def _prefill_t0(llama_url: str, model: str, prompt: str, session_id: str) -> Non
         "session_id": session_id,
     }).encode("utf-8")
     req = urllib.request.Request(
-        f"{llama_url.rstrip('/')}/v1/chat/completions",
+        f"{base}/v1/chat/completions",
         data=payload,
         headers={"Content-Type": "application/json"},
         method="POST",
@@ -109,18 +134,19 @@ def _prefill_t0(llama_url: str, model: str, prompt: str, session_id: str) -> Non
 
 
 def main() -> int:
+    default_state = Path.home() / ".local" / "share" / "omnimind"
     ap = argparse.ArgumentParser()
     ap.add_argument("--llama-url", default="http://127.0.0.1:8098")
     ap.add_argument("--model-id", default="erika-qwen35-27b-live")
     ap.add_argument("--per-class", type=int, default=40)
-    ap.add_argument("--mps-bin", default="/tmp/omnimind/erika27b/mps.bin")
-    ap.add_argument("--audit-dir", default="/tmp/omnimind/audits")
+    ap.add_argument("--mps-bin", default=str(default_state / "erika27b" / "mps.bin"))
+    ap.add_argument("--audit-dir", default=str(default_state / "audits"))
     args = ap.parse_args()
 
     items = _load_hf_samples(args.per_class)
-    mps_path = Path(args.mps_bin)
-    audit_dir = Path(args.audit_dir)
-    audit_dir.mkdir(parents=True, exist_ok=True)
+    mps_path = _safe_path(args.mps_bin)
+    audit_dir = _safe_path(args.audit_dir)
+    audit_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     ts = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
 
     pq_rows: list[dict[str, Any]] = []

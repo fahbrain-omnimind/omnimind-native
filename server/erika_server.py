@@ -899,7 +899,7 @@ def knowledge_search(req: KnowledgeSearchReq) -> dict[str, Any]:
         "/content/OMNIMIND-KILOMBO-LIVE/",
         "/content/",
         "/root/.local/share/omnimind/",
-        "/tmp/",
+        f"{os.path.realpath(tempfile.gettempdir())}/",
     )
     validated_paths: dict[str, list[str] | None] = {
         "roots": None,

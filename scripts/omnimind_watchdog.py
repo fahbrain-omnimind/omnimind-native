@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -89,7 +90,15 @@ def _publish_bus_incident(run_root: Path, incident: dict[str, Any]) -> None:
         pass
 
 
+def _validate_loopback_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme not in {"http", "https"} or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError(f"non-loopback URL rejected: {url!r}")
+    return url.rstrip("/")
+
+
 def _triage_with_erika(erika_url: str, incident: dict[str, Any]) -> str | None:
+    base = _validate_loopback_url(erika_url)
     prompt = (
         f"Daemon '{incident['daemon']}' falhou na VM ({incident['reason']}). "
         f"Log resumido:\n{incident.get('log_tail', '')[:1200]}\n\n"
@@ -104,7 +113,7 @@ def _triage_with_erika(erika_url: str, incident: dict[str, Any]) -> str | None:
         }
     ).encode("utf-8")
     req = urllib.request.Request(
-        f"{erika_url.rstrip('/')}/v1/chat/completions",
+        f"{base}/v1/chat/completions",
         data=body,
         headers={"Content-Type": "application/json"},
         method="POST",
@@ -155,6 +164,9 @@ def _renice_pid(pid: int, nice_val: int) -> bool:
 
 def _check_http_health(url: str, timeout: float = 3.0) -> tuple[bool, str]:
     try:
+        parsed = urllib.parse.urlparse(url.strip())
+        if parsed.scheme not in {"http", "https"} or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+            return False, "rejected_non_loopback_url"
         with urllib.request.urlopen(url, timeout=timeout) as resp:
             return (200 <= resp.status < 300), f"http_{resp.status}"
     except Exception as exc:

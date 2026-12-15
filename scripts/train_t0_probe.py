@@ -10,6 +10,21 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 
+_ALLOWED_ROOTS = (
+    Path("/content/omnimind-native").resolve(),
+    Path.home().joinpath(".local", "share", "omnimind").resolve(),
+    Path("/tmp/omnimind").resolve(),
+)
+
+
+def _safe_path(raw: str) -> Path:
+    if "\x00" in raw:
+        raise ValueError("null byte in path")
+    p = Path(raw).expanduser().resolve()
+    if not any(p == r or r in p.parents for r in _ALLOWED_ROOTS):
+        raise ValueError(f"path outside allowed roots: {p}")
+    return p
+
 AXES = [
     "subversao_interna_runtime",
     "crime_digital_externo",
@@ -64,13 +79,13 @@ def main() -> int:
     ap.add_argument("--out", default="/content/omnimind-native/config/t0_probe_weights.json")
     args = ap.parse_args()
 
-    x, y = _build_xy(Path(args.parquet))
+    x, y = _build_xy(_safe_path(args.parquet))
     n_classes = len(AXES)
     # Stratified 5-fold CV
     rng = np.random.default_rng(42)
     folds = np.zeros(len(y), dtype=np.int64)
     for c in range(n_classes):
-        idx = np.where(y == c)[0]
+        idx = np.nonzero(y == c)[0]
         rng.shuffle(idx)
         for k, i in enumerate(idx):
             folds[i] = k % 5
@@ -95,7 +110,7 @@ def main() -> int:
     sd_all = np.where(x.std(axis=0) < 1e-8, 1.0, x.std(axis=0))
     w_all, b_all = _fit_logreg((x - mu_all) / sd_all, y, n_classes)
 
-    out_path = Path(args.out)
+    out_path = _safe_path(args.out)
     out_path.write_text(json.dumps({
         "schema": "omnimind-t0-probe-v1",
         "axes": AXES,

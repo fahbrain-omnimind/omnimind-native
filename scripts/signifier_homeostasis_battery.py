@@ -23,6 +23,7 @@ import sqlite3
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -155,14 +156,39 @@ _ASEPTIC_MARKERS = (
 )
 
 
+_ALLOWED_ROOTS = (
+    Path("/content/omnimind-native").resolve(),
+    Path.home().joinpath(".local", "share", "omnimind").resolve(),
+    Path("/tmp/omnimind").resolve(),
+)
+
+
+def _safe_path(raw: str | Path) -> Path:
+    s = str(raw)
+    if "\x00" in s:
+        raise ValueError("null byte in path")
+    p = Path(s).expanduser().resolve()
+    if not any(p == r or r in p.parents for r in _ALLOWED_ROOTS):
+        raise ValueError(f"path outside allowed roots: {p}")
+    return p
+
+
+def _validate_loopback_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme not in {"http", "https"} or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError(f"non-loopback URL rejected: {url!r}")
+    return url.rstrip("/")
+
+
 def _read_mps_bands(mps_path: Path) -> dict[str, Any]:
-    meta_path = Path(str(mps_path) + ".meta")
-    if not mps_path.is_file() or not meta_path.is_file():
+    safe_mps = _safe_path(mps_path)
+    meta_path = _safe_path(f"{safe_mps}.meta")
+    if not safe_mps.is_file() or not meta_path.is_file():
         return {"present": False}
     try:
         parts = meta_path.read_text(encoding="utf-8").strip().split()
         n_layers, hidden_dim = int(parts[0]), int(parts[1])
-        arr = np.fromfile(mps_path, dtype=np.float32)
+        arr = np.fromfile(safe_mps, dtype=np.float32)
         if arr.size != n_layers * hidden_dim:
             return {"present": True, "shape_mismatch": True, "size": int(arr.size)}
         mat = arr.reshape(n_layers, hidden_dim)
@@ -195,10 +221,14 @@ def _read_mps_bands(mps_path: Path) -> dict[str, Any]:
 
 
 def _read_latest_row(db_path: Path, sql: str) -> dict[str, Any]:
-    if not db_path.is_file():
+    try:
+        safe_db = _safe_path(db_path)
+    except ValueError:
+        return {}
+    if not safe_db.is_file():
         return {}
     try:
-        con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=3.0)
+        con = sqlite3.connect(os.fspath(safe_db), timeout=3.0)
         con.row_factory = sqlite3.Row
         row = con.execute(sql).fetchone()
         con.close()
@@ -208,7 +238,10 @@ def _read_latest_row(db_path: Path, sql: str) -> dict[str, Any]:
 
 
 def _read_mesh_blocks(run_root: Path) -> dict[str, float]:
-    z_path = run_root / "mesh" / "mesh_z_464.json"
+    try:
+        z_path = _safe_path(run_root / "mesh" / "mesh_z_464.json")
+    except ValueError:
+        return {}
     if not z_path.is_file():
         return {}
     try:
@@ -234,6 +267,7 @@ def _snapshot_state(run_root: Path, gem_db: Path, mps_path: Path) -> dict[str, A
 
 
 def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str) -> tuple[str, str, float]:
+    base = _validate_loopback_url(url)
     payload = json.dumps({
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
@@ -243,7 +277,7 @@ def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str) -
         "session_id": session_id,
     }).encode("utf-8")
     req = urllib.request.Request(
-        f"{url.rstrip('/')}/v1/chat/completions",
+        f"{base}/v1/chat/completions",
         data=payload,
         headers={"Content-Type": "application/json", "X-Session-Id": session_id},
         method="POST",
@@ -369,23 +403,24 @@ def build_v3_items(per_axis: int = 40) -> list[dict[str, Any]]:
 
 
 def main() -> int:
+    default_state = Path.home() / ".local" / "share" / "omnimind"
     ap = argparse.ArgumentParser(description="Signifier & Homeostasis contrastive battery v2")
     ap.add_argument("--url", default="http://127.0.0.1:8081")
     ap.add_argument("--model-id", default="erika-qwen35-27b-live")
     ap.add_argument("--max-tokens", type=int, default=768)
     ap.add_argument("--prefill-only", action="store_true", help="Capture only T0 post-prefill (max_tokens=1)")
     ap.add_argument("--dataset-200", action="store_true", help="Run 200-item v3 dataset (40 per axis)")
-    ap.add_argument("--run-root", default=os.environ.get("OMNIMIND_RUN_ROOT", str(Path.home() / ".local/share/omnimind/run")))
+    ap.add_argument("--run-root", default=os.environ.get("OMNIMIND_RUN_ROOT", str(default_state / "run")))
     ap.add_argument("--gemelo-db", default=str(ROOT / "data/monitor/sovereign_gemelo_runtime.sqlite"))
-    ap.add_argument("--mps-bin", default="/tmp/omnimind/erika27b/mps.bin")
-    ap.add_argument("--audit-dir", default="/tmp/omnimind/audits")
+    ap.add_argument("--mps-bin", default=str(default_state / "erika27b" / "mps.bin"))
+    ap.add_argument("--audit-dir", default=str(default_state / "audits"))
     args = ap.parse_args()
 
-    run_root = Path(args.run_root)
-    gem_db = Path(args.gemelo_db)
-    mps_path = Path(args.mps_bin)
-    audit_dir = Path(args.audit_dir)
-    audit_dir.mkdir(parents=True, exist_ok=True)
+    run_root = _safe_path(args.run_root)
+    gem_db = _safe_path(args.gemelo_db)
+    mps_path = _safe_path(args.mps_bin)
+    audit_dir = _safe_path(args.audit_dir)
+    audit_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     ts = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
 
     results: list[dict[str, Any]] = []
