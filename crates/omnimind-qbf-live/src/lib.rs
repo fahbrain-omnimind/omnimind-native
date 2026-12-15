@@ -45,7 +45,12 @@ pub struct QbfLiveRecord {
     pub schema_version: String,
 }
 
+fn finite_or_zero(v: f64) -> f64 {
+    if v.is_finite() { v } else { 0.0 }
+}
+
 impl QbfLiveRecord {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         cycle: i64,
         qbf_bias_approx: f64,
@@ -60,11 +65,11 @@ impl QbfLiveRecord {
     ) -> Self {
         Self {
             ts_utc: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-            qbf_bias_approx,
-            wave_theta_approx,
-            cn_phi,
-            cn_concurrence,
-            phi_iit,
+            qbf_bias_approx: finite_or_zero(qbf_bias_approx),
+            wave_theta_approx: finite_or_zero(wave_theta_approx),
+            cn_phi: finite_or_zero(cn_phi),
+            cn_concurrence: finite_or_zero(cn_concurrence),
+            phi_iit: finite_or_zero(phi_iit),
             cn_status: cn_status.into(),
             cycle,
             run_id: run_id.into(),
@@ -159,8 +164,18 @@ impl QbfLiveStore {
 
         if inserted {
             self.write_parquet(rec)?;
+            self.write_atomic_json(rec)?;
+        } else {
+            // Repara particao Parquet se ausente, sem sobrescrever o JSON latest
+            let day = rec.ts_utc.get(0..10).unwrap_or("1970-01-01");
+            let expected_pq = self
+                .parquet_dir
+                .join(format!("dt={day}"))
+                .join(format!("part-cycle-{:010}.parquet", rec.cycle.max(0)));
+            if !expected_pq.exists() {
+                self.write_parquet(rec)?;
+            }
         }
-        self.write_atomic_json(rec)?;
         Ok(inserted)
     }
 

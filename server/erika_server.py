@@ -776,7 +776,7 @@ def activations(vectors: bool = False, limit: int = 20) -> dict[str, Any]:
                             "preview": [float(x) for x in arr.reshape(-1)[:64]],
                         }
             except Exception as exc:  # noqa: BLE001
-                logger.warning("activation_read_error path=%s error=%s", f.name, exc)
+                logger.warning("activation_read_error path=%s error=%s", path.name, exc)
                 item["error"] = "activation_read_error"
         items.append(item)
     return {
@@ -798,8 +798,8 @@ def erika_affect() -> dict[str, Any]:
             content={"ok": False, "error": "numpy unavailable"},
         )
     arr = _load_npz_vectors(path)
-    if arr is None or arr.ndim != 2:
-        return {"status": "no_data", "file": path.name, "reason": "vectors is not 2D"}
+    if arr is None or arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] == 0:
+        return {"status": "no_data", "file": path.name, "reason": "vectors is empty or not 2D"}
     norms = [float(abs(row).mean()) for row in arr]
     return {
         "status": "ok",
@@ -823,8 +823,8 @@ def erika_motor() -> dict[str, Any]:
             content={"ok": False, "error": "numpy unavailable"},
         )
     arr = _load_npz_vectors(path)
-    if arr is None or arr.ndim != 2:
-        return {"status": "no_data", "file": path.name, "reason": "vectors is not 2D"}
+    if arr is None or arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] == 0:
+        return {"status": "no_data", "file": path.name, "reason": "vectors is empty or not 2D"}
     # Cheap proxy for the MPS/chi_eff view: spread of per-layer norms.
     norms = [float(abs(row).mean()) for row in arr]
     mean = sum(norms) / len(norms)

@@ -1297,7 +1297,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     let bus_handle = omnimind_bus::BusHandle::open(&bus_db_path).ok();
     let mut bus_cursor = bus_handle
         .as_ref()
-        .and_then(|b| b.load_cursor(SERVICE_NAME).ok())
+        .and_then(|b| b.load_cursor("integration-loop").ok())
         .unwrap_or(0);
     let mut phenomenology = crate::bus_feedback::PhenomenologyCycleTracker::default();
     let mut engine =

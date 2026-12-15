@@ -14,6 +14,7 @@ use omnimind_bus::{BusEvent, BusHandle};
 use omnimind_cn_bridge::{
     evaluate_cn_cycle, CnCycleInput, CulturalRegister, WaveFeatures,
 };
+use omnimind_cn_ledger::ReindexingBuffer;
 use omnimind_phenomenology::{
     DendriticQualiaLayer as PoiraziDendriticLayer, DreamObserver, IgnitionCandidate,
     MeaningMaker, SymbolicQualiaField, ValueCategory, WorkspaceIgnitionEngine,
@@ -26,19 +27,19 @@ use serde_json::{json, Value};
 use crate::loop_engine::IntegrationLoop;
 
 const SIBLING_DAEMONS: &[(&str, &str)] = &[
-    ("mesh", "loss_total"),
-    ("affect", "trytes_sum"),
-    ("ternary", "tryte_sum"),
-    ("consciousness", "phi_normalized"),
-    ("iit", "phi_star"),
-    ("bayesian", "phi_star_nats"),
-    ("kernel-core", "maat"),
-    ("septenary", "thermo_entropy_bits"),
-    ("vector", "nonzero_trit_ratio"),
-    ("shadow", "mem_used_pct"),
-    ("admissibility", "admissibility.duration_ms"),
-    ("shm", "shm.mem_used_fraction"),
-    ("workspace", "workspace.cycle"),
+    ("mesh", "loss.loss_total.value"),
+    ("affect", "trytes.sum"),
+    ("ternary", "trytes.sum"),
+    ("consciousness", "phi.normalized_0_1.value"),
+    ("iit", "phi.value"),
+    ("bayesian", "phi_star.gaussian_nats.value"),
+    ("kernel-core", "core.maat"),
+    ("septenary", "thermo.entropy_bits"),
+    ("vector", "quantization.nonzero_trit_ratio.value"),
+    ("shadow", "machine.mem_used_pct"),
+    ("admissibility", "cycle_duration_ms"),
+    ("shm", "host.mem_used_fraction"),
+    ("workspace", "run.cycle"),
 ];
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -189,20 +190,29 @@ impl PhenomenologyCycleTracker {
     }
 }
 
+fn resolve_nested_scalar(root: &Value, path: &str) -> Option<f64> {
+    let mut cur = root;
+    for part in path.split('.') {
+        cur = cur.get(part)?;
+    }
+    cur.as_f64()
+        .or_else(|| cur.get("value").and_then(|x| x.as_f64()))
+        .filter(|v| v.is_finite())
+}
+
 fn extract_domain_scalar(doc: &Value, key: &str) -> Option<f64> {
     let dom = doc.get("domain")?;
-    if let Some(v) = dom.get(key) {
-        if let Some(n) = v.as_f64() {
-            return Some(n);
-        }
-        if let Some(n) = v.get("value").and_then(|x| x.as_f64()) {
+    if let Some(n) = resolve_nested_scalar(dom, key) {
+        return Some(n);
+    }
+    // Fallback para chave final curta (compatibilidade com testes legados)
+    if let Some(leaf) = key.split('.').rfind(|p| *p != "value") {
+        if let Some(n) = resolve_nested_scalar(dom, leaf) {
             return Some(n);
         }
     }
     if let Some(eng) = dom.get("engine") {
-        if let Some(n) = eng.get(key).and_then(|x| x.as_f64()) {
-            return Some(n);
-        }
+        return resolve_nested_scalar(eng, key);
     }
     None
 }
@@ -248,7 +258,9 @@ pub fn collect_and_inject(
             if doc.get("status").and_then(|v| v.as_str()) != Some("operational") {
                 continue;
             }
-            let primary = extract_domain_scalar(&doc, key).unwrap_or(0.0);
+            let Some(primary) = extract_domain_scalar(&doc, key) else {
+                continue;
+            };
             let cycles = doc.get("cycles_ok").and_then(|v| v.as_f64()).unwrap_or(0.0);
             match *daemon {
                 "mesh" => summary.mesh_loss = Some(primary),
@@ -383,6 +395,15 @@ pub fn collect_and_inject(
     );
     summary.qbf_live_persisted = qbf_store.write_record(&qbf_rec).is_ok();
 
+    let mut ledger_buf = ReindexingBuffer::default();
+    let _ = ledger_buf.record_cycle(
+        cn_out.state.cycle,
+        cn_out.state.impingement,
+        cn_out.state.concurrence,
+        summary.mesh_loss.unwrap_or(0.0),
+        cn_out.state.qbf_bias,
+    );
+
     if let Some(bus_handle) = bus {
         let _ = bus_handle.publish(
             "cn.state",
@@ -418,7 +439,7 @@ fn apply_bus_event(
             dim,
             chi_eff.unwrap_or(10.0) / 20.0,
             drift.unwrap_or(0.0),
-            3.14,
+            std::f64::consts::PI,
         );
         let mut meta = HashMap::new();
         meta.insert("source".to_string(), json!("bus_erika_llm"));

@@ -119,7 +119,6 @@ TEXT_SUFFIXES = (
     ".gql",
     ".log",
     ".ipynb",
-    ".env",
 )
 
 TEXT_NAMES = {
