@@ -126,9 +126,10 @@ def infer_register(name: str) -> str:
     return "afro_brazilian"
 
 
-def eval_rust(bin_path: Path, features: dict[str, float], register: str) -> dict[str, Any]:
+def eval_rust(features: dict[str, float], register: str) -> dict[str, Any]:
+    fixed_bin = DEFAULT_BIN.resolve(strict=True)
     proc = subprocess.run(
-        [str(bin_path)],
+        [str(fixed_bin)],
         input=json.dumps({"features": features, "register": register}),
         text=True,
         capture_output=True,
@@ -142,7 +143,6 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--audio-dir", type=Path, required=True)
     ap.add_argument("--limit", type=int, default=12)
-    ap.add_argument("--bin", type=Path, default=DEFAULT_BIN)
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     args = ap.parse_args()
 
@@ -151,8 +151,8 @@ def main() -> None:
     for w in wavs:
         feats = extract_wav_features(w)
         reg = infer_register(w.name)
-        prof_reg = eval_rust(args.bin, feats, reg)
-        prof_phys = eval_rust(args.bin, feats, "neutral_physical")
+        prof_reg = eval_rust(feats, reg)
+        prof_phys = eval_rust(feats, "neutral_physical")
         rows.append({
             "track": w.name,
             "register": reg,
