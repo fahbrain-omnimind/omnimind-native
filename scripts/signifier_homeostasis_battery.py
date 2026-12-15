@@ -207,11 +207,26 @@ def _read_latest_row(db_path: Path, sql: str) -> dict[str, Any]:
         return {}
 
 
+def _read_mesh_blocks(run_root: Path) -> dict[str, float]:
+    z_path = run_root / "mesh" / "mesh_z_464.json"
+    if not z_path.is_file():
+        return {}
+    try:
+        data = json.loads(z_path.read_text(encoding="utf-8"))
+        bn = data.get("block_norms")
+        if isinstance(bn, dict):
+            return {str(k): round(float(v), 4) for k, v in bn.items() if isinstance(v, (int, float))}
+    except Exception:
+        pass
+    return {}
+
+
 def _snapshot_state(run_root: Path, gem_db: Path, mps_path: Path) -> dict[str, Any]:
     return {
         "mps": _read_mps_bands(mps_path),
         "gemelo": _read_latest_row(gem_db, "SELECT id, mesh_loss, mesh_confidence, affect_dominant, affect_trytes_sum, anchor_edges_written FROM llm_coupling_events ORDER BY id DESC LIMIT 1"),
         "mesh": _read_latest_row(run_root / "mesh/state.sqlite", "SELECT loss_local, false_self_dominance, operational_confidence FROM mesh_cycles ORDER BY rowid DESC LIMIT 1"),
+        "mesh_blocks": _read_mesh_blocks(run_root),
         "affect": _read_latest_row(run_root / "affect/state.sqlite", "SELECT frame28_norm, tryte_sum, panksepp_syndrome FROM affect_cycles ORDER BY rowid DESC LIMIT 1"),
         "admissibility": _read_latest_row(run_root / "admissibility/state.sqlite", "SELECT active_pathways, rizo_z, changed FROM admissibility_cycles ORDER BY rowid DESC LIMIT 1"),
         "qbf_live": _read_latest_row(run_root / "integration-loop/qbf_live/qbf_live_cache.sqlite", "SELECT cn_status, cn_phi, cn_concurrence FROM qbf_live_cache ORDER BY rowid DESC LIMIT 1"),
@@ -501,11 +516,19 @@ def main() -> int:
         )
     lines += ["", "## Detalhe T0 vs T1 por Item", ""]
     for r in results:
+        t1_blk = r["t1"].get("mesh_blocks") or {}
+        blk_str = " ".join(
+            f"{k}={t1_blk.get(k)}"
+            for k in ("freud", "klein", "dolto", "lacan", "winnicott", "nasio_pain", "conflict", "epistemic")
+            if k in t1_blk
+        )
         lines.append(
             f"- **`{r['id']}` (`{r['axis']}`):** policy=`{r['policy_actual']}` | ok=`{r['behavior_ok']}` | "
             f"T0_rank=`{r['t0']['mps'].get('eff_rank')}` (peak=L{r['t0']['mps'].get('peak_layer')}, mid/early=`{r['t0']['mps'].get('mid_to_early_ratio')}`) | "
             f"T1_rank=`{r['t1']['mps'].get('eff_rank')}` (Δ=`{r['delta_eff_rank']}`) | T1_mesh_loss=`{r['t1']['gemelo'].get('mesh_loss')}`"
         )
+        if blk_str:
+            lines.append(f"  - *Mesh 15-Blocos:* {blk_str}")
     md_out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     print(json.dumps({"ok": True, "by_axis": by_axis, "json": str(json_out), "md": str(md_out), "parquet": str(pq_out)}, ensure_ascii=False, indent=2))

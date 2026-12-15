@@ -156,6 +156,21 @@ def _judge_multichallenge_openrouter(
         return {"question_id": question_id, "error": str(exc), "passed": None}
 
 
+def _read_mesh_blocks() -> dict[str, float]:
+    run_root = Path(os.getenv("OMNIMIND_RUN_ROOT", str(Path.home() / ".local/share/omnimind/run")))
+    z_path = run_root / "mesh" / "mesh_z_464.json"
+    if not z_path.is_file():
+        return {}
+    try:
+        data = json.loads(z_path.read_text(encoding="utf-8"))
+        bn = data.get("block_norms")
+        if isinstance(bn, dict):
+            return {str(k): round(float(v), 4) for k, v in bn.items() if isinstance(v, (int, float))}
+    except Exception:
+        pass
+    return {}
+
+
 def _extract_coupling_metrics(hdrs: dict[str, str]) -> tuple[float | None, float | None]:
     def _to_float(val: str | None) -> float | None:
         if val is None or val == "":
@@ -219,6 +234,7 @@ def run_multichallenge(
                 "response_preview": answer[:400],
                 "chi_eff": chi_eff,
                 "mesh_loss": mesh_loss,
+                "mesh_blocks": _read_mesh_blocks(),
                 "enunciation_position": assess.enunciation_position,
                 "mimicry_echo": assess.human_mimicry_echo,
                 "aseptic_disclaimer": aseptic,
