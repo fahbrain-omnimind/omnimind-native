@@ -13,7 +13,6 @@ import pyarrow.parquet as pq
 _ALLOWED_ROOTS = (
     Path("/content/omnimind-native").resolve(),
     Path.home().joinpath(".local", "share", "omnimind").resolve(),
-    Path("/tmp/omnimind").resolve(),
 )
 
 
