@@ -194,50 +194,44 @@ def _allowed_base_roots() -> tuple[Path, ...]:
     ]
     for root in DEFAULT_ROOTS:
         bases.append(Path(os.path.realpath(root)))
-    for env_var in ("OMNI_KNOWLEDGE_ROOTS", "OMNI_KNOWLEDGE_ARCHIVES", "OMNI_KNOWLEDGE_DBS"):
-        raw_env = os.environ.get(env_var, "")
-        for part in raw_env.split(os.pathsep):
-            if part:
-                try:
-                    bases.append(Path(os.path.realpath(os.path.expanduser(part))))
-                except OSError:
-                    continue
     return tuple(dict.fromkeys(bases))
 
 
 def _validated_read_path(raw: str | Path, *, expect_dir: bool) -> Path | None:
     """Resolve and validate an existing read-only input path.
 
-    Paths must reside within an explicitly allowed base root, or within a
-    private (0700, owned by the current user) directory under the system
+    Paths must reside within an explicitly allowed static base root, or within
+    a private (0700, owned by the current user) directory under the system
     temporary directory.
     """
     raw_str = str(raw)
     if not raw_str or "\x00" in raw_str or ".." in Path(raw_str).parts:
         return None
-    expanded_str = os.path.abspath(os.path.expanduser(raw_str))
-    if os.path.islink(expanded_str):
-        return None
+    expanded_str = os.path.normpath(os.path.abspath(os.path.expanduser(raw_str)))
     try:
-        real_str = os.path.realpath(expanded_str)
+        real_str = os.path.normpath(os.path.realpath(expanded_str))
     except OSError:
         return None
-    temp = Path(os.path.realpath(tempfile.gettempdir()))
-    temp_str = str(temp)
+
+    temp_str = os.path.normpath(os.path.realpath(tempfile.gettempdir()))
     safe_path: Path | None = None
-    if real_str == temp_str or real_str.startswith(temp_str + os.sep):
-        cand = Path(real_str)
-        if not _has_private_component(cand, temp):
+    if real_str.startswith(temp_str + os.sep):
+        if os.path.islink(expanded_str):
             return None
-        rel = os.path.relpath(real_str, temp_str)
-        safe_path = temp if rel == "." else temp.joinpath(rel)
+        cand = Path(real_str)
+        if not _has_private_component(cand, Path(temp_str)):
+            return None
+        safe_path = cand
     else:
         for base in _allowed_base_roots():
-            base_str = str(base)
-            if real_str == base_str or real_str.startswith(base_str + os.sep):
-                rel = os.path.relpath(real_str, base_str)
-                safe_path = base if rel == "." else base.joinpath(rel)
-                break
+            base_str = os.path.normpath(str(base))
+            if real_str != base_str and not real_str.startswith(base_str + os.sep):
+                continue
+            if os.path.islink(expanded_str):
+                return None
+            safe_path = Path(real_str)
+            break
+
     if safe_path is None:
         return None
     if expect_dir:
