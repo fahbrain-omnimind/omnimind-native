@@ -1197,6 +1197,27 @@ def _restore_path_for(spec: SourceSpec, rel_posix: str) -> str:
     return out
 
 
+def _load_sanitized_cache(cache_root: Path) -> dict[str, dict[str, Any]]:
+    idx_path = cache_root / "index.json"
+    if not idx_path.is_file():
+        return {}
+    try:
+        data = json.loads(idx_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_sanitized_cache(cache_root: Path, index: dict[str, dict[str, Any]]) -> None:
+    cache_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(cache_root, 0o700)
+    _atomic_write(
+        cache_root / "index.json",
+        json.dumps(index, separators=(",", ":")).encode("utf-8"),
+        mode=0o600,
+    )
+
+
 def _process_planned(
     config: dict[str, Any],
     planned: list[PlannedFile],
@@ -1209,6 +1230,11 @@ def _process_planned(
     errors: list[str] = []
     warnings: list[str] = []
     restore_seen: dict[str, str] = {}
+    cache_enabled = bool(config.get("incremental_cache", True))
+    cache_root = Path(config["local_backup_root"]) / ".sanitized_cache"
+    cache_files_dir = cache_root / "files"
+    cache_index = _load_sanitized_cache(cache_root) if cache_enabled else {}
+    cache_dirty = False
     for index, item in enumerate(planned):
         safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", item.src.name)[:120] or "file"
         try:
@@ -1243,7 +1269,9 @@ def _process_planned(
             else mode in {"text", "sqlite", "parquet"}
         )
         try:
-            size = item.src.stat().st_size
+            st = item.src.stat()
+            size = st.st_size
+            mtime_ns = st.st_mtime_ns
         except OSError as exc:
             message = f"{item.spec.name}:{item.src}: {type(exc).__name__}: {exc}"
             if item.spec.required:
@@ -1262,18 +1290,67 @@ def _process_planned(
                 warnings.append("fonte opcional ignorada: " + message)
             continue
         try:
-            result = _process_file(
-                item.src,
-                dst,
-                source_name=item.spec.name,
-                mode=mode,
-                sanitize=sanitize,
-                redactor=redactor,
-                allow_unredacted_binary=allow_unredacted_binary,
-                allow_parquet_copy_without_pyarrow=config.get(
-                    "allow_parquet_copy_without_pyarrow", False
-                ),
-            )
+            result = None
+            ckey = f"{item.spec.name}:{item.src}"
+            if cache_enabled and mode != "sqlite":
+                ce = cache_index.get(ckey)
+                if (
+                    isinstance(ce, dict)
+                    and ce.get("size") == size
+                    and ce.get("mtime_ns") == mtime_ns
+                    and ce.get("mode") == mode
+                    and ce.get("sanitize") == sanitize
+                ):
+                    cached_file = cache_files_dir / str(ce.get("cache_name", ""))
+                    if cached_file.is_file() and _sha256_file(cached_file) == ce.get("sha256"):
+                        _atomic_write(dst, cached_file.read_bytes(), mode=0o600)
+                        base_action = str(ce.get("action", "copied"))
+                        result = FileResult(
+                            path=dst.name,
+                            source=item.spec.name,
+                            mode=mode,
+                            action=base_action if base_action.startswith("cached_") else f"cached_{base_action}",
+                            bytes=int(ce["bytes"]),
+                            sha256=str(ce["sha256"]),
+                            source_sha256=str(ce["source_sha256"]),
+                            redacted=bool(ce["redacted"]),
+                            scanned=bool(ce["scanned"]),
+                            findings=int(ce["findings"]),
+                        )
+            if result is None:
+                result = _process_file(
+                    item.src,
+                    dst,
+                    source_name=item.spec.name,
+                    mode=mode,
+                    sanitize=sanitize,
+                    redactor=redactor,
+                    allow_unredacted_binary=allow_unredacted_binary,
+                    allow_parquet_copy_without_pyarrow=config.get(
+                        "allow_parquet_copy_without_pyarrow", False
+                    ),
+                )
+                if cache_enabled and mode != "sqlite" and dst.is_file():
+                    cache_files_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    cname = f"{result.sha256}.bin"
+                    cfile = cache_files_dir / cname
+                    if not cfile.is_file():
+                        _atomic_write(cfile, dst.read_bytes(), mode=0o600)
+                    cache_index[ckey] = {
+                        "size": size,
+                        "mtime_ns": mtime_ns,
+                        "mode": mode,
+                        "sanitize": sanitize,
+                        "cache_name": cname,
+                        "action": result.action,
+                        "bytes": result.bytes,
+                        "sha256": result.sha256,
+                        "source_sha256": result.source_sha256,
+                        "redacted": result.redacted,
+                        "scanned": result.scanned,
+                        "findings": result.findings,
+                    }
+                    cache_dirty = True
         except (FileNotFoundError, OSError) as exc:
             # Fontes de runtime (ex.: vetores de ativação) podem ser rotacionadas
             # enquanto o backup corre. Fonte opcional que desapareceu é warning,
@@ -1292,6 +1369,8 @@ def _process_planned(
         result.path = dst.relative_to(staging).as_posix()
         result.restore_path = restore_path
         results.append(result)
+    if cache_enabled and cache_dirty:
+        _save_sanitized_cache(cache_root, cache_index)
     return results, errors, warnings
 
 

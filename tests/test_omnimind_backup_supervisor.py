@@ -373,3 +373,27 @@ def test_upload_failure_keeps_local_only_run(tmp_path: Path) -> None:
     assert marker["status"] == "local_only"
     assert (local / "reports" / f"{runs[0].name}-LOCAL_ONLY.json").is_file()
     assert _valid_runs(gdrive) == []
+
+
+def test_incremental_cache_reuses_unchanged_and_resanitizes_modified(tmp_path: Path) -> None:
+    config, local, _ = _test_layout(tmp_path)
+    p1 = _run(config, "--no-upload")
+    assert p1.returncode == 0, p1.stdout + p1.stderr
+
+    # Second run with unchanged files reuses sanitized cache for non-SQLite files
+    p2 = _run(config, "--no-upload")
+    assert p2.returncode == 0, p2.stdout + p2.stderr
+    run2 = sorted(_valid_runs(local))[-1]
+    manifest2 = json.loads((run2 / "manifest.json").read_text())
+    report_entry2 = next(f for f in manifest2["files"] if f["source"] == "reports")
+    assert report_entry2["action"].startswith("cached_")
+
+    # Modifying source invalidates cache entry and forces full re-redaction
+    report = tmp_path / "src" / "report.txt"
+    report.write_text(f"updated hf={TOKEN}\n", encoding="utf-8")
+    p3 = _run(config, "--no-upload")
+    assert p3.returncode == 0, p3.stdout + p3.stderr
+    run3 = sorted(_valid_runs(local))[-1]
+    manifest3 = json.loads((run3 / "manifest.json").read_text())
+    report_entry3 = next(f for f in manifest3["files"] if f["source"] == "reports")
+    assert report_entry3["action"] == "redacted_text"
