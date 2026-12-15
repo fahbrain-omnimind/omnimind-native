@@ -207,6 +207,40 @@
       "note": "admissibility cycles DB + Parquet"
     },
     {
+      "name": "runtime_bus",
+      "paths": [
+        "/tmp/omnimind/run/bus"
+      ],
+      "tree_root": "/tmp/omnimind/run/bus",
+      "restore_root": "bus",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "shared WAL event bus (bus.sqlite)"
+    },
+    {
+      "name": "runtime_subject_process",
+      "paths": [
+        "/tmp/omnimind/run/subject_process"
+      ],
+      "tree_root": "/tmp/omnimind/run/subject_process",
+      "restore_root": "subject_process",
+      "mode": "auto",
+      "required": false,
+      "recursive": true,
+      "note": "subject_process.sqlite (turnos, enunciacao e retencao)"
+    },
+    {
+      "name": "runtime_mesh_anchors",
+      "paths": [
+        "/tmp/omnimind/run/mesh_anchor.sqlite",
+        "/tmp/omnimind/run/mesh_anchor_history.sqlite"
+      ],
+      "mode": "auto",
+      "required": false,
+      "note": "mesh_anchor.sqlite e mesh_anchor_history.sqlite"
+    },
+    {
       "name": "native_dbs",
       "paths": [
         "/content/omnimind-native/data/monitor/*.sqlite"
