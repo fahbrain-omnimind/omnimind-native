@@ -145,13 +145,32 @@ def _restart_daemon(run_root: Path, bin_dir: Path, name: str) -> tuple[bool, int
     return True, proc.pid, "restarted"
 
 
+def _renice_pid(pid: int, nice_val: int) -> bool:
+    try:
+        os.setpriority(os.PRIO_PROCESS, pid, nice_val)
+        return True
+    except OSError:
+        return False
+
+
+def _check_http_health(url: str, timeout: float = 3.0) -> tuple[bool, str]:
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as resp:
+            return (200 <= resp.status < 300), f"http_{resp.status}"
+    except Exception as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+
+
 def check_once(
     run_root: Path,
     bin_dir: Path,
     *,
     stale_s: float = 120.0,
     cooldown_s: float = 60.0,
+    degraded_restart_streak: int = 3,
+    mesh_nice: int = -5,
     last_restart: dict[str, float] | None = None,
+    degraded_streaks: dict[str, int] | None = None,
     triage_llm: bool = False,
     erika_url: str = "http://127.0.0.1:8081",
 ) -> dict[str, Any]:
@@ -159,6 +178,8 @@ def check_once(
     incidents: list[dict[str, Any]] = []
     healthy: list[str] = []
     restarts = last_restart if last_restart is not None else {}
+    streaks = degraded_streaks if degraded_streaks is not None else {}
+    renice_applied = 0
 
     for name in sorted(DAEMON_SPECS):
         sdir = run_root / name
@@ -174,19 +195,31 @@ def check_once(
         stale_reason: str | None = None
         if not alive:
             stale_reason = f"process_dead(pid={pid})"
+            streaks[name] = 0
         elif metrics_file.is_file():
             try:
                 m = json.loads(metrics_file.read_text(encoding="utf-8"))
                 updated = float(m.get("updated_at") or 0.0)
+                st = str(m.get("status") or "")
                 if updated > 0 and (now - updated) > stale_s:
                     stale_reason = f"metrics_stale({now - updated:.1f}s > {stale_s}s)"
-                elif m.get("status") == "failed":
+                elif st == "failed":
                     stale_reason = "status=failed"
+                elif st == "degraded":
+                    streaks[name] = streaks.get(name, 0) + 1
+                    if streaks[name] >= degraded_restart_streak:
+                        reasons = (m.get("domain") or {}).get("degraded_reasons") or m.get("reason")
+                        stale_reason = f"degraded_persistent(streak={streaks[name]}, reasons={reasons})"
+                else:
+                    streaks[name] = 0
             except (OSError, ValueError, TypeError):
                 stale_reason = "metrics_unreadable"
 
         if stale_reason is None:
             healthy.append(name)
+            if pid is not None and name in {"integration-loop", "workspace", "kernel-core", "mesh"}:
+                if _renice_pid(pid, mesh_nice):
+                    renice_applied += 1
             continue
 
         incident: dict[str, Any] = {
@@ -201,9 +234,13 @@ def check_once(
         if (now - restarts.get(name, 0.0)) >= cooldown_s:
             ok, new_pid, msg = _restart_daemon(run_root, bin_dir, name)
             restarts[name] = now
+            streaks[name] = 0
             incident["action"] = msg
             incident["restarted"] = ok
             incident["new_pid"] = new_pid
+            if ok and new_pid is not None and name in {"integration-loop", "workspace", "kernel-core", "mesh"}:
+                if _renice_pid(new_pid, mesh_nice):
+                    incident["reniced"] = mesh_nice
         if triage_llm:
             triage = _triage_with_erika(erika_url, incident)
             if triage:
@@ -218,10 +255,42 @@ def check_once(
             fh.write(json.dumps(incident, ensure_ascii=False) + "\n")
         _publish_bus_incident(run_root, incident)
 
+    # Check erika_server HTTP health and backup_alert.json as part of whole-system watch
+    erika_ok, erika_detail = _check_http_health(f"{erika_url.rstrip('/')}/health")
+    if not erika_ok:
+        inc = {
+            "ts": now,
+            "iso": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
+            "daemon": "erika_server",
+            "reason": f"health_failed({erika_detail})",
+            "action": "alert_only",
+        }
+        incidents.append(inc)
+        _publish_bus_incident(run_root, inc)
+
+    backup_alert = run_root / "backup_alert.json"
+    if backup_alert.is_file():
+        try:
+            ba = json.loads(backup_alert.read_text(encoding="utf-8"))
+            if ba.get("ok") is False:
+                inc = {
+                    "ts": now,
+                    "iso": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
+                    "daemon": "backup_supervisor",
+                    "reason": f"backup_failed({ba.get('detail', '')[:200]})",
+                    "action": "alert_only",
+                }
+                incidents.append(inc)
+                _publish_bus_incident(run_root, inc)
+        except (OSError, ValueError):
+            pass
+
     return {
         "ok": len(incidents) == 0,
         "ts": now,
         "healthy_count": len(healthy),
+        "renice_applied": renice_applied,
+        "erika_ok": erika_ok,
         "incidents": incidents,
     }
 
@@ -233,19 +302,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--interval", type=float, default=30.0)
     ap.add_argument("--stale-s", type=float, default=120.0)
     ap.add_argument("--cooldown-s", type=float, default=60.0)
+    ap.add_argument("--degraded-streak", type=int, default=3)
+    ap.add_argument("--mesh-nice", type=int, default=-5)
     ap.add_argument("--triage-llm", action="store_true")
     ap.add_argument("--erika-url", default="http://127.0.0.1:8081")
     ap.add_argument("--once", action="store_true")
     args = ap.parse_args(argv)
 
     last_restart: dict[str, float] = {}
+    degraded_streaks: dict[str, int] = {}
     while True:
         res = check_once(
             args.run_root,
             args.bin_dir,
             stale_s=args.stale_s,
             cooldown_s=args.cooldown_s,
+            degraded_restart_streak=args.degraded_streak,
+            mesh_nice=args.mesh_nice,
             last_restart=last_restart,
+            degraded_streaks=degraded_streaks,
             triage_llm=args.triage_llm,
             erika_url=args.erika_url,
         )
