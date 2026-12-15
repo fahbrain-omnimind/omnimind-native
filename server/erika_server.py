@@ -891,6 +891,11 @@ def knowledge_search(req: KnowledgeSearchReq) -> dict[str, Any]:
         raise HTTPException(400, "mode must be hf, local or cross")
     k = max(1, min(int(req.k), 50))
 
+    validated_paths: dict[str, list[str] | None] = {
+        "roots": None,
+        "archives": None,
+        "dbs": None,
+    }
     for label, values in (
         ("roots", req.roots),
         ("archives", req.archives),
@@ -898,12 +903,17 @@ def knowledge_search(req: KnowledgeSearchReq) -> dict[str, Any]:
     ):
         if values:
             expect_dir = label == "roots"
-            missing = [
-                v for v in values
-                if knowledge_local._validated_read_path(v, expect_dir=expect_dir) is None
-            ]
+            resolved_items: list[str] = []
+            missing: list[str] = []
+            for v in values:
+                safe_p = knowledge_local._validated_read_path(v, expect_dir=expect_dir)
+                if safe_p is None:
+                    missing.append(v)
+                else:
+                    resolved_items.append(str(safe_p))
             if missing:
                 raise HTTPException(400, f"{label} not found or unsafe: {missing[:3]}")
+            validated_paths[label] = resolved_items
 
     if mode == "hf":
         repo = req.repo or (req.repos[0] if req.repos else None)
@@ -917,9 +927,9 @@ def knowledge_search(req: KnowledgeSearchReq) -> dict[str, Any]:
     elif mode == "local":
         result = knowledge_local.search_local(
             query,
-            roots=req.roots,
-            archives=req.archives,
-            dbs=req.dbs,
+            roots=validated_paths["roots"],
+            archives=validated_paths["archives"],
+            dbs=validated_paths["dbs"],
             k=k,
             max_files=req.max_files,
             max_bytes=req.max_bytes,
@@ -931,9 +941,9 @@ def knowledge_search(req: KnowledgeSearchReq) -> dict[str, Any]:
         result = knowledge_cross.cross_search(
             query,
             repos=repos,
-            roots=req.roots,
-            archives=req.archives,
-            dbs=req.dbs,
+            roots=validated_paths["roots"],
+            archives=validated_paths["archives"],
+            dbs=validated_paths["dbs"],
             k_hf=k,
             k_local=k,
             include_private=req.include_private,

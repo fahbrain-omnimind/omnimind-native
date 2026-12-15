@@ -215,9 +215,10 @@ def _validated_read_path(raw: str | Path, *, expect_dir: bool) -> Path | None:
 
     temp_str = os.path.normpath(os.path.realpath(tempfile.gettempdir()))
     safe_path: Path | None = None
+    if expanded_str != real_str:
+        # Reject symlinks anywhere in the path without probing untrusted path directly.
+        return None
     if real_str.startswith(temp_str + os.sep):
-        if os.path.islink(expanded_str):
-            return None
         cand = Path(real_str)
         if not _has_private_component(cand, Path(temp_str)):
             return None
@@ -227,8 +228,6 @@ def _validated_read_path(raw: str | Path, *, expect_dir: bool) -> Path | None:
             base_str = os.path.normpath(str(base))
             if real_str != base_str and not real_str.startswith(base_str + os.sep):
                 continue
-            if os.path.islink(expanded_str):
-                return None
             safe_path = Path(real_str)
             break
 
@@ -304,17 +303,18 @@ def _candidate_files(
                     continue
                 path = Path(dirpath) / filename
                 try:
-                    if path.is_symlink() or not path.is_file():
-                        continue
                     real_file = os.path.realpath(path)
                     if real_file != root_real and not real_file.startswith(root_real + os.sep):
                         continue
-                    size = path.stat().st_size
+                    safe_file = Path(real_file)
+                    if safe_file.is_symlink() or not safe_file.is_file():
+                        continue
+                    size = safe_file.stat().st_size
                     if size > max_bytes:
                         continue
                 except OSError:
                     continue
-                out.append((_priority(filename), size, path))
+                out.append((_priority(filename), size, safe_file))
                 if len(out) >= collect_limit:
                     return out
     out.sort(key=lambda item: (item[0], item[1], str(item[2])))
