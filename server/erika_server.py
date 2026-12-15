@@ -1103,13 +1103,20 @@ async def chat_completions(req: Request) -> JSONResponse:
                     dodecatiad_v2=dodecatiad_v2,
                 )
                 dodeca_live = (discharge.get("state") or {}).get("dodecatiad_live")
-                if tel is None and (dodecatiad_v2 is not None or dodeca_live is not None):
+                kernel_core_state = (discharge.get("state") or {}).get("kernel_core")
+                if tel is None and (
+                    dodecatiad_v2 is not None
+                    or dodeca_live is not None
+                    or kernel_core_state is not None
+                ):
                     tel = payload.setdefault("telemetry", {})
                 if tel is not None:
                     if dodecatiad_v2 is not None:
                         tel["dodecatiad_v2"] = dodecatiad_v2
                     if dodeca_live is not None:
                         tel["dodecatiad_live"] = dodeca_live
+                    if kernel_core_state is not None:
+                        tel["kernel_core"] = kernel_core_state
                 headers.update(hc.coupling_headers(discharge))
                 user_msgs = [
                     str(m.get("content") or "")

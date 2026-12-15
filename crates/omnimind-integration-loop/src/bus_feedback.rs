@@ -69,6 +69,11 @@ pub struct BusFeedbackSummary {
     pub qbf_bias: Option<f64>,
     pub wave_theta: Option<f64>,
     pub qbf_live_persisted: bool,
+    pub kernel_freud_omega: Option<f64>,
+    pub sketch_8192_l2: Option<f64>,
+    pub sketch_8192_ipr: Option<f64>,
+    pub sketch_8192_abs_max: Option<f64>,
+    pub sketch_8192_active_scales: Option<f64>,
     pub skipped_no_signal: usize,
 }
 
@@ -269,6 +274,49 @@ pub fn collect_and_inject(
                 "ternary" => summary.ternary_tryte_sum = Some(primary),
                 "iit" => summary.iit_phi_star = Some(primary),
                 "consciousness" => summary.consciousness_phi_norm = Some(primary),
+                "kernel-core" => {
+                    let freud_m = doc
+                        .pointer("/domain/engines/freud10d/metrics")
+                        .and_then(|v| v.as_object());
+                    let metric_val = |k: &str| -> Option<f64> {
+                        freud_m
+                            .and_then(|m| m.get(k))
+                            .and_then(|o| o.get("value"))
+                            .and_then(|v| v.as_f64())
+                            .filter(|v| v.is_finite())
+                    };
+                    summary.kernel_freud_omega = metric_val("consciousness_omega");
+                    summary.sketch_8192_l2 = metric_val("sketch_8192_l2");
+                    summary.sketch_8192_ipr = metric_val("sketch_8192_ipr");
+                    summary.sketch_8192_abs_max = metric_val("sketch_8192_abs_max");
+                    summary.sketch_8192_active_scales = metric_val("sketch_8192_active_scales");
+                    if let (Some(omega), Some(ipr)) =
+                        (summary.kernel_freud_omega, summary.sketch_8192_ipr)
+                    {
+                        let l2_norm = summary
+                            .sketch_8192_l2
+                            .map(|l2| (l2 / 1e7).clamp(0.0, 1.0))
+                            .unwrap_or(0.0);
+                        let freud_emb = build_signal_embedding(dim, omega, ipr, l2_norm);
+                        let mut fmeta = HashMap::new();
+                        fmeta.insert("source".to_string(), json!("kernel_core_freud10d"));
+                        fmeta.insert("consciousness_omega".to_string(), json!(omega));
+                        fmeta.insert("sketch_8192_l2".to_string(), json!(summary.sketch_8192_l2));
+                        fmeta.insert("sketch_8192_ipr".to_string(), json!(ipr));
+                        fmeta.insert(
+                            "sketch_8192_active_scales".to_string(),
+                            json!(summary.sketch_8192_active_scales),
+                        );
+                        let _ = shared.write_module_state(
+                            "daemon_kernel_freud10d",
+                            &freud_emb,
+                            Some(fmeta),
+                            Some("bus_feedback"),
+                            Some("kernel_core_freud10d"),
+                            Some(60.0),
+                        );
+                    }
+                }
                 _ => {}
             }
             let emb = build_signal_embedding(dim, primary, (cycles % 100.0) / 100.0, (idx as f64) * 0.7);
@@ -531,6 +579,11 @@ pub fn publish_cycle(
                 "qbf_bias": summary.qbf_bias,
                 "wave_theta": summary.wave_theta,
                 "qbf_live_persisted": summary.qbf_live_persisted,
+                "kernel_freud_omega": summary.kernel_freud_omega,
+                "sketch_8192_l2": summary.sketch_8192_l2,
+                "sketch_8192_ipr": summary.sketch_8192_ipr,
+                "sketch_8192_abs_max": summary.sketch_8192_abs_max,
+                "sketch_8192_active_scales": summary.sketch_8192_active_scales,
             }),
             None,
         )

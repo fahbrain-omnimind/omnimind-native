@@ -2528,6 +2528,7 @@ impl WorkspaceService {
         //     the full vector and the cycle. Absent mesh ⇒ degraded + reason,
         //     never an invented vector.
         out.mesh_464d = self.ingest_mesh_464(&mut sources, reasons, &sinthoma);
+        self.ingest_kernel_freud10d(&mut sources);
 
         // 4) Workspace triad (Φ/Ψ/σ) from the real integration state.
         let step_id = format!("workspace-cycle-{cycle}");
@@ -3071,6 +3072,94 @@ impl WorkspaceService {
     ///   limitation);
     /// - every sink carries `sha256` of the full 464D vector + cycle, so the
     ///   published projection can be audited byte-for-byte.
+    fn ingest_kernel_freud10d(&mut self, sources: &mut Map<String, Value>) {
+        let mpath = std::env::var_os("OMNI_KERNEL_CORE_METRICS")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                self.cfg
+                    .state_dir
+                    .parent()
+                    .map(|p| p.join("kernel-core").join("metrics.json"))
+                    .unwrap_or_else(|| PathBuf::from("kernel-core/metrics.json"))
+            });
+        let Ok(raw) = fs::read_to_string(&mpath) else {
+            return;
+        };
+        let Ok(doc) = serde_json::from_str::<Value>(&raw) else {
+            return;
+        };
+        let Some(freud_m) = doc
+            .pointer("/domain/engines/freud10d/metrics")
+            .and_then(|v| v.as_object())
+        else {
+            return;
+        };
+        let get_val = |k: &str| -> f32 {
+            freud_m
+                .get(k)
+                .and_then(|o| o.get("value"))
+                .and_then(|v| v.as_f64())
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.0) as f32
+        };
+        let mut features = vec![0.0f32; self.cfg.embedding_dim.max(16)];
+        let keys = [
+            "phi",
+            "psi",
+            "omega",
+            "theta",
+            "upsilon",
+            "xi",
+            "zeta",
+            "eta",
+            "kappa",
+            "lambda_",
+            "consciousness_omega",
+            "tension",
+        ];
+        for (idx, k) in keys.iter().enumerate() {
+            if idx < features.len() {
+                features[idx] = get_val(k);
+            }
+        }
+        let l2 = get_val("sketch_8192_l2") as f64;
+        let ipr = get_val("sketch_8192_ipr") as f64;
+        let abs_max = get_val("sketch_8192_abs_max") as f64;
+        let active_scales = get_val("sketch_8192_active_scales") as f64;
+        if features.len() >= 16 {
+            features[12] = (l2 / 1e7).clamp(0.0, 1.0) as f32;
+            features[13] = ipr as f32;
+            features[14] = (abs_max / 1e7).clamp(0.0, 1.0) as f32;
+            features[15] = (active_scales / 4.0) as f32;
+        }
+        let mut meta = std::collections::HashMap::new();
+        meta.insert("source".to_string(), json!("kernel_core_freud10d"));
+        meta.insert("consciousness_omega".to_string(), json!(get_val("consciousness_omega")));
+        meta.insert("sketch_8192_dim".to_string(), json!(get_val("sketch_8192_dim")));
+        meta.insert("sketch_8192_l2".to_string(), json!(l2));
+        meta.insert("sketch_8192_ipr".to_string(), json!(ipr));
+        meta.insert("sketch_8192_abs_max".to_string(), json!(abs_max));
+        meta.insert("sketch_8192_active_scales".to_string(), json!(active_scales));
+        let _ = self.ws.write_module_state(
+            "kernel.freud10d",
+            &features,
+            Some(meta),
+            Some(SERVICE_NAME),
+            Some("kernel_core"),
+            None,
+        );
+        sources.insert(
+            "kernel_freud10d".to_string(),
+            json!({
+                "status": "real",
+                "path": mpath.display().to_string(),
+                "sketch_8192_l2": l2,
+                "sketch_8192_ipr": ipr,
+                "sketch_8192_active_scales": active_scales,
+            }),
+        );
+    }
+
     fn ingest_mesh_464(
         &mut self,
         sources: &mut Map<String, Value>,

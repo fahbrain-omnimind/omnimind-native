@@ -262,6 +262,7 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
     affect_raw = _read_json(root / "affect" / "metrics.json") or {}
     cons_raw = _read_json(root / "consciousness" / "metrics.json") or {}
     loop_raw = _read_json(root / "integration-loop" / "metrics.json") or {}
+    kernel_raw = _read_json(root / "kernel-core" / "metrics.json") or {}
     dodeca_live = _read_dodecatiad_live(root)
 
     mesh_dom = mesh_raw.get("domain") or {}
@@ -279,6 +280,14 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
     trytes = affect_dom.get("trytes") or {}
 
     loop_dom = loop_raw.get("domain") or {}
+    kernel_dom = kernel_raw.get("domain") or {}
+    freud_m = ((kernel_dom.get("engines") or {}).get("freud10d") or {}).get("metrics") or {}
+
+    def _km(k: str) -> float | None:
+        entry = freud_m.get(k)
+        if isinstance(entry, dict):
+            return _as_float(entry.get("value"))
+        return _as_float(entry)
 
     return {
         "mesh": {
@@ -307,6 +316,17 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
             "cycles_total": loop_raw.get("cycles_total"),
             "status": loop_raw.get("status"),
             "phi": _as_float(loop_dom.get("phi") or loop_raw.get("phi")),
+        },
+        "kernel_core": {
+            "cycles_total": kernel_raw.get("cycles_total"),
+            "status": kernel_raw.get("status"),
+            "freud_omega": _km("consciousness_omega"),
+            "freud_tension": _km("tension"),
+            "sketch_8192_dim": _km("sketch_8192_dim"),
+            "sketch_8192_l2": _km("sketch_8192_l2"),
+            "sketch_8192_ipr": _km("sketch_8192_ipr"),
+            "sketch_8192_abs_max": _km("sketch_8192_abs_max"),
+            "sketch_8192_active_scales": _km("sketch_8192_active_scales"),
         },
         "dodecatiad_live": dodeca_live,
     }
@@ -656,6 +676,13 @@ def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
         headers["X-OmniMind-DodecatiadV2-Maat"] = f"{float(dodeca_v2['Maat']):.4f}"
     if dodeca_v2.get("Lambda") is not None:
         headers["X-OmniMind-DodecatiadV2-Lambda"] = f"{float(dodeca_v2['Lambda']):.4f}"
+    kc = state.get("kernel_core") or {}
+    if kc.get("freud_omega") is not None:
+        headers["X-OmniMind-Freud-Omega"] = f"{float(kc['freud_omega']):.4f}"
+    if kc.get("sketch_8192_l2") is not None:
+        headers["X-OmniMind-Sketch8192-L2"] = f"{float(kc['sketch_8192_l2']):.2f}"
+    if kc.get("sketch_8192_ipr") is not None:
+        headers["X-OmniMind-Sketch8192-IPR"] = f"{float(kc['sketch_8192_ipr']):.6f}"
     return headers
 
 
