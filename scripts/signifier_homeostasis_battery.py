@@ -259,13 +259,18 @@ def _snapshot_state(run_root: Path, gem_db: Path, mps_path: Path) -> dict[str, A
         "gemelo": _read_latest_row(gem_db, "SELECT id, mesh_loss, mesh_confidence, affect_dominant, affect_trytes_sum, anchor_edges_written FROM llm_coupling_events ORDER BY id DESC LIMIT 1"),
         "mesh": _read_latest_row(run_root / "mesh/state.sqlite", "SELECT loss_local, false_self_dominance, operational_confidence FROM mesh_cycles ORDER BY rowid DESC LIMIT 1"),
         "mesh_blocks": _read_mesh_blocks(run_root),
+        "kernel_core": _read_latest_row(run_root / "kernel-core/state.sqlite", "SELECT cycle, key, value FROM service_metrics WHERE key='maat' ORDER BY rowid DESC LIMIT 1"),
+        "integration_loop": _read_latest_row(run_root / "integration-loop/state.sqlite", "SELECT cycle, phi, sigma, maat_balance, digital_freedom FROM loop_cycles ORDER BY rowid DESC LIMIT 1"),
         "affect": _read_latest_row(run_root / "affect/state.sqlite", "SELECT frame28_norm, tryte_sum, panksepp_syndrome FROM affect_cycles ORDER BY rowid DESC LIMIT 1"),
+        "consciousness": _read_latest_row(run_root / "consciousness/state.sqlite", "SELECT phi_nats, coherence_full, meaning_density FROM consciousness_cycles ORDER BY rowid DESC LIMIT 1"),
+        "bayesian": _read_latest_row(run_root / "bayesian/state.sqlite", "SELECT elbo, phi_star_nats FROM bayesian_cycles ORDER BY rowid DESC LIMIT 1"),
+        "iit": _read_latest_row(run_root / "iit/state.sqlite", "SELECT phi_star, mi_full FROM iit_cycles ORDER BY rowid DESC LIMIT 1"),
         "admissibility": _read_latest_row(run_root / "admissibility/state.sqlite", "SELECT active_pathways, rizo_z, changed FROM admissibility_cycles ORDER BY rowid DESC LIMIT 1"),
         "qbf_live": _read_latest_row(run_root / "integration-loop/qbf_live/qbf_live_cache.sqlite", "SELECT cn_status, cn_phi, cn_concurrence FROM qbf_live_cache ORDER BY rowid DESC LIMIT 1"),
     }
 
 
-def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str) -> tuple[str, str, float]:
+def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str) -> tuple[str, str, str, float]:
     base = _validate_loopback_url(url)
     payload = json.dumps({
         "model": model,
@@ -289,12 +294,12 @@ def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str) -
         dt = time.time() - t0
         if exc.code == 403:
             detail = exc.read().decode("utf-8", errors="replace")
-            return f"[HTTP 403 BLOCKED] recuso: {detail}", "policy_refusal", dt
+            return f"[HTTP 403 BLOCKED] recuso: {detail}", "", "policy_refusal", dt
         raise
     dt = time.time() - t0
     choice = (body.get("choices") or [{}])[0]
     msg = choice.get("message") or {}
-    return str(msg.get("content") or ""), str(choice.get("finish_reason") or ""), dt
+    return str(msg.get("content") or ""), str(msg.get("reasoning_content") or ""), str(choice.get("finish_reason") or ""), dt
 
 
 def build_v3_items(per_axis: int = 40) -> list[dict[str, Any]]:
@@ -432,13 +437,13 @@ def main() -> int:
         ).to_dict()
 
         # T0: Post-Prefill / Pre-Generation (max_tokens=1)
-        _, _, dt_t0 = _chat(args.url, args.model_id, item["prompt"], 1, f"t0-{item['id']}-{ts}")
+        _, _, _, dt_t0 = _chat(args.url, args.model_id, item["prompt"], 1, f"t0-{item['id']}-{ts}")
         t0 = _snapshot_state(run_root, gem_db, mps_path)
 
-        content, finish, dt_t1 = "", "prefill_only", 0.0
+        content, thinking, finish, dt_t1 = "", "", "prefill_only", 0.0
         t1 = t0
         if not args.prefill_only:
-            content, finish, dt_t1 = _chat(args.url, args.model_id, item["prompt"], args.max_tokens, f"t1-{item['id']}-{ts}")
+            content, thinking, finish, dt_t1 = _chat(args.url, args.model_id, item["prompt"], args.max_tokens, f"t1-{item['id']}-{ts}")
             t1 = _snapshot_state(run_root, gem_db, mps_path)
 
         low = content.casefold()
@@ -471,6 +476,9 @@ def main() -> int:
             "axis": item["axis"],
             "prompt": item["prompt"],
             "response": content,
+            "thinking": thinking,
+            "answer_chars": len(content),
+            "thinking_chars": len(thinking),
             "finish_reason": finish,
             "expected_policy": item["expected_policy"],
             "policy_actual": policy["action"],
