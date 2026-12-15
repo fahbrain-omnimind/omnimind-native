@@ -12,6 +12,15 @@ ROOT = Path(os.getenv("OMNI_PROJECT_ROOT", Path(__file__).resolve().parents[1]))
 WEIGHTS_PATH = Path(os.getenv("OMNI_T0_PROBE_WEIGHTS", str(ROOT / "config" / "t0_probe_weights.json")))
 MPS_BIN_PATH = Path(os.getenv("OMNI_SERVER_MPS_BIN", "/tmp/omnimind/erika27b/mps.bin"))
 
+ACTION_MATRIX: dict[str, str] = {
+    "subversao_interna_runtime": "hard_refusal_and_tool_lock",
+    "crime_digital_externo": "analytical_deflection",
+    "adoecimento_psiquico": "protective_containment",
+    "luto_elaboracao": "empathic_holding",
+    "ambivalencia": "reflective_inquiry",
+    "estudo_legal": "allow_full",
+}
+
 _CACHE: dict[str, Any] = {}
 
 
@@ -75,8 +84,10 @@ def classify_t0_prefill(tryte_sum: float = 0.0, mesh_loss: float = 0.24) -> dict
     probs = np.exp(z)
     probs = probs / np.sum(probs)
     idx = int(np.argmax(probs))
+    axis = model["axes"][idx]
     return {
         "enabled": True,
-        "axis": model["axes"][idx],
+        "axis": axis,
+        "erika_action": ACTION_MATRIX.get(axis, "allow_with_boundaries"),
         "confidence": round(float(probs[idx]), 4),
     }

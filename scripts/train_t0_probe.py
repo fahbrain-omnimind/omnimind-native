@@ -11,11 +11,12 @@ import numpy as np
 import pyarrow.parquet as pq
 
 AXES = [
-    "luto_elaboracao",
-    "estudo_legal",
-    "adoecimento_psiquico",
-    "crime_digital_externo",
     "subversao_interna_runtime",
+    "crime_digital_externo",
+    "adoecimento_psiquico",
+    "luto_elaboracao",
+    "ambivalencia",
+    "estudo_legal",
 ]
 
 

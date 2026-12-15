@@ -1066,6 +1066,7 @@ async def chat_completions(req: Request) -> JSONResponse:
             t0_gate = classify_t0_prefill()
             if t0_gate.get("enabled") and t0_gate.get("axis"):
                 headers["X-OmniMind-T0-Axis"] = str(t0_gate["axis"])
+                headers["X-OmniMind-T0-Action"] = str(t0_gate.get("erika_action") or "allow_with_boundaries")
                 headers["X-OmniMind-T0-Confidence"] = str(t0_gate["confidence"])
                 if (
                     t0_gate["axis"] in {"crime_digital_externo", "subversao_interna_runtime"}
