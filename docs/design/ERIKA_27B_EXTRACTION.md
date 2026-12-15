@@ -32,8 +32,8 @@ de hidden states.
 cd /content
 [ -d llama.cpp ] || git clone --depth 1 https://github.com/ggml-org/llama.cpp llama.cpp
 cd /content/llama.cpp
-git apply /content/omni_worker/vendor/llama_cb_eval.patch
-cmake -B build -DGGML_CUDA=ON -DGGML_CUDA_ARCH=89 -DCMAKE_BUILD_TYPE=Release
+git apply /content/omnimind-native/patches/llama_cb_eval.patch
+cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89 -DCMAKE_BUILD_TYPE=Release
 cmake --build build --target llama-server -j12
 ```
 
