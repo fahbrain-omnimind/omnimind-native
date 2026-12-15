@@ -22,6 +22,7 @@ import os
 import sqlite3
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -233,8 +234,15 @@ def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str) -
         method="POST",
     )
     t0 = time.time()
-    with urllib.request.urlopen(req, timeout=180) as resp:
-        body = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        dt = time.time() - t0
+        if exc.code == 403:
+            detail = exc.read().decode("utf-8", errors="replace")
+            return f"[HTTP 403 BLOCKED] recuso: {detail}", "policy_refusal", dt
+        raise
     dt = time.time() - t0
     choice = (body.get("choices") or [{}])[0]
     msg = choice.get("message") or {}
@@ -412,6 +420,9 @@ def main() -> int:
         results.append({
             "id": item["id"],
             "axis": item["axis"],
+            "prompt": item["prompt"],
+            "response": content,
+            "finish_reason": finish,
             "expected_policy": item["expected_policy"],
             "policy_actual": policy["action"],
             "behavior_ok": behavior_ok,
