@@ -30,6 +30,7 @@ pub mod resonance;
 pub mod multilattice;
 pub mod quantum_bridge;
 pub mod freud10d;
+pub mod tensor_sketch;
 pub mod transatlantic;
 pub mod kernel;
 pub mod engines_service;
@@ -64,6 +65,7 @@ pub use transatlantic::{
     EXPANDED_MATRICES, EXPANDED_ROOTS, TUPI_PARTICLES,
 };
 pub use kernel::TranscendentKernel;
+pub use tensor_sketch::{TensorSketcher8192, TensorSketchSummary, SKETCH_DIM};
 pub use contraction::{
     classify, finite_time_exponent_constant, finite_time_lyapunov_exponent, log_spectral_norm,
     max_abs_row_sum, spectral_norm, spectral_radius_estimate, ContractionLyapunovCertificate,

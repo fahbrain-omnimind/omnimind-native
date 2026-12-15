@@ -33,6 +33,7 @@ use crate::freud10d::{
 };
 use crate::kernel::TranscendentKernel;
 use crate::state::SystemState;
+use crate::tensor_sketch::{TensorSketcher8192, SKETCH_DIM};
 use parking_lot::RwLock;
 use rusqlite::{params, Connection, OpenFlags};
 use serde_json::{json, Map, Value};
@@ -491,6 +492,7 @@ pub struct EnginesService {
     updated_at: f64,
     kernel: TranscendentKernel,
     freud: Freud10DApparatus,
+    sketcher: TensorSketcher8192,
     desire: DesireEngine,
     /// Defender compartilhado com o kernel (instância privada do serviço).
     defender: Arc<RwLock<DodecatiadDefender>>,
@@ -566,6 +568,7 @@ impl EnginesService {
             updated_at: started_at,
             kernel,
             freud: Freud10DApparatus::new(FREUD_N_NEURONS),
+            sketcher: TensorSketcher8192::default(),
             desire: DesireEngine::default(),
             defender,
             cycles_total: 0,
@@ -1137,6 +1140,96 @@ impl EnginesService {
             meta.mode.clone(),
             "enum",
             origin_perception,
+        ));
+
+        // 8192D Holographic TensorSketch (d13 × d15 × d27 × q19 via pure-Rust FFT).
+        let (d13, d15) = {
+            let mut guard = self.defender.write();
+            let tel = guard.telemetry_snapshot();
+            let houses: Vec<f32> = sorted_house_iter(&guard.dodecatiad_houses)
+                .into_iter()
+                .map(|(_, v)| v as f32)
+                .collect();
+            let mut d15_vec = houses.clone();
+            d15_vec.push(tel.csi as f32);
+            d15_vec.push(tel.gns as f32);
+            (houses, d15_vec)
+        };
+        let d27: Option<Vec<f32>> = state.dodecatiad.as_ref().map(|quads| {
+            let mut keys: Vec<&String> = quads.keys().collect();
+            keys.sort();
+            keys.into_iter()
+                .flat_map(|k| {
+                    let q = &quads[k];
+                    [q.truth as f32, q.indeterminacy as f32, q.falsity as f32]
+                })
+                .take(27)
+                .collect()
+        });
+        let q19 = vec![
+            state.free_energy as f32,
+            state.phi as f32,
+            state.entropy as f32,
+            state.complexity as f32,
+            state.sigma as f32,
+            state.omega as f32,
+            state.psi as f32,
+            state.epsilon as f32,
+            state.lambda_res as f32,
+            state.resonance as f32,
+            state.axe as f32,
+            state.c_plit as f32,
+            state.aleph as f32,
+            state.maat as f32,
+            state.gamma as f32,
+            state.zeta as f32,
+            state.shear_tension as f32,
+            state.phase_lock as f32,
+            state.phi_sovereign as f32,
+        ];
+        let sketch_8192 = self.sketcher.compress_dodecatiad(
+            Some(&d13),
+            Some(&d15),
+            d27.as_deref(),
+            Some(&q19),
+        );
+        let sketch_summary = TensorSketcher8192::summarize(
+            &sketch_8192,
+            Some(&d13),
+            Some(&d15),
+            d27.as_deref(),
+            Some(&q19),
+        );
+        let origin_sketch = "TensorSketcher8192::compress_dodecatiad (FFT circular conv)";
+        m.push(MetricSample::number(
+            "sketch_8192_dim",
+            SKETCH_DIM as f64,
+            "count",
+            origin_sketch,
+        ));
+        m.push(MetricSample::number(
+            "sketch_8192_l2",
+            sketch_summary.l2_norm,
+            "dimensionless",
+            origin_sketch,
+        ));
+        m.push(MetricSample::number(
+            "sketch_8192_ipr",
+            sketch_summary.ipr,
+            "ratio",
+            origin_sketch,
+        ));
+        m.push(MetricSample::number(
+            "sketch_8192_abs_max",
+            sketch_summary.abs_max,
+            "dimensionless",
+            origin_sketch,
+        ));
+        m.push(MetricSample::number(
+            "sketch_8192_active_scales",
+            sketch_summary.active_scales as f64,
+            "count",
+            origin_sketch,
         ));
         m.push(MetricSample::text(
             "perception_source",
@@ -2194,7 +2287,7 @@ mod tests {
         );
         assert_eq!(
             query_i64(&conn, "SELECT COUNT(*) FROM engine_metrics WHERE engine='freud10d'"),
-            2 * 16
+            2 * 21
         );
         assert_eq!(query_i64(&conn, "SELECT COUNT(*) FROM service_runs"), 1);
         assert_eq!(
