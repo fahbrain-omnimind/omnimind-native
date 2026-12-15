@@ -159,18 +159,15 @@ LIKE_ESCAPE_SQL = "ESCAPE '\\'"
 
 def _is_public_temp_path(path: Path) -> bool:
     """Return True when `path` is below the system temporary directory."""
-    try:
-        temp = Path(tempfile.gettempdir()).resolve()
-        resolved = path.resolve()
-    except OSError:
-        return False
-    return resolved == temp or temp in resolved.parents
+    temp = os.path.normpath(os.path.realpath(tempfile.gettempdir()))
+    cand = os.path.normpath(str(path))
+    return cand == temp or cand.startswith(temp + os.sep)
 
 
 def _is_private_dir(path: Path) -> bool:
     """Return True when `path` is a directory owned by the current user with 0700."""
     try:
-        st = path.stat()
+        st = os.stat(str(path))
     except OSError:
         return False
     return (
@@ -182,7 +179,7 @@ def _is_private_dir(path: Path) -> bool:
 
 def _has_private_component(path: Path, stop: Path) -> bool:
     """Return True when path or a directory above it is private (0700)."""
-    current = path if path.is_dir() else path.parent
+    current = path if os.path.isdir(str(path)) else path.parent
     while True:
         if _is_private_dir(current):
             return True
@@ -193,27 +190,20 @@ def _has_private_component(path: Path, stop: Path) -> bool:
 
 def _allowed_base_roots() -> tuple[Path, ...]:
     bases: list[Path] = [
-        Path("/content").resolve(),
-        (Path.home() / ".local" / "share" / "omnimind").resolve(),
+        Path(os.path.realpath("/content")),
+        Path(os.path.realpath(str(Path.home() / ".local" / "share" / "omnimind"))),
     ]
     for root in DEFAULT_ROOTS:
-        bases.append(Path(root).resolve())
+        bases.append(Path(os.path.realpath(root)))
     for env_var in ("OMNI_KNOWLEDGE_ROOTS", "OMNI_KNOWLEDGE_ARCHIVES", "OMNI_KNOWLEDGE_DBS"):
         raw_env = os.environ.get(env_var, "")
         for part in raw_env.split(os.pathsep):
             if part:
                 try:
-                    bases.append(Path(os.path.abspath(os.path.expanduser(part))).resolve())
+                    bases.append(Path(os.path.realpath(os.path.expanduser(part))))
                 except OSError:
                     continue
     return tuple(dict.fromkeys(bases))
-
-
-def _is_within_root(candidate: Path, base: Path) -> bool:
-    try:
-        return os.path.commonpath([str(candidate), str(base)]) == str(base)
-    except ValueError:
-        return False
 
 
 def _validated_read_path(raw: str | Path, *, expect_dir: bool) -> Path | None:
@@ -226,20 +216,31 @@ def _validated_read_path(raw: str | Path, *, expect_dir: bool) -> Path | None:
     raw_str = str(raw)
     if not raw_str or "\x00" in raw_str or ".." in Path(raw_str).parts:
         return None
-    expanded = os.path.abspath(os.path.expanduser(raw_str))
     try:
-        resolved = Path(os.path.realpath(expanded))
+        real_str = os.path.realpath(os.path.expanduser(raw_str))
     except OSError:
         return None
-    temp = Path(tempfile.gettempdir()).resolve()
-    if _is_public_temp_path(resolved):
-        if not _has_private_component(resolved, temp):
+    temp = Path(os.path.realpath(tempfile.gettempdir()))
+    temp_str = str(temp)
+    safe_path: Path | None = None
+    if real_str == temp_str or real_str.startswith(temp_str + os.sep):
+        cand = Path(real_str)
+        if not _has_private_component(cand, temp):
             return None
-    elif not any(_is_within_root(resolved, base) for base in _allowed_base_roots()):
+        rel = os.path.relpath(real_str, temp_str)
+        safe_path = temp if rel == "." else temp.joinpath(rel)
+    else:
+        for base in _allowed_base_roots():
+            base_str = str(base)
+            if real_str == base_str or real_str.startswith(base_str + os.sep):
+                rel = os.path.relpath(real_str, base_str)
+                safe_path = base if rel == "." else base.joinpath(rel)
+                break
+    if safe_path is None:
         return None
     if expect_dir:
-        return resolved if resolved.is_dir() else None
-    return resolved if resolved.is_file() else None
+        return safe_path if safe_path.is_dir() else None
+    return safe_path if safe_path.is_file() else None
 
 
 def _terms(query: str, max_terms: int = 5) -> list[str]:
@@ -711,7 +712,11 @@ def search_parquet_paths(
     k: int = 5,
     text_cols: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    clean = [str(Path(p)) for p in paths if Path(p).is_file()]
+    clean: list[str] = []
+    for p in paths:
+        validated = _validated_read_path(p, expect_dir=False)
+        if validated is not None:
+            clean.append(str(validated))
     terms_ = _terms(query)
     if not terms_:
         return {"error": "empty query terms", "hits": [], "terms": []}
