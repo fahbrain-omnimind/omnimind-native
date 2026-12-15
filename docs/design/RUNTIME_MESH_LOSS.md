@@ -3,7 +3,7 @@
 Porte do contrato de loss/falso self do kilombo
 (`src/cognitive/psychoanalytic_mesh.py`) para o serviço nativo
 `omnimind-mesh-service`. Corrige o P0 do mapa do sistema
-(`docs/PSYCHOANALYTIC_SYSTEM_MAP.md` §7, item 4): o kilombo podia publicar
+(`docs/design/PSYCHOANALYTIC_SYSTEM_MAP.md` §7, item 4): o kilombo podia publicar
 `false_self_dominance = 1.000.000`, `loss_val = 99.999,8` e ainda assim
 `regime = "estavel"`.
 
@@ -189,7 +189,7 @@ persistence + 5 projection + 2 smoke + 1 sigterm + 6 structure + 6 vector =
 89; baseline anterior: 79.)
 
 Smoke real `--ticks 3 --interval-ms 50 --state-dir
-/tmp/omnimind/run/mesh-loss-agent-o` → exit 0, `status=operational`,
+$OMNIMIND_RUN_ROOT/mesh-loss-agent-o` → exit 0, `status=operational`,
 `cycles=3 ok=3 failed=0`, `parquet_ok=true` nos 3 ciclos.
 
 `mesh_cycles` (SQLite):

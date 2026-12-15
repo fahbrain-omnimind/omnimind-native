@@ -132,7 +132,7 @@ sublimação lacaniana). O vetor é persistido em `map10d_json`.
 
 ## 5. Banco e Parquet (cada máquina tem seu banco)
 
-- `state.sqlite` em `--state-dir` (padrão `/tmp/omnimind/run/mesh`):
+- `state.sqlite` em `--state-dir` (padrão `$OMNIMIND_RUN_ROOT/mesh`):
   `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5s`.
   Tabelas: `service_runs`, `service_metrics`, `mesh_cycles`, `mesh_vectors`,
   `service_state`.
@@ -170,7 +170,7 @@ sublimação lacaniana). O vetor é persistido em `map10d_json`.
 crates/omnimind-mesh/src/bin/omnimind-mesh-service.rs
   --ticks N            # 0 = infinito (padrão)
   --interval-ms MS     # padrão 1000
-  --state-dir PATH     # padrão /tmp/omnimind/run/mesh
+  --state-dir PATH     # padrão $OMNIMIND_RUN_ROOT/mesh
   --seed N             # semente de W (hex ou decimal; padrão 0x20261102)
   --anchor-db PATH     # SQLite de âncora LOCAL (opcional, fail-open)
   --once               # um ciclo e sai
@@ -178,7 +178,7 @@ crates/omnimind-mesh/src/bin/omnimind-mesh-service.rs
   --vector-sha PATH    # dim/ciclo/sha256 de um mesh_z_464.json (não escreve)
 ```
 
-- `metrics.json`: schema do `docs/RUNTIME_CONTRACT.md`
+- `metrics.json`: schema do `docs/design/RUNTIME_CONTRACT.md`
   (`service,status,pid,started_at,updated_at,build,state_dir,db_path,
   cycles_total,cycles_ok,cycles_failed,last_cycle,last_success,last_error,domain`).
   `domain.structure` traz contagem/dims, normas clínica/regulatória,
@@ -292,15 +292,13 @@ Números, comandos e a nota de parser (1 ULP) em
   `ended_at` preenchido, exit 0 (52 ciclos executados no teste real).
 - `--once` → 1 ciclo, exit 0; argumento inválido → exit 2.
 
-Build sempre com `CARGO_TARGET_DIR=/tmp/omnimind/target-agent-g` para não
+Build sempre com `CARGO_TARGET_DIR=target` para não
 disputar lock com outros agentes.
 
-## 10. Fronteiras
+## 10. Fronteiras & Registro
 
-- Dono exclusivo: `crates/omnimind-mesh`; o `Cargo.toml` raiz só recebeu o
-  membro `crates/omnimind-mesh`.
-- `runtime/manifest.yaml` **não** foi editado (o orquestrador registra
-  `omnimind-mesh`/`omnimind-mesh-service`, `run_id=mesh`,
-  `db_path=/tmp/omnimind/run/mesh/state.sqlite`,
-  `metrics_path=/tmp/omnimind/run/mesh/metrics.json`).
-- Sem commit/push.
+- Crate `crates/omnimind-mesh`, registrado no `Cargo.toml` raiz e em
+  `runtime/manifest.yaml` (`omnimind-mesh` / `omnimind-mesh-service`,
+  `run_id=mesh`, `db_path=$OMNIMIND_RUN_ROOT/mesh/state.sqlite`,
+  `metrics_path=$OMNIMIND_RUN_ROOT/mesh/metrics.json`), rodando como daemon
+  `operational` na VM.

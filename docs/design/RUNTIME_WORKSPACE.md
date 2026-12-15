@@ -1,7 +1,7 @@
 # Runtime — `omnimind-workspace-service` (Shared Workspace + OMNIHOT1)
 
 Serviço de runtime do `crates/omnimind-workspace-core` + `crates/omnimind-shm`
-conforme [`docs/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md). Não é lib nem stub:
+conforme [`docs/design/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md). Não é lib nem stub:
 é um processo de longa duração com banco, métricas, frame de memória
 compartilhada, status somente-leitura e encerramento gracioso.
 
@@ -22,7 +22,7 @@ compartilhada, status somente-leitura e encerramento gracioso.
 |---|---|---|
 | `--ticks N` | `0` (infinito) | executa N ciclos e sai |
 | `--interval-ms MS` | `1000` | espera entre ciclos (interrompível) |
-| `--state-dir PATH` | `/tmp/omnimind/run/workspace` | estado do serviço |
+| `--state-dir PATH` | `$OMNIMIND_RUN_ROOT/workspace` | estado do serviço |
 | `--once` | — | equivale a `--ticks 1` |
 | `--status` | — | imprime JSON e sai **sem escrever** |
 | `--shm-path PATH` | `/dev/shm/omnimind_workspace.bin` | região OMNIHOT1 |
@@ -39,7 +39,7 @@ Exit codes: `0` serviço/status OK (inclusive SIGTERM/SIGINT), `1` erro fatal,
 ## 2. Estado em disco
 
 ```
-/tmp/omnimind/run/workspace/
+$OMNIMIND_RUN_ROOT/workspace/
 ├── state.sqlite               # WAL, synchronous=NORMAL (contrato §3)
 ├── metrics.json               # atômico: metrics.json.tmp + fsync + rename
 ├── service.json               # config da run (lida por --status, nunca escrita por ele)
@@ -87,7 +87,7 @@ está vazio) e não cria nem altera arquivos.
   "started_at": 1.7e9,
   "updated_at": 1.7e9,
   "build": "<git-sha-curto>",
-  "state_dir": "/tmp/omnimind/run/workspace",
+  "state_dir": "$OMNIMIND_RUN_ROOT/workspace",
   "db_path": ".../state.sqlite",
   "cycles_total": 3, "cycles_ok": 3, "cycles_failed": 0,
   "last_cycle": 3, "last_success": true, "last_error": null,
@@ -119,9 +119,12 @@ Regras aplicadas:
   fonte primária de módulos existe de fato (órgãos de kernel, bueiros/laterais,
   feeds cósmicos frescos ou lake parquet).
 - Sem fonte primária → `degraded`, com `domain.degraded_reasons` listando cada
-  ausência e o caminho testado. Este container não tem `/proc/omnimind`,
-  `data/monitor`, `runtime_config` nem `/content/hf_data`, então o smoke real
-  roda `degraded` — honestamente, não por falha do serviço.
+  ausência e o caminho testado. Quando rodado **isolado** sem `dodecatiad_live`
+  ou `mesh.464d`, o smoke reporta `degraded` honestamente; **na VM em produção
+  (2026-12-15)** com `omnimind-integration-loop` e `omnimind-mesh` ativos, o
+  `workspace` publica **15 módulos** (`12×dodeca.* + host_signal +
+  workspace_state + mesh.464d`) e roda como **`status=operational`**
+  (`degraded_reasons: []`).
 - Φ (`phi.nats`) vem de `calculate_phi_measurement` (integração causal real).
   Sem arestas causais suficientes, `status="absent"` + `reason`
   (`no_causal_edges` / `phi_computed_zero`), nunca um número inventado.
@@ -189,20 +192,20 @@ Round-trip `OMNIHOT1` já existente em `tests/omnihot1_roundtrip.rs` (4 testes).
 ## 9. Evidência (reprodução)
 
 ```bash
-export CARGO_TARGET_DIR=/tmp/omnimind/target-agent-b
+export CARGO_TARGET_DIR=target
 cargo build --release -p omnimind-workspace-core --bin omnimind-workspace-service
 cargo test -p omnimind-workspace-core
 cargo test -p omnimind-shm
 
-BIN=/tmp/omnimind/target-agent-b/release/omnimind-workspace-service
-$BIN --ticks 3 --interval-ms 50            # cria /tmp/omnimind/run/workspace
+BIN=target/release/omnimind-workspace-service
+$BIN --ticks 3 --interval-ms 50            # cria $OMNIMIND_RUN_ROOT/workspace
 $BIN --status                              # JSON, read-only
 python3 - <<'EOF'
 import sqlite3, json
-c = sqlite3.connect("/tmp/omnimind/run/workspace/state.sqlite")
+c = sqlite3.connect("$OMNIMIND_RUN_ROOT/workspace/state.sqlite")
 print(c.execute("select count(*) from service_metrics").fetchone())
 print(c.execute("select cycle,frame_cycle,frame_bytes,frame_sha256 from workspace_snapshots").fetchall())
-print(json.load(open("/tmp/omnimind/run/workspace/metrics.json"))["cycles_total"])
+print(json.load(open("$OMNIMIND_RUN_ROOT/workspace/metrics.json"))["cycles_total"])
 EOF
 ```
 

@@ -1,13 +1,13 @@
 # Runtime: affect, bayesian e consciousness (onda 2)
 
 Serviços de runtime dos crates `omnimind-affect`, `omnimind-bayesian` e
-`omnimind-consciousness`, conforme `docs/RUNTIME_CONTRACT.md`. Cada crate vira
+`omnimind-consciousness`, conforme `docs/design/RUNTIME_CONTRACT.md`. Cada crate vira
 processo próprio, com banco SQLite WAL por máquina, `metrics.json` atômico,
 partição Parquet por ciclo e testes de processo real.
 
 - Fonte de verdade operacional: `omnimind-native` + banco local da máquina.
 - Sem Qdrant; sem baseline do i5; sem stub no caminho principal.
-- Cada máquina grava o próprio estado em `/tmp/omnimind/run/<serviço>/`.
+- Cada máquina grava o próprio estado em `$OMNIMIND_RUN_ROOT/<serviço>/`.
 - `build` publicado no `metrics.json` é o SHA curto do git (injetado por
   `build.rs` em `OMNIMIND_BUILD_SHA`).
 
@@ -17,7 +17,7 @@ partição Parquet por ciclo e testes de processo real.
 |---|---|
 | Binário | `crates/<crate>/src/bin/omnimind-<módulo>-service.rs` (autobin) |
 | CLI | `--ticks N`, `--interval-ms MS`, `--state-dir PATH`, `--once`, `--status` |
-| Estado | `/tmp/omnimind/run/<módulo>/` (`state.sqlite`, `metrics.json`, `parquet/`) |
+| Estado | `$OMNIMIND_RUN_ROOT/<módulo>/` (`state.sqlite`, `metrics.json`, `parquet/`) |
 | SQLite | WAL (`journal_mode=wal`), `synchronous=NORMAL`, `busy_timeout=5000` |
 | Tabelas mínimas | `service_runs`, `service_metrics`, `service_state` + domínio |
 | Métricas | `metrics.json` atômico (`.tmp` + `fsync` + `rename` + `fsync` do dir) |
@@ -160,7 +160,7 @@ de aquecimento (sem gravar ciclo).
 ### Build release
 
 ```
-$ CARGO_TARGET_DIR=/tmp/omnimind/target-agent-p cargo build --release \
+$ CARGO_TARGET_DIR=target cargo build --release \
     -p omnimind-affect --bin omnimind-affect-service \
     -p omnimind-bayesian --bin omnimind-bayesian-service \
     -p omnimind-consciousness --bin omnimind-consciousness-service
@@ -182,18 +182,18 @@ total: 92 testes, 0 falhas
 ### Smoke 3 ciclos (release, state dirs canônicos)
 
 ```
-$ omnimind-affect-service --ticks 3 --interval-ms 50 --state-dir /tmp/omnimind/run/affect
+$ omnimind-affect-service --ticks 3 --interval-ms 50 --state-dir $OMNIMIND_RUN_ROOT/affect
 cycle=3 status=operational channels=17 basal=--------+-----+--0 soler=-----0------ panksepp=0
 frame28_norm=3.052 fidelity=1.000 parquet_ok=true
 run encerrado status=operational ciclos=3 ok=3 falhas=0 parquet_partitions=3  (exit 0)
 
-$ omnimind-bayesian-service --ticks 3 --interval-ms 50 --state-dir /tmp/omnimind/run/bayesian
+$ omnimind-bayesian-service --ticks 3 --interval-ms 50 --state-dir $OMNIMIND_RUN_ROOT/bayesian
 warmup_samples=24
 cycle=3 status=operational window=26 k=Some(3) elbo=-26.072 log_ev=-24.600 phi_star=6.6132
 granger_ok=Some(5) risk=Some("reduzir_amostragem") parquet_ok=true
 run encerrado status=operational ciclos=3 ok=3 falhas=0 parquet_partitions=3  (exit 0)
 
-$ omnimind-consciousness-service --ticks 3 --interval-ms 50 --state-dir /tmp/omnimind/run/consciousness
+$ omnimind-consciousness-service --ticks 3 --interval-ms 50 --state-dir $OMNIMIND_RUN_ROOT/consciousness
 warmup_samples=24 channel_stats=12 (Welford local) phi_seed=Some(...)
 cycle=3 status=operational channels=12 window=26 phi_nats=22.0053 phi_env=measured
 coherence=0.815 realization=0.413 parquet_ok=true
@@ -252,9 +252,9 @@ consciousness sigterm_exit=0 cycles=3 run_status=stopped stopped_by_signal=True
 
 ## 7. Limitações explícitas (honestidade operacional)
 
-- **GPU ausente**: `nvidia-smi` não existe neste container; canais de GPU viram
-  `null` com motivo (`gpu_error`) e não degradam o ciclo. Afecções que dependem
-  deles ficam em TRMU.
+- **GPU ausente (fallback)**: em hosts sem `nvidia-smi`, canais de GPU viram
+  `null` com motivo (`gpu_error`) e não degradam o ciclo (afecções dependentes
+  ficam em TRMU). Na VM L4 atual, `nvidia-smi` está ativo (`gpu_error: null`).
 - **Canais estáveis**: em janelas curtas, Granger/Transfer Entropy podem dar
   p-valores altos ou TE≈0; o valor é real, não significância. `min_p` e
   `te_max_nats` ficam publicados como estão.
@@ -265,7 +265,7 @@ consciousness sigterm_exit=0 cycles=3 run_status=stopped stopped_by_signal=True
 - **Oizumi Φ***: pode ser 0.0 quando a MIP separa o sistema sem ganho de
   informação; isso é resultado, não falha.
 - **Kernel-space / eBPF**: fora do escopo (container sem CAP_SYS_MODULE);
-  ver `docs/QEMU_TCG_NO_KVM.md`.
+  ver `docs/design/QEMU_TCG_NO_KVM.md`.
 - **Baseline**: sempre EMA local persistida; nenhum baseline do i5.
 
 ## 8. Arquivos desta entrega

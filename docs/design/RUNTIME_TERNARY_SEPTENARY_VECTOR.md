@@ -4,7 +4,7 @@ Onda 2 do runtime: os três crates deixam de ser só biblioteca e passam a rodar
 como **serviços completos** — processo próprio, `state.sqlite` (WAL,
 `synchronous=NORMAL`), `metrics.json` atômico, partições Parquet por ciclo e
 encerramento gracioso em SIGTERM/SIGINT — conforme
-[`docs/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md).
+[`docs/design/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md).
 
 Regras de ouro respeitadas:
 
@@ -23,9 +23,9 @@ Regras de ouro respeitadas:
 
 | Crate | Serviço (`metrics.json.service`) | Binário | `run_id` | `state-dir` padrão |
 |---|---|---|---|---|
-| `omnimind-ternary` | `omnimind-ternary-service` | `crates/omnimind-ternary/src/bin/omnimind-ternary-service.rs` | `ternary` | `/tmp/omnimind/run/ternary` |
-| `omnimind-septenary` | `omnimind-septenary-service` | `crates/omnimind-septenary/src/bin/omnimind-septenary-service.rs` | `septenary` | `/tmp/omnimind/run/septenary` |
-| `omnimind-vector` | `omnimind-vector-service` | `crates/omnimind-vector/src/bin/omnimind-vector-service.rs` | `vector` | `/tmp/omnimind/run/vector` |
+| `omnimind-ternary` | `omnimind-ternary-service` | `crates/omnimind-ternary/src/bin/omnimind-ternary-service.rs` | `ternary` | `$OMNIMIND_RUN_ROOT/ternary` |
+| `omnimind-septenary` | `omnimind-septenary-service` | `crates/omnimind-septenary/src/bin/omnimind-septenary-service.rs` | `septenary` | `$OMNIMIND_RUN_ROOT/septenary` |
+| `omnimind-vector` | `omnimind-vector-service` | `crates/omnimind-vector/src/bin/omnimind-vector-service.rs` | `vector` | `$OMNIMIND_RUN_ROOT/vector` |
 
 Cada crate carrega os módulos `telemetry` (leitura da máquina) e `service`
 (CLI/DB/ciclo/métricas). `omnimind-ternary` e `omnimind-septenary` têm também
@@ -35,7 +35,7 @@ domínio (o corpus), escrito pela própria API `ParquetVectorStore`.
 Arquivos de estado por serviço:
 
 ```
-/tmp/omnimind/run/<run_id>/
+$OMNIMIND_RUN_ROOT/<run_id>/
 ├── state.sqlite            # WAL, synchronous=NORMAL
 ├── metrics.json            # escrita atômica (.tmp + fsync + rename)
 └── parquet/                # partições por ciclo (ternary/septenary)
@@ -245,15 +245,15 @@ somente leitura, 2 runs com retomada) **e** um teste de processo real
 - `--once`: um ciclo/uma partição.
 
 ```bash
-export CARGO_TARGET_DIR=/tmp/omnimind/target-agent-k
+export CARGO_TARGET_DIR=target
 cargo build --release -p omnimind-ternary --bin omnimind-ternary-service
 cargo build --release -p omnimind-septenary --bin omnimind-septenary-service
 cargo build --release -p omnimind-vector --bin omnimind-vector-service
 cargo test -p omnimind-ternary -p omnimind-septenary -p omnimind-vector
 
 for s in ternary septenary vector; do
-  /tmp/omnimind/target-agent-k/release/omnimind-$s-service \
-    --ticks 3 --interval-ms 50 --state-dir /tmp/omnimind/run/$s
+  target/release/omnimind-$s-service \
+    --ticks 3 --interval-ms 50 --state-dir $OMNIMIND_RUN_ROOT/$s
 done
 ```
 
@@ -271,14 +271,14 @@ done
 ## 10. Evidência desta VM (2026-12-12)
 
 Ambiente: container Linux, 12 núcleos lógicos, GPU L4 visível via `nvidia-smi`,
-`CARGO_TARGET_DIR=/tmp/omnimind/target-agent-k`, `rustc 1.100.1`.
+`CARGO_TARGET_DIR=target`, `rustc 1.100.1`.
 
 **Build release** — três binários, exit 0:
 
 ```
-/tmp/omnimind/target-agent-k/release/omnimind-ternary-service    15,794,768 B
-/tmp/omnimind/target-agent-k/release/omnimind-septenary-service  15,807,752 B
-/tmp/omnimind/target-agent-k/release/omnimind-vector-service     16,033,240 B
+target/release/omnimind-ternary-service    15,794,768 B
+target/release/omnimind-septenary-service  15,807,752 B
+target/release/omnimind-vector-service     16,033,240 B
 ```
 
 **Testes** (`cargo test`, exit 0 em todos):

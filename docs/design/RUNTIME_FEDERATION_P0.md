@@ -119,7 +119,7 @@ Agora (`federation.rs:1245-1305`):
 
 ```bash
 cd /content/omnimind-native
-export CARGO_TARGET_DIR=/tmp/omnimind/target-agent-h
+export CARGO_TARGET_DIR=target
 
 cargo build --release -p omnimind-integration-loop --bin omnimind-integration-loop-service
 cargo test -p omnimind-integration-loop
@@ -128,17 +128,17 @@ cargo test -p omnimind-integration-loop
 Smoke de 3 ciclos e verificação de `machine_id` no JSON + Parquet:
 
 ```bash
-rm -rf /tmp/omnimind/run-agent-h
-/tmp/omnimind/target-agent-h/release/omnimind-integration-loop-service \
-  --ticks 3 --interval-ms 10 --state-dir /tmp/omnimind/run-agent-h
+rm -rf $OMNIMIND_RUN_ROOT-agent-h
+target/release/omnimind-integration-loop-service \
+  --ticks 3 --interval-ms 10 --state-dir $OMNIMIND_RUN_ROOT-agent-h
 python3 - <<'PY'
 import json
-d=json.load(open('/tmp/omnimind/run-agent-h/federation/dodecatiad_live.json'))
+d=json.load(open('$OMNIMIND_RUN_ROOT-agent-h/federation/dodecatiad_live.json'))
 print('machine_id=', d['machine_id'], 'machine=', d['machine'])
 print('writers=', list(d['writers']), 'counts=', d['polyphonic_coherence'])
 print('parquet=', d['parquet']['status'], 'qdrant=', d['qdrant'])
 PY
-OMNIMIND_FEDERATION_STATE_DIR=/tmp/omnimind/run-agent-h \
+OMNIMIND_FEDERATION_STATE_DIR=$OMNIMIND_RUN_ROOT-agent-h \
   cargo test -p omnimind-integration-loop --test federation_parquet_tests \
   -- --ignored --nocapture read_back_live_state_dir
 ```

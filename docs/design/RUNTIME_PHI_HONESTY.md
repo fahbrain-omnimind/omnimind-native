@@ -1,7 +1,7 @@
 # Φ honesto e proveniência de máquina no workspace-service
 
 > Escopo: `crates/omnimind-workspace-core/src/service.rs` e testes do crate.
-> Implementação: `docs/RUNTIME_CONTRACT.md` §2 (proibido inventar valor;
+> Implementação: `docs/design/RUNTIME_CONTRACT.md` §2 (proibido inventar valor;
 > `degraded` com motivo). Auditoria de origem: `analysis_i5/vm_design_audit.md`
 > §8.6, §10.3, P0-4, P1-4.
 > Data da verificação: 2026-12-12, ~15:20 UTC, nesta VM (L4/Xeon, container).
@@ -133,12 +133,12 @@ ele não é promovido a `machine_id`.
 ## 5. Evidência de execução (3 ciclos, build release)
 
 ```bash
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-i \
+CARGO_TARGET_DIR=target \
   cargo build --release -p omnimind-workspace-core --bin omnimind-workspace-service
 
 # A) federação real do loop (sem machine_id declarado)
-OMNI_DODECATIAD_LIVE=/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json \
-  target-agent-i/release/omnimind-workspace-service --ticks 3 --interval-ms 50 \
+OMNI_DODECATIAD_LIVE=$OMNIMIND_RUN_ROOT/integration-loop/federation/dodecatiad_live.json \
+  target/release/omnimind-workspace-service --ticks 3 --interval-ms 50 \
   --state-dir /tmp/omnimind/agent-i/smoke-real --shm-path /tmp/omnimind/agent-i/shm-real.bin
 
 # B) fixture = cópia do documento real com machine_id declarado e Φ=15.0/saturado
@@ -182,24 +182,13 @@ Observado (B, valor no teto + `machine_id` no documento):
 Testes: `cargo test -p omnimind-workspace-core` → 60 testes verdes (11 novos em
 `tests/phi_honesty_and_machine.rs`); `cargo test -p omnimind-shm` → 15 verdes.
 
-## 6. Limites declarados
+## 6. Estado atual (2026-12-15) & Limites declarados
 
-- **`types.rs` não é deste dono.** `PhiValue::from_nats`/`from_normalized`
-  ainda gravam `ceiling_hit:false`. O `service.rs` não confia nesse campo:
-  deriva `ceiling_hit`/`saturated` do valor no momento de publicar. Quem ler
-  `PhiMeasurement` diretamente (fora do `metrics.json`) ainda vê o flag antigo
-  — a correção do construtor cabe ao dono de `types.rs`.
-- **O loop ainda não publica `machine_id`.** Enquanto não publicar, o
-  workspace usa `local_stable_dmi` e rotula isso. Quando o documento passar a
-  trazer `machine_id`, ele vence automaticamente
-  (`machine_id_source="federated_document"`), sem mudança de código.
-- **Parquet** não tem coluna de saturação nem de `machine_id`; a leitura
-  Parquet deriva o teto do valor e aceita `phi_iit_nats_ceiling`/
-  `phi_iit_nats_capped_saturated`/`machine_id` do payload quando existirem.
+- **`types.rs`**: `PhiValue::from_nats` e `from_nats_with_flags` (`crates/omnimind-workspace-core/src/types.rs`) já calculam `ceiling_hit` (`>= PHI_NATS_ABSOLUTE_CEILING`) e `saturated`; apenas `from_normalized` mantém `false`. O `service.rs` também deriva `ceiling_hit`/`saturated` do valor no momento de publicar.
+- **`machine_id` publicado pelo loop**: `omnimind-integration-loop` (`federation.rs`) já publica `machine_id` (ex.: `mid-66e8d7ee91b842aed549b14b7f726aaf` na VM), e o workspace o consome com `machine_id_source="federated_document"`.
+- **Parquet v2**: o schema v2 de `federation.rs` já inclui a coluna `machine_id` (partições v1 legadas continuam legíveis com fallback `"unknown"`).
 - **Precedência Parquet × JSON** permanece JSON-first com fallback Parquet
-  (não alterada aqui; ver `docs/RUNTIME_DODECATIAD_WORKSPACE.md`).
+  (ver `docs/design/RUNTIME_DODECATIAD_WORKSPACE.md`).
 - Os testes `three_ticks_persist_rows_metrics_and_readable_frame` e
-  `fixture_12_houses_become_modules_db_rows_and_metrics` afirmavam
-  `status=degraded` mesmo com todas as fontes presentes (estado anterior à
-  mudança de 15:03 do serviço). Foram corrigidos para a regra honesta:
+  `fixture_12_houses_become_modules_db_rows_and_metrics` seguem a regra honesta:
   `operational` ⇔ `degraded_reasons` vazio.

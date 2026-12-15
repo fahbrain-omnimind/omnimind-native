@@ -13,7 +13,7 @@ como módulo vivo (`dodeca.<house>`) e persiste ciclo/proveniência em SQLite e
 ## 1. Regra respeitada: cada máquina tem seu banco
 
 - A fonte é o snapshot **desta** máquina em
-  `/tmp/omnimind/run/integration-loop/federation/` (o loop lê `/proc`,
+  `$OMNIMIND_RUN_ROOT/integration-loop/federation/` (o loop lê `/proc`,
   `nvidia-smi`, cgroup e grava o estado local). Nenhum baseline de Dodecatíade
   do i5 é importado.
 - `machine` sai do próprio documento quando ele traz o campo; caso contrário,
@@ -26,7 +26,7 @@ como módulo vivo (`dodeca.<house>`) e persiste ciclo/proveniência em SQLite e
 | item | valor |
 |---|---|
 | env var | `OMNI_DODECATIAD_LIVE` |
-| default | `/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json` |
+| default | `$OMNIMIND_RUN_ROOT/integration-loop/federation/dodecatiad_live.json` |
 | formatos | JSON (espelho canônico do loop) e Parquet (lake `dt=/part-*.parquet`) |
 | leitura | 1 vez por tick (ciclo do workspace), com SHA-256 dos bytes lidos |
 
@@ -99,7 +99,7 @@ Metadados gravados em cada módulo (`write_module_state`):
   "sigma_value": 0.5473565456500411,
   "sinthoma_value": 0.6675341483873186,
   "provenance": {
-    "path": "/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json",
+    "path": "$OMNIMIND_RUN_ROOT/integration-loop/federation/dodecatiad_live.json",
     "format": "json",
     "sha256": "ed1589f1f9dc9b78c91b490784066a2732e0804a8ed90d077f721f4b4fd008e9",
     "bytes": 17942,
@@ -110,7 +110,7 @@ Metadados gravados em cada módulo (`write_module_state`):
     "writers": ["omnimind-integration-loop-service"],
     "cycle": 1510,
     "env_var": "OMNI_DODECATIAD_LIVE",
-    "env_value": "/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json",
+    "env_value": "$OMNIMIND_RUN_ROOT/integration-loop/federation/dodecatiad_live.json",
     "read_at": 1797084676.98,
     "reader": "omnimind-workspace-service::ingest_dodecatiad_live"
   },
@@ -178,7 +178,7 @@ FROM workspace_snapshots ORDER BY cycle;
   "federation": {"coherence_full": 1.0, "federation_state": "federated_multiplicity_operational",
                  "writer_count_active": 2, "writer_count_stale": 0, "writer_count_total": 2},
   "origin": {
-    "path": "/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json",
+    "path": "$OMNIMIND_RUN_ROOT/integration-loop/federation/dodecatiad_live.json",
     "format": "json",
     "sha256": "ed1589f1...",
     "bytes": 17942,
@@ -235,7 +235,7 @@ verificado); o ciclo geral vira `degraded` porque a fonte entrou em
    → `degraded` com motivo que cita Parquet.
 
 ```bash
-export CARGO_TARGET_DIR=/tmp/omnimind/target-agent-f
+export CARGO_TARGET_DIR=target
 cargo test -p omnimind-workspace-core --test dodecatiad_workspace_ingestion   # 7 passed
 cargo test -p omnimind-workspace-core -p omnimind-shm                          # 56 passed, 0 failed
 cargo build -p omnimind-workspace-core --release
@@ -246,10 +246,10 @@ cargo build -p omnimind-workspace-core --release
 ### A) fonte JSON (espelho canônico)
 
 ```bash
-OMNI_DODECATIAD_LIVE=/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json \
-  /tmp/omnimind/target-agent-f/release/omnimind-workspace-service \
+OMNI_DODECATIAD_LIVE=$OMNIMIND_RUN_ROOT/integration-loop/federation/dodecatiad_live.json \
+  target/release/omnimind-workspace-service \
   --ticks 3 --interval-ms 400 \
-  --state-dir /tmp/omnimind/run/workspace-agent-f \
+  --state-dir $OMNIMIND_RUN_ROOT/workspace-agent-f \
   --shm-path /tmp/omnimind/shm-agent-f.bin
 ```
 
@@ -276,10 +276,10 @@ DB workspace_snapshots: 3 linhas, modules=14, frame_verified=1, dodecatiad_json 
 ### B) fonte Parquet (lake do loop, JSON ausente do caminho)
 
 ```bash
-OMNI_DODECATIAD_LIVE=/tmp/omnimind/run/integration-loop/federation/parquet/dodecatiad_live \
-  /tmp/omnimind/target-agent-f/release/omnimind-workspace-service \
+OMNI_DODECATIAD_LIVE=$OMNIMIND_RUN_ROOT/integration-loop/federation/parquet/dodecatiad_live \
+  target/release/omnimind-workspace-service \
   --ticks 3 --interval-ms 400 \
-  --state-dir /tmp/omnimind/run/workspace-agent-f-pq \
+  --state-dir $OMNIMIND_RUN_ROOT/workspace-agent-f-pq \
   --shm-path /tmp/omnimind/shm-agent-f-pq.bin
 ```
 
@@ -306,14 +306,14 @@ DB service_metrics: (1,3,12,real) (2,3,12,real) (3,3,12,real)
 ### C) fonte ausente (degradação honesta, binário real)
 
 ```bash
-OMNI_DODECATIAD_LIVE=/tmp/omnimind/run/agent-f-nonexistent/dodecatiad_live.json \
-  ... --once --state-dir /tmp/omnimind/run/workspace-agent-f-absent
+OMNI_DODECATIAD_LIVE=$OMNIMIND_RUN_ROOT/agent-f-nonexistent/dodecatiad_live.json \
+  ... --once --state-dir $OMNIMIND_RUN_ROOT/workspace-agent-f-absent
 ```
 
 ```
 cycle=1 ok=true modules=2 status=degraded (sem casas)
 domain.dodecatiad: status=degraded cycle=null houses_count=0 modules=[]
-reason: arquivo não existe: /tmp/omnimind/run/agent-f-nonexistent/dodecatiad_live.json
+reason: arquivo não existe: $OMNIMIND_RUN_ROOT/agent-f-nonexistent/dodecatiad_live.json
         (JSON, .parquet irmão e lake Parquet ausentes)
 origin.read_ok=false; workspace modules dodeca.* = []
 ```
@@ -337,6 +337,6 @@ origin.read_ok=false; workspace modules dodeca.* = []
 | `crates/omnimind-workspace-core/src/service.rs` | ingestão JSON/Parquet, 12 módulos, migração SQLite, `domain.dodecatiad`, `--status` |
 | `crates/omnimind-workspace-core/tests/dodecatiad_workspace_ingestion.rs` | 7 testes (fixture 12 casas + Parquet real + degradação) |
 | `crates/omnimind-workspace-core/tests/workspace_service.rs` | `ServiceConfig` ganhou `dodecatiad_live_path` (fixture aponta para ausente) |
-| `docs/RUNTIME_DODECATIAD_WORKSPACE.md` | este documento |
+| `docs/design/RUNTIME_DODECATIAD_WORKSPACE.md` | este documento |
 
 Sem commit/push (regra do operador).

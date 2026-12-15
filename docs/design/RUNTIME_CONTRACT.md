@@ -12,7 +12,7 @@ stub. A inferência/LLM fica por último; o núcleo é o loop/workspace/kernel.
   - `--ticks N` (0 = infinito), `--interval-ms MS`, `--state-dir PATH`
   - `--once` (um tick e sai)
   - `--status` (imprime JSON de status e sai, sem escrever)
-- Estado em `/tmp/omnimind/run/<servico>/`:
+- Estado em `$OMNIMIND_RUN_ROOT/<servico>/`:
   - `state.sqlite` (WAL, `synchronous=NORMAL`)
   - `metrics.json` (atômico: `.tmp` + rename)
   - logs em stdout/stderr (supervisor redireciona)
@@ -77,7 +77,7 @@ stub. A inferência/LLM fica por último; o núcleo é o loop/workspace/kernel.
 
 - Cada agente edita **somente** o(s) crate(s) que possui e `runtime/`/`docs/`
   quando for o dono.
-- `CARGO_TARGET_DIR=/tmp/omnimind/target-<agente>` para não disputar lock.
+- `CARGO_TARGET_DIR=target` para não disputar lock.
 - Não commitar, não push, não reiniciar serviços de outros.
 - Se precisar de dependência nova, adicionar apenas no `Cargo.toml` do crate
   possuído; avisar o orquestrador.
@@ -95,23 +95,20 @@ stub. A inferência/LLM fica por último; o núcleo é o loop/workspace/kernel.
   user-space. O i5 é só pesquisa/kernel (sem GPU).
 - Container: sem systemd (PID1 docker-init), sem CAP_SYS_MODULE, sem headers
   do kernel em execução, sem `/dev/kvm`.
-- QEMU 8.2.2 com TCG funciona (receita em `docs/QEMU_TCG_NO_KVM.md`); serve
+- QEMU 8.2.2 com TCG funciona (receita em `docs/design/QEMU_TCG_NO_KVM.md`); serve
   para guest com `.ko`/eBPF, não para acelerar a VM.
 - Colab: sem virt aninhada, sem Docker, systemd não é PID1, sem `/dev/kvm`;
   módulo de kernel não carrega. Saídas possíveis: QEMU TCG guest ou i5.
 - O supervisor é script (start/stop/status/restart/logs) porque systemd não
   existe; nada de `systemctl`.
 
-## 8. Divisão de posse (onda 1)
+## 8. Cobertura de Serviços no Workspace
 
-| Agente | Crates/módulos | Serviço |
-|---|---|---|
-| A | `omnimind-integration-loop` | loop contínuo + DB + métricas |
-| B | `omnimind-workspace-core`, `omnimind-shm` | workspace/OMNIHOT1 + DB + métricas |
-| C | `omnimind-kernel-core` | engines (Freud/dodecatiad/etc.) + DB + métricas |
-| D | `runtime/`, `scripts/`, `docs/` | supervisor + manifesto + métricas agregadas + docs VM/QEMU/Colab |
-
-Onda 2 (depois de A–D verdes): `omnimind-shadow`, `omnimind-ternary`,
-`omnimind-septenary`, `omnimind-vector`, `omnimind-admissibility`,
-`omnimind-bayesian`, `omnimind-consciousness`, `omnimind-iit`,
-`omnimind-affect`, `omnimind-py`.
+Todos os **14** serviços de runtime previstos (`omnimind-integration-loop`,
+`omnimind-workspace-core`, `omnimind-shm`, `omnimind-kernel-core`,
+`omnimind-mesh`, `omnimind-shadow`, `omnimind-ternary`, `omnimind-septenary`,
+`omnimind-vector`, `omnimind-admissibility`, `omnimind-bayesian`,
+`omnimind-consciousness`, `omnimind-iit`, `omnimind-affect`) bem como
+`omnimind-py` e os novos crates de port/substrato (`omnimind-cn-bridge`,
+`omnimind-cn-ledger`, `omnimind-qbf-live`, totalizando 34 membros no
+`Cargo.toml`) já se encontram implementados e integrados ao runtime.

@@ -1,6 +1,6 @@
 # Runtime do Integration Loop (`omnimind-integration-loop-service`)
 
-Serviço de onda 1 do contrato [`docs/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md):
+Serviço de onda 1 do contrato [`docs/design/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md):
 processo próprio, banco `state.sqlite` (WAL), `metrics.json` atômico,
 `--status` somente leitura e encerramento gracioso em SIGTERM/SIGINT.
 
@@ -36,7 +36,7 @@ omnimind-integration-loop-service [OPÇÕES]
 
   --ticks N          número de ciclos (0 = infinito; padrão 0)
   --interval-ms MS   intervalo entre ciclos em ms (padrão 1000)
-  --state-dir PATH   diretório de estado (padrão /tmp/omnimind/run/integration-loop)
+  --state-dir PATH   diretório de estado (padrão $OMNIMIND_RUN_ROOT/integration-loop)
   --embedding-dim N  dimensão latente (padrão 256)
   --once             roda um único ciclo e sai (equivale a --ticks 1)
   --status           imprime o status em JSON e sai, sem escrever nada
@@ -102,8 +102,8 @@ Schema exato do contrato §2 (15 chaves de topo):
   "started_at": 1765000000.0,
   "updated_at": 1765000001.0,
   "build": "<git-sha>",
-  "state_dir": "/tmp/omnimind/run/integration-loop",
-  "db_path": "/tmp/omnimind/run/integration-loop/state.sqlite",
+  "state_dir": "$OMNIMIND_RUN_ROOT/integration-loop",
+  "db_path": "$OMNIMIND_RUN_ROOT/integration-loop/state.sqlite",
   "cycles_total": 3,
   "cycles_ok": 3,
   "cycles_failed": 0,
@@ -222,28 +222,28 @@ existe), com `updated_at` = agora. Se o state-dir/DB ainda não existe, devolve
 ## 9. Como rodar na VM
 
 ```bash
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-a \
+CARGO_TARGET_DIR=target \
   cargo build --release -p omnimind-integration-loop \
   --bin omnimind-integration-loop-service
 
 # smoke de 3 ciclos
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-a \
+CARGO_TARGET_DIR=target \
   ./target/release/omnimind-integration-loop-service \
-  --ticks 3 --interval-ms 50 --state-dir /tmp/omnimind/run/integration-loop
+  --ticks 3 --interval-ms 50 --state-dir $OMNIMIND_RUN_ROOT/integration-loop
 
 # status (não escreve)
 ./target/release/omnimind-integration-loop-service \
-  --status --state-dir /tmp/omnimind/run/integration-loop
+  --status --state-dir $OMNIMIND_RUN_ROOT/integration-loop
 
 # daemon (supervisor manda SIGTERM para parar)
 ./target/release/omnimind-integration-loop-service \
-  --ticks 0 --interval-ms 1000 --state-dir /tmp/omnimind/run/integration-loop
+  --ticks 0 --interval-ms 1000 --state-dir $OMNIMIND_RUN_ROOT/integration-loop
 ```
 
 ## 10. Evidência de verificação (VM, 2026-12-12)
 
 Tudo abaixo foi executado no workspace `/content/omnimind-native` com
-`CARGO_TARGET_DIR=/tmp/omnimind/target-agent-a`.
+`CARGO_TARGET_DIR=target`.
 
 ```bash
 $ cargo build --release -p omnimind-integration-loop \
@@ -261,7 +261,7 @@ Smoke real de 3 ciclos (`--ticks 3 --interval-ms 50`):
 
 ```text
 [omnimind-integration-loop-service] pid=175582 run=78b6f58c-... build=d577ee525cf7
-  state_dir=/tmp/omnimind/run/integration-loop ticks=3 interval_ms=50
+  state_dir=$OMNIMIND_RUN_ROOT/integration-loop ticks=3 interval_ms=50
 [...] cycle=1 ok=true status=operational phi=0.406932 dur=0.0214s modules=7 errors=0
 [...] cycle=2 ok=true status=operational phi=0.407655 dur=0.0131s modules=7 errors=0
 [...] cycle=3 ok=true status=operational phi=0.408377 dur=0.0128s modules=7 errors=0
@@ -322,7 +322,7 @@ Arquivos alterados/criados nesta entrega:
 | `crates/omnimind-integration-loop/Cargo.toml` | `libc = "0.2"` |
 | `crates/omnimind-integration-loop/build.rs` | novo (injeção do git SHA) |
 | `crates/omnimind-integration-loop/tests/service_tests.rs` | novo (8 testes) |
-| `docs/RUNTIME_INTEGRATION_LOOP.md` | este documento |
+| `docs/design/RUNTIME_INTEGRATION_LOOP.md` | este documento |
 
 ## 11. Limites conhecidos
 

@@ -23,25 +23,29 @@ curto do binário) identificam quem escreveu.
     part-<epoch_ms>-<pid>-<seq>.parquet      # 1 partição = 1 ciclo
 ```
 
-No serviço, `state_dir` é `--state-dir` (ex.: `/tmp/omnimind/run/integration-loop`),
+No serviço, `state_dir` é `--state-dir` (ex.: `$OMNIMIND_RUN_ROOT/integration-loop`),
 portanto o lake vivo fica em:
 
 ```
-/tmp/omnimind/run/integration-loop/federation/parquet/dodecatiad_live/dt=YYYY-MM-DD/part-*.parquet
+$OMNIMIND_RUN_ROOT/integration-loop/federation/parquet/dodecatiad_live/dt=YYYY-MM-DD/part-*.parquet
 ```
 
 Cada part é escrita em arquivo irmão `.<nome>.parquet.tmp` e **renomeada**
 para o nome final (`fs::rename`), de modo que leitores nunca observam part
 truncada. Compressão **ZSTD**. Uma part tem exatamente **1 linha** (o ciclo).
 
-## 3. Schema estável (`schema_version = "1"`)
+## 3. Schema estável (`schema_version = "2"`, compatível com v1)
+
+*(Nota atual: `crates/omnimind-integration-loop/src/federation.rs` evoluiu o
+schema para `schema_version = "2"` adicionando a coluna `machine_id` (Utf8);
+partições v1 antigas continuam legíveis com fallback `"unknown"`.)*
 
 Ordem das colunas é estável; `phi/psi/sigma/epsilon/phi_operational_support`
 são `Float64` **nuláveis** ("quando houver"). `provenance` é sempre `machine`.
 
 | coluna | tipo Arrow | nulo? | semântica |
 |---|---|---|---|
-| `schema_version` | Utf8 | não | versão do schema (`"1"`) |
+| `schema_version` | Utf8 | não | versão do schema (`"2"` no runtime atual; `"1"` nas partições legadas) |
 | `cycle` | Int64 | não | número do ciclo do IntegrationLoop |
 | `ts` | Utf8 | não | timestamp ISO-8601 UTC (micros) do snapshot |
 | `ts_epoch` | Float64 | não | mesmo instante em epoch seconds |
@@ -144,7 +148,7 @@ Sem parts legíveis → `None` (nunca "inventa" estado a partir do JSON).
 ## 7. Testes
 
 ```bash
-export CARGO_TARGET_DIR=/tmp/omnimind/target-agent-e
+export CARGO_TARGET_DIR=target
 cargo test -p omnimind-integration-loop --test federation_parquet_tests
 cargo test -p omnimind-integration-loop        # 99 testes preexistentes + novos
 ```
@@ -169,10 +173,10 @@ Smoke sobre o state dir vivo:
 
 ```bash
 cargo build --release -p omnimind-integration-loop
-/tmp/omnimind/target-agent-e/release/omnimind-integration-loop-service \
-  --state-dir /tmp/omnimind/run/integration-loop --ticks 3 --interval-ms 250
+target/release/omnimind-integration-loop-service \
+  --state-dir $OMNIMIND_RUN_ROOT/integration-loop --ticks 3 --interval-ms 250
 
-OMNIMIND_FEDERATION_STATE_DIR=/tmp/omnimind/run/integration-loop \
+OMNIMIND_FEDERATION_STATE_DIR=$OMNIMIND_RUN_ROOT/integration-loop \
   cargo test -p omnimind-integration-loop --test federation_parquet_tests \
   -- --ignored --nocapture read_back_live_state_dir
 ```
@@ -180,7 +184,7 @@ OMNIMIND_FEDERATION_STATE_DIR=/tmp/omnimind/run/integration-loop \
 Evidência do smoke (3 ciclos, 2026-12-12):
 
 ```
-lake_dir=/tmp/omnimind/run/integration-loop/federation/parquet/dodecatiad_live parts=3
+lake_dir=$OMNIMIND_RUN_ROOT/integration-loop/federation/parquet/dodecatiad_live parts=3
 part=.../dt=2026-12-12/part-1797084466626-265843-0000.parquet bytes=82097
 part=.../dt=2026-12-12/part-1797084466904-265843-0001.parquet bytes=82847
 part=.../dt=2026-12-12/part-1797084467178-265843-0002.parquet bytes=83073

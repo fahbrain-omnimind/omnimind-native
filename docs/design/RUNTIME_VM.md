@@ -4,8 +4,8 @@ Este documento descreve a camada de **runtime/orquestração** do `omnimind-nati
 quais crates viram serviço, como subir/parar sem systemd, como as métricas são
 agregadas e quais limites existem no container/Colab e no QEMU sem KVM.
 
-Contrato de serviço (CLI, DB, métricas, sinais): [`docs/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md).
-Receita QEMU TCG: [`docs/QEMU_TCG_NO_KVM.md`](QEMU_TCG_NO_KVM.md).
+Contrato de serviço (CLI, DB, métricas, sinais): [`docs/design/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md).
+Receita QEMU TCG: [`docs/design/QEMU_TCG_NO_KVM.md`](QEMU_TCG_NO_KVM.md).
 
 ## 1. Princípio: VM-first (GPU L4), i5 só pesquisa/kernel
 
@@ -21,16 +21,15 @@ Receita QEMU TCG: [`docs/QEMU_TCG_NO_KVM.md`](QEMU_TCG_NO_KVM.md).
   kernel e não está disponível é `degraded`/`simulated` **explicitamente**, com
   motivo. Nunca inventar PID, métrica ou status `operational`.
 
-## 2. Manifesto: todos os 14 crates
+## 2. Manifesto: crates e serviços ativos (`34` crates no workspace / `14` daemons de serviço)
 
-Fonte de verdade: [`runtime/manifest.yaml`](../runtime/manifest.yaml). Cada crate
-do workspace aparece exatamente uma vez, com serviço/binário esperado, DB,
-métricas, dono, onda e status.
+Fonte de verdade: [`runtime/manifest.yaml`](../../runtime/manifest.yaml) e `Cargo.toml`.
+Os 14 daemons de serviço operacionais e `omnimind-py` (`cdylib`):
 
 Layout canônico por serviço:
 
 ```
-/tmp/omnimind/run/<run_id>/
+$OMNIMIND_RUN_ROOT/<run_id>/
   service.pid          # PID do processo (escrito pelo supervisor)
   service.log          # stdout/stderr do serviço
   supervisor.log       # eventos start/stop do supervisor
@@ -38,22 +37,23 @@ Layout canônico por serviço:
   metrics.json         # métricas atômicas (.tmp + rename)
 ```
 
-| crate | onda | dono | serviço esperado | status |
-|---|---:|---|---|---|
-| `omnimind-integration-loop` | 1 | agent-A | `omnimind-integration-loop-service` | **present** |
-| `omnimind-workspace-core` | 1 | agent-B | `omnimind-workspace-service` | **present** |
-| `omnimind-shm` | 1 | agent-B | `omnimind-shm-service` | **present** |
-| `omnimind-kernel-core` | 1 | agent-C | `omnimind-kernel-core-service` | **present** |
-| `omnimind-admissibility` | 2 | unassigned-wave2 | `omnimind-admissibility-service` | **present** |
-| `omnimind-affect` | 2 | unassigned-wave2 | `omnimind-affect-service` | **present** |
-| `omnimind-bayesian` | 2 | unassigned-wave2 | `omnimind-bayesian-service` | **present** |
-| `omnimind-consciousness` | 2 | unassigned-wave2 | `omnimind-consciousness-service` | **present** |
-| `omnimind-iit` | 2 | unassigned-wave2 | `omnimind-iit-service` | **present** |
-| `omnimind-py` | 2 | unassigned-wave2 | — (cdylib `omnimind_native`) | not_applicable |
-| `omnimind-septenary` | 2 | unassigned-wave2 | `omnimind-septenary-service` | **present** |
-| `omnimind-shadow` | 2 | unassigned-wave2 | `omnimind-shadow-service` | **present** (observer) |
-| `omnimind-ternary` | 2 | unassigned-wave2 | `omnimind-ternary-service` | **present** |
-| `omnimind-vector` | 2 | unassigned-wave2 | `omnimind-vector-service` | **present** |
+| crate | `run_id` | serviço esperado | status |
+|---|---|---|---|
+| `omnimind-integration-loop` | `integration-loop` | `omnimind-integration-loop-service` | **present** |
+| `omnimind-workspace-core` | `workspace` | `omnimind-workspace-service` | **present** |
+| `omnimind-shm` | `shm` | `omnimind-shm-service` | **present** |
+| `omnimind-kernel-core` | `kernel-core` | `omnimind-kernel-core-service` | **present** |
+| `omnimind-mesh` | `mesh` | `omnimind-mesh-service` | **present** |
+| `omnimind-admissibility` | `admissibility` | `omnimind-admissibility-service` | **present** |
+| `omnimind-affect` | `affect` | `omnimind-affect-service` | **present** |
+| `omnimind-bayesian` | `bayesian` | `omnimind-bayesian-service` | **present** |
+| `omnimind-consciousness` | `consciousness` | `omnimind-consciousness-service` | **present** |
+| `omnimind-iit` | `iit` | `omnimind-iit-service` | **present** |
+| `omnimind-py` | — | — (`cdylib` `omnimind_native`) | `not_applicable` |
+| `omnimind-septenary` | `septenary` | `omnimind-septenary-service` | **present** |
+| `omnimind-shadow` | `shadow` | `omnimind-shadow-service` | **present** (`full-twin`) |
+| `omnimind-ternary` | `ternary` | `omnimind-ternary-service` | **present** |
+| `omnimind-vector` | `vector` | `omnimind-vector-service` | **present** |
 
 Notas verificáveis:
 
@@ -65,12 +65,16 @@ Notas verificáveis:
   `omnimind-kernel-engines-service` (mesmo `state_dir` e schema de métricas);
   ambos aparecem como targets do crate.
 - `omnimind-shadow` tem binários auxiliares (`omnimind-gemelo-daemon`,
-  `omnimind-mps-export`) e o serviço de contrato `omnimind-shadow-service` em
-  modo observer. O gêmeo nativo completo é o `omnimind-gemelo-daemon`; observer
-  não deve ser apresentado como gêmeo operacional.
+  `omnimind-mps-export`) e o serviço de contrato `omnimind-shadow-service`, que
+  no supervisor da VM roda em `--mode full-twin` (`status=operational`,
+  `kind=native_full_twin`). O modo `observer` continua disponível como fallback
+  e reporta `degraded` quando não há primário externo.
 - `omnimind-kernel-core-service` presente não significa kernel-space disponível:
   o `omnimind-freud10d-loader` depende de `/proc/omnimind`, que só existe em
   guest/i5 com módulo. O serviço de engines é user-space.
+- Além dos 14 serviços acima, o workspace (`Cargo.toml`) inclui crates de
+  biblioteca e novos ports (`omnimind-cn-bridge`, `omnimind-cn-ledger`,
+  `omnimind-qbf-live`, entre outros, totalizando 34 membros).
 
 Consulta rápida:
 
@@ -105,7 +109,7 @@ iniciados.
 | variável | default | efeito |
 |---|---|---|
 | `OMNIMIND_ROOT` | pai de `scripts/` | raiz do workspace |
-| `OMNIMIND_RUN_ROOT` | `/tmp/omnimind/run` | diretório de PIDs/logs/DB/métricas |
+| `OMNIMIND_RUN_ROOT` | `$OMNIMIND_RUN_ROOT` | diretório de PIDs/logs/DB/métricas |
 | `OMNIMIND_BIN_DIR` | — | diretório de binários (prioridade máxima) |
 | `OMNIMIND_TARGET_DIR` | — | target cargo; busca `release/` e `debug/` |
 | `OMNIMIND_START_TIMEOUT` | `10` | segundos de janela de startup |
@@ -120,11 +124,11 @@ Exemplo de build e subida na VM (target isolado por agente):
 
 ```bash
 cd /content/omnimind-native
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-d \
+CARGO_TARGET_DIR=target \
   cargo build --release -p omnimind-integration-loop \
   --bin omnimind-integration-loop-service
 
-OMNIMIND_TARGET_DIR=/tmp/omnimind/target-agent-d \
+OMNIMIND_TARGET_DIR=target \
   ./scripts/omnimind_vm_supervisor.sh start integration-loop
 ```
 
@@ -152,14 +156,14 @@ OMNIMIND_TARGET_DIR=/tmp/omnimind/target-agent-d \
 
 ## 4. Agregação de métricas
 
-`scripts/omnimind_metrics_aggregate.py` lê `/tmp/omnimind/run/*/metrics.json` e
-grava atomicamente `/tmp/omnimind/run/metrics_aggregate.json`. O supervisor usa
+`scripts/omnimind_metrics_aggregate.py` lê `$OMNIMIND_RUN_ROOT/*/metrics.json` e
+grava atomicamente `$OMNIMIND_RUN_ROOT/metrics_aggregate.json`. O supervisor usa
 o mesmo script para `status` (com `--no-write`).
 
 ```bash
 python3 scripts/omnimind_metrics_aggregate.py            # grava + tabela
 python3 scripts/omnimind_metrics_aggregate.py --format json --pretty
-python3 scripts/omnimind_metrics_aggregate.py --run-root /tmp/omnimind/run-empty \
+python3 scripts/omnimind_metrics_aggregate.py --run-root $OMNIMIND_RUN_ROOT-empty \
   --no-write --format table
 ./scripts/omnimind_vm_supervisor.sh aggregate
 ```
@@ -169,7 +173,7 @@ Saída (resumo):
 ```json
 {
   "schema": "omnimind-runtime-aggregate/v1",
-  "run_root": "/tmp/omnimind/run",
+  "run_root": "$OMNIMIND_RUN_ROOT",
   "stale_after_s": 30,
   "services_total": 14,
   "services_with_metrics": 3,
@@ -240,7 +244,7 @@ O validador executa `cargo metadata --no-deps --format-version 1` e verifica:
 - conjunto de crates do manifesto == workspace members (14/14);
 - `path` do manifesto == diretório do package;
 - `service` segue `omnimind-<módulo>-service`; `run_id`/`service` únicos;
-- `db_path` e `metrics_path` dentro de `/tmp/omnimind/run/<run_id>/`;
+- `db_path` e `metrics_path` dentro de `$OMNIMIND_RUN_ROOT/<run_id>/`;
 - DB `sqlite` + WAL e schema de métricas `omnimind-runtime-metrics/v1`;
 - status `present` exige target `bin` no metadata **e** arquivo `src/bin/...`;
 - status `absent` falha se o target/arquivo já existir (manifesto obsoleto);
@@ -276,7 +280,7 @@ Nada disso é mascarado como `operational`.
 
 ## 7. QEMU TCG (sem KVM)
 
-Receita completa e prova de boot em [`docs/QEMU_TCG_NO_KVM.md`](QEMU_TCG_NO_KVM.md).
+Receita completa e prova de boot em [`docs/design/QEMU_TCG_NO_KVM.md`](QEMU_TCG_NO_KVM.md).
 Resumo:
 
 ```bash
@@ -326,12 +330,12 @@ cd /content/omnimind-native
 python3 scripts/omnimind_runtime_manifest.py validate
 
 # 2. compilar o serviço da onda 1 (target isolado)
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-d \
+CARGO_TARGET_DIR=target \
   cargo build --release -p omnimind-integration-loop \
   --bin omnimind-integration-loop-service
 
 # 3. subir e observar
-export OMNIMIND_TARGET_DIR=/tmp/omnimind/target-agent-d
+export OMNIMIND_TARGET_DIR=target
 ./scripts/omnimind_vm_supervisor.sh start integration-loop
 sleep 2
 ./scripts/omnimind_vm_supervisor.sh status all
@@ -341,7 +345,7 @@ python3 scripts/omnimind_metrics_aggregate.py --format table
 ./scripts/omnimind_vm_supervisor.sh logs integration-loop --lines 40
 python3 - <<'PY'
 import json
-m=json.load(open('/tmp/omnimind/run/integration-loop/metrics.json'))
+m=json.load(open('$OMNIMIND_RUN_ROOT/integration-loop/metrics.json'))
 print({k:m.get(k) for k in ('service','status','cycles_total','cycles_ok','cycles_failed')})
 PY
 
@@ -375,24 +379,13 @@ python3 scripts/omnimind_runtime_manifest.py validate
 python3 scripts/omnimind_metrics_aggregate.py --no-write --format table
 ```
 
-Estado atual (onda 2 concluída): 14 crates de serviço no manifesto,
+Estado atual (2026-12-15): 14 serviços de runtime no manifesto (`runtime/manifest.yaml`),
 14 `present` (`integration-loop`, `workspace`, `kernel-core`, `mesh`, `ternary`,
 `septenary`, `vector`, `admissibility`, `shm`, `affect`, `bayesian`,
 `consciousness`, `iit`, `shadow`), 0 `absent`, 1 `not_applicable`
-(`omnimind-py`). Serviços presentes podem estar `running`, `stopped` ou
-`degraded`; o status real vem do processo/DB/métricas, não do manifesto.
-`present` significa fonte/binário de serviço presente — não que o processo
-esteja rodando nem que o binário já foi compilado no target atual.
+(`omnimind-py`), todos em operação contínua com `status=operational` sob
+`$OMNIMIND_RUN_ROOT` (`~/.local/share/omnimind/run`), incluindo `workspace`
+(com `dodecatiad_live` e `mesh.464d`) e `shadow` (`--mode full-twin`).
 
-Snapshot real desta VM em 2026-12-12, após subir os três serviços da onda 1
-(`start all`) e parar com SIGTERM (`stop all`):
-
-```
-total=14 running=0 with_metrics=3
-states={'absent': 10, 'not_applicable': 1, 'stopped': 3}
-status={'absent': 10, 'not_applicable': 1, 'stopped': 3}
-```
-
-Durante a execução, o status foi `2 operational + 1 degraded` (workspace, com
-`kernel_proc_organs ausente: /proc/omnimind não existe`, entre outras razões
-explícitas). Nenhum dos 10 ausentes foi iniciado.
+*(Nota histórica: o snapshot inicial de 2026-12-12 registrava apenas 3 serviços
+iniciados e `10 absent`; todos os 14 serviços já foram implementados e ativados.)*

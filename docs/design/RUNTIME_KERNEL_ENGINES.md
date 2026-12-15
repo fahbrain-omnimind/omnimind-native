@@ -4,16 +4,16 @@
 `omnimind-kernel-core` (agente C, onda 1). Ele executa por ciclo os engines
 **reais** do crate — não há mock, fixture ou valor sintético no caminho
 principal — e persiste tudo em SQLite (WAL) + `metrics.json` atômico, conforme
-`docs/RUNTIME_CONTRACT.md`.
+`docs/design/RUNTIME_CONTRACT.md`.
 
 - Binário principal: `crates/omnimind-kernel-core/src/bin/omnimind-kernel-engines-service.rs`
 - Alias de manifesto: `crates/omnimind-kernel-core/src/bin/omnimind-kernel-core-service.rs`
   (mesma implementação; é o nome registrado em `runtime/manifest.yaml` como
   `service`/`binary`, então o supervisor do agente D o encontra sem mudanças)
 - Implementação: `crates/omnimind-kernel-core/src/engines_service.rs`
-- `run_id` / diretório padrão: `kernel-core` → `/tmp/omnimind/run/kernel-core`
-- DB: `/tmp/omnimind/run/kernel-core/state.sqlite` (WAL, `synchronous=NORMAL`)
-- Métricas: `/tmp/omnimind/run/kernel-core/metrics.json`
+- `run_id` / diretório padrão: `kernel-core` → `$OMNIMIND_RUN_ROOT/kernel-core`
+- DB: `$OMNIMIND_RUN_ROOT/kernel-core/state.sqlite` (WAL, `synchronous=NORMAL`)
+- Métricas: `$OMNIMIND_RUN_ROOT/kernel-core/metrics.json`
 
 ## 1. CLI
 
@@ -21,7 +21,7 @@ principal — e persiste tudo em SQLite (WAL) + `metrics.json` atômico, conform
 omnimind-kernel-engines-service [OPÇÕES]
   --ticks N          número de ciclos (0 = infinito; padrão 0)
   --interval-ms MS   espera entre ciclos (padrão 1000)
-  --state-dir PATH   diretório de estado (padrão /tmp/omnimind/run/kernel-core,
+  --state-dir PATH   diretório de estado (padrão $OMNIMIND_RUN_ROOT/kernel-core,
                      ou $OMNIMIND_STATE_ROOT/<run_id>)
   --once             um ciclo e sai
   --status           imprime JSON de status e sai (SOMENTE LEITURA)
@@ -53,6 +53,7 @@ saída real do anterior no mesmo ciclo:
 | 4 | Desire (ε) | `DesireEngine::calculate_epsilon_desire(phi, 10, 100)` | Φ do ciclo |
 | 5 | Quantum bridge | leitura de `kernel.last_quantum_decision` | `PulsatileQuantumAllocator::evaluate_with_headroom` executado no ciclo |
 | 6 | Multi-lattice | leitura de `kernel.last_multi_lattice` | `MultiLatticeOrchestrator::collect_once_with_cycle` executado no ciclo |
+| 7 | Bio-Neuro (`bio_neuro`) | telemetria neural/bio-acoplada do ciclo | Estado somático e métricas do ciclo (totalizando **7 engines / 93 métricas** no `kernel-core` atual) |
 
 O kernel recebe um `DodecatiadDefender` **privado** (`Arc<RwLock<…>>` via
 `TranscendentKernel::with_defender`) e um diretório de artefatos explícito
@@ -118,8 +119,8 @@ Regra de nulos: métrica indisponível grava `value=NULL` **e**
   "started_at": 1797082342.307,
   "updated_at": 1797082342.572,
   "build": "d577ee525cf7",
-  "state_dir": "/tmp/omnimind/run/kernel-core-servico-c",
-  "db_path": "/tmp/omnimind/run/kernel-core-servico-c/state.sqlite",
+  "state_dir": "$OMNIMIND_RUN_ROOT/kernel-core-servico-c",
+  "db_path": "$OMNIMIND_RUN_ROOT/kernel-core-servico-c/state.sqlite",
   "cycles_total": 3,
   "cycles_ok": 3,
   "cycles_failed": 0,
@@ -198,7 +199,7 @@ Novos testes em `engines_service` (8), somando aos 201 existentes:
 
 ## 8. Evidência de aceitação (executada em 2026-12-12, container da VM)
 
-Build e testes (target isolado `CARGO_TARGET_DIR=/tmp/omnimind/target-agent-c`):
+Build e testes (target isolado `CARGO_TARGET_DIR=target`):
 
 ```
 $ cargo build --release -p omnimind-kernel-core --bins
@@ -214,7 +215,7 @@ supervisor:
 
 ```
 $ omnimind-kernel-engines-service --ticks 3 --interval-ms 50 \
-      --state-dir /tmp/omnimind/run/kernel-core-servico-c
+      --state-dir $OMNIMIND_RUN_ROOT/kernel-core-servico-c
 [kernel-engines] sqlite journal_mode=wal synchronous=1 (1=NORMAL)
 [kernel-engines] cycle=1 ok=true status=operational duration_ms=69.06 engines=kernel:operational,dodecatiad:operational,freud10d:operational,desire:operational,quantum_bridge:operational,multilattice:operational
 [kernel-engines] cycle=2 ... duration_ms=38.01 ...
@@ -285,10 +286,10 @@ $ omnimind-kernel-core-service --bogus                    # EXIT=2
 ## 9. Integração real com o supervisor (agente D)
 
 O supervisor de `runtime/` já subiu este serviço pelo alias de manifesto, sem
-nenhuma alteração de contrato. Evidência em `/tmp/omnimind/run/kernel-core/`:
+nenhuma alteração de contrato. Evidência em `$OMNIMIND_RUN_ROOT/kernel-core/`:
 
 ```
-$ tail -3 /tmp/omnimind/run/kernel-core/service.log
+$ tail -3 $OMNIMIND_RUN_ROOT/kernel-core/service.log
 [kernel-engines] cycle=4 ok=true status=operational duration_ms=41.32 engines=kernel:operational,...
 [kernel-engines] cycle=5 ok=true status=operational duration_ms=44.49 engines=kernel:operational,...
 [kernel-engines] exit status=operational cycles_total=5 ok=5 failed=0 signal=true
@@ -303,7 +304,7 @@ batem com o que o serviço grava.
 
 - `runtime/manifest.yaml` (agente D) registra `service/binary =
   omnimind-kernel-core-service`, `run_id = kernel-core`,
-  `db_path = /tmp/omnimind/run/kernel-core/state.sqlite`. Por isso existem os
+  `db_path = $OMNIMIND_RUN_ROOT/kernel-core/state.sqlite`. Por isso existem os
   dois binários: o nome pedido para este módulo
   (`omnimind-kernel-engines-service`) e o alias do manifesto. Ambos têm o
   mesmo `--state-dir` padrão e o mesmo schema, então supervisor/agregador

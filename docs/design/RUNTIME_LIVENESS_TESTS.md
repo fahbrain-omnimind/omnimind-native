@@ -47,10 +47,12 @@ Exit codes:
 - `1` — falso verde/inconsistência: processo morto, métrica velha, ciclo
   parado, DB não cresce, frame inválido, operational sem fonte.
 
-O doctor cobre `integration-loop`, `workspace` e `kernel-core`; para os
-demais, o supervisor/manifest reporta `absent`. O relatório inclui um bloco
-`system` com `/proc/omnimind`, módulo carregado, frame OMNIHOT1 e o status
-explícito de `mesh_464d`, `state_104d` e `dodecatiad_live`.
+O doctor (`scripts/omnimind_runtime_doctor.py`) cobre hoje todos os **14**
+serviços presentes em `runtime/manifest.yaml` (`integration-loop`, `workspace`,
+`kernel-core`, `mesh`, `admissibility`, `affect`, `bayesian`, `consciousness`,
+`iit`, `septenary`, `shadow`, `ternary`, `vector`, `shm`). O relatório inclui
+um bloco `system` com `/proc/omnimind`, módulo carregado, frame OMNIHOT1 e o
+status explícito de `mesh_464d`, `state_104d` e `dodecatiad_live`.
 
 ## 4. O que conta como “operando”
 
@@ -75,7 +77,15 @@ explícito de `mesh_464d`, `state_104d` e `dodecatiad_live`.
 - gate de CI: `cargo test` + `doctor --require-operational` para release;
   `doctor` sem `--require-operational` para ambientes degradados conhecidos.
 
-## 6. Evidência atual (2026-12-12)
+## 6. Nota sobre evidência histórica (2026-12-12) vs. estado atual (2026-12-15)
+
+No snapshot inicial de 2026-12-12 havia apenas 3 serviços ativos (`workspace` em
+`degraded` e `mesh_464d=not_exposed`). No estado atual da VM (2026-12-15), todos
+os 14 serviços do runtime operam com `status=operational`, com `mesh_464d` e
+`dodecatiad_live` ativos e alimentando o `workspace`.
+
+*(Evidência histórica original de 2026-12-12 preservada abaixo para referência
+de diagnóstico de degradação):*
 
 ```
 SYSTEM proc_omnimind=False kernel_module=False omnihot1=... mesh_464d=not_exposed state_104d=not_localized

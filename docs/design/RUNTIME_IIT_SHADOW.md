@@ -1,23 +1,25 @@
 # Runtime IIT e Shadow — Φ* gaussiano e gêmeo de contrato na VM
 
-Este documento descreve os dois serviços de onda 2 de posse exclusiva do
-agente `agent-q`:
+Este documento descreve os dois serviços nativos de consciência/telemetria
+(`omnimind-iit` e `omnimind-shadow`) em operação contínua na VM:
 
 | Crate | Serviço | `run_id` | Estado |
 |---|---|---|---|
 | `crates/omnimind-iit` | `omnimind-iit-service` | `iit` | `state.sqlite` + `metrics.json` + Parquet |
 | `crates/omnimind-shadow` | `omnimind-shadow-service` | `shadow` | `state.sqlite` + `metrics.json` + Parquet + estado próprio do daemon |
 
-Contrato de referência: `docs/RUNTIME_CONTRACT.md`. Fonte de verdade do
-sistema: kilombo (`scripts/mesh/mesh_continuous_phi.py`,
-`src/consciousness/pyphi_validator.py`) — PyPhi/PyQPanda/quimb são runtime
-Python de referência, **não** foram reimplementados aqui.
+Contrato de referência: [`RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md).
+Para IIT 4.0 canônica (PyPhi offline sobre séries vivas dos daemons e superclusters)
+e sondas Quantum Darwinism no mesmo runtime, ver
+[`scripts/iit4_mesh_offline.py`](../../scripts/iit4_mesh_offline.py),
+[`scripts/qd_probe_vm.py`](../../scripts/qd_probe_vm.py) e os relatórios publicados
+em [`docs/reports_runtime/`](../reports_runtime/).
 
-Caminhos canônicos (`runtime/manifest.yaml`, já existentes):
+Caminhos canônicos no supervisor da VM (`$OMNIMIND_RUN_ROOT`, padrão `~/.local/share/omnimind/run`):
 
 ```
-/tmp/omnimind/run/iit/     state.sqlite  metrics.json  parquet/iit_cycles/...
-/tmp/omnimind/run/shadow/  state.sqlite  metrics.json  parquet/shadow_ticks/...
+$OMNIMIND_RUN_ROOT/iit/     state.sqlite  metrics.json  parquet/iit_cycles/...
+$OMNIMIND_RUN_ROOT/shadow/  state.sqlite  metrics.json  parquet/shadow_ticks/...
 ```
 
 ---
@@ -131,9 +133,11 @@ Regras implementadas:
   `ceiling_hits` (SQL sobre `iit_cycles`).
 - **`domain.degraded_reasons`** — lista vazia ⇔ `status=operational`.
 
-Limite declarado: isto é Φ* gaussiano, **não** Φ canônico IIT-3.0/PyPhi. O
-teste A/B com PyPhi continua fora deste serviço
-(`docs/QUANTUM_IIT_PYPHI_PLAN.md` §2).
+Limite declarado: isto é Φ* gaussiano em Rust, **não** Φ canônico IIT-4.0/PyPhi.
+A avaliação canônica IIT 4.0 (PyPhi 2.0 sobre superclusters e séries dos daemons)
+é executada em paralelo por [`scripts/iit4_mesh_offline.py`](../../scripts/iit4_mesh_offline.py)
+(ver [`docs/studies/QUANTUM_IIT_PYPHI_PLAN.md`](../studies/QUANTUM_IIT_PYPHI_PLAN.md)
+e [`docs/reports_runtime/iit4_mesh_20261214T235946Z.md`](../reports_runtime/iit4_mesh_20261214T235946Z.md)).
 
 ### 1.4 Banco e Parquet
 
@@ -245,17 +249,16 @@ de deglutição (`shutdown_and_deglutition`) e saem com 0.
 ### 2.3 Status e motivos (honestidade)
 
 - `observer_only`/`auto_failover` sem failover: `degraded` com motivo
-  explícito quando o **primário está ausente** (`main_state_exists=false`) —
-  é exatamente o estado desta VM, onde o gêmeo roda como observador de
-  fallback; a mensagem nomeia o caminho ausente.
+  explícito quando o **primário está ausente** (`main_state_exists=false`);
+  a mensagem nomeia o caminho ausente.
 - Também degradam: contrato sem relatório, `fresh_enough=false`,
   `decoupled_but_linked=false`, frame NSH não publicado
   (`nsh_published=false`), `/proc/meminfo` vazio.
-- `full-twin`: não exige primário nem NSH (o full-twin não publica frame);
-  exige `loop_result` do integration loop. Nesta VM: `operational` em 1 tick,
-  `nsh_published=false` (TRMU declarado, não falha).
-- O veredito é **advisory only** — o campo `authority` no `metrics.json` diz
-  literalmente que o serviço nunca executa kill/restart.
+- `full-twin`: não exige primário externo nem frame NSH de observer;
+  exige `loop_result` do `omnimind-integration-loop` ativo. **Na VM atual
+  (`scripts/omnimind_vm_supervisor.sh`), o `shadow` opera em `--mode full-twin`
+  com `status=operational` (`kind=native_full_twin`)**, mantendo `verdict`
+  advisory-only (`authority: "advisory_only — nunca executa kill/restart"`).
 
 `domain` publica: `twin` (modo, kind, failover, caminho e tamanho do banco do
 daemon), `verdict` (Kleene, síndrome, canal faltoso, hold, tryte), `gates`
@@ -331,24 +334,27 @@ gemelo_daemon.sqlite: gemelo_snapshots=3, shadow_telemetry=3, journal=wal
 
 ```bash
 cd /content/omnimind-native
-export CARGO_TARGET_DIR=/tmp/omnimind/target-agent-q
+export OMNIMIND_RUN_ROOT="${OMNIMIND_RUN_ROOT:-$HOME/.local/share/omnimind/run}"
 
 cargo build --release -p omnimind-iit -p omnimind-shadow
 cargo test  -p omnimind-iit -p omnimind-shadow
 
-BIN=$CARGO_TARGET_DIR/release
-$BIN/omnimind-iit-service    --ticks 3 --interval-ms 100 --samples 192 --dim 6 \
-    --state-dir /tmp/omnimind/run/iit
-$BIN/omnimind-iit-service    --status --state-dir /tmp/omnimind/run/iit
+BIN=target/release
+$BIN/omnimind-iit-service --ticks 3 --interval-ms 100 --samples 192 --dim 6 \
+    --state-dir "$OMNIMIND_RUN_ROOT/iit"
+$BIN/omnimind-iit-service --status --state-dir "$OMNIMIND_RUN_ROOT/iit"
 
-$BIN/omnimind-shadow-service --ticks 3 --interval-ms 100 --mode observer \
-    --project-root /content/omnimind-native --state-dir /tmp/omnimind/run/shadow
-$BIN/omnimind-shadow-service --status --state-dir /tmp/omnimind/run/shadow
+$BIN/omnimind-shadow-service --ticks 3 --interval-ms 100 --mode full-twin \
+    --project-root /content/omnimind-native --state-dir "$OMNIMIND_RUN_ROOT/shadow"
+$BIN/omnimind-shadow-service --status --state-dir "$OMNIMIND_RUN_ROOT/shadow"
 ```
 
-## 4. Limites declarados
+## 4. Estado atual observado na VM (2026-12-15) & Limites declarados
 
-- Φ* gaussiano ≠ Φ canônico IIT-3.0/PyPhi; não é medida de consciência.
+- **Estado vivo observado (`$OMNIMIND_RUN_ROOT`)**:
+  - `iit`: `status=operational`, `cycles_total=2884`, `cycles_with_phi=16339` (acumulado no SQLite), `phi_mean≈0.0544`, `phi_max≈0.3703`, `exact=true`, `search_bound="exact"`, `partition_coverage=1.0`.
+  - `shadow`: `status=operational`, `mode="native_full_twin"`, `cycles_total=7764`, `ticks=46064` (acumulado no SQLite), `authority="advisory_only — nunca executa kill/restart"`.
+- Φ* gaussiano ≠ Φ canônico IIT-4.0/PyPhi; para IIT 4.0 canônica na mesma VM, usar `scripts/iit4_mesh_offline.py`.
 - A busca exaustiva cobre as `2^(D-1)-1` bipartições não ordenadas para
   `D <= max_exact_dim` (padrão 10) e publica `exact: true` /
   `search_bound: "exact"`; acima disso (ou com método espectral) o valor é
@@ -358,7 +364,6 @@ $BIN/omnimind-shadow-service --status --state-dir /tmp/omnimind/run/shadow
 - Nesta VM (`/proc` de container) o pico de `pressure` pode ficar em
   `moderate` sob carga dos outros serviços; o valor é o real medido, não
   calibrado por baseline de outra máquina.
-- O gêmeo em modo observer sem primário é `degraded` por contrato: a
-  dependência (estado primário) não existe nesta máquina. `full-twin` roda
-  `operational` sem primário.
-- Nada de Qdrant, nada de baseline i5, nada de stub no caminho principal.
+- O gêmeo em modo `observer` sem primário externo reporta `degraded` por contrato;
+  em produção na VM pelo supervisor (`scripts/omnimind_vm_supervisor.sh`), o `shadow`
+  roda em `--mode full-twin` como `operational`.

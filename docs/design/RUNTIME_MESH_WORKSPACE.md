@@ -16,7 +16,7 @@ crate é tocado e a malha permanece isolada como biblioteca/serviço.
 | Item | Valor |
 |---|---|
 | Env da DB | `OMNI_MESH_STATE` (vazio ⇒ default) |
-| Default | `/tmp/omnimind/run/mesh/state.sqlite` |
+| Default | `$OMNIMIND_RUN_ROOT/mesh/state.sqlite` |
 | Fonte primária | tabela `mesh_cycles` (última linha por `id DESC`) |
 | Fallback | `<dir>/metrics.json` do `omnimind-mesh-service` (`domain.*`) |
 | Vetor 464D (opcional) | `OMNI_MESH_VECTOR` → JSON; senão `<mesh_dir>/mesh_z_464.json` ou `z_464.json` |
@@ -27,6 +27,11 @@ Leitura **somente-leitura**: `mode=ro` (WAL ativo) ou `immutable=1` (DB
 fechado). O leitor nunca cria `-wal`/`-shm` e nunca escreve no banco da malha.
 
 Artefato de vetor aceito:
+
+*(Nota atual 2026-12-15: `omnimind-mesh` já publica `z_464` diretamente e o
+`workspace/metrics.json` vivo reporta `status: "real"`, `vector_source: "mesh_published_z_464"`,
+`is_mesh_internal_z: true`. O JSON abaixo ilustra o modo fallback histórico quando
+apenas `blocks_json` está presente.)*
 
 ```json
 {"cycle": 2356, "vector": [0.0, ...464 valores...]}
@@ -86,13 +91,11 @@ Nota de fidelidade: o vetor hasheado é o vetor **como lido** (`serde_json`
 faz o parse dos f64). Para o artefato JSON, o arquivo em disco é a fonte; o
 `sha256` publicado identifica exatamente os valores lidos pelo serviço.
 
-`omnimind-mesh` habilita `serde_json` com `float_roundtrip` (parse exato). Se o
-workspace for compilado **sem** essa feature, o parse pode diferir 1 ULP em
-alguns valores e o `sha256.vector` do módulo não coincide com o do artefato
-(as normas continuam iguais a ~1e-15). O artefato publica
-`vector_f64_le_hex` para conferir os bytes exatos sem depender do parser; a
-correção definitiva é a feature no `Cargo.toml` do workspace. Detalhes e
-medição em [`RUNTIME_MESH_VECTOR.md`](RUNTIME_MESH_VECTOR.md) §6.
+`omnimind-mesh` e `omnimind-workspace-core` habilitam `serde_json` com
+`float_roundtrip` (`crates/omnimind-workspace-core/Cargo.toml`), garantindo
+parse exato e coincidência de `sha256.vector` com resíduo `0.0` na VM atual.
+O artefato também publica `vector_f64_le_hex` para conferência byte a byte.
+Detalhes em [`RUNTIME_MESH_VECTOR.md`](RUNTIME_MESH_VECTOR.md) §6.
 
 ## 4. Metadados do módulo `mesh.464d`
 
@@ -120,6 +123,11 @@ com `meta` contendo:
 ## 5. Persistência
 
 ### `metrics.json` → `domain.mesh_464d`
+
+*(Nota atual 2026-12-15: `omnimind-mesh` já publica `z_464` diretamente e o
+`workspace/metrics.json` vivo reporta `status: "real"`, `vector_source: "mesh_published_z_464"`,
+`is_mesh_internal_z: true`. O JSON abaixo ilustra o modo fallback histórico quando
+apenas `blocks_json` está presente.)*
 
 ```json
 {
@@ -192,18 +200,18 @@ fallback `metrics.json`-only; `OMNI_MESH_STATE` respeitado.
 
 ```bash
 # build release (target dir do agente)
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-m2 \
+CARGO_TARGET_DIR=target \
   cargo build --release -p omnimind-workspace-core --bin omnimind-workspace-service
 
 # smoke com a malha real rodando (state dir/shm isolados)
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-m2 \
+CARGO_TARGET_DIR=target \
   cargo run --release -p omnimind-workspace-core --bin omnimind-workspace-service -- \
   --ticks 3 --interval-ms 200 \
-  --state-dir /tmp/omnimind/run/workspace-mesh-smoke \
-  --shm-path /tmp/omnimind/run/workspace-mesh-smoke/omnimind_workspace.bin
+  --state-dir $OMNIMIND_RUN_ROOT/workspace-mesh-smoke \
+  --shm-path $OMNIMIND_RUN_ROOT/workspace-mesh-smoke/omnimind_workspace.bin
 ```
 
-O serviço da malha deve estar vivo (`/tmp/omnimind/run/mesh/state.sqlite`
+O serviço da malha deve estar vivo (`$OMNIMIND_RUN_ROOT/mesh/state.sqlite`
 crescendo). `--status` no mesmo `--state-dir` mostra `mesh_464d.cycle`,
 `sha256.payload` e `projection` sem escrever.
 
@@ -214,8 +222,8 @@ inválida`), sem módulo.
 ## 9. Evidência executada (2026-12-12, VM L4)
 
 Ambiente: `omnimind-mesh-service` real rodando
-(`--ticks 0 --interval-ms 1000 --state-dir /tmp/omnimind/run/mesh`, pid
-334533, run `mesh-18f08a1f797b7c00-51ac5`), `CARGO_TARGET_DIR=/tmp/omnimind/target-agent-m2`.
+(`--ticks 0 --interval-ms 1000 --state-dir $OMNIMIND_RUN_ROOT/mesh`, pid
+334533, run `mesh-18f08a1f797b7c00-51ac5`), `CARGO_TARGET_DIR=target`.
 
 ### Build e testes
 
@@ -234,8 +242,8 @@ cargo test -p omnimind-workspace-core -p omnimind-shm                           
 
 ```
 omnimind-workspace-service --ticks 3 --interval-ms 200 \
-  --state-dir /tmp/omnimind/run/workspace-mesh-smoke \
-  --shm-path  /tmp/omnimind/run/workspace-mesh-smoke/omnimind_workspace.bin
+  --state-dir $OMNIMIND_RUN_ROOT/workspace-mesh-smoke \
+  --shm-path  $OMNIMIND_RUN_ROOT/workspace-mesh-smoke/omnimind_workspace.bin
 cycle=1 ok=true status=operational modules=15 frame=47948B  verify=true dur=0.221s
 cycle=2 ok=true status=operational modules=15 frame=69427B  verify=true dur=0.073s
 cycle=3 ok=true status=operational modules=15 frame=91838B  verify=true dur=0.125s
@@ -277,7 +285,7 @@ workspace_snapshots: 3 linhas, mesh_json 5090–5097 B cada
   mesh_json.sha256.payload == metrics.domain.mesh_464d.sha256.payload  → true
 ```
 
-Frame `OMNIHOT1` (`/tmp/omnimind/run/workspace-mesh-smoke/omnimind_workspace.bin`):
+Frame `OMNIHOT1` (`$OMNIMIND_RUN_ROOT/workspace-mesh-smoke/omnimind_workspace.bin`):
 
 ```
 magic=OMNIHOT1  header_len=228  payload_len=91594
@@ -295,9 +303,9 @@ modules = 12×dodeca.* + host_signal + workspace_state + mesh.464d
 ### Ausência de malha (degraded, sem vetor)
 
 ```
-OMNI_MESH_STATE=/tmp/omnimind/run/does-not-exist/state.sqlite \
+OMNI_MESH_STATE=$OMNIMIND_RUN_ROOT/does-not-exist/state.sqlite \
   omnimind-workspace-service --ticks 1 --interval-ms 100 \
-  --state-dir /tmp/omnimind/run/workspace-mesh-absent2 …
+  --state-dir $OMNIMIND_RUN_ROOT/workspace-mesh-absent2 …
 cycle=1 ok=true status=degraded modules=14 frame=41997B verify=true   → exit 0
 ```
 
@@ -305,7 +313,7 @@ cycle=1 ok=true status=degraded modules=14 frame=41997B verify=true   → exit 0
 metrics.status=degraded  cycles_ok=1  last_success=true
 domain.mesh_464d = {status: degraded, published: false, cycle: null,
                     dim: 464, embedding_dim: 256, is_mesh_internal_z: false}
-reason = "/tmp/omnimind/run/does-not-exist/state.sqlite não existe;
+reason = "$OMNIMIND_RUN_ROOT/does-not-exist/state.sqlite não existe;
           …metrics.json não existe"
 degraded_reasons = ["mesh_state ausente/ilegível: …"]
 service_metrics: (cycle 1, mesh_cycle NULL, mesh_dim 464, mesh_sha256 NULL, degraded)

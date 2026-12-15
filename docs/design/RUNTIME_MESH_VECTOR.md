@@ -189,7 +189,7 @@ bytes exatos sem depender do parser.
 
 ## 8. Evidência executada (2026-12-12, VM L4, GPU L4)
 
-`CARGO_TARGET_DIR=/tmp/omnimind/target-agent-n`.
+`CARGO_TARGET_DIR=target`.
 
 ```
 cargo build --release -p omnimind-mesh --bin omnimind-mesh-service   → exit 0 (build=d577ee525cf7)
@@ -200,8 +200,8 @@ cargo test --release -p omnimind-mesh                                → 79 pass
 Smoke real de 3 ciclos (state dir isolado, release):
 
 ```
-$ omnimind-mesh-service --ticks 3 --interval-ms 300 --state-dir /tmp/omnimind/run/mesh-vector-final
-vetor z_464: /tmp/omnimind/run/mesh-vector-final/mesh_z_464.json (machine_id=omnimind-machine-v1:2a07fc857d19df8277d98f9c24067ae2 source=local_stable_dmi)
+$ omnimind-mesh-service --ticks 3 --interval-ms 300 --state-dir $OMNIMIND_RUN_ROOT/mesh-vector-final
+vetor z_464: $OMNIMIND_RUN_ROOT/mesh-vector-final/mesh_z_464.json (machine_id=omnimind-machine-v1:2a07fc857d19df8277d98f9c24067ae2 source=local_stable_dmi)
 cycle=1 status=operational norm_s=4.504260 res_N2=0.000e0 res_RC=0.000e0 w_orth=4.663e-15 parquet_ok=true vector_ok=true z464_sha=fd7a84df1b29d92d1b6d03dfb997b4aa59d949007113d3f3cf33e6a4c0076736 dur_ms=55.5
 cycle=2 status=operational norm_s=9.028185 res_N2=0.000e0 res_RC=0.000e0 w_orth=4.663e-15 parquet_ok=true vector_ok=true z464_sha=017ad409108c85d08cdaf482b24cdb84921116e5c755f9c0738b8e794befa136 dur_ms=61.7
 cycle=3 status=operational norm_s=8.047801 res_N2=0.000e0 res_RC=0.000e0 w_orth=4.663e-15 parquet_ok=true vector_ok=true z464_sha=cf7a4dfa12924577cabf89827ab8c5d06d39193b748c75dcf335675579b42cc5 dur_ms=61.1
@@ -257,16 +257,16 @@ domain.mesh_464d = {cycle:3, status:"real", vector_source:"mesh_published_z_464"
 
 ```bash
 # build + testes
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-n cargo build --release -p omnimind-mesh --bin omnimind-mesh-service
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-n cargo test -p omnimind-mesh
+CARGO_TARGET_DIR=target cargo build --release -p omnimind-mesh --bin omnimind-mesh-service
+CARGO_TARGET_DIR=target cargo test -p omnimind-mesh
 
 # publicar no state dir do runtime
-omnimind-mesh-service --ticks 0 --interval-ms 1000 --state-dir /tmp/omnimind/run/mesh
+omnimind-mesh-service --ticks 0 --interval-ms 1000 --state-dir $OMNIMIND_RUN_ROOT/mesh
 
 # auditar
-omnimind-mesh-service --status --state-dir /tmp/omnimind/run/mesh
-omnimind-mesh-service --vector-sha /tmp/omnimind/run/mesh/mesh_z_464.json
-lake_dump /tmp/omnimind/run/mesh
+omnimind-mesh-service --status --state-dir $OMNIMIND_RUN_ROOT/mesh
+omnimind-mesh-service --vector-sha $OMNIMIND_RUN_ROOT/mesh/mesh_z_464.json
+lake_dump $OMNIMIND_RUN_ROOT/mesh
 ```
 
 `OMNI_MACHINE_ID` sobrepõe a identidade de hardware (senão DMI + CPU + kernel +

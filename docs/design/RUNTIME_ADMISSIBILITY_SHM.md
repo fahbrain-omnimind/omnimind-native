@@ -1,7 +1,7 @@
 # Runtime: admissibilidade (`omnimind-admissibility`) e canal SHM (`omnimind-shm`)
 
 Serviços completos da onda 2 para o runtime nativo do OmniMind, conforme
-`docs/RUNTIME_CONTRACT.md`. **Fonte de verdade do algoritmo: kilombo**
+`docs/design/RUNTIME_CONTRACT.md`. **Fonte de verdade do algoritmo: kilombo**
 (`admissibility_registry.py`, `admissibility_observer.py`,
 `admissibility_federation.py`); não há Qdrant, não há baseline/dado do i5 e
 não há stub no caminho principal.
@@ -29,7 +29,7 @@ fonte real desta máquina; ausência vira `null`/`absent` + motivo:
 | entrada do registry | fonte real | como é medida |
 |---|---|---|
 | pesos de precisão → contadores de desativação | frame `OMNIHOT1` do workspace (`/dev/shm/omnimind_workspace.bin`) | norma L2 de cada módulo publicado; só módulos com nome de componente admissível (`innovation`, `surprise`, `relevance`, `trauma`, `excess`, `regulatory`, `sinthome`, `delta`, `psi`, `embedding_psi`) entram — nenhum nome é reinterpretado |
-| indeterminacy neutrosófica → ativação de faces | `dodecatiad_live.json` da federação (`/tmp/omnimind/run/integration-loop/federation/dodecatiad_live.json`) | as 12 faces (`phi`, `psi`, `sigma`, `epsilon`, `lambda_vibration`, `blit_axe`, `plitogenic_contradiction`, `aleph_resonance`, `maat_balance`, `omega_teleology`, `gamma_flow`, `zeta_void`) lidas das casas; `I = |x_t − x_{t−1}| / (|x_t| + |x_{t−1}|)` entre leituras consecutivas |
+| indeterminacy neutrosófica → ativação de faces | `dodecatiad_live.json` da federação (`$OMNIMIND_RUN_ROOT/integration-loop/federation/dodecatiad_live.json`) | as 12 faces (`phi`, `psi`, `sigma`, `epsilon`, `lambda_vibration`, `blit_axe`, `plitogenic_contradiction`, `aleph_resonance`, `maat_balance`, `omega_teleology`, `gamma_flow`, `zeta_void`) lidas das casas; `I = |x_t − x_{t−1}| / (|x_t| + |x_{t−1}|)` entre leituras consecutivas |
 | causalidade → pathways | séries medidas por ciclo (normas de módulos + casas + `/proc`) | correlação de Pearson `source[t−1] → target[t]`, emitida só com ≥ 8 pares finitos; **não é teste F de Granger** (documentado no `domain`) |
 | latências rizomáticas → z-score | latências reais das leituras (frame, dodecatíade, `/proc`) | `update_from_rizomatic` do kilombo (log1p + L2 + z-score), `z` só a partir de 8 amostras |
 
@@ -63,7 +63,7 @@ sai **sem escrever** (só aceita flags de caminho).
 
 ### 1.3 Estado e persistência
 
-`/tmp/omnimind/run/admissibility/`:
+`$OMNIMIND_RUN_ROOT/admissibility/`:
 
 | arquivo | conteúdo |
 |---|---|
@@ -138,7 +138,7 @@ omnimind-shm-service [--ticks N] [--interval-ms MS] [--state-dir PATH]
     [--workspace-shm-path PATH] [--workspace-max-bytes N] [--once] [--status]
 ```
 
-`/tmp/omnimind/run/shm/`: `state.sqlite` (WAL: `service_runs`,
+`$OMNIMIND_RUN_ROOT/shm/`: `state.sqlite` (WAL: `service_runs`,
 `service_metrics`, `shm_frames`, `service_state`), `metrics.json`,
 `service.json`. `shm_frames` guarda por ciclo: status/ok, ciclo/módulos/bytes/
 SHA-256 do frame, região, verificação, host (CPU/RAM/load), canal do workspace
@@ -165,9 +165,9 @@ SHA-256 do frame, região, verificação, host (CPU/RAM/load), canal do workspac
 ## 3. Testes
 
 ```bash
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-l cargo test -p omnimind-admissibility
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-l cargo test -p omnimind-shm
-CARGO_TARGET_DIR=/tmp/omnimind/target-agent-l cargo build --release \
+CARGO_TARGET_DIR=target cargo test -p omnimind-admissibility
+CARGO_TARGET_DIR=target cargo test -p omnimind-shm
+CARGO_TARGET_DIR=target cargo build --release \
     -p omnimind-admissibility -p omnimind-shm --bins
 ```
 
@@ -217,7 +217,7 @@ Workspace (ciclo 267, 14 módulos, SHA-256 `9fd2ab54…`) e federação (ciclo 7
 
 ```text
 $ omnimind-admissibility-service --ticks 3 --interval-ms 50 \
-      --state-dir /tmp/omnimind/run/admissibility
+      --state-dir $OMNIMIND_RUN_ROOT/admissibility
 [omnimind-admissibility-service] cycle=1 status=operational changed=false reason=no_change history=2 active={c:10,f:12,p:2} frame=true dodec=746 parquet=true dur_ms=239.603
 [omnimind-admissibility-service] cycle=2 status=operational changed=false reason=no_change history=3 active={c:10,f:12,p:2} frame=true dodec=746 parquet=true dur_ms=257.834
 [omnimind-admissibility-service] cycle=3 status=operational changed=false reason=no_change history=4 active={c:10,f:12,p:2} frame=true dodec=747 parquet=true dur_ms=384.856
@@ -275,7 +275,7 @@ DB service_runs: ('terminated', ended_at!=NULL)
 ### 4.2 SHM
 
 ```text
-$ omnimind-shm-service --ticks 3 --interval-ms 50 --state-dir /tmp/omnimind/run/shm \
+$ omnimind-shm-service --ticks 3 --interval-ms 50 --state-dir $OMNIMIND_RUN_ROOT/shm \
       --shm-path /dev/shm/omnimind_shm_service.bin \
       --workspace-shm-path /dev/shm/omnimind_workspace.bin
 [omnimind-shm-service] cycle=1 status=operational frame_cycle=1 modules=5 bytes=589 sha256=3b9d5d1b… verified=true workspace=268 dur_ms=363.601
@@ -336,5 +336,5 @@ serviço prova que o segundo não é reescrito.
 - z rizomático só aparece com 8 amostras (paridade i5); antes disso, `reason`.
 - O serviço de shm não publica no canal do workspace nem cria/Qdrant algum;
   Parquet não é emitido por ele porque o canal de troca dele é o próprio frame.
-- Build/testes usam `CARGO_TARGET_DIR=/tmp/omnimind/target-agent-l`; nenhum
+- Build/testes usam `CARGO_TARGET_DIR=target`; nenhum
   commit/push foi feito.

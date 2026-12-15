@@ -28,7 +28,7 @@ supervisorctl status
 ```
 
 Programas: integration-loop, workspace, kernel-core, mesh. Logs em
-`/tmp/omnimind/run/<run_id>/supervisor.log`. Parada graciosa:
+`$OMNIMIND_RUN_ROOT/<run_id>/supervisor.log`. Parada graciosa:
 `supervisorctl stop omnimind:*` (SIGTERM, `stopwaitsecs=15`).
 
 ## 3. Máquina real — systemd
@@ -51,12 +51,12 @@ Em máquina real, o state dir deve ser persistente (`/var/lib/omnimind`), não
 ## 4. Script (fallback)
 
 `scripts/omnimind_vm_supervisor.sh start|stop|status|restart|logs|aggregate`
-usa PID files em `/tmp/omnimind/run/<run_id>`; serve para debug e para
+usa PID files em `$OMNIMIND_RUN_ROOT/<run_id>`; serve para debug e para
 ambientes sem `supervisord` nem systemd.
 
 ## 5. Regras dual-live
 
-1. Mesmos binários e mesmos contratos (`docs/RUNTIME_CONTRACT.md`).
+1. Mesmos binários e mesmos contratos (`docs/design/RUNTIME_CONTRACT.md`).
 2. Mesmo `state.sqlite`/Parquet por serviço; não apontar dois gerentes para o
    mesmo state dir.
 3. Ao trocar de gerente: `stop` no antigo, confirme `pgrep` vazio, `start` no
