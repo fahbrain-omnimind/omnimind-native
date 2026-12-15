@@ -79,7 +79,7 @@ SQLITE_SUFFIXES = {".sqlite", ".sqlite3", ".db"}
 PARQUET_SUFFIXES = {".parquet"}
 BINARY_SUFFIXES = {".npz", ".npy", ".bin", ".gguf", ".safetensors", ".so", ".o", ".a"}
 EXCLUDE_DEFAULTS = (
-    "*.tmp", "*.part", "*.swp", "*~", ".git/**", "**/.git/**", "target/**",
+    "*.tmp", "**/*.tmp", "*.tmp.*", "**/*.tmp.*", "*.part", "*.swp", "*~", ".git/**", "**/.git/**", "target/**",
     "**/target/**", "node_modules/**", "**/node_modules/**", "__pycache__/**",
     "**/__pycache__/**", ".venv/**", "**/.venv/**", "venv/**", "**/venv/**",
     "*.log", "**/*.log", "*token*", "**/*token*", "*secret*", "**/*secret*",

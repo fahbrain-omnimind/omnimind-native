@@ -12,6 +12,8 @@ BACKUP_ROOT="${OMNI_BACKUP_ROOT:-}"
 MODE="${OMNI_SUPERVISOR_MODE:-auto}"
 BUILD=1
 RESTORE=1
+PYTHON_ENV=1
+VERIFY=0
 
 usage() { sed -n '2,12p' "$0"; exit 2; }
 while [[ $# -gt 0 ]]; do
@@ -20,6 +22,8 @@ while [[ $# -gt 0 ]]; do
     --backup-root) BACKUP_ROOT="${2:?}"; shift 2 ;;
     --no-build) BUILD=0; shift ;;
     --no-restore) RESTORE=0; shift ;;
+    --no-python) PYTHON_ENV=0; shift ;;
+    --verify) VERIFY=1; shift ;;
     --supervisor|--script|--systemd) MODE="${1#--}"; shift ;;
     -h|--help) usage ;;
     *) echo "argumento desconhecido: $1" >&2; usage ;;
@@ -35,9 +39,23 @@ echo "root:   $ROOT"
 echo "state:  $STATE"
 echo "backup: ${BACKUP_ROOT:-<não informado>}"
 
+if [[ "$PYTHON_ENV" == "1" ]] && command -v uv >/dev/null 2>&1; then
+  echo "== 1. python venvs (sistema + pyphi CPU) =="
+  if [[ -x "$ROOT/scripts/omnimind_python_env.sh" ]]; then
+    bash "$ROOT/scripts/omnimind_python_env.sh"
+  fi
+  PYPHI_VENV="${OMNI_PYPHI_VENV:-/content/venvs/pyphi}"
+  PY313="$(command -v python3.13 || true)"
+  if [[ -n "$PY313" && -f "$ROOT/requirements-iit4.txt" ]]; then
+    uv venv --python "$PY313" "$PYPHI_VENV"
+    uv pip install --python "$PYPHI_VENV/bin/python" -r "$ROOT/requirements-iit4.txt"
+    echo "pyphi venv: $PYPHI_VENV ($("$PYPHI_VENV/bin/python" -V 2>&1))"
+  fi
+fi
+
 if [[ "$BUILD" == "1" ]]; then
   command -v cargo >/dev/null || { echo "cargo ausente (source ~/.cargo/env)" >&2; exit 1; }
-  echo "== build release =="
+  echo "== 2. build release =="
   cargo build --release -p omnimind-integration-loop --bin omnimind-integration-loop-service
   cargo build --release -p omnimind-workspace-core --bin omnimind-workspace-service
   cargo build --release -p omnimind-kernel-core --bin omnimind-kernel-core-service
@@ -88,6 +106,16 @@ elif command -v supervisord >/dev/null 2>&1; then
   echo "Exemplo de unit: deploy/systemd/omnimind-*.service"
 else
   "$ROOT/scripts/omnimind_vm_supervisor.sh" start all || true
+fi
+
+if [[ "$VERIFY" == "1" ]]; then
+  echo "== 5. verificação pós-subida =="
+  "$ROOT/scripts/omnimind_vm_supervisor.sh" status all || true
+  bash "$ROOT/scripts/security_check.sh"
+  SYS_PY="${OMNI_VENV:-/content/venvs/omnimind}/bin/python"
+  if [[ -x "$SYS_PY" ]] && "$SYS_PY" -m pytest --version >/dev/null 2>&1; then
+    "$SYS_PY" -m pytest "$ROOT/tests/test_erika_server.py" "$ROOT/tests/test_knowledge.py" -q
+  fi
 fi
 
 echo "pronto. doctor: scripts/omnimind_runtime_doctor.py --interval 3"
