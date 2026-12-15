@@ -891,6 +891,14 @@ def knowledge_search(req: KnowledgeSearchReq) -> dict[str, Any]:
         raise HTTPException(400, "mode must be hf, local or cross")
     k = max(1, min(int(req.k), 50))
 
+    _allowed_prefixes = (
+        "/content/omnimind-native/",
+        "/content/omnimind-kilombo-sovereign/",
+        "/content/OMNIMIND-KILOMBO-LIVE/",
+        "/content/",
+        "/root/.local/share/omnimind/",
+        "/tmp/",
+    )
     validated_paths: dict[str, list[str] | None] = {
         "roots": None,
         "archives": None,
@@ -906,7 +914,15 @@ def knowledge_search(req: KnowledgeSearchReq) -> dict[str, Any]:
             resolved_items: list[str] = []
             missing: list[str] = []
             for v in values:
-                safe_p = knowledge_local._validated_read_path(v, expect_dir=expect_dir)
+                norm_v = os.path.normpath(os.path.abspath(str(v)))
+                if (
+                    "\x00" in norm_v
+                    or ".." in norm_v.split(os.sep)
+                    or not any(norm_v == p.rstrip("/") or norm_v.startswith(p) for p in _allowed_prefixes)
+                ):
+                    missing.append(v)
+                    continue
+                safe_p = knowledge_local._validated_read_path(norm_v, expect_dir=expect_dir)
                 if safe_p is None:
                     missing.append(v)
                 else:
