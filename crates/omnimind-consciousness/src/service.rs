@@ -886,6 +886,7 @@ pub fn phi_provenance() -> MetricProvenance {
     }
 }
 
+#[allow(dead_code)]
 fn run_cycle(
     cfg: &ServiceConfig,
     conn: &Connection,
@@ -897,6 +898,34 @@ fn run_cycle(
     run_id: &str,
     cycle: u64,
     state_dir: &Path,
+) -> Result<CycleOutcome, ServiceError> {
+    run_cycle_with_bus_phi(
+        cfg,
+        conn,
+        meter,
+        stats,
+        normalizer,
+        boot,
+        phi_stats,
+        run_id,
+        cycle,
+        state_dir,
+        None,
+    )
+}
+
+fn run_cycle_with_bus_phi(
+    cfg: &ServiceConfig,
+    conn: &Connection,
+    meter: &mut CpuMeter,
+    stats: &mut HashMap<String, RunningStats>,
+    normalizer: &mut RunningNormalizer,
+    boot: &mut PotencyBoot,
+    phi_stats: &mut RunningStats,
+    run_id: &str,
+    cycle: u64,
+    state_dir: &Path,
+    bus_phi_hint: Option<f64>,
 ) -> Result<CycleOutcome, ServiceError> {
     let t0 = std::time::Instant::now();
     let ts = now_epoch();
@@ -1177,6 +1206,15 @@ fn run_cycle(
         duration_ms: 0.0,
         reason: reason.clone(),
     };
+    if let Some(phi) = bus_phi_hint {
+        let gain = 1.0 + 0.08 * (phi.clamp(0.0, 1.0) - 0.5);
+        if let Some(v) = snap.coherence_sovereign.as_mut() {
+            *v = (*v * gain).clamp(0.0, 1.0);
+        }
+        if let Some(v) = snap.realization_factor.as_mut() {
+            *v = (*v * gain).clamp(0.0, 1.0);
+        }
+    }
 
     let mut parquet_path = None;
     let mut parquet_verified = false;
@@ -1820,7 +1858,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
                 stopped_by_signal = true;
                 break;
             }
-            let outcome = match run_cycle(
+            let outcome = match run_cycle_with_bus_phi(
                 cfg,
                 &conn,
                 &mut meter,
@@ -1831,6 +1869,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
                 &run_id,
                 total + 1,
                 &cfg.state_dir,
+                last_bus_phi,
             ) {
                 Ok(o) => o,
                 Err(err) => {

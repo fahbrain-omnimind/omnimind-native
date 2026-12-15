@@ -812,6 +812,7 @@ pub struct CycleOutcome {
     pub baseline_warmup: usize,
 }
 
+#[allow(dead_code)]
 fn run_cycle(
     cfg: &ServiceConfig,
     meter: &mut CpuMeter,
@@ -819,6 +820,18 @@ fn run_cycle(
     run_id: &str,
     cycle: u32,
     state_dir: &Path,
+) -> Result<CycleOutcome, ServiceError> {
+    run_cycle_with_bus_phi(cfg, meter, baselines, run_id, cycle, state_dir, None)
+}
+
+fn run_cycle_with_bus_phi(
+    cfg: &ServiceConfig,
+    meter: &mut CpuMeter,
+    baselines: &mut [Baseline; BASAL_COUNT],
+    run_id: &str,
+    cycle: u32,
+    state_dir: &Path,
+    bus_phi_hint: Option<f64>,
 ) -> Result<CycleOutcome, ServiceError> {
     let t0 = std::time::Instant::now();
     let ts = now_epoch();
@@ -964,6 +977,14 @@ fn run_cycle(
     raw28.push(mean_basal);
     raw28.push(max_basal);
     raw28.push(f64::from(bcounts[1]) / BASAL_COUNT as f64);
+    if let Some(phi) = bus_phi_hint {
+        let gain = 1.0 + 0.10 * (phi.clamp(0.0, 1.0) - 0.5);
+        for slot in raw28.iter_mut().take(25) {
+            if slot.is_finite() {
+                *slot *= gain;
+            }
+        }
+    }
     let frame28 = normalize_affect_frame_28d(&raw28);
     let frame28_norm = frame28.iter().map(|v| v * v).sum::<f64>().sqrt();
     let frame28_entropy = shannon_entropy_f64(&frame28);
@@ -1686,13 +1707,14 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             stopped_by_signal = true;
             break;
         }
-        let outcome = match run_cycle(
+        let outcome = match run_cycle_with_bus_phi(
             cfg,
             &mut meter,
             &mut baselines,
             &run_id,
             (total + 1) as u32,
             &cfg.state_dir,
+            last_bus_phi,
         ) {
             Ok(o) => o,
             Err(err) => {
