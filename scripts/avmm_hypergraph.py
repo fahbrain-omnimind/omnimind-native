@@ -441,7 +441,7 @@ def main() -> int:
         "nodes": nodes,
         "edges": edges,
         "stats": {**hf_stats, **local_stats},
-        "policy": "docs/AVMM_DATA_POLICY.md",
+        "policy": "docs/design/AVMM_DATA_POLICY.md",
     }
 
     # Self-sanitize the JSON payload before writing.

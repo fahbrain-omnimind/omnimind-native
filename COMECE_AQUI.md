@@ -2,7 +2,7 @@
 
 > **Política do i5:** o i5 é apenas referência de estudo/código. Não valide
 > este runtime contra o i5, não importe bancos/baseline dele. A máquina de
-> registro é esta VM (ou guest QEMU preparado). Ver `docs/I5_POLICY.md`.
+> registro é esta VM (ou guest QEMU preparado). Ver `docs/design/I5_POLICY.md`.
 
 > Guia rápido construído a partir das dificuldades **reais** encontradas na instalação
 > em VM Google Colab (2026-12-08). Leia antes de qualquer build.
@@ -113,7 +113,7 @@ para testes. Ver `QEMU_KERNEL_MODULE.md` e `PORTING_LOG.md` (fase 3) para o flux
 
 **Sem KVM nesta VM:** `/dev/kvm` não existe; use TCG, que é o acelerador padrão
 (`-accel tcg,thread=multi,tb-size=256 -cpu max`). Receita de boot verificada em
-2026-12-09 (kernel 6.6.134 sob TCG, 2 vCPUs) em `docs/QEMU_TCG_NO_KVM.md`.
+2026-12-09 (kernel 6.6.134 sob TCG, 2 vCPUs) em `docs/design/QEMU_TCG_NO_KVM.md`.
 
 ```bash
 sudo apt-get install -y qemu-system-x86 qemu-utils   # pacote correto no Ubuntu/Colab
@@ -156,7 +156,7 @@ Os dois projetos se complementam:
 O crate `omnimind-shadow` agora tem um bridge **opt-in** que escreve o
 `packed_tryte` do `ShadowVerdict` no shim `/proc/omnimind/ternary` e valida o
 readback em `/proc/omnimind/ternary_state`. Guia completo:
-`docs/KERNEL_TERNARY_BRIDGE.md`; exemplos: `configs/kernel_ternary/*.env.example`.
+`docs/design/KERNEL_TERNARY_BRIDGE.md`; exemplos: `configs/kernel_ternary/*.env.example`.
 
 - **Desligada por padrão** — sem env/flag o daemon nunca toca os proc files.
 - Ligar: `OMNIMIND_KERNEL_TERNARY=vm` (ou `local`/`native`), ou
@@ -174,8 +174,8 @@ em `/tmp/omnimind/omnimind/ternary*`) e o modelo de máquina ternária (trits
 `-1/0/+1` com Kleene). Não é servidor de inferência GGUF — o modelo Erika 27B
 qwen35 Q4_K_M roda upstream via `ERIKA_UPSTREAM_URL` (`:8098`).
 
-- Guia: `docs/ERIKA_SERVER_INTEGRATION.md`; análise de capacidade/métodos do
-  Erika no `omni_worker`: `docs/ERIKA_GGUF_ANALYSIS.md` (sem copiar código Python
+- Guia: `docs/design/ERIKA_SERVER_INTEGRATION.md`; análise de capacidade/métodos do
+  Erika no `omni_worker`: `docs/design/ERIKA_GGUF_ANALYSIS.md` (sem copiar código Python
   e sem crate Rust no `omni_worker`).
 - Principais rotas: `/daemon/tick`, `/kernel/ternary` (write com readback),
   `/production/state`, `/machine/ternary`, `/erika/activations`,
@@ -187,7 +187,7 @@ qwen35 Q4_K_M roda upstream via `ERIKA_UPSTREAM_URL` (`:8098`).
 - Knowledge search/cross read-only: `knowledge/` (DuckDB/httpfs para Parquet
   público, textos/arquivos/SQLite/Parquet local), CLI
   `scripts/erika_knowledge_search.py` e rotas `/knowledge/*`; 9 testes de
-  lanes/política/CLI + 3 de endpoint. Guia: `docs/KNOWLEDGE_SEARCH.md`;
+  lanes/política/CLI + 3 de endpoint. Guia: `docs/design/KNOWLEDGE_SEARCH.md`;
   smoke HF: `scripts/smoke_knowledge_hf.sh`. É lexical/read-only, sem
   vector DB/semântica; hardening (auth/rate) e integração profunda continuam
   pendentes.
@@ -215,14 +215,14 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   nos dois DBs; auditor valida a versão. Nova mudança de schema = nova entrada
   em `GemeloStorage::MIGRATIONS` (Rust) ou `MIGRATIONS` (Python), nunca editar
   migração aplicada.
-- Supervisor **dual-mode** (`docs/SUPERVISOR_DUAL_MODE.md`): i5 bare metal com
+- Supervisor **dual-mode** (`docs/design/SUPERVISOR_DUAL_MODE.md`): i5 bare metal com
   systemd (unidades + `install-systemd`) e VM/Colab em loop (processos,
   health, backoff, circuit breaker, auditoria). Kernel ternário mantém dual:
   `proc` (readback real) vs `simulated` (echo explícito), com `auto` caindo para
   simulado quando não houver `/proc` e `--kernel-mode proc` falhando se
   obrigado. Teste de demo: loop + simulated ok (280→280, `simulated`),
   `once` sem órfãos.
-- MCP read-only (`mcp/omnimind_state_mcp.py`, `docs/MCP_STATE_READONLY.md`):
+- MCP read-only (`mcp/omnimind_state_mcp.py`, `docs/design/MCP_STATE_READONLY.md`):
   kernel/SQLite/GGUF/NPZ sem escrita; SQLite em `mode=ro` com whitelist de
   statements; NPZ só resumo. 8 testes. Modelo real: qwen35, 65 camadas,
   5120/17408, 24/4, rope 64, ctx 262144, ~27.321B params, 16,81 GB Q4_K_M.
@@ -232,15 +232,15 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   (38 no conjunto explícito).
 - Builder de steering (`scripts/build_steer_matrix.py`, 4 testes): formato
   12B + n_layers×hidden_dim f32; upstream 464D → 5120 é experimental e exige
-  `--allow-experimental-upstream` (ver `docs/STEER_MATRIX.md`).
+  `--allow-experimental-upstream` (ver `docs/design/STEER_MATRIX.md`).
 - Exportador nativo MPS→NPZ (`omnimind-mps-export`): paridade vs Python em
   64×5120 (max diff 0.0013), NPZ `vectors` (64,5120) f16; launcher GPU 27B
   (`scripts/run_erika_27b.sh`) smoke validado. **Extração completa/port do
   servidor Python→nativo continua smoke/pendente** — ver
-  `docs/STATUS_2026-12-10.md` e `docs/PYTHON_NATIVE_PORT.md`.
+  `docs/STATUS_2026-12-10.md` e `docs/design/PYTHON_NATIVE_PORT.md`.
 - Extração validada com `llama-server` + patch `cb_eval`: MPS/NPZ 64×5120
   (bloco 64 é MTP/nextn, fora do principal), métricas MPS no telemetry do
-  servidor Erika. Ver `docs/ERIKA_27B_EXTRACTION.md`.
+  servidor Erika. Ver `docs/design/ERIKA_27B_EXTRACTION.md`.
 - Lab: `WITH_DAEMON=1 scripts/qemu_ternary_lab.sh full` exige edge OK e desliga
   o guest com `poweroff -f` (sem panic). O log do daemon in-guest ainda não é
   capturado (INFO não bloqueante); o caminho daemon→proc→SQLite é validado
@@ -259,7 +259,7 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   (ALSA headless) / 0 FAIL. Mitigações (desativar áudio no cliente, backend
   dummy/null, `--device /dev/snd` só se houver áudio real) e o que enviar
   (stderr completo, versão, `ps`/`pstree`, `env`): 
-  `docs/ALSA_INTERFACE_DIAGNOSIS.md`. Não confirmado/fixado aqui.
+  `docs/design/` (diagnósticos ALSA internos arquivados). Não confirmado/fixado aqui.
 
 ## 14. Runtime VM 2026-12-12 — serviços, supervisor e malha
 
@@ -278,19 +278,19 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   malha 464D grava SQLite + Parquet. O caminho nativo é Parquet, **não Qdrant**.
 - Supervisor na VM: `supervisord` (`/etc/supervisor/conf.d/omnimind.conf`);
   máquina real: systemd (`deploy/systemd`); fallback: script. Ver
-  `docs/RUNTIME_DUAL_MODE.md` e `scripts/omnimind_dual_mode.sh`.
+  `docs/design/RUNTIME_DUAL_MODE.md` e `scripts/omnimind_dual_mode.sh`.
 - Doctor de liveness: `scripts/omnimind_runtime_doctor.py` (PID, ciclos, DB
   crescendo, integridade, frame/malha, honestidade). Estado atual:
   `OVERALL operational`.
 - `/proc/omnimind` ausente no container **não é degradação**: a função é
   suprida por `/proc` nativo (`mode=vm_native_proc`); kernel-space real fica
-  para guest QEMU TCG ou máquina real futura (`docs/VM_REALITY_QEMU.md`).
+  para guest QEMU TCG ou máquina real futura (`docs/design/VM_REALITY_QEMU.md`).
 - Dependências Python: `requirements.txt` (runtime) e `requirements-ci.txt`
   (CI), com numpy/pandas/pyarrow/duckdb/fastapi/uvicorn/httpx/pydantic/
   huggingface_hub/scipy.
-- Mapa conceito→operador→dado bio/neuro→módulo: `docs/PSYCHOANALYTIC_NETWORK_MAP.md`
-  (malha 464D) e `docs/PSYCHOANALYTIC_SYSTEM_MAP.md` (sistema total, 4 planos,
+- Mapa conceito→operador→dado bio/neuro→módulo: `docs/design/PSYCHOANALYTIC_NETWORK_MAP.md`
+  (malha 464D) e `docs/design/PSYCHOANALYTIC_SYSTEM_MAP.md` (sistema total, 4 planos,
   40 linhas, módulos fora do mesh e interfaces neuro/brain).
-- Documentos de referência: `README.md`, `docs/RUNTIME_CONTRACT.md`,
-  `docs/RUNTIME_LIVENESS_TESTS.md`, `docs/RUNTIME_DODECATIAD_WORKSPACE.md`,
-  `docs/RUNTIME_DODECATIAD_PARQUET.md`, `docs/RUNTIME_MESH.md`.
+- Documentos de referência: `README.md`, `docs/design/RUNTIME_CONTRACT.md`,
+  `docs/design/RUNTIME_LIVENESS_TESTS.md`, `docs/design/RUNTIME_DODECATIAD_WORKSPACE.md`,
+  `docs/design/RUNTIME_DODECATIAD_PARQUET.md`, `docs/design/RUNTIME_MESH.md`.

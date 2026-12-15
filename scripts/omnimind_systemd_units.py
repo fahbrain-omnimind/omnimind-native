@@ -69,7 +69,7 @@ def unit_for(row: list[str], root: Path, run_root: Path, target_dir: Path) -> st
     exec_start = f"{target_dir}/release/{binary} {args}".strip()
     return f"""[Unit]
 Description=OmniMind {run_id} ({service})
-Documentation=file://{root}/docs/RUNTIME_VM.md
+Documentation=file://{root}/docs/design/RUNTIME_VM.md
 After=network-online.target
 Wants=network-online.target
 

@@ -5,8 +5,8 @@ Real Spatial Cone-Search Crossmatch (SDSS DR17 x ESA Euclid DR1 x Vera C. Rubin 
 and Bilinear/CCA Subspace Bridge (Astro-Physical 384D <-> Semantic Text 384D).
 
 Outputs:
-  - /content/omnimind-native/docs/HYPOTHESES_H1_H6_AND_SPATIAL_CROSSMATCH_2026.md
-  - /content/omnimind-native/docs/hypotheses_h1_h6_results.json
+  - /content/omnimind-native/docs/papers/HYPOTHESES_H1_H6_AND_SPATIAL_CROSSMATCH_2026.md
+  - /content/omnimind-native/docs/papers/hypotheses_h1_h6_results.json
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ from scipy.spatial import cKDTree
 SDSS_DIR = Path("/content/hf_data/omnimind-sdss-parquets")
 RUBIN_DIR = Path("/content/hf_data/omnimind-vera-rubin-euclid-parquets")
 ACERVO_DIR = Path("/content/hf_data/omnimind-acervo-livros")
-OUT_JSON = Path("/content/omnimind-native/docs/hypotheses_h1_h6_results.json")
-OUT_MD = Path("/content/omnimind-native/docs/HYPOTHESES_H1_H6_AND_SPATIAL_CROSSMATCH_2026.md")
+OUT_JSON = Path("/content/omnimind-native/docs/papers/hypotheses_h1_h6_results.json")
+OUT_MD = Path("/content/omnimind-native/docs/papers/HYPOTHESES_H1_H6_AND_SPATIAL_CROSSMATCH_2026.md")
 
 
 def radec_to_xyz(ra_deg: np.ndarray, dec_deg: np.ndarray) -> np.ndarray:

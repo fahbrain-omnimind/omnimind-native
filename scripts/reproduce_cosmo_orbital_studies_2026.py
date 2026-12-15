@@ -30,8 +30,8 @@ from scipy import stats
 
 SDSS_DIR = Path("/content/hf_data/omnimind-sdss-parquets")
 RUBIN_DIR = Path("/content/hf_data/omnimind-vera-rubin-euclid-parquets")
-OUT_JSON = Path("/content/omnimind-native/docs/cosmo_astro_orbital_reproduction_results.json")
-OUT_MD = Path("/content/omnimind-native/docs/COSMO_ASTRO_ORBITAL_REPRODUCTION_NEW_DATA.md")
+OUT_JSON = Path("/content/omnimind-native/docs/papers/cosmo_astro_orbital_reproduction_results.json")
+OUT_MD = Path("/content/omnimind-native/docs/papers/COSMO_ASTRO_ORBITAL_REPRODUCTION_NEW_DATA.md")
 
 
 def shannon_norm_entropy(counts: List[int]) -> float:

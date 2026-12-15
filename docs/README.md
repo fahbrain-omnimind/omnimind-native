@@ -19,13 +19,13 @@ Legend: **P1–P7** = `dlport` scientific ports; **Dunker** = 5-level mediation 
 | [`QEMU_KERNEL_MODULE.md`](../QEMU_KERNEL_MODULE.md) | QEMU kernel module / Módulo de kernel QEMU | `qemu_kernel_module`, `ivshmem-plain`, `/proc/omnimind` and eBPF constraints. |
 | [`GIT_SYNC.md`](../GIT_SYNC.md) | Git/HuggingFace sync / Sincronização Git/HF | Repository, parquet and upstream sync rules. |
 | [`PORTING_LOG.md`](../PORTING_LOG.md) | Porting log / Log de port | Phase-by-phase history of the Python → Rust/C++ port. |
-| [`docs/RUNTIME_CONTRACT.md`](RUNTIME_CONTRACT.md) | Runtime contract / Contrato de runtime | Daemon contracts, state layout and boundaries between components. |
-| [`docs/RUNTIME_VM.md`](RUNTIME_VM.md) | VM reality / Realidade da VM | What runs where, VM limits and the native `/proc` mode. |
-| [`docs/PUBLIC_PRIVATE_SEPARATION.md`](PUBLIC_PRIVATE_SEPARATION.md) | Public/private separation / Separação público-privado | Code vs state/backup roots, per-tenant data and secrets. |
-| [`docs/I5_POLICY.md`](I5_POLICY.md) | i5 policy / Política i5 | How i5 hardware is used (and not used) as a reference machine. |
+| [`docs/design/RUNTIME_CONTRACT.md`](design/RUNTIME_CONTRACT.md) | Runtime contract / Contrato de runtime | Daemon contracts, state layout and boundaries between components. |
+| [`docs/design/RUNTIME_VM.md`](design/RUNTIME_VM.md) | VM reality / Realidade da VM | What runs where, VM limits and the native `/proc` mode. |
+| [`docs/design/PUBLIC_PRIVATE_SEPARATION.md`](design/PUBLIC_PRIVATE_SEPARATION.md) | Public/private separation / Separação público-privado | Code vs state/backup roots, per-tenant data and secrets. |
+| [`docs/design/I5_POLICY.md`](design/I5_POLICY.md) | i5 policy / Política i5 | How i5 hardware is used (and not used) as a reference machine. |
 
-Additional long-form docs live in this directory (e.g. `CONTENT_POLICY.md`,
-`PSYCHOANALYTIC_NETWORK_MAP.md`, `PSYCHOANALYTIC_SYSTEM_MAP.md`, `SUPERVISOR_DUAL_MODE.md`);
+Additional long-form docs live in this directory (e.g. `design/CONTENT_POLICY.md`,
+`design/PSYCHOANALYTIC_NETWORK_MAP.md`, `design/PSYCHOANALYTIC_SYSTEM_MAP.md`, `design/SUPERVISOR_DUAL_MODE.md`);
 they are public engineering material unless clearly marked archival.
 
 ## Archived / Historical & Internal Audit Notes / Arquivados e Notas internas de auditoria
@@ -46,7 +46,7 @@ current runtime references.
   snapshots of a point in time.
 
 Treat archival material as evidence of past state, never as the current contract;
-for behavior use `docs/RUNTIME_CONTRACT.md`, `docs/RUNTIME_VM.md` and the README.
+for behavior use `docs/design/RUNTIME_CONTRACT.md`, `docs/design/RUNTIME_VM.md` and the README.
 
 ## Project files
 

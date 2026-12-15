@@ -10,8 +10,8 @@ axe, cplit, aleph, maat, omega, gamma, zeta, isfet, rekh, seshet) — across:
   5. ESA Euclid DR1 QSO Candidates (56,055 rank-1 objects on HuggingFace) + 31 High-z Quasars (6.6 < z < 7.8)
 
 Outputs:
-  - /content/omnimind-native/docs/D15_ALL_15_ELEMENTS_PROFILES_2026.md
-  - /content/omnimind-native/docs/d15_15elements_profiles_2026.json
+  - /content/omnimind-native/docs/reports_runtime/D15_ALL_15_ELEMENTS_PROFILES_2026.md
+  - /content/omnimind-native/docs/reports_runtime/d15_15elements_profiles_2026.json
 """
 
 from __future__ import annotations
@@ -27,8 +27,8 @@ import numpy as np
 
 SDSS_DIR = Path("/content/hf_data/omnimind-sdss-parquets")
 RUBIN_DIR = Path("/content/hf_data/omnimind-vera-rubin-euclid-parquets")
-OUT_MD = Path("/content/omnimind-native/docs/D15_ALL_15_ELEMENTS_PROFILES_2026.md")
-OUT_JSON = Path("/content/omnimind-native/docs/d15_15elements_profiles_2026.json")
+OUT_MD = Path("/content/omnimind-native/docs/reports_runtime/D15_ALL_15_ELEMENTS_PROFILES_2026.md")
+OUT_JSON = Path("/content/omnimind-native/docs/reports_runtime/d15_15elements_profiles_2026.json")
 
 D15_ELEMENTS = [
     "phi",

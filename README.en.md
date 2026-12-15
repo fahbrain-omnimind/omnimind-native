@@ -33,7 +33,7 @@ validation environment.
 
 What does not run in the VM because of container limits (no `CAP_SYS_MODULE`,
 no running kernel headers, no `/dev/kvm`, no systemd) goes to QEMU TCG guest or
-to the real machine. See `docs/QEMU_TCG_NO_KVM.md` and `docs/RUNTIME_VM.md`.
+to the real machine. See `docs/design/QEMU_TCG_NO_KVM.md` and `docs/design/RUNTIME_VM.md`.
 
 ## 3. Persistence: SQLite + Parquet, not Qdrant
 
@@ -86,7 +86,7 @@ scripts/omnimind_runtime_doctor.py --interval 3
 
 The doctor is the operational gate: PID/freshness/cycles/growing DB/live frame
 and honesty (`operational` with a missing source = failure). A unit test does not
-replace liveness; see `docs/RUNTIME_LIVENESS_TESTS.md`.
+replace liveness; see `docs/design/RUNTIME_LIVENESS_TESTS.md`.
 
 ### Python environments (do not mix)
 
@@ -117,15 +117,15 @@ Still missing or under correction (P0):
   container. In the VM the **proc function** is provided by the native `/proc`
   (`mode=vm_native_proc`, process count, load, memory, cgroups), and this does
   **not degrade** the runtime; for real kernel space use QEMU TCG guest or the
-  user's real machine. See `docs/VM_REALITY_QEMU.md`.
+  user's real machine. See `docs/design/VM_REALITY_QEMU.md`.
 - **Public/private separation and multi-tenancy**: code in the repo; DBs, Parquet,
   backups and secrets live in the state root/backup root per tenant. See
-  `docs/PUBLIC_PRIVATE_SEPARATION.md`.
+  `docs/design/PUBLIC_PRIVATE_SEPARATION.md`.
 - **Human-model interaction tutelage**: sensitive module, opt-in and off by
   default; verification of the Kilombo hook/preloader and the native port plan
-  in `docs/INTERACTION_TUTELAGE_NATIVE_PORT.md` and `config/sensitive_modules.json`.
+  in `docs/studies/INTERACTION_TUTELAGE_NATIVE_PORT.md` and `config/sensitive_modules.json`.
 - **Terminal/Erika content policy**: study/research is not blocked by keyword;
-  see `docs/CONTENT_POLICY.md` and `config/content_policy.json`.
+  see `docs/design/CONTENT_POLICY.md` and `config/content_policy.json`.
 - **Hardware constants from another machine** must not calibrate the VM (TDP/Tjmax
   must come from the machine, not from `unwrap_or(45.0)`).
 - **Supervisor**: `supervisord` installed; the config with the 14 services must be
@@ -141,8 +141,8 @@ Rule: absence becomes an implementation or an explicit `absent/degraded`; never
 
 ## 7. Boundaries between repositories
 
-Maps: `docs/PSYCHOANALYTIC_NETWORK_MAP.md` (464D mesh) and
-`docs/PSYCHOANALYTIC_SYSTEM_MAP.md` (total system: 4 planes, 40 lines, modules
+Maps: `docs/design/PSYCHOANALYTIC_NETWORK_MAP.md` (464D mesh) and
+`docs/design/PSYCHOANALYTIC_SYSTEM_MAP.md` (total system: 4 planes, 40 lines, modules
 outside the mesh and neuro/brain interfaces).
 
 - `omnimind-native`: runtime, services, contracts, DBs, Parquet.
