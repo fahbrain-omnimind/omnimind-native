@@ -1757,9 +1757,14 @@ impl CriticalSinkReader {
         // When Kaggle/Colab is offline (`kaggle_available == false`), Erika routes to local
         // CLI federation carriers (`devin/swe-2-max`, `devin/swe-2-flash-medium`, `hermes`, `agy`).
         // `degradation_active` is ONLY 1.0 when BOTH remote GPU/Spaces AND local CLI carriers fail.
-        let cli_bin_present = Path::new("/home/fahbrain/.local/bin/devin").is_file()
-            || Path::new("/home/fahbrain/.local/bin/hermes").is_file()
-            || Path::new("/home/fahbrain/.local/bin/agy").is_file();
+        let cli_bin_present = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .is_some_and(|home| {
+                let bin_dir = home.join(".local").join("bin");
+                ["devin", "hermes", "agy"]
+                    .iter()
+                    .any(|bin| bin_dir.join(bin).is_file())
+            });
         let mut degradation_active = 0.0f64;
         let mut kaggle_available = 0.0f64;
         let mut cli_carrier_available = if cli_bin_present { 1.0f64 } else { 0.0f64 };

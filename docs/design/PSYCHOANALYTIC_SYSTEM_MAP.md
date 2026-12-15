@@ -428,7 +428,7 @@ Erika analyst nunca local (HF Space).
 
 - **Operador de André Green** — não existe módulo, classe, tabela ou import;
   só o corpus de 152 pontos em Qdrant.
-- **ExecStart do Dream Weaver** — `/home/fahbrain/projects/omnimind/dream_weaver.py`
+- **ExecStart do Dream Weaver** — `$OMNIMIND_LEGACY_ROOT/dream_weaver.py`
   não existe na raiz do kilombo; os artefatos existentes são
   `src/cognitive/dream_weaver.py`, `scripts/cognitive/dream_weaver_cycle.py`
   e `dream_millennium_agent/`.
