@@ -1,0 +1,62 @@
+Olá, Agy-GEmini, Vc poderia ler esse paper,auditar o sistema atual e ocnfirmar: dados, argumentos,reprodução experimental,etccc? https://huggingface.co/datasets/fabricioslv-omnimind/omnimind-admissibility-experiment-data/blob/main/docs/Admissibilidade_Registrada_e_Governanca_Borromeana_v2.0.md, direto pelos dads que tem no repo, no caso só o codigo local comparamos, checamos, tbm se pudesse checar posteriormente o omnmind_native, tems uma versão aqui no i5,mas tbm a do repositorio omnmin_native da vm, tbm cecar se no omni_worker checagamos a colcaor admissibiliade tbm, esses repo talvez estejam em projects
+
+---
+
+bom precisa principalmente atualizar tudo no i5 pendente, ,depois só no omni_worker, o nativee estou arrumando de lá, e levar os textos, bancoa atualizados
+
+---
+
+no omnmind nativ corrgmos lá tbm
+
+---
+
+Substituí o proxy sintético de 3 estados
+  em
+  omnimind-native/crates/omnimind-admissib
+  ility/src/service.rs pela função
+  build_empirical_superdaemon_tpm, que lê
+  as transições reais de estado observadas
+  nos bancos state.sqlite dos superdaemons
+  (admissibility, mesh, kernel-core,
+  integration-loop, affect, consciousness,
+  bayesian e iit) e passa essa TPM
+  empírica ao apply_borromean_tpm_gate.  • tpm_source: "empirical_superdaemons"
+  (empirical_sources_read: 7,
+  empirical_transitions: 441)
+  • mode: "phase3_active", decision:
+  "eligible_for_commit", mutated_tpm:
+  {"operational": {"operational": 1.0}},
+  survival_invariants_preserved: true. o agnt corrigiu
+
+---
+
+corrigi, tbm com o agnt,   pasta admissibilidade_VM/ de
+  fabricioslv-omnimind/omnimind-
+  admissibility-experiment-data, contendo
+  o relatório
+  ~/.gemini/antigravity-cli/brain/6bbbaa02
+  -3a8c-431c-a819-15c42c329893/scratch/adm
+  issibilidade_VM/RELATORIO_ADMISSIBILIDAD
+  E_VM_20261216.md, os Parquets
+  sanitizados (admissibility_cycles_vm.parquet,
+  service_metrics_vm.parquet,
+  service_runs_vm.parquet,
+  service_state_vm.parquet), o ledger, o
+  snapshot mesh_tpm_vm_latest.json e o
+  MANIFEST_SHA256.json.  subimos lá para vc auitar aqui
+
+---
+
+precisaremos só adicoanr esas correçẽos, seprações d emaquinas no papaer,por favor. E agora quanto a código em si, podemos citar osp róprios repos poublico, no omni_worker que ainda tá uma fase atrás s enã ome engano,e no omnmind native, desse modo, e do i5 que é ainda o "canonico" dessa máquinas, mas distribuido lá
+
+---
+
+pode fazer o push no git tbm, bom ll'n opublico teve só um acrescim o par a o coderrabit oeprar, não foi uma mduança de codigo de fato
+
+---
+
+Olá, Agy-Gemini, poderia conferir lá no huggin, se o papaer teve atualização pelos agentes, ai conferir tbm,
+
+---
+
+sim, por favro, e se vc pushar o repo omnmind_native nvoamente verá que trabalhei la'com os agntes em revisões, dodecaedro, e biografia de cusa, seria bom se vc pudesse rever, e verificar s eno papaer tbm não caberia os estudos dele. Tbm um detlahe que observei no texto é que estamso colocando muitas notas de reconciliação, mas na verdade o texto pode sair limpo, já que não tem DOI ainda e el eestá tencaiemnte como rascunho no huggin e gir, então osntruir  otexto de maneira fluida já organizando o que depois aparece como nota, precisamso rever,posi isop ode ser reconcilaido direto nas discussões,seçõs do próprio texto
