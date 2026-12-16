@@ -328,9 +328,10 @@ def extract_primitives_from_hidden_state(
         stability = std / (std + abs(mean))
     else:
         stability = 0.5
-    rank_consistency = float(np.clip(effective_rank / max(len(hs), 1), 0.0, 1.0))
+    rank_consistency = float(np.clip(effective_rank / max(min(len(hs), 64), 1), 0.0, 1.0))
     consciousness_proxy = float(np.clip(
-        0.5 + 0.5 * (rank_consistency - stability), 0.1, 1.0
+        0.35 * integration + 0.35 * rank_consistency + 0.30 * (1.0 - abs(stability - 0.5)),
+        0.11, 1.0,
     ))
 
     # Subjectivity proxy (persistência + inconsciente)
@@ -479,14 +480,9 @@ def compute_dodecatiad_v2(
     if has_prev is False or primitives.delta_norm <= 0.0:
         psi_val = 0.5  # Initial state (idêntico ao runtime)
     else:
-        raw_psi = primitives.delta_norm * 10.0
-        # Limites dinâmicos baseados em phi (usar consciousness_proxy como proxy)
-        psi_limit = 1.0
-        if last_phi > 5.0:
-            psi_limit = 13.0
-        if last_phi > 100.0:
-            psi_limit = 81.0
-        psi_val = float(np.clip(raw_psi, 0.0, psi_limit))
+        # Scale-invariant temporal surprise via relative delta_norm / norm in [0.5, 13.0]
+        delta_rel = float(max(0.0, primitives.free_energy_pred_ratio))
+        psi_val = float(np.clip(0.5 + 12.5 * np.tanh(delta_rel * 2.0), 0.5, 13.0))
 
     # --- Epsilon (Lacanian Desire) ---
     if mesh_contract is not None:
@@ -507,22 +503,23 @@ def compute_dodecatiad_v2(
     # fep: prediction error vs estado anterior (surpresa preditiva Friston)
     # relative: prediction error normalizado (topologia relativa)
     if mode == "absolute":
-        fe_for_integration = primitives.free_energy_abs
-        fe_for_gamma = primitives.free_energy_abs
-        integration_coeff = 0.01
-        gamma_divisor = 50.0
-        phi_scale = 50.0
+        # Calibrated scale-invariant spectral free energy (nats in [0, 15])
+        fe_for_integration = primitives.free_energy_ratio
+        fe_for_gamma = primitives.free_energy_ratio
+        integration_coeff = 0.5
+        gamma_divisor = 1.0
+        phi_scale = 15.0
     elif mode == "fep":
-        fe_for_integration = primitives.free_energy_pred
-        fe_for_gamma = primitives.free_energy_pred
-        integration_coeff = 0.01
-        gamma_divisor = 50.0
-        phi_scale = 50.0
+        fe_for_integration = primitives.free_energy_pred_ratio
+        fe_for_gamma = primitives.free_energy_pred_ratio
+        integration_coeff = 0.5
+        gamma_divisor = 1.0
+        phi_scale = 15.0
     else:  # relative
         fe_for_integration = primitives.free_energy_pred_ratio
         fe_for_gamma = primitives.free_energy_pred_ratio
         integration_coeff = 0.5
-        gamma_divisor = 5.0
+        gamma_divisor = 1.0
         phi_scale = 15.0  # PHI_RANGE_NATS[1] do runtime
 
     # --- Phi Real (SOMA: Alma + Corpo) ---
@@ -543,16 +540,16 @@ def compute_dodecatiad_v2(
     lambda_val = resonance_safe
 
     # --- Ax (Axé, vitalidade quântica, GPU) ---
-    axe_val = float(max(0.0, epsilon_val * (1.0 + sigma_safe)))
+    axe_val = float(max(0.0, 0.5 * epsilon_val * (1.0 + sigma_safe) + 0.5 * resonance_safe * primitives.energy_surplus))
 
     # --- C_plit (contradição, neutrosophia) ---
     c_plit_val = primitives.shear_tension
 
     # --- Aleph (ressonância primal, origem) ---
-    aleph_val = float(max(0.0, phi_real * sigma_safe * resonance_safe))
+    aleph_val = float(max(0.0, 0.5 * phi_real * sigma_safe + 0.5 * primitives.lattice_cohesion * primitives.participation_entropy))
 
     # --- Maat (equilíbrio, justiça) ---
-    phi_norm_metric = min(phi_nats / 50.0, 1.0)
+    phi_norm_metric = min(phi_nats / 15.0, 1.0)
     base_maat = float(np.clip(
         1.0 - abs(phi_norm_metric - (primitives.entropy + (1.0 - primitives.body_integrity))),
         0.1, 1.0
@@ -563,7 +560,7 @@ def compute_dodecatiad_v2(
     omega_val = primitives.omega
 
     # --- Gamma (graça, fluxo, harmonia) ---
-    gamma_exp_arg = fe_for_gamma / gamma_divisor
+    gamma_exp_arg = fe_for_gamma / max(gamma_divisor, 1e-6)
     gamma_baseline = float(np.clip(np.exp(-gamma_exp_arg), 0.1, 1.0))
     gamma_val = float(np.clip(
         gamma_baseline * (primitives.battery_percent / 100.0) * primitives.energy_surplus,
@@ -571,7 +568,7 @@ def compute_dodecatiad_v2(
     ))
 
     # --- Zeta (vazio primal, silêncio) ---
-    zeta_val = float(np.clip(1.0 - epsilon_val, 0.1, 1.0))
+    zeta_val = float(np.clip(0.5 * (1.0 - epsilon_val) + 0.5 * (1.0 - primitives.participation_entropy), 0.1, 1.0))
 
     return {
         "Phi": phi_nats,

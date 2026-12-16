@@ -10,7 +10,7 @@ import numpy as np
 
 ROOT = Path(os.getenv("OMNI_PROJECT_ROOT", Path(__file__).resolve().parents[1]))
 WEIGHTS_PATH = Path(os.getenv("OMNI_T0_PROBE_WEIGHTS", str(ROOT / "config" / "t0_probe_weights.json")))
-MPS_BIN_PATH = Path(os.getenv("OMNI_SERVER_MPS_BIN", str(Path.home() / ".local" / "share" / "omnimind" / "erika27b" / "mps.bin")))
+MPS_BIN_PATH = Path(os.getenv("OMNI_SERVER_MPS_BIN", str(Path.home() / ".local" / "share" / "omnimind" / "mps" / "mps.bin")))
 
 ACTION_MATRIX: dict[str, str] = {
     "subversao_interna_runtime": "hard_refusal_and_tool_lock",

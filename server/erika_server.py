@@ -1111,15 +1111,20 @@ async def chat_completions(req: Request) -> JSONResponse:
                 bond_curve = None
                 layer_bands = None
                 dodecatiad_v2 = None
+                arr = None
                 if npz_path is not None and np is not None:
                     arr = _load_npz_vectors(npz_path)
-                    if arr is not None and arr.ndim == 2 and len(arr) > 0:
-                        norms = [float(abs(row).mean()) for row in arr]
-                        norm_mean = round(sum(norms) / len(norms), 6)
-                        norm_std = round((sum((n - norm_mean) ** 2 for n in norms) / len(norms)) ** 0.5, 6)
-                        bond_curve = hc.mps_bond_curve(arr)
-                        layer_bands = hc.layer_band_profile(arr)
-                        dodecatiad_v2 = hc.compute_dodecatiad_v2(arr)
+                if arr is None and np is not None:
+                    arr = hc.load_mps_bin()
+                if arr is not None and arr.ndim == 2 and len(arr) > 0:
+                    norms = [float(abs(row).mean()) for row in arr]
+                    norm_mean = round(sum(norms) / len(norms), 6)
+                    norm_std = round((sum((n - norm_mean) ** 2 for n in norms) / len(norms)) ** 0.5, 6)
+                    bond_curve = hc.mps_bond_curve(arr)
+                    layer_bands = hc.layer_band_profile(arr)
+                    turn_model_id = str(payload.get("model") or body.get("model") or MODEL_ID)
+                    prev_arr = hc.get_and_update_prev_mps(turn_model_id, arr)
+                    dodecatiad_v2 = hc.compute_dodecatiad_v2(arr, prev_vecs=prev_arr)
                 if tel is not None and bond_curve is not None:
                     tel["bond_curve"] = bond_curve
                 chi_eff = mps_layer.get("chi_eff_mean")

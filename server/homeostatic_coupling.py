@@ -32,6 +32,10 @@ DEFAULT_RUN_ROOT = Path(
 DEFAULT_ANCHOR_DB = Path(
     os.getenv("OMNI_MESH_ANCHOR_DB", str(DEFAULT_RUN_ROOT / "mesh_anchor.sqlite"))
 )
+DEFAULT_MPS_BIN = Path(
+    os.getenv("OMNI_SERVER_MPS_BIN", str(Path.home() / ".local" / "share" / "omnimind" / "mps" / "mps.bin"))
+)
+_PREV_MPS_BY_MODEL: dict[str, Any] = {}
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS llm_coupling_events (
@@ -233,9 +237,62 @@ def _read_dodecatiad_live(root: Path) -> dict[str, Any] | None:
     }
 
 
+def load_mps_bin(mps_path: Path | None = None) -> Any:
+    """Carrega hidden states [n_layers, hidden_size] do mps.bin gravado pelo cb_eval."""
+    if np is None:
+        return None
+    target = mps_path or DEFAULT_MPS_BIN
+    meta_path = Path(f"{target}.meta")
+    if not target.is_file() or not meta_path.is_file():
+        return None
+    try:
+        meta_txt = meta_path.read_text(encoding="utf-8", errors="replace").strip()
+        n_layers = 0
+        hidden_size = 0
+        parts = meta_txt.split()
+        if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+            n_layers, hidden_size = int(parts[0]), int(parts[1])
+        else:
+            meta: dict[str, int] = {}
+            for line in meta_txt.splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    try:
+                        meta[k.strip()] = int(v.strip())
+                    except ValueError:
+                        pass
+            n_layers = int(meta.get("n_layers", 0))
+            hidden_size = int(meta.get("hidden_size", 0))
+        if n_layers < 1 or hidden_size < 2:
+            return None
+        need = n_layers * hidden_size
+        raw = np.fromfile(target, dtype=np.float32)
+        if raw.size < need:
+            return None
+        arr = raw[:need].reshape(n_layers, hidden_size)
+        if not np.isfinite(arr).all():
+            return None
+        return arr
+    except Exception:
+        return None
+
+
+def get_and_update_prev_mps(model_id: str, current: Any) -> Any:
+    """Retorna o snapshot MPS anterior para o modelo e atualiza o cache para Psi."""
+    if np is None or current is None:
+        return None
+    prev = _PREV_MPS_BY_MODEL.get(model_id)
+    arr_copy = np.asarray(current, dtype=np.float32).copy()
+    _PREV_MPS_BY_MODEL[model_id] = arr_copy
+    if prev is not None and getattr(prev, "shape", None) == arr_copy.shape:
+        return prev
+    return None
+
+
 def compute_dodecatiad_v2(
     vecs: Any,
     mesh_contract: dict[str, Any] | None = None,
+    prev_vecs: Any = None,
 ) -> dict[str, Any] | None:
     """Calcula as 12 casas da Dodecatiade V2 a partir de hidden states [n, d]."""
     if np is None or vecs is None:
@@ -249,7 +306,16 @@ def compute_dodecatiad_v2(
         arr = np.asarray(vecs, dtype=np.float32)
         if arr.ndim != 2 or arr.shape[0] < 1 or arr.shape[1] < 2:
             return None
-        houses = compute_dodecatiad_v2_from_hidden_state(arr, mesh_contract=mesh_contract)
+        prev_arr = None
+        if prev_vecs is not None:
+            cand = np.asarray(prev_vecs, dtype=np.float32)
+            if cand.shape == arr.shape:
+                prev_arr = cand
+        houses = compute_dodecatiad_v2_from_hidden_state(
+            arr,
+            prev_hidden_state=prev_arr,
+            mesh_contract=mesh_contract,
+        )
         return {k: round(float(v), 6) for k, v in houses.items()}
     except Exception:
         return None
