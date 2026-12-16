@@ -48,16 +48,22 @@ QEMU TCG ou para a máquina real. Ver `docs/design/QEMU_TCG_NO_KVM.md` e
   VM; o runtime recria os diretórios e continua do banco restaurado, sem
   sobrescrever dado vivo.
 
-## 4. Fluxo do sistema
+## 4. Fluxo do sistema (34 crates Rust · 14 daemons)
 
+```mermaid
+flowchart LR
+  S["Sensores (/proc, L4, cgroups)"] --> D["Dodecatíade 12 Casas + Freud 10D"]
+  D --> W["SharedWorkspace (OMNIHOT1) & Bus SQLite WAL"]
+  W --> M["14 Daemons + Malha 464D (INRC) + Fenomenologia"]
+  M --> A["Admissibilidade Phase 3 (Dunker + dlport P1–P7)"]
+  A --> E["Erika (:8081) ↔ llama-server cb_eval (:8098)"]
+  E -->|"χ_eff, u_target, ξ, subject_process"| W
 ```
-sensores da máquina (/proc, nvidia-smi, cgroup)
-  → Dodecatíade (12 casas, Freud 10D, malha)
-  → SharedWorkspace (módulos, histórico, OMNIHOT1)
-  → IntegrationLoop (Φ/Ψ/σ/ε, ciclos, federação)
-  → SQLite + Parquet + métricas
-  → LLM/GGUF (inferência, extração MPS) — última camada
-```
+
+**Mapa dos 34 crates (`27` workspace + `7` `dlport/`):**
+- **Daemons & Barramento (15):** `omnimind-integration-loop`, `omnimind-workspace-core`, `omnimind-kernel-core`, `omnimind-bus`, `omnimind-daemon-core`, `omnimind-service-cli`, `omnimind-snapshot`, `omnimind-shm`, `omnimind-shadow`, `omnimind-ternary`, `omnimind-septenary`, `omnimind-bayesian`, `omnimind-vector`, `omnimind-telemetry`, `omnimind-ipc`.
+- **Malha, Fenomenologia & Admissibilidade (11):** `omnimind-mesh`, `omnimind-phenomenology`, `omnimind-consciousness`, `omnimind-iit`, `omnimind-affect`, `omnimind-admissibility`, `omnimind-negentropy`, `omnimind-refusal`, `omnimind-cn-bridge`, `omnimind-cn-ledger`, `omnimind-qbf-live`.
+- **Bindings & Port Científico (8):** `omnimind-py` + `dlport/crates/omnimind-dl-{core,fit,stats,dyn,bo,pde,mcda}` (`P1`–`P7`), além de `qemu_kernel_module` e 3 servidores MCP (`mcp/`).
 
 ## 5. Serviços implementados (14)
 
@@ -151,9 +157,8 @@ módulos fora do mesh e interfaces neuro/brain).
 - `omni_worker` / `omnimind-kilombo`: **referência de código e operação**.
   Não são dependência de runtime do nativo; não copiar dados/baseline de
   outra máquina.
-- HF: upstream de consulta/restore. O banco público real é
-  `omnimind-dodecatiad-v3-evidence`; `doxihewu-omnimind` é privado e contém
-  docs, não DB.
+- HF: upstream de consulta/restore. O banco público de referência é
+  `omnimind-dodecatiad-v3-evidence` (sem dependências de repositórios privados em runtime).
 
 ## 8. Regras para agentes
 

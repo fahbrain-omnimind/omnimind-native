@@ -6,6 +6,8 @@ on:
     paths:
       - "docs/index.html"
       - "docs/runtime_synthesis.json"
+      - "docs/tailwind.config.js"
+      - "docs/input.css"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -27,9 +29,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Stage static site only
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build static Tailwind CSS
         run: |
           mkdir -p _site
+          npx -y tailwindcss@3 -c docs/tailwind.config.js -i docs/input.css -o _site/styles.css --minify
+      - name: Stage static site only
+        run: |
           cp docs/index.html _site/index.html
           cp docs/runtime_synthesis.json _site/runtime_synthesis.json
           [ -f docs/.nojekyll ] && cp docs/.nojekyll _site/.nojekyll || touch _site/.nojekyll

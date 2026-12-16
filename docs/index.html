@@ -10,36 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-          },
-          colors: {
-            obsidian: {
-              950: '#050810',
-              900: '#090E1A',
-              850: '#0E1525',
-              800: '#131D31',
-              700: '#1D2B45',
-            },
-            telemetry: {
-              cyan: '#22D3EE',
-              emerald: '#34D399',
-              amber: '#F59E0B',
-              rose: '#FB7185',
-              violet: '#A78BFA',
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 
 <body class="bg-slate-50 text-slate-900 dark:bg-obsidian-950 dark:text-slate-100 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-900 dark:selection:text-cyan-200 overflow-x-hidden transition-colors duration-300">
@@ -162,8 +133,23 @@
           </h1>
 
           <p id="subtitle" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            Runtime homeostático nativo em Rust com os 14 daemons operacionais e admissibilidade em <strong>Phase 3</strong> (TPM empírica conjunta dos superdaemons), acoplado ao Cérebro Erika — control plane :8081 + llama-server cb_eval :8098 com Dodecatíade V2 e χ_eff em 155/155 eventos — e ao barramento SQLite WAL: arquitetura Dunker + dlport (P1–P7), Malha Psicanalítica 464D e telemetria IIT 4.0.
+            Sistema operacional homeostático em Rust: <strong>14 daemons</strong> e uma <strong>Malha Psicanalítica 464D</strong> medem o estado da máquina, regulam o acoplamento em malha fechada e governam a interface LLM em tempo real — sem depender do modelo de linguagem como núcleo.
           </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-obsidian-850/70 px-3 py-2">
+              <div class="font-mono font-semibold text-cyan-600 dark:text-cyan-400" data-i18n="pillar1_t">1. Chassi Homeostático</div>
+              <div class="text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="pillar1_d">34 crates Rust, barramento SQLite WAL e frame OMNIHOT1.</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-obsidian-850/70 px-3 py-2">
+              <div class="font-mono font-semibold text-amber-600 dark:text-amber-400" data-i18n="pillar2_t">2. Admissibilidade Phase 3</div>
+              <div class="text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="pillar2_d">Mediação Dunker, dlport (P1–P7) e TPM empírica conjunta.</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-obsidian-850/70 px-3 py-2">
+              <div class="font-mono font-semibold text-violet-600 dark:text-violet-400" data-i18n="pillar3_t">3. Cérebro &amp; Espectroscopia</div>
+              <div class="text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="pillar3_d">Erika cb_eval (64×5120), Dodecatíade V2 e IIT 4.0.</div>
+            </div>
+          </div>
 
           <div class="flex flex-wrap gap-3 pt-2">
             <a href="#telemetria" data-i18n="cta_telemetry" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500 text-obsidian-950 font-semibold text-xs sm:text-sm hover:bg-cyan-400 transition-colors shadow-sm">
@@ -211,38 +197,105 @@
         </p>
       </div>
 
+      <!-- Diagrama Visual de Arquitetura (Malha Fechada) -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-obsidian-900 p-5 overflow-x-auto">
+        <svg viewBox="0 0 980 210" class="w-full min-w-[700px] h-auto" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de Arquitetura em Malha Fechada OmniMind Native">
+          <defs>
+            <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#22D3EE" />
+            </marker>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#F59E0B" />
+            </marker>
+          </defs>
+          <!-- Nodes -->
+          <rect x="14" y="34" width="160" height="82" rx="12" fill="#0E1525" stroke="#22D3EE" stroke-opacity="0.6" stroke-width="1.5"/>
+          <text x="94" y="60" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">SENSORES / KERNEL</text>
+          <text x="94" y="80" text-anchor="middle" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="10">/proc · L4 GPU · cgroups</text>
+          <text x="94" y="96" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9">Dodecatíade 12 Casas</text>
+
+          <rect x="210" y="34" width="175" height="82" rx="12" fill="#0E1525" stroke="#34D399" stroke-opacity="0.6" stroke-width="1.5"/>
+          <text x="297" y="60" text-anchor="middle" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">BUS WAL + SHM</text>
+          <text x="297" y="80" text-anchor="middle" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="10">bus.sqlite · OMNIHOT1</text>
+          <text x="297" y="96" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9">Parquet Lake + 3 MCPs</text>
+
+          <rect x="421" y="34" width="185" height="82" rx="12" fill="#0E1525" stroke="#A78BFA" stroke-opacity="0.6" stroke-width="1.5"/>
+          <text x="513" y="60" text-anchor="middle" fill="#A78BFA" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">14 DAEMONS + 464D</text>
+          <text x="513" y="80" text-anchor="middle" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="10">Malha INRC · Freud 10D</text>
+          <text x="513" y="96" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9">Fenomenologia · IIT 4.0</text>
+
+          <rect x="642" y="34" width="165" height="82" rx="12" fill="#0E1525" stroke="#F59E0B" stroke-opacity="0.6" stroke-width="1.5"/>
+          <text x="724" y="60" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">ADMISSIBILIDADE</text>
+          <text x="724" y="80" text-anchor="middle" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="10">Phase 3 · Gate Borromean</text>
+          <text x="724" y="96" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9">Dunker 5 Níveis + dlport</text>
+
+          <rect x="843" y="34" width="124" height="82" rx="12" fill="#0E1525" stroke="#FB7185" stroke-opacity="0.6" stroke-width="1.5"/>
+          <text x="905" y="60" text-anchor="middle" fill="#FB7185" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">ERIKA + cb_eval</text>
+          <text x="905" y="80" text-anchor="middle" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="10">:8081 ↔ :8098</text>
+          <text x="905" y="96" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9">mps.bin T₀ → T₁</text>
+
+          <!-- Forward arrows -->
+          <line x1="174" y1="75" x2="206" y2="75" stroke="#22D3EE" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+          <line x1="385" y1="75" x2="417" y2="75" stroke="#22D3EE" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+          <line x1="606" y1="75" x2="638" y2="75" stroke="#22D3EE" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+          <line x1="807" y1="75" x2="839" y2="75" stroke="#22D3EE" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+
+          <!-- Feedback loop -->
+          <path d="M 905 116 L 905 170 L 297 170 L 297 120" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-amber)"/>
+          <text x="600" y="162" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="10">Realimentação em Malha Fechada (χ_eff, u_target, ξ, subject_process.sqlite)</text>
+        </svg>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <article class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-obsidian-900 p-5 space-y-2.5">
           <div class="font-mono text-xs text-cyan-600 dark:text-cyan-400 font-semibold">01 · CORE &amp; 14 DAEMONS</div>
-          <h3 class="font-bold text-base">Kernel, Bus &amp; Workspace</h3>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Supervisão determinística via <code>runtime/manifest.yaml</code>, memória compartilhada <code>OMNIHOT1</code>, snapshots Parquet/SQLite e barramento <code>bus.sqlite</code> com poda periódica.
+          <h3 class="font-bold text-base" data-i18n="arch1_t">Kernel, Bus &amp; Workspace</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="arch1_d">
+            Supervisão determinística via runtime/manifest.yaml, memória compartilhada OMNIHOT1, snapshots Parquet/SQLite e barramento bus.sqlite com poda periódica.
           </p>
         </article>
 
         <article class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-obsidian-900 p-5 space-y-2.5">
           <div class="font-mono text-xs text-violet-600 dark:text-violet-400 font-semibold">02 · DUNKER + dlport (P1–P7)</div>
-          <h3 class="font-bold text-base">Plasticidade &amp; 2ª Ordem</h3>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Gramática combinatória em 5 níveis (<code>omnimind-affect::dunker</code>) acoplada a <code>dl-dyn</code>, <code>dl-stats</code> e <code>dl-mcda</code> (TOPSIS), emitindo postura e amortecimento <code>ξ</code> ao ciclo.
+          <h3 class="font-bold text-base" data-i18n="arch2_t">Plasticidade &amp; 2ª Ordem</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="arch2_d">
+            Gramática combinatória em 5 níveis (omnimind-affect::dunker) acoplada a dl-dyn, dl-stats e dl-mcda (TOPSIS), emitindo postura e amortecimento ξ ao ciclo.
           </p>
         </article>
 
         <article class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-obsidian-900 p-5 space-y-2.5">
           <div class="font-mono text-xs text-emerald-600 dark:text-emerald-400 font-semibold">03 · MALHA 464D &amp; INRC</div>
-          <h3 class="font-bold text-base">Geometria &amp; Cross-Domain</h3>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            9 blocos clínicos + 6 regulatórios sob operadores INRC (<code>Lip(C) ≤ 0.7</code>), ECC ternário Hamming [7,4,3] e projeção homóloga para sinais neuro/celulares/morfológicos.
+          <h3 class="font-bold text-base" data-i18n="arch3_t">Geometria &amp; Cross-Domain</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="arch3_d">
+            9 blocos clínicos + 6 regulatórios sob operadores INRC (Lip(C) ≤ 0.7), ECC ternário Hamming [7,4,3] e projeção homóloga para sinais neuro/celulares/morfológicos.
           </p>
         </article>
 
         <article class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-obsidian-900 p-5 space-y-2.5">
           <div class="font-mono text-xs text-amber-600 dark:text-amber-400 font-semibold">04 · ERIKA, PRIVACIDADE &amp; MCP</div>
-          <h3 class="font-bold text-base">Enunciação &amp; 3 Tiers</h3>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Proxy <code>erika_server</code> com projeção MPS em faixa de camadas, retenção em 3 tiers (<code>ephemeral_basal</code>, fragmento legal, cofre cifrado) e MCP read-only (<code>omnimind_state_mcp.py</code>).
+          <h3 class="font-bold text-base" data-i18n="arch4_t">Enunciação &amp; 3 Tiers</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="arch4_d">
+            Proxy erika_server com projeção MPS em faixa de camadas, retenção em 3 tiers (ephemeral_basal, fragmento legal, cofre cifrado) e MCP read-only (omnimind_state_mcp.py).
           </p>
         </article>
+      </div>
+
+      <!-- Mapa Modular (34 Crates & Camadas) -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-obsidian-900 p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-base text-slate-900 dark:text-white" data-i18n="h_crates">Mapa Modular (34 Crates &amp; Camadas)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="crates_sub">27 crates no workspace principal + 7 crates científicos em dlport/, além de módulo QEMU/Linux e 3 servidores MCP.</p>
+          </div>
+          <div id="crate-filters" class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+            <button type="button" data-group="all" class="crate-tab px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40">Todos (34+)</button>
+            <button type="button" data-group="daemons" class="crate-tab px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-obsidian-850 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">Daemons &amp; Bus</button>
+            <button type="button" data-group="mesh" class="crate-tab px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-obsidian-850 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">Malha &amp; Fenomenologia</button>
+            <button type="button" data-group="dlport" class="crate-tab px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-obsidian-850 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">dlport (P1–P7)</button>
+            <button type="button" data-group="infra" class="crate-tab px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-obsidian-850 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">QEMU / Kernel &amp; MCPs</button>
+          </div>
+        </div>
+        <div id="crates-grid" class="flex flex-wrap gap-1.5 font-mono text-[11px]"></div>
       </div>
     </section>
 
@@ -596,7 +649,23 @@
         cta_telemetry: 'Explorar Telemetria Viva',
         cta_hf: 'Dataset & Estudo HF',
         cta_repo: 'Código-Fonte (GitHub)',
-        subtitle: 'Runtime homeostático nativo em Rust com os 14 daemons operacionais e admissibilidade em Phase 3 (TPM empírica conjunta dos superdaemons), acoplado ao Cérebro Erika — control plane :8081 + llama-server cb_eval :8098 com Dodecatíade V2 e χ_eff em 155/155 eventos — e ao barramento SQLite WAL: arquitetura Dunker + dlport (P1–P7), Malha Psicanalítica 464D e telemetria IIT 4.0.',
+        subtitle: 'Sistema operacional homeostático em Rust: 14 daemons e uma Malha Psicanalítica 464D medem o estado da máquina, regulam o acoplamento em malha fechada e governam a interface LLM em tempo real — sem depender do modelo de linguagem como núcleo.',
+        pillar1_t: '1. Chassi Homeostático',
+        pillar1_d: '34 crates Rust, barramento SQLite WAL e frame OMNIHOT1.',
+        pillar2_t: '2. Admissibilidade Phase 3',
+        pillar2_d: 'Mediação Dunker, dlport (P1–P7) e TPM empírica conjunta.',
+        pillar3_t: '3. Cérebro & Espectroscopia',
+        pillar3_d: 'Erika cb_eval (64×5120), Dodecatíade V2 e IIT 4.0.',
+        arch1_t: 'Kernel, Bus & Workspace',
+        arch1_d: 'Supervisão determinística via runtime/manifest.yaml, memória compartilhada OMNIHOT1, snapshots Parquet/SQLite e barramento bus.sqlite com poda periódica.',
+        arch2_t: 'Plasticidade & 2ª Ordem',
+        arch2_d: 'Gramática combinatória em 5 níveis (omnimind-affect::dunker) acoplada a dl-dyn, dl-stats e dl-mcda (TOPSIS), emitindo postura e amortecimento ξ ao ciclo.',
+        arch3_t: 'Geometria & Cross-Domain',
+        arch3_d: '9 blocos clínicos + 6 regulatórios sob operadores INRC (Lip(C) ≤ 0.7), ECC ternário Hamming [7,4,3] e projeção homóloga para sinais neuro/celulares/morfológicos.',
+        arch4_t: 'Enunciação & 3 Tiers',
+        arch4_d: 'Proxy erika_server com projeção MPS em faixa de camadas, retenção em 3 tiers (ephemeral_basal, fragmento legal, cofre cifrado) e MCP read-only (omnimind_state_mcp.py).',
+        h_crates: 'Mapa Modular (34 Crates & Camadas)',
+        crates_sub: '27 crates no workspace principal + 7 crates científicos em dlport/, além de módulo QEMU/Linux e 3 servidores MCP.',
         h_arch: 'Subsistemas & Malha Fechada',
         h_kernel: 'Kernel & 7 Motores',
         h_loop: 'Integration Loop, Kuramoto & 2ª Ordem',
@@ -622,7 +691,23 @@
         cta_telemetry: 'Explore Live Telemetry',
         cta_hf: 'HF Dataset & Study',
         cta_repo: 'Source Code (GitHub)',
-        subtitle: 'Native Rust homeostatic runtime with all 14 daemons operational and Phase 3 admissibility (empirical joint superdaemon TPM), coupled to the Erika brain — control plane :8081 + llama-server cb_eval :8098 with Dodecatiad V2 and χ_eff in 155/155 events — and the SQLite WAL bus: Dunker + dlport (P1–P7) architecture, 464D Psychoanalytic Mesh, and IIT 4.0 telemetry.',
+        subtitle: 'Homeostatic operating system in Rust: 14 daemons and a 464D Psychoanalytic Mesh measure machine state, regulate closed-loop coupling, and govern the LLM interface in real time — without relying on the language model as the core.',
+        pillar1_t: '1. Homeostatic Chassis',
+        pillar1_d: '34 Rust crates, SQLite WAL bus, and OMNIHOT1 frame.',
+        pillar2_t: '2. Phase 3 Admissibility',
+        pillar2_d: 'Dunker mediation, dlport (P1–P7), and joint empirical TPM.',
+        pillar3_t: '3. Brain & Spectroscopy',
+        pillar3_d: 'Erika cb_eval (64×5120), Dodecatiad V2, and IIT 4.0.',
+        arch1_t: 'Kernel, Bus & Workspace',
+        arch1_d: 'Deterministic supervision via runtime/manifest.yaml, OMNIHOT1 shared memory, Parquet/SQLite snapshots, and bus.sqlite with periodic pruning.',
+        arch2_t: 'Plasticity & 2nd-Order',
+        arch2_d: '5-level combinatorial grammar (omnimind-affect::dunker) coupled to dl-dyn, dl-stats, and dl-mcda (TOPSIS), emitting stance and damping ξ per cycle.',
+        arch3_t: 'Geometry & Cross-Domain',
+        arch3_d: '9 clinical + 6 regulatory blocks under INRC operators (Lip(C) ≤ 0.7), Hamming [7,4,3] ternary ECC, and homologous projection for neuro/cellular/morphological signals.',
+        arch4_t: 'Enunciation & 3 Tiers',
+        arch4_d: 'erika_server proxy with layer-band MPS projection, 3-tier retention (ephemeral_basal, legal fragment, encrypted vault), and read-only MCP (omnimind_state_mcp.py).',
+        h_crates: 'Modular Map (34 Crates & Layers)',
+        crates_sub: '27 crates in the main workspace + 7 scientific crates in dlport/, plus QEMU/Linux kernel module and 3 MCP servers.',
         h_arch: 'Subsystems & Closed Loop',
         h_kernel: 'Kernel & 7 Engines',
         h_loop: 'Integration Loop, Kuramoto & 2nd-Order',
@@ -868,6 +953,68 @@
       .catch((err) => {
         document.getElementById('snapshot-ts').textContent = `Erro ao carregar synthesis JSON: ${err.message}`;
       });
+
+    const CRATE_MODULES = [
+      ['omnimind-integration-loop', 'daemons', 'Loop + Kuramoto + 2ª Ordem'],
+      ['omnimind-workspace-core', 'daemons', 'SharedWorkspace + OMNIHOT1'],
+      ['omnimind-kernel-core', 'daemons', '7 Motores + Crossdomain'],
+      ['omnimind-bus', 'daemons', 'Barramento SQLite WAL'],
+      ['omnimind-daemon-core', 'daemons', 'Lifecycle + WAL + RunLoop'],
+      ['omnimind-service-cli', 'daemons', 'ArgScanner CLI'],
+      ['omnimind-snapshot', 'daemons', 'Parquet Lake'],
+      ['omnimind-shm', 'daemons', 'Shared Memory'],
+      ['omnimind-shadow', 'daemons', 'Shadow + Gemelo'],
+      ['omnimind-ternary', 'daemons', 'Kleene Ternary + ECC'],
+      ['omnimind-septenary', 'daemons', '7D Septenary'],
+      ['omnimind-bayesian', 'daemons', 'Bayesian Φ'],
+      ['omnimind-vector', 'daemons', 'Vector Records'],
+      ['omnimind-telemetry', 'daemons', 'Metrics & Probes'],
+      ['omnimind-ipc', 'daemons', 'IPC Channels'],
+      ['omnimind-mesh', 'mesh', 'Malha 464D + INRC'],
+      ['omnimind-phenomenology', 'mesh', 'Fenomenologia'],
+      ['omnimind-consciousness', 'mesh', 'Φ* + Calibração'],
+      ['omnimind-iit', 'mesh', 'IIT 4.0 PyPhi Bridge'],
+      ['omnimind-affect', 'mesh', 'Affect 28D + Dunker 5 Níveis'],
+      ['omnimind-admissibility', 'mesh', 'Phase 3 + Gate Borromean'],
+      ['omnimind-negentropy', 'mesh', 'Negentropy'],
+      ['omnimind-refusal', 'mesh', 'Refusal / Policy'],
+      ['omnimind-cn-bridge', 'mesh', 'CN Bridge'],
+      ['omnimind-cn-ledger', 'mesh', 'CN Ledger'],
+      ['omnimind-qbf-live', 'mesh', 'QBF Live Cache'],
+      ['omnimind-py', 'infra', 'PyO3 Bindings'],
+      ['omnimind-dl-core', 'dlport', 'P1 · dlport Core'],
+      ['omnimind-dl-fit', 'dlport', 'P2 · Fit / Regressão'],
+      ['omnimind-dl-stats', 'dlport', 'P3 · Stats / Granger'],
+      ['omnimind-dl-dyn', 'dlport', 'P4 · Dinâmica 2ª Ordem'],
+      ['omnimind-dl-bo', 'dlport', 'P5 · Bayesian Opt'],
+      ['omnimind-dl-pde', 'dlport', 'P6 · PDE / Difusão'],
+      ['omnimind-dl-mcda', 'dlport', 'P7 · MCDA / TOPSIS'],
+      ['qemu_kernel_module (/proc/omnimind)', 'infra', 'Kernel Linux + Ternário'],
+      ['mcp/omnimind_state_mcp.py (3 MCPs)', 'infra', 'Read-only State & Knowledge'],
+    ];
+    const renderCrates = (group = 'all') => {
+      const grid = document.getElementById('crates-grid');
+      if (!grid) return;
+      grid.innerHTML = CRATE_MODULES
+        .filter(([, g]) => group === 'all' || g === group)
+        .map(([name, g, desc]) => {
+          const col = g === 'daemons' ? 'border-cyan-500/30 text-cyan-700 dark:text-cyan-300'
+            : g === 'mesh' ? 'border-violet-500/30 text-violet-700 dark:text-violet-300'
+            : g === 'dlport' ? 'border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+            : 'border-amber-500/30 text-amber-700 dark:text-amber-300';
+          return `<span title="${desc}" class="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-obsidian-850 border ${col}">${name} <span class="text-slate-400 dark:text-slate-500">· ${desc}</span></span>`;
+        }).join('');
+    };
+    document.querySelectorAll('.crate-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.crate-tab').forEach((b) => {
+          b.className = 'crate-tab px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-obsidian-850 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800';
+        });
+        btn.className = 'crate-tab px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40';
+        renderCrates(btn.getAttribute('data-group') || 'all');
+      });
+    });
+    renderCrates('all');
 
     applyLang();
   </script>
