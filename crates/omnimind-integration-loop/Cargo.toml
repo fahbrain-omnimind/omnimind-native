@@ -7,6 +7,7 @@ authors.workspace = true
 
 [dependencies]
 omnimind-service-cli = { path = "../omnimind-service-cli" }
+omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-bus = { path = "../omnimind-bus" }
 omnimind-cn-bridge = { path = "../omnimind-cn-bridge" }
 omnimind-qbf-live = { path = "../omnimind-qbf-live" }

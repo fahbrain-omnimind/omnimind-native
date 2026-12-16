@@ -274,8 +274,13 @@ start_one() {
 
     start_epoch="$(date +%s)"
     local -a launcher=()
+    # setsid: o daemon vira líder da própria sessão e sobrevive ao término da
+    # sessão/grupo de quem chamou o supervisor (terminal, CI, tarefa do agente).
+    if command -v setsid >/dev/null 2>&1; then
+        launcher+=(setsid)
+    fi
     if command -v nohup >/dev/null 2>&1; then
-        launcher=(nohup)
+        launcher+=(nohup)
     fi
 
     (

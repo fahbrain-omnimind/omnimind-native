@@ -1005,43 +1005,15 @@ fn phi_doc(
     })
 }
 
-#[allow(clippy::too_many_arguments)]
-fn metrics_document(
-    cfg: &ServiceConfig,
-    pid: u32,
-    started_at: f64,
-    updated_at: f64,
-    status: &str,
-    cycles_total: u64,
-    cycles_ok: u64,
-    cycles_failed: u64,
-    last_cycle: u64,
-    last_success: bool,
-    last_error: Option<&str>,
-    domain: Value,
-) -> Value {
-    let db_path = cfg.db_path();
-    let meta = omnimind_daemon_core::MetricsMeta {
+/// Métadados do envelope `metrics.json` derivados da configuração.
+fn meta_doc<'a>(cfg: &'a ServiceConfig, db_path: &'a Path) -> omnimind_daemon_core::MetricsMeta<'a> {
+    omnimind_daemon_core::MetricsMeta {
         service_name: SERVICE_NAME,
         schema_version: METRICS_SCHEMA,
         build: build_id(),
         state_dir: &cfg.state_dir,
-        db_path: &db_path,
-    };
-    omnimind_daemon_core::metrics_document(
-        &meta,
-        pid,
-        started_at,
-        updated_at,
-        status,
-        cycles_total,
-        cycles_ok,
-        cycles_failed,
-        last_cycle,
-        last_success,
-        last_error,
-        domain,
-    )
+        db_path,
+    }
 }
 
 /// Resumo da execução.
@@ -1108,13 +1080,8 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     )?;
     state_put(&conn, "metric_id", PHI_METRIC_ID, started_at)?;
 
-    let mut total: u64 = 0;
-    let mut ok: u64 = 0;
-    let mut failed: u64 = 0;
+    let mut st = omnimind_daemon_core::RunLoopState::new();
     let mut last_outcome: Option<CycleOutcome> = None;
-    let mut last_error: Option<String> = None;
-    let mut status = "degraded";
-    let mut stopped_by_signal = false;
 
     println!(
         "[{SERVICE_NAME}] pid={pid} run={run_id} build={} state_dir={} dim={} samples={} sample_interval_ms={} tau={} method={} ticks={} interval_ms={}",
@@ -1135,8 +1102,8 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 
     {
         let summary = phi_summary(&conn);
-        let doc = metrics_document(
-            cfg,
+        let doc = omnimind_daemon_core::metrics_document(
+            &meta_doc(&cfg, &db_path),
             pid,
             started_at,
             now_epoch(),
@@ -1167,53 +1134,31 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         init_bus_acked,
     );
 
-    loop {
-        if shutdown_requested() {
-            stopped_by_signal = true;
-            break;
-        }
-        let outcome = match run_cycle(cfg, &run_id, (total + 1) as u32, &cfg.state_dir) {
+    while !st.stopped_by_signal {
+        let outcome = match run_cycle(cfg, &run_id, (st.total + 1) as u32, &cfg.state_dir) {
             Ok(Some(o)) => o,
             Ok(None) => {
-                stopped_by_signal = true;
+                st.stopped_by_signal = true;
                 break;
             }
             Err(err) => {
-                total += 1;
-                failed += 1;
-                last_error = Some(format!("ciclo falhou: {err}"));
-                status = "degraded";
-                println!("[{SERVICE_NAME}] ciclo {total} falhou: {err}");
-                if cfg.ticks != 0 && total >= cfg.ticks {
-                    break;
-                }
-                if sleep_interruptible(cfg.interval_ms) {
-                    stopped_by_signal = true;
+                if st.handle_cycle_err(SERVICE_NAME, &err, cfg.ticks, cfg.interval_ms) {
                     break;
                 }
                 continue;
             }
         };
 
-        total += 1;
         let cycle_ok = outcome.status == "operational";
-        if cycle_ok {
-            ok += 1;
-        } else {
-            failed += 1;
-        }
-        last_error = outcome.reason.clone();
-        status = if cycle_ok { "operational" } else { "degraded" };
-
-        if let Err(err) = store_cycle(&conn, &outcome, now_epoch()) {
-            failed += 1;
-            last_error = Some(format!("persistência falhou: {err}"));
-            status = "degraded";
-            println!(
-                "[{SERVICE_NAME}] ciclo {} não persistido: {err}",
-                outcome.snap.cycle
-            );
-        } else {
+        let store_res = store_cycle(&conn, &outcome, now_epoch());
+        st.record_cycle_and_store(
+            SERVICE_NAME,
+            u64::from(outcome.snap.cycle),
+            &outcome.status,
+            outcome.reason.clone(),
+            store_res.as_ref().err().map(|e| e as &dyn std::fmt::Display),
+        );
+        if st.status == "operational" {
             lake.partitions += u64::from(outcome.parquet_path.is_some());
             lake.rows += 1;
             if let Some(p) = &outcome.parquet_path {
@@ -1226,21 +1171,21 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             Some(&outcome),
             &summary,
             &lake,
-            run_map(&run_id, "running", cfg, total),
+            run_map(&run_id, "running", cfg, st.total),
             outcome.reason.as_deref(),
         );
-        let mut doc = metrics_document(
-            cfg,
+        let mut doc = omnimind_daemon_core::metrics_document(
+            &meta_doc(&cfg, &db_path),
             pid,
             started_at,
             now_epoch(),
-            status,
-            total,
-            ok,
-            failed,
+            st.status,
+            st.total,
+            st.ok,
+            st.failed,
             u64::from(outcome.snap.cycle),
             cycle_ok,
-            last_error.as_deref(),
+            st.last_error.as_deref(),
             domain,
         );
         // P1-1: keep the inbound integration-bus trace instead of discarding it.
@@ -1252,8 +1197,8 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             &conn,
             bus.last_phi,
             bus.acked_total,
-            total,
-            status,
+            st.total,
+            st.status,
             u64::from(outcome.snap.cycle),
             ts,
         )?;
@@ -1298,11 +1243,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 
         last_outcome = Some(outcome);
 
-        if cfg.ticks != 0 && total >= cfg.ticks {
-            break;
-        }
-        if sleep_interruptible(cfg.interval_ms) {
-            stopped_by_signal = true;
+        if st.should_break_after_tick(cfg.ticks, cfg.interval_ms) {
             break;
         }
     }
@@ -1312,61 +1253,60 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         &conn,
         &run_id,
         ended_at,
-        failed,
-        stopped_by_signal,
+        st.failed,
+        st.stopped_by_signal,
     )?;
 
-    let mut run = run_map(&run_id, final_status, cfg, total);
+    let mut run = run_map(&run_id, final_status, cfg, st.total);
     if let Value::Object(map) = &mut run {
-        map.insert("stopped_by_signal".into(), json!(stopped_by_signal));
+        map.insert("stopped_by_signal".into(), json!(st.stopped_by_signal));
         map.insert("ended_at".into(), json!(ended_at));
     }
     let summary = phi_summary(&conn);
-    let domain = phi_doc(
-        last_outcome.as_ref(),
-        &summary,
-        &lake,
-        run,
-        last_error.as_deref(),
-    );
     let last_cycle = last_outcome
         .as_ref()
         .map(|o| u64::from(o.snap.cycle))
         .unwrap_or(0);
-    let mut doc = metrics_document(
-        cfg,
+    let mut doc = omnimind_daemon_core::metrics_document(
+        &meta_doc(&cfg, &db_path),
         pid,
         started_at,
         now_epoch(),
-        status,
-        total,
-        ok,
-        failed,
+        st.status,
+        st.total,
+        st.ok,
+        st.failed,
         last_cycle,
         last_outcome
             .as_ref()
             .map(|o| o.status == "operational")
             .unwrap_or(false),
-        last_error.as_deref(),
-        domain,
+        st.last_error.as_deref(),
+        phi_doc(
+            last_outcome.as_ref(),
+            &summary,
+            &lake,
+            run,
+            st.last_error.as_deref(),
+        ),
     );
     enrich_bus_trace(&mut doc, bus.last_phi, bus.acked_total, bus.cursor());
     write_metrics(&metrics_path, &doc)?;
 
     println!(
         "[{SERVICE_NAME}] run={} encerrado status={} ciclos={} ok={} falhas={} sinal={} parquet_partitions={} parquet_rows={}",
-        run_id, final_status, total, ok, failed, stopped_by_signal, lake.partitions, lake.rows
+        run_id, final_status, st.total, st.ok, st.failed, st.stopped_by_signal, lake.partitions, lake.rows
     );
 
     Ok(RunSummary {
         run_id,
-        cycles_total: total,
-        cycles_ok: ok,
-        cycles_failed: failed,
-        stopped_by_signal,
+        cycles_total: st.total,
+        cycles_ok: st.ok,
+        cycles_failed: st.failed,
+        stopped_by_signal: st.stopped_by_signal,
         run_status: final_status.to_string(),
-        status: status.to_string(),
-        last_error,
+        status: st.status.to_string(),
+        last_error: st.last_error,
         last_phi: last_outcome.as_ref().and_then(|o| o.snap.phi_star),
         last_ceiling: last_outcome.as_ref().and_then(|o| o.snap.ceiling_value),
         db_path,
@@ -1380,10 +1320,6 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 // ---------------------------------------------------------------------------
 
 fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
-    let table_counts = |name: &str| -> Option<i64> {
-        conn.query_row(&format!("SELECT COUNT(*) FROM {name}"), [], |r| r.get(0))
-            .ok()
-    };
     let last: Option<(i64, f64, String, Option<f64>, Option<f64>, String)> = conn
         .query_row(
             "SELECT cycle, ts, status, phi_star, ceiling_value, method
@@ -1403,52 +1339,26 @@ fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
         .optional()
         .ok()
         .flatten();
-    let run: Option<(String, String, Option<f64>)> = conn
-        .query_row(
-            "SELECT run_id, status, ended_at FROM service_runs ORDER BY started_at DESC LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()
-        .ok()
-        .flatten();
-    let journal = state_get(conn, "journal_mode").or_else(|| journal_mode(conn));
-    let synchronous = state_get(conn, "synchronous");
     let summary = phi_summary(conn);
+    omnimind_daemon_core::insert_status_db(
+        conn,
+        doc,
+        &["iit_cycles"],
+        last.map(|(cycle, ts, _status, phi, ceiling, _method)| json!({
+            "cycle": cycle,
+            "ts": ts,
+            "phi_star": phi,
+            "ceiling_value": ceiling,
+        })),
+    );
     if let Value::Object(map) = doc {
-        map.insert(
-            "db".into(),
-            json!({
-                "journal_mode": journal,
-                "synchronous": synchronous,
-                "tables": {
-                    "service_runs": table_counts("service_runs"),
-                    "service_metrics": table_counts("service_metrics"),
-                    "service_state": table_counts("service_state"),
-                    "iit_cycles": table_counts("iit_cycles"),
-                },
-                "statuses": status_histogram(conn),
-                "phi_aggregate": {
-                    "cycles_with_phi": summary.n,
-                    "phi_mean": if summary.n > 0 { Some(summary.mean) } else { None },
-                    "phi_max": if summary.n > 0 { Some(summary.max) } else { None },
-                    "ceiling_hits": summary.ceiling_hits,
-                },
-                "last_cycle": last.map(|(cycle, ts, status, phi, ceiling, method)| json!({
-                    "cycle": cycle,
-                    "ts": ts,
-                    "status": status,
-                    "phi_star": phi,
-                    "ceiling_value": ceiling,
-                    "method": method,
-                })),
-                "last_run": run.map(|(run_id, status, ended_at)| json!({
-                    "run_id": run_id,
-                    "status": status,
-                    "ended_at": ended_at,
-                })),
-            }),
-        );
+        map["db"]["statuses"] = json!(status_histogram(conn));
+        map["db"]["phi_aggregate"] = json!({
+            "cycles_with_phi": summary.n,
+            "phi_mean": if summary.n > 0 { Some(summary.mean) } else { None },
+            "phi_max": if summary.n > 0 { Some(summary.max) } else { None },
+            "ceiling_hits": summary.ceiling_hits,
+        });
     }
 }
 
@@ -1575,6 +1485,8 @@ fn status_from_db(
 mod tests {
     use super::*;
 
+    omnimind_daemon_core::define_common_service_tests!("iit_cycles");
+
     #[test]
     fn cli_parses_contract_flags() {
         match parse_args(["--ticks", "3", "--interval-ms", "50", "--state-dir", "/tmp/x"]).unwrap() {
@@ -1621,18 +1533,6 @@ mod tests {
             }
             other => panic!("esperado Run, veio {other:?}"),
         }
-    }
-
-    #[test]
-    fn status_on_empty_dir_is_absent_and_writes_nothing() {
-        let dir = tempfile::tempdir().unwrap();
-        let doc = read_status(dir.path());
-        assert_eq!(doc["service"], SERVICE_NAME);
-        assert_eq!(doc["status"], "absent");
-        assert_eq!(doc["read_only"], true);
-        assert_eq!(doc["writes"], 0);
-        assert!(doc["domain"]["degraded_reasons"].is_array());
-        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 
     #[test]

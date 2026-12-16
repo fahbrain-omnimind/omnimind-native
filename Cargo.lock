@@ -1493,6 +1493,7 @@ dependencies = [
  "omnimind-cn-bridge",
  "omnimind-cn-ledger",
  "omnimind-consciousness",
+ "omnimind-daemon-core",
  "omnimind-dl-dyn",
  "omnimind-dl-mcda",
  "omnimind-dl-stats",

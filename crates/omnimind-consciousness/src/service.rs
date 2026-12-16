@@ -705,34 +705,6 @@ pub fn phi_provenance() -> MetricProvenance {
     }
 }
 
-#[allow(dead_code)]
-fn run_cycle(
-    cfg: &ServiceConfig,
-    conn: &Connection,
-    meter: &mut CpuMeter,
-    stats: &mut HashMap<String, RunningStats>,
-    normalizer: &mut RunningNormalizer,
-    boot: &mut PotencyBoot,
-    phi_stats: &mut RunningStats,
-    run_id: &str,
-    cycle: u64,
-    state_dir: &Path,
-) -> Result<CycleOutcome, ServiceError> {
-    run_cycle_with_bus_phi(
-        cfg,
-        conn,
-        meter,
-        stats,
-        normalizer,
-        boot,
-        phi_stats,
-        run_id,
-        cycle,
-        state_dir,
-        None,
-    )
-}
-
 fn run_cycle_with_bus_phi(
     cfg: &ServiceConfig,
     conn: &Connection,
@@ -1463,45 +1435,6 @@ fn domain_doc(
     })
 }
 
-#[allow(clippy::too_many_arguments)]
-fn metrics_document(
-    cfg: &ServiceConfig,
-    pid: u32,
-    started_at: f64,
-    updated_at: f64,
-    status: &str,
-    cycles_total: u64,
-    cycles_ok: u64,
-    cycles_failed: u64,
-    last_cycle: u64,
-    last_success: bool,
-    last_error: Option<&str>,
-    domain: Value,
-) -> Value {
-    let db_path = cfg.db_path();
-    let meta = omnimind_daemon_core::MetricsMeta {
-        service_name: SERVICE_NAME,
-        schema_version: METRICS_SCHEMA,
-        build: build_id(),
-        state_dir: &cfg.state_dir,
-        db_path: &db_path,
-    };
-    omnimind_daemon_core::metrics_document(
-        &meta,
-        pid,
-        started_at,
-        updated_at,
-        status,
-        cycles_total,
-        cycles_ok,
-        cycles_failed,
-        last_cycle,
-        last_success,
-        last_error,
-        domain,
-    )
-}
-
 /// Resumo da execução (retornado por [`run`]).
 #[derive(Debug, Clone)]
 pub struct RunSummary {
@@ -1529,6 +1462,17 @@ pub struct RunSummary {
     pub parquet: LakeSummary,
     /// Amostras de aquecimento gravadas.
     pub warmup_rows: u64,
+}
+
+/// Métadados do envelope `metrics.json` derivados da configuração.
+fn meta_doc<'a>(cfg: &'a ServiceConfig, db_path: &'a Path) -> omnimind_daemon_core::MetricsMeta<'a> {
+    omnimind_daemon_core::MetricsMeta {
+        service_name: SERVICE_NAME,
+        schema_version: METRICS_SCHEMA,
+        build: build_id(),
+        state_dir: &cfg.state_dir,
+        db_path,
+    }
 }
 
 /// Roda o serviço até `ticks` ciclos, parada por sinal ou erro fatal.
@@ -1580,9 +1524,10 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         cfg.interval_ms
     );
 
+    let meta = meta_doc(&cfg, &db_path);
     {
-        let doc = metrics_document(
-            cfg,
+        let doc = omnimind_daemon_core::metrics_document(
+            &meta,
             pid,
             started_at,
             now_epoch(),
@@ -1706,15 +1651,8 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             }
             save_channel_stats(&conn, &stats, now_epoch())?;
 
-            let domain = domain_doc(
-                Some(&outcome),
-                &lake,
-                run_map(&run_id, "running", cfg, st.total),
-                outcome.reason.as_deref(),
-                cfg,
-            );
-            let mut doc = metrics_document(
-                cfg,
+            let mut doc = omnimind_daemon_core::metrics_document(
+                &meta_doc(&cfg, &db_path),
                 pid,
                 started_at,
                 now_epoch(),
@@ -1725,7 +1663,13 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
                 outcome.snap.cycle as u64,
                 cycle_ok,
                 st.last_error.as_deref(),
-                domain,
+                domain_doc(
+                    Some(&outcome),
+                    &lake,
+                    run_map(&run_id, "running", cfg, st.total),
+                    outcome.reason.as_deref(),
+                    cfg,
+                ),
             );
             // P1-1: keep the inbound integration-bus trace instead of discarding it.
             bus.sync_and_enrich(&mut doc);
@@ -1781,19 +1725,12 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         map.insert("ended_at".into(), json!(ended_at));
         map.insert("warmup_rows".into(), json!(warmup_rows));
     }
-    let domain = domain_doc(
-        last_outcome.as_ref(),
-        &lake,
-        run,
-        st.last_error.as_deref(),
-        cfg,
-    );
     let last_cycle = last_outcome
         .as_ref()
         .map(|o| u64::from(o.snap.cycle))
         .unwrap_or(0);
-    let mut doc = metrics_document(
-        cfg,
+    let mut doc = omnimind_daemon_core::metrics_document(
+        &meta_doc(&cfg, &db_path),
         pid,
         started_at,
         now_epoch(),
@@ -1807,7 +1744,13 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             .map(|o| o.status == "operational")
             .unwrap_or(false),
         st.last_error.as_deref(),
-        domain,
+        domain_doc(
+            last_outcome.as_ref(),
+            &lake,
+            run,
+            st.last_error.as_deref(),
+            cfg,
+        ),
     );
     enrich_bus_trace(&mut doc, bus.last_phi, bus.acked_total, bus.cursor());
     write_metrics(&metrics_path, &doc)?;
@@ -1893,6 +1836,8 @@ pub fn read_status(state_dir: &Path) -> Value {
 mod tests {
     use super::*;
 
+    omnimind_daemon_core::define_common_service_tests!("consciousness_cycles");
+
     #[test]
     fn cli_parses_contract_flags() {
         let cmd = parse_args(["--ticks", "3", "--interval-ms", "50", "--state-dir", "/tmp/x"]).unwrap();
@@ -1914,8 +1859,6 @@ mod tests {
         assert!(parse_args(["--status", "--once"]).is_err());
         assert!(parse_args(["--status", "--window", "10"]).is_err());
     }
-
-    omnimind_daemon_core::define_common_service_tests!();
 
     #[test]
     fn cli_rejects_out_of_range_tuning() {

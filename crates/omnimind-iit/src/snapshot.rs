@@ -18,8 +18,7 @@ pub mod shared {
 }
 
 pub use shared::{
-    partition_path, read_rows, scan, write_cycle_partition, IitSnapshot, LakeSummary, LAKE,
-    SCHEMA_VERSION,
+    read_rows, scan, write_cycle_partition, IitSnapshot, LakeSummary, LAKE, SCHEMA_VERSION, TAG,
 };
 
 #[cfg(test)]

@@ -1032,45 +1032,6 @@ fn domain_doc(
     })
 }
 
-#[allow(clippy::too_many_arguments)]
-fn metrics_document(
-    cfg: &ServiceConfig,
-    pid: u32,
-    started_at: f64,
-    updated_at: f64,
-    status: &str,
-    cycles_total: u64,
-    cycles_ok: u64,
-    cycles_failed: u64,
-    last_cycle: u64,
-    last_success: bool,
-    last_error: Option<&str>,
-    domain: Value,
-) -> Value {
-    let db_path = cfg.db_path();
-    let meta = omnimind_daemon_core::MetricsMeta {
-        service_name: SERVICE_NAME,
-        schema_version: METRICS_SCHEMA,
-        build: build_id(),
-        state_dir: &cfg.state_dir,
-        db_path: &db_path,
-    };
-    omnimind_daemon_core::metrics_document(
-        &meta,
-        pid,
-        started_at,
-        updated_at,
-        status,
-        cycles_total,
-        cycles_ok,
-        cycles_failed,
-        last_cycle,
-        last_success,
-        last_error,
-        domain,
-    )
-}
-
 /// Resumo da execução (retornado por [`run`]).
 #[derive(Debug, Clone)]
 pub struct RunSummary {
@@ -1143,12 +1104,46 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         cfg.interval_ms
     );
 
-    {
-        let doc = metrics_document(
-            cfg,
+    // Envelope do `metrics.json`: o modelo vem de
+    // `omnimind_daemon_core::metrics_document`; aqui só resolvemos uma vez o
+    // estado desta execução (build/state_dir/db_path) em vez de reimplementar
+    // o montador em cada site. O caminho é clonado porque `MetricsMeta`
+    // empresta `&Path` e o `db_path` original é movido para o `RunSummary`.
+    let meta_db = db_path.clone();
+    let meta = omnimind_daemon_core::MetricsMeta {
+        service_name: SERVICE_NAME,
+        schema_version: METRICS_SCHEMA,
+        build: build_id(),
+        state_dir: &cfg.state_dir,
+        db_path: &meta_db,
+    };
+    let metrics_document = |status: &str,
+                           total: u64,
+                           ok: u64,
+                           failed: u64,
+                           last_cycle: u64,
+                           last_success: bool,
+                           last_error: Option<&str>,
+                           domain: Value|
+     -> Value {
+        omnimind_daemon_core::metrics_document(
+            &meta,
             pid,
             started_at,
             now_epoch(),
+            status,
+            total,
+            ok,
+            failed,
+            last_cycle,
+            last_success,
+            last_error,
+            domain,
+        )
+    };
+
+    {
+        let doc = metrics_document(
             "degraded",
             0,
             0,
@@ -1229,10 +1224,6 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             cfg,
         );
         let mut doc = metrics_document(
-            cfg,
-            pid,
-            started_at,
-            now_epoch(),
             st.status,
             st.total,
             st.ok,
@@ -1305,10 +1296,6 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         .map(|o| u64::from(o.snap.cycle))
         .unwrap_or(0);
     let mut doc = metrics_document(
-        cfg,
-        pid,
-        started_at,
-        now_epoch(),
         st.status,
         st.total,
         st.ok,

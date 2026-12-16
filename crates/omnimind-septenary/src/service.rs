@@ -1016,45 +1016,6 @@ fn domain_doc(
     })
 }
 
-#[allow(clippy::too_many_arguments)]
-fn metrics_document(
-    cfg: &ServiceConfig,
-    pid: u32,
-    started_at: f64,
-    updated_at: f64,
-    status: &str,
-    cycles_total: u64,
-    cycles_ok: u64,
-    cycles_failed: u64,
-    last_cycle: u64,
-    last_success: bool,
-    last_error: Option<&str>,
-    domain: Value,
-) -> Value {
-    let db_path = cfg.db_path();
-    let meta = omnimind_daemon_core::MetricsMeta {
-        service_name: SERVICE_NAME,
-        schema_version: METRICS_SCHEMA,
-        build: build_id(),
-        state_dir: &cfg.state_dir,
-        db_path: &db_path,
-    };
-    omnimind_daemon_core::metrics_document(
-        &meta,
-        pid,
-        started_at,
-        updated_at,
-        status,
-        cycles_total,
-        cycles_ok,
-        cycles_failed,
-        last_cycle,
-        last_success,
-        last_error,
-        domain,
-    )
-}
-
 /// Resumo da execução.
 #[derive(Debug, Clone)]
 pub struct RunSummary {
@@ -1102,8 +1063,11 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         (now_epoch() * 1e9) as u64,
         std::process::id()
     );
-    let started_at = now_epoch();
-    let pid = std::process::id();
+    // Contadores/estado do loop vêm do `RunLoopState` compartilhado em vez de
+    // variáveis locais duplicadas (`total`/`ok`/`failed`/`status`/`last_error`).
+    let mut st = omnimind_daemon_core::RunLoopState::new();
+    let started_at = st.started_at;
+    let pid = st.pid;
 
     start_run(&conn, &run_id, started_at, build_id())?;
     state_put(&conn, "run_id", &run_id, started_at)?;
@@ -1111,13 +1075,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     state_put(&conn, "journal_mode", &journal, started_at)?;
     state_put(&conn, "seed", &format!("0x{:016x}", cfg.seed), started_at)?;
 
-    let mut total: u64 = 0;
-    let mut ok: u64 = 0;
-    let mut failed: u64 = 0;
     let mut last_outcome: Option<CycleOutcome> = None;
-    let mut last_error: Option<String> = None;
-    let mut status = "degraded";
-    let mut stopped_by_signal = false;
 
     println!(
         "[{SERVICE_NAME}] pid={pid} run={run_id} build={} state_dir={} seed=0x{:016x} batch={} levels=7 (3+4) deadzone={} dim={} ticks={} interval_ms={}",
@@ -1135,14 +1093,48 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         cfg.interval_ms
     );
 
+    // Envelope do `metrics.json`: o modelo vem de
+    // `omnimind_daemon_core::metrics_document`; aqui só resolvemos uma vez o
+    // estado desta execução (build/state_dir/db_path) em vez de reimplementar
+    // o montador em cada site. O caminho é clonado porque `MetricsMeta`
+    // empresta `&Path` e o `db_path` original é movido para o `RunSummary`.
+    let meta_db = db_path.clone();
+    let meta = omnimind_daemon_core::MetricsMeta {
+        service_name: SERVICE_NAME,
+        schema_version: METRICS_SCHEMA,
+        build: build_id(),
+        state_dir: &cfg.state_dir,
+        db_path: &meta_db,
+    };
+    let metrics_document = |status: &str,
+                           total: u64,
+                           ok: u64,
+                           failed: u64,
+                           last_cycle: u64,
+                           last_success: bool,
+                           last_error: Option<&str>,
+                           domain: Value|
+     -> Value {
+        omnimind_daemon_core::metrics_document(
+            &meta,
+            pid,
+            started_at,
+            now_epoch(),
+            status,
+            total,
+            ok,
+            failed,
+            last_cycle,
+            last_success,
+            last_error,
+            domain,
+        )
+    };
+
     {
         let actions = action_histogram(&conn);
         let types = cycle_type_histogram(&conn);
         let doc = metrics_document(
-            cfg,
-            pid,
-            started_at,
-            now_epoch(),
             "degraded",
             0,
             0,
@@ -1168,56 +1160,33 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     std::thread::sleep(Duration::from_millis(20));
 
     loop {
-        if shutdown_requested() {
-            stopped_by_signal = true;
-            break;
-        }
         let outcome = match run_cycle(
             cfg,
             &mut nav,
             &mut meter,
             &mut baseline,
             &run_id,
-            (total + 1) as u32,
+            (st.total + 1) as u32,
             &cfg.state_dir,
         ) {
             Ok(o) => o,
             Err(err) => {
-                total += 1;
-                failed += 1;
-                last_error = Some(format!("ciclo falhou: {err}"));
-                status = "degraded";
-                println!("[{SERVICE_NAME}] ciclo {total} falhou: {err}");
-                if cfg.ticks != 0 && total >= cfg.ticks {
-                    break;
-                }
-                if sleep_interruptible(cfg.interval_ms) {
-                    stopped_by_signal = true;
+                if st.handle_cycle_err(SERVICE_NAME, &err, cfg.ticks, cfg.interval_ms) {
                     break;
                 }
                 continue;
             }
         };
 
-        total += 1;
         let cycle_ok = outcome.status == "operational";
-        if cycle_ok {
-            ok += 1;
-        } else {
-            failed += 1;
-        }
-        last_error = outcome.reason.clone();
-        status = if cycle_ok { "operational" } else { "degraded" };
-
-        if let Err(err) = store_cycle(&conn, &outcome, now_epoch()) {
-            failed += 1;
-            last_error = Some(format!("persistência falhou: {err}"));
-            status = "degraded";
-            println!(
-                "[{SERVICE_NAME}] ciclo {} não persistido: {err}",
-                outcome.snap.cycle
-            );
-        } else {
+        let store_res = store_cycle(&conn, &outcome, now_epoch());
+        if st.record_cycle_and_store(
+            SERVICE_NAME,
+            u64::from(outcome.snap.cycle),
+            &outcome.status,
+            outcome.reason.clone(),
+            store_res.as_ref().err().map(|e| e as &dyn std::fmt::Display),
+        ) {
             lake.partitions += u64::from(outcome.parquet_path.is_some());
             lake.rows += 1;
             if let Some(p) = &outcome.parquet_path {
@@ -1233,32 +1202,34 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         let domain = domain_doc(
             Some(&outcome),
             &lake,
-            run_map(&run_id, "running", cfg, total),
+            run_map(&run_id, "running", cfg, st.total),
             outcome.reason.as_deref(),
             cfg,
             &actions,
             &types,
         );
         let doc = metrics_document(
-            cfg,
-            pid,
-            started_at,
-            now_epoch(),
-            status,
-            total,
-            ok,
-            failed,
+            st.status,
+            st.total,
+            st.ok,
+            st.failed,
             u64::from(outcome.snap.cycle),
             cycle_ok,
-            last_error.as_deref(),
+            st.last_error.as_deref(),
             domain,
         );
         write_metrics(&metrics_path, &doc)?;
 
         let ts = now_epoch();
-        state_put(&conn, "cycles_total", &total.to_string(), ts)?;
-        state_put(&conn, "last_status", status, ts)?;
-        state_put(&conn, "last_cycle", &outcome.snap.cycle.to_string(), ts)?;
+        omnimind_daemon_core::record_cycle_state(
+            &conn,
+            None,
+            0,
+            st.total,
+            st.status,
+            outcome.snap.cycle as u64,
+            ts,
+        )?;
         state_put(&conn, "last_action", &outcome.snap.action, ts)?;
 
         println!(
@@ -1283,11 +1254,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 
         last_outcome = Some(outcome);
 
-        if cfg.ticks != 0 && total >= cfg.ticks {
-            break;
-        }
-        if sleep_interruptible(cfg.interval_ms) {
-            stopped_by_signal = true;
+        if st.should_break_after_tick(cfg.ticks, cfg.interval_ms) {
             break;
         }
     }
@@ -1297,13 +1264,13 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         &conn,
         &run_id,
         ended_at,
-        failed,
-        stopped_by_signal,
+        st.failed,
+        st.stopped_by_signal,
     )?;
 
-    let mut run = run_map(&run_id, final_status, cfg, total);
+    let mut run = run_map(&run_id, final_status, cfg, st.total);
     if let Value::Object(map) = &mut run {
-        map.insert("stopped_by_signal".into(), json!(stopped_by_signal));
+        map.insert("stopped_by_signal".into(), json!(st.stopped_by_signal));
         map.insert("ended_at".into(), json!(ended_at));
     }
     let actions = action_histogram(&conn);
@@ -1312,7 +1279,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         last_outcome.as_ref(),
         &lake,
         run,
-        last_error.as_deref(),
+        st.last_error.as_deref(),
         cfg,
         &actions,
         &types,
@@ -1322,38 +1289,34 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         .map(|o| u64::from(o.snap.cycle))
         .unwrap_or(0);
     let doc = metrics_document(
-        cfg,
-        pid,
-        started_at,
-        now_epoch(),
-        status,
-        total,
-        ok,
-        failed,
+        st.status,
+        st.total,
+        st.ok,
+        st.failed,
         last_cycle,
         last_outcome
             .as_ref()
             .map(|o| o.status == "operational")
             .unwrap_or(false),
-        last_error.as_deref(),
+        st.last_error.as_deref(),
         domain,
     );
     write_metrics(&metrics_path, &doc)?;
 
     println!(
         "[{SERVICE_NAME}] run={} encerrado status={} ciclos={} ok={} falhas={} sinal={} parquet_partitions={} parquet_rows={}",
-        run_id, final_status, total, ok, failed, stopped_by_signal, lake.partitions, lake.rows
+        run_id, final_status, st.total, st.ok, st.failed, st.stopped_by_signal, lake.partitions, lake.rows
     );
 
     Ok(RunSummary {
         run_id,
-        cycles_total: total,
-        cycles_ok: ok,
-        cycles_failed: failed,
-        stopped_by_signal,
+        cycles_total: st.total,
+        cycles_ok: st.ok,
+        cycles_failed: st.failed,
+        stopped_by_signal: st.stopped_by_signal,
         run_status: final_status.to_string(),
-        status: status.to_string(),
-        last_error,
+        status: st.status.to_string(),
+        last_error: st.last_error,
         db_path,
         metrics_path,
         parquet: lake,
@@ -1431,13 +1394,12 @@ mod tests {
     }
 
     #[test]
-    fn cli_status_read_only_and_once_conflict() {
+    fn cli_status_read_only_and_rejects_tuning() {
         assert!(matches!(
             parse_args(["--status", "--state-dir", "/tmp/x"]).unwrap(),
             ServiceCommand::Status { .. }
         ));
         assert!(parse_args(["--status", "--seed", "2"]).is_err());
-        assert!(parse_args(["--once", "--ticks", "2"]).is_err());
         assert!(parse_args(["--seed", "zzz"]).is_err());
         assert!(parse_args(["--batch-size", "0"]).is_err());
     }
@@ -1450,17 +1412,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn status_on_empty_dir_is_absent_and_writes_nothing() {
-        let dir = tempfile::tempdir().unwrap();
-        let doc = read_status(dir.path());
-        assert_eq!(doc["service"], SERVICE_NAME);
-        assert_eq!(doc["status"], "absent");
-        assert_eq!(doc["read_only"], true);
-        assert_eq!(doc["writes"], 0);
-        assert!(doc["domain"]["degraded_reasons"].is_array());
-        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
-    }
+    omnimind_daemon_core::define_common_service_tests!();
 
     #[test]
     fn three_ticks_persist_db_metrics_and_parquet() {

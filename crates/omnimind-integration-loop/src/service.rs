@@ -15,12 +15,9 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Once;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use omnimind_daemon_core::{self as daemon_core, DaemonError};
 use omnimind_service_cli::{ArgScanner, CommonArgs};
 use omnimind_workspace_core::{SharedWorkspace, WorkspaceConfig};
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
@@ -60,73 +57,12 @@ pub const DB_FILE: &str = "state.sqlite";
 /// Arquivo de métricas do contrato (escrita atômica `.tmp` + rename).
 pub const METRICS_FILE: &str = "metrics.json";
 
-// ---------------------------------------------------------------------------
-// Erros
-// ---------------------------------------------------------------------------
+omnimind_daemon_core::define_service_error!(Loop, "loop: {0}");
 
-/// Falha fatal do serviço (I/O, SQLite, JSON ou uso incorreto da CLI).
-#[derive(Debug, thiserror::Error)]
-pub enum ServiceError {
-    #[error("io: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("sqlite: {0}")]
-    Sqlite(#[from] rusqlite::Error),
-    #[error("json: {0}")]
-    Json(#[from] serde_json::Error),
-    #[error("usage: {0}")]
-    Usage(String),
-}
-
-// ---------------------------------------------------------------------------
-// Sinais
-// ---------------------------------------------------------------------------
-
-static SHUTDOWN: AtomicBool = AtomicBool::new(false);
-static SIGNALS: Once = Once::new();
-
-extern "C" fn handle_signal(_sig: libc::c_int) {
-    // `AtomicBool::store` é async-signal-safe (lock-free em todas as
-    // plataformas suportadas pelo crate).
-    SHUTDOWN.store(true, Ordering::Release);
-}
-
-/// `true` quando SIGTERM/SIGINT (ou [`request_shutdown`]) pediu parada.
-pub fn shutdown_requested() -> bool {
-    SHUTDOWN.load(Ordering::Acquire)
-}
-
-/// Pede parada graciosa programaticamente (mesma via do sinal).
-pub fn request_shutdown() {
-    SHUTDOWN.store(true, Ordering::Release);
-}
-
-/// Limpa o pedido de parada (usado por testes in-process).
-pub fn clear_shutdown() {
-    SHUTDOWN.store(false, Ordering::Release);
-}
-
-/// Instala handlers de SIGTERM/SIGINT (idempotente).
-pub fn install_signal_handlers() -> Result<(), ServiceError> {
-    let mut result = Ok(());
-    SIGNALS.call_once(|| {
-        for sig in [libc::SIGTERM, libc::SIGINT] {
-            // `libc::signal` no glibc/musl instala semântica BSD (handler
-            // permanece instalado após o primeiro sinal).
-            let previous = unsafe {
-                libc::signal(
-                    sig,
-                    handle_signal as extern "C" fn(libc::c_int) as usize as libc::sighandler_t,
-                )
-            };
-            if previous == libc::SIG_ERR {
-                result = Err(ServiceError::Usage(format!(
-                    "não foi possível instalar handler para o sinal {sig}"
-                )));
-            }
-        }
-    });
-    result
-}
+pub use omnimind_daemon_core::{
+    clear_shutdown, now_epoch, request_shutdown,
+    shutdown_requested, sleep_interruptible,
+};
 
 // ---------------------------------------------------------------------------
 // Configuração / CLI
@@ -182,23 +118,13 @@ impl ServiceConfig {
                 self.embedding_dim
             )));
         }
-        if self.interval_ms > 86_400_000 {
-            return Err(ServiceError::Usage(format!(
-                "--interval-ms absurdo: {}",
-                self.interval_ms
-            )));
-        }
+        daemon_core::validate_common_config(self.interval_ms, &self.state_dir)
+            .map_err(ServiceError::Usage)?;
         Ok(())
     }
 }
 
-/// Comando decodificado da linha de comando.
-#[derive(Debug, Clone)]
-pub enum ServiceCommand {
-    Run(ServiceConfig),
-    Status { state_dir: PathBuf },
-    Help,
-}
+omnimind_daemon_core::define_service_command!();
 
 /// Texto de ajuda da CLI.
 pub fn usage_text() -> &'static str {
@@ -266,56 +192,6 @@ where
 
     cfg.validate()?;
     Ok(ServiceCommand::Run(cfg))
-}
-
-// ---------------------------------------------------------------------------
-// Utilidades de tempo / arquivos
-// ---------------------------------------------------------------------------
-
-fn now_epoch() -> f64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-}
-
-/// SHA curto do build (injetado pelo `build.rs`; `unknown` quando não há git).
-pub fn build_id() -> &'static str {
-    option_env!("OMNIMIND_BUILD_SHA").unwrap_or("unknown")
-}
-
-/// Escreve `body` em `path` de forma atômica (`.tmp` + fsync + rename).
-pub fn atomic_write(path: &Path, body: &str) -> Result<(), ServiceError> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let tmp = PathBuf::from(format!("{}.tmp", path.display()));
-    {
-        let mut file = fs::File::create(&tmp)?;
-        file.write_all(body.as_bytes())?;
-        file.sync_all()?;
-    }
-    fs::rename(&tmp, path)?;
-    if let Some(parent) = path.parent() {
-        // fsync do diretório para que o rename sobreviva a crash do host.
-        if let Ok(dir) = fs::File::open(parent) {
-            let _ = dir.sync_all();
-        }
-    }
-    Ok(())
-}
-
-fn sleep_interruptible(total_ms: u64) -> bool {
-    let mut remaining = total_ms;
-    while remaining > 0 {
-        if shutdown_requested() {
-            return true;
-        }
-        let slice = remaining.min(20);
-        std::thread::sleep(Duration::from_millis(slice));
-        remaining -= slice;
-    }
-    shutdown_requested()
 }
 
 // ---------------------------------------------------------------------------
@@ -406,76 +282,16 @@ CREATE TABLE IF NOT EXISTS service_state (
 );
 ";
 
-/// Abre/cria o `state.sqlite` com WAL + `synchronous=NORMAL` e roda as
-/// migrações idempotentes.
-pub fn init_db(path: &Path) -> Result<Connection, ServiceError> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let conn = Connection::open(path)?;
-    conn.busy_timeout(Duration::from_secs(5))?;
-    conn.pragma_update(None, "journal_mode", "WAL")?;
-    conn.pragma_update(None, "synchronous", "NORMAL")?;
-    conn.execute_batch(SCHEMA_SQL)?;
-    migrate_legacy_loop_cycles(&conn)?;
-    Ok(conn)
-}
+const LOOP_TABLES: &[&str] = &[
+    "service_runs",
+    "service_metrics",
+    "service_state",
+    "loop_cycles",
+    "workspace_snapshots",
+    "engine_metrics",
+];
 
-/// Bancos criados por versões anteriores do binário podem ter `loop_cycles`
-/// sem `run_id`/`os_json`; adiciona as colunas para que a migração seja
-/// idempotente e nenhuma linha histórica seja perdida.
-fn migrate_legacy_loop_cycles(conn: &Connection) -> Result<(), ServiceError> {
-    let mut stmt = conn.prepare("PRAGMA table_info(loop_cycles)")?;
-    let cols: Vec<String> = stmt
-        .query_map([], |row| row.get::<_, String>(1))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    let add = |name: &str, ddl: &str| -> Result<(), ServiceError> {
-        if !cols.iter().any(|c| c == name) {
-            conn.execute_batch(ddl)?;
-        }
-        Ok(())
-    };
-    add("run_id", "ALTER TABLE loop_cycles ADD COLUMN run_id TEXT NOT NULL DEFAULT ''")?;
-    add("os_json", "ALTER TABLE loop_cycles ADD COLUMN os_json TEXT NOT NULL DEFAULT '{}'")?;
-    add(
-        "workspace_modules",
-        "ALTER TABLE loop_cycles ADD COLUMN workspace_modules INTEGER NOT NULL DEFAULT 0",
-    )?;
-    add(
-        "workspace_history",
-        "ALTER TABLE loop_cycles ADD COLUMN workspace_history INTEGER NOT NULL DEFAULT 0",
-    )?;
-    add("lambda_vibration", "ALTER TABLE loop_cycles ADD COLUMN lambda_vibration REAL")?;
-    add("blit_axe", "ALTER TABLE loop_cycles ADD COLUMN blit_axe REAL")?;
-    add("aleph_resonance", "ALTER TABLE loop_cycles ADD COLUMN aleph_resonance REAL")?;
-    add("psi", "ALTER TABLE loop_cycles ADD COLUMN psi REAL")?;
-    add("sigma", "ALTER TABLE loop_cycles ADD COLUMN sigma REAL")?;
-    add("epsilon", "ALTER TABLE loop_cycles ADD COLUMN epsilon REAL")?;
-    add("omega", "ALTER TABLE loop_cycles ADD COLUMN omega REAL")?;
-    add("gamma", "ALTER TABLE loop_cycles ADD COLUMN gamma REAL")?;
-    add("zeta", "ALTER TABLE loop_cycles ADD COLUMN zeta REAL")?;
-    add("maat_balance", "ALTER TABLE loop_cycles ADD COLUMN maat_balance REAL")?;
-    Ok(())
-}
-
-fn state_put(conn: &Connection, key: &str, value: &str) -> Result<(), ServiceError> {
-    conn.execute(
-        "INSERT INTO service_state (key, value, updated_at) VALUES (?1, ?2, ?3)
-         ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
-        params![key, value, now_epoch()],
-    )?;
-    Ok(())
-}
-
-fn state_get(conn: &Connection, key: &str) -> Result<Option<String>, ServiceError> {
-    Ok(conn
-        .query_row(
-            "SELECT value FROM service_state WHERE key = ?1",
-            params![key],
-            |row| row.get::<_, String>(0),
-        )
-        .optional()?)
-}
+omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, LOOP_TABLES);
 
 // ---------------------------------------------------------------------------
 // Snapshot de ciclo
@@ -915,10 +731,6 @@ fn metrics_document(
     })
 }
 
-fn write_metrics(path: &Path, doc: &Value) -> Result<(), ServiceError> {
-    atomic_write(path, &serde_json::to_string_pretty(doc)?)
-}
-
 // ---------------------------------------------------------------------------
 // Execução
 // ---------------------------------------------------------------------------
@@ -1283,9 +1095,9 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             params![run_id, started_at, build_id()],
         )?;
     }
-    state_put(&conn, "run_id", &run_id)?;
-    state_put(&conn, "pid", &pid.to_string())?;
-    state_put(&conn, "run_status", "running")?;
+    state_put(&conn, "run_id", &run_id, started_at)?;
+    state_put(&conn, "pid", &pid.to_string(), started_at)?;
+    state_put(&conn, "run_status", "running", started_at)?;
 
     let shared = std::sync::Arc::new(SharedWorkspace::new(workspace_config(
         &cfg.state_dir,
@@ -1461,9 +1273,10 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             domain,
         );
         write_metrics(&metrics_path, &doc)?;
-        state_put(&conn, "cycles_total", &total.to_string())?;
-        state_put(&conn, "last_status", status)?;
-        state_put(&conn, "last_metrics", &doc.to_string())?;
+        let ts = now_epoch();
+        state_put(&conn, "cycles_total", &total.to_string(), ts)?;
+        state_put(&conn, "last_status", status, ts)?;
+        state_put(&conn, "last_metrics", &doc.to_string(), ts)?;
 
         println!(
             "[{SERVICE_NAME}] cycle={} ok={} status={} phi={:.6} dur={:.4}s modules={} errors={}",
@@ -1515,7 +1328,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         "UPDATE service_runs SET ended_at = ?1, status = ?2 WHERE run_id = ?3",
         params![now_epoch(), run_status, run_id],
     )?;
-    state_put(&conn, "run_status", run_status)?;
+    state_put(&conn, "run_status", run_status, now_epoch())?;
 
     let final_domain = match &last_snap {
         Some(snap) => build_domain(
@@ -1554,7 +1367,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         final_domain,
     );
     write_metrics(&metrics_path, &doc)?;
-    state_put(&conn, "last_metrics", &doc.to_string())?;
+    state_put(&conn, "last_metrics", &doc.to_string(), now_epoch())?;
 
     // Deixa o WAL limpo para que `--status` leia em modo somente-leitura sem
     // precisar criar `-shm`/`-wal`.
@@ -1653,29 +1466,6 @@ fn build_domain(
 // --status (somente leitura)
 // ---------------------------------------------------------------------------
 
-fn open_read_only(path: &Path) -> Result<Connection, ServiceError> {
-    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
-        | OpenFlags::SQLITE_OPEN_NO_MUTEX
-        | OpenFlags::SQLITE_OPEN_URI;
-    // Sem WAL pendente o arquivo principal é a verdade: abre `immutable=1`
-    // para não criar `-shm`/`-wal` nem tocar no mtime. Com WAL pendente
-    // (crash/execução ativa) lê o WAL em `mode=ro`, que já existe.
-    let mut wal = path.as_os_str().to_os_string();
-    wal.push("-wal");
-    let wal_len = fs::metadata(PathBuf::from(&wal))
-        .map(|m| m.len())
-        .unwrap_or(0);
-    let uri = if wal_len == 0 {
-        format!("file:{}?mode=ro&immutable=1", path.display())
-    } else {
-        format!("file:{}?mode=ro", path.display())
-    };
-    let conn = Connection::open_with_flags(uri, flags)?;
-    // Reforça read-only no nível da conexão (não escreve no arquivo).
-    let _ = conn.pragma_update(None, "query_only", true);
-    Ok(conn)
-}
-
 /// Lê o estado do serviço **sem escrever nada** e devolve o JSON de status.
 ///
 /// Fonte primária: `metrics.json` (publicado atomicamente a cada ciclo).
@@ -1684,33 +1474,21 @@ fn open_read_only(path: &Path) -> Result<Connection, ServiceError> {
 pub fn read_status(state_dir: &Path) -> Value {
     let db_path = state_dir.join(DB_FILE);
     let metrics_path = state_dir.join(METRICS_FILE);
-    let parsed_metrics = fs::read_to_string(&metrics_path)
-        .ok()
-        .and_then(|body| serde_json::from_str::<Value>(&body).ok())
-        .filter(|v| v.get("service").and_then(Value::as_str) == Some(SERVICE_NAME));
-
-    if let Some(mut doc) = parsed_metrics {
-        if db_path.exists() {
-            if let Ok(conn) = open_read_only(&db_path) {
-                enrich_status_from_db(&conn, &mut doc);
-            }
-        }
-        if let Value::Object(map) = &mut doc {
-            map.insert("read_only".into(), json!(true));
-            map.insert(
-                "source".into(),
-                json!(if db_path.exists() {
-                    "metrics.json+sqlite"
-                } else {
-                    "metrics.json"
-                }),
-            );
-            map.insert("updated_at".into(), json!(now_epoch()));
-        }
-        return doc;
-    }
-
-    status_from_db(state_dir, &db_path, &metrics_path)
+    let lake = daemon_core::LakeInfo {
+        root: state_dir,
+        partitions: 0,
+        rows: 0,
+        last_file: None,
+    };
+    let spec = daemon_core::StatusSpec {
+        service_name: SERVICE_NAME,
+        db_file: DB_FILE,
+        metrics_file: METRICS_FILE,
+        schema_version: Some("omnimind-runtime-metrics/v1"),
+        build: build_id(),
+        cycle_table: "loop_cycles",
+    };
+    daemon_core::read_status(state_dir, &spec, &lake, enrich_status_from_db)
 }
 
 #[derive(Debug, Clone)]
@@ -1791,212 +1569,21 @@ fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
 }
 
 fn status_from_db(state_dir: &Path, db_path: &Path, metrics_path: &Path) -> Value {
-    let mut doc = json!({
-        "service": SERVICE_NAME,
-        "status": "degraded",
-        "pid": Value::Null,
-        "started_at": Value::Null,
-        "updated_at": now_epoch(),
-        "build": build_id(),
-        "state_dir": state_dir.display().to_string(),
-        "db_path": db_path.display().to_string(),
-        "cycles_total": 0,
-        "cycles_ok": 0,
-        "cycles_failed": 0,
-        "last_cycle": 0,
-        "last_success": false,
-        "last_error": Value::Null,
-        "domain": json!({}),
-        "read_only": true,
-        "source": "sqlite",
-    });
-
-    if !db_path.exists() {
-        if let Ok(body) = fs::read_to_string(&metrics_path) {
-            if let Ok(mut parsed) = serde_json::from_str::<Value>(&body) {
-                if let Value::Object(map) = &mut parsed {
-                    map.insert("read_only".into(), json!(true));
-                    map.insert("source".into(), json!("metrics.json"));
-                    map.insert("updated_at".into(), json!(now_epoch()));
-                }
-                return parsed;
-            }
-        }
-        let reason = if state_dir.exists() {
-            format!("{DB_FILE} inexistente em {}", state_dir.display())
-        } else {
-            format!("diretório de estado inexistente: {}", state_dir.display())
-        };
-        if let Value::Object(map) = &mut doc {
-            map.insert("last_error".into(), json!(reason.clone()));
-            map.insert(
-                "domain".into(),
-                json!({ "reason": reason, "source": "state.sqlite" }),
-            );
-        }
-        return doc;
-    }
-
-    let conn = match open_read_only(&db_path) {
-        Ok(conn) => conn,
-        Err(err) => {
-            if let Value::Object(map) = &mut doc {
-                map.insert("last_error".into(), json!(format!("falha ao abrir DB somente-leitura: {err}")));
-            }
-            return doc;
-        }
+    let lake = daemon_core::LakeInfo {
+        root: state_dir,
+        partitions: 0,
+        rows: 0,
+        last_file: None,
     };
-
-    let run: Option<(String, f64, Option<f64>, String, String)> = conn
-        .query_row(
-            "SELECT run_id, started_at, ended_at, status, build
-             FROM service_runs ORDER BY started_at DESC LIMIT 1",
-            [],
-            |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, f64>(1)?,
-                    row.get::<_, Option<f64>>(2)?,
-                    row.get::<_, String>(3)?,
-                    row.get::<_, String>(4)?,
-                ))
-            },
-        )
-        .optional()
-        .unwrap_or(None);
-
-    let Some((run_id, started_at, ended_at, run_status, build)) = run else {
-        if let Value::Object(map) = &mut doc {
-            map.insert("last_error".into(), json!("nenhuma execução registrada em service_runs"));
-        }
-        return doc;
+    let spec = daemon_core::StatusSpec {
+        service_name: SERVICE_NAME,
+        db_file: DB_FILE,
+        metrics_file: METRICS_FILE,
+        schema_version: Some("omnimind-runtime-metrics/v1"),
+        build: build_id(),
+        cycle_table: "loop_cycles",
     };
-
-    let counts: (i64, i64, Option<i64>) = conn
-        .query_row(
-            "SELECT COUNT(*), COALESCE(SUM(success), 0), MAX(cycle)
-             FROM loop_cycles WHERE run_id = ?1",
-            params![run_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-        )
-        .unwrap_or((0, 0, None));
-
-    let last_row = conn
-        .query_row(
-            "SELECT run_id, cycle, ts, phi, psi, sigma, epsilon, omega, gamma, zeta,
-                    maat_balance, success, duration_s, digital_freedom, digital_resonance,
-                    errors_json, modules_json, errors_count, modules_count, os_json,
-                    standby, workspace_modules, workspace_history
-             FROM loop_cycles WHERE run_id = ?1 ORDER BY cycle DESC LIMIT 1",
-            params![run_id],
-            |row| {
-                Ok((
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, f64>(2)?,
-                    row.get::<_, f64>(3)?,
-                    row.get::<_, i64>(11)?,
-                    row.get::<_, String>(15)?,
-                    row.get::<_, String>(16)?,
-                    row.get::<_, i64>(18)?,
-                ))
-            },
-        )
-        .optional()
-        .unwrap_or(None);
-
-    let pid: Option<i64> = state_get(&conn, "pid").ok().flatten().and_then(|v| v.parse().ok());
-
-    let mut domain = DomainMetrics {
-        embedding_dim: None,
-        run: run_map(
-            &run_id,
-            if ended_at.is_none() { "running" } else { &run_status },
-            0,
-            counts.0 as u64,
-            (counts.0 - counts.1) as u64,
-        ),
-        ..Default::default()
-    };
-    domain.run.insert("started_at".into(), json!(started_at));
-    domain.run.insert("ended_at".into(), json!(ended_at));
-    domain.run.insert("cycles_ok".into(), json!(counts.1));
-
-    let mut last_error: Option<String> = None;
-    let mut last_success = false;
-    let mut last_cycle = 0u64;
-
-    if let Some((cycle, _ts, phi, success, errors_json, modules_json, modules_count)) = last_row {
-        last_cycle = cycle as u64;
-        last_success = success != 0;
-        let errors: Vec<String> = serde_json::from_str(&errors_json).unwrap_or_default();
-        let modules: Vec<String> = serde_json::from_str(&modules_json).unwrap_or_default();
-        domain.phi = Some(phi);
-        domain.modules = Some(modules);
-        domain.workspace_modules = None;
-        if !last_success {
-            last_error = Some(if errors.is_empty() {
-                format!("ciclo {cycle} falhou: nenhum módulo executado")
-            } else {
-                format!("ciclo {cycle} falhou: {}", errors.join("; "))
-            });
-        } else if !errors.is_empty() {
-            last_error = Some(format!("ciclo {cycle} executou com erros: {}", errors.join("; ")));
-        } else if (modules_count as usize) < EXPECTED_MODULES {
-            last_error = Some(format!(
-                "ciclo {cycle} executou {modules_count}/{} módulos",
-                EXPECTED_MODULES
-            ));
-        }
-        if let Some(r) = &last_error {
-            domain.reason = Some(r.clone());
-        }
-        // Eixos/telemetria da última linha (query separada, mais legível).
-        if let Ok(Some((d, eng))) = read_last_domain(&conn, &run_id, cycle) {
-            domain.psi = d.psi;
-            domain.sigma = d.sigma;
-            domain.epsilon = d.epsilon;
-            domain.omega = d.omega;
-            domain.gamma = d.gamma;
-            domain.zeta = d.zeta;
-            domain.maat_balance = d.maat_balance;
-            domain.lambda_resonance = d.lambda_resonance;
-            domain.digital_freedom = d.digital_freedom;
-            domain.duration_ms = d.duration_ms;
-            domain.standby = d.standby;
-            domain.os = d.os;
-            domain.workspace_modules = d.workspace_modules;
-            domain.workspace_history = d.workspace_history;
-            domain.engine = eng;
-        }
-    }
-
-    let status = if last_error.is_some() || !last_success {
-        "degraded"
-    } else if counts.0 == 0 {
-        "degraded"
-    } else {
-        "operational"
-    };
-    if counts.0 == 0 {
-        last_error = Some("nenhum ciclo persistido para a última execução".into());
-        domain.reason = last_error.clone();
-    }
-
-    if let Value::Object(map) = &mut doc {
-        map.insert("status".into(), json!(status));
-        map.insert("pid".into(), json!(pid));
-        map.insert("started_at".into(), json!(started_at));
-        map.insert("build".into(), json!(build));
-        map.insert("cycles_total".into(), json!(counts.0));
-        map.insert("cycles_ok".into(), json!(counts.1));
-        map.insert("cycles_failed".into(), json!(counts.0 - counts.1));
-        map.insert("last_cycle".into(), json!(last_cycle));
-        map.insert("last_success".into(), json!(last_success));
-        map.insert("last_error".into(), json!(last_error));
-        map.insert("domain".into(), domain.to_json());
-        map.insert("updated_at".into(), json!(now_epoch()));
-    }
-    doc
+    daemon_core::status_from_db(state_dir, db_path, metrics_path, &spec, &lake, enrich_status_from_db)
 }
 
 fn read_last_domain(
@@ -2078,31 +1665,20 @@ pub struct DbCounts {
 
 /// Lê contagens do `state.sqlite` (somente leitura).
 pub fn db_counts(path: &Path) -> Result<DbCounts, ServiceError> {
-    let conn = open_read_only(path)?;
-    let count = |table: &str| -> Result<i64, ServiceError> {
-        Ok(conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
-            row.get::<_, i64>(0)
-        })?)
-    };
+    let counts = table_counts(path)?;
     Ok(DbCounts {
-        service_runs: count("service_runs")?,
-        service_metrics: count("service_metrics")?,
-        loop_cycles: count("loop_cycles")?,
-        workspace_snapshots: count("workspace_snapshots")?,
-        engine_metrics: count("engine_metrics")?,
+        service_runs: counts.get("service_runs").copied().unwrap_or(0),
+        service_metrics: counts.get("service_metrics").copied().unwrap_or(0),
+        loop_cycles: counts.get("loop_cycles").copied().unwrap_or(0),
+        workspace_snapshots: counts.get("workspace_snapshots").copied().unwrap_or(0),
+        engine_metrics: counts.get("engine_metrics").copied().unwrap_or(0),
     })
 }
 
 /// Mapa ordenado nome→contagem para relatórios de evidência.
 pub fn table_counts_sorted(path: &Path) -> Result<BTreeMap<String, i64>, ServiceError> {
-    let c = db_counts(path)?;
-    let mut map = BTreeMap::new();
-    map.insert("engine_metrics".into(), c.engine_metrics);
-    map.insert("loop_cycles".into(), c.loop_cycles);
-    map.insert("service_metrics".into(), c.service_metrics);
-    map.insert("service_runs".into(), c.service_runs);
-    map.insert("workspace_snapshots".into(), c.workspace_snapshots);
-    Ok(map)
+    let counts = table_counts(path)?;
+    Ok(counts)
 }
 
 #[cfg(test)]

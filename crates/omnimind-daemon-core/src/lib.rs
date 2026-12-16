@@ -710,14 +710,42 @@ CREATE TABLE IF NOT EXISTS service_metrics (
     cycle INTEGER NOT NULL,
     key TEXT NOT NULL,
     value REAL,
-    text_value TEXT
+    text_value TEXT,
+    run_id TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_service_metrics_cycle ON service_metrics(cycle, key);
 ";
 
+/// Índices que dependem de `service_metrics.run_id`; criados após a migração da coluna
+/// (bancos antigos não a possuem e `CREATE TABLE IF NOT EXISTS` não a adiciona).
+const SERVICE_METRICS_RUN_INDEXES_SQL: &str = "
+CREATE INDEX IF NOT EXISTS idx_service_metrics_run_cycle ON service_metrics(run_id, cycle);
+CREATE INDEX IF NOT EXISTS idx_service_metrics_ts ON service_metrics(ts);
+";
+
+/// Garante a coluna `run_id` em `service_metrics` de bancos criados antes dela existir.
+fn migrate_service_metrics_run_id(conn: &Connection) -> Result<(), DaemonError> {
+    let mut has_run_id = false;
+    {
+        let mut stmt = conn.prepare("PRAGMA table_info(service_metrics)")?;
+        let names = stmt.query_map([], |r| r.get::<_, String>(1))?;
+        for name in names {
+            if name? == "run_id" {
+                has_run_id = true;
+            }
+        }
+    }
+    if !has_run_id {
+        conn.execute_batch("ALTER TABLE service_metrics ADD COLUMN run_id TEXT NOT NULL DEFAULT ''")?;
+    }
+    conn.execute_batch(SERVICE_METRICS_RUN_INDEXES_SQL)?;
+    Ok(())
+}
+
 /// Inicializa o banco de serviço aplicando `COMMON_SERVICE_SCHEMA_SQL` seguido de `domain_schema_sql`.
 pub fn init_service_db(path: &Path, domain_schema_sql: &str) -> Result<Connection, DaemonError> {
     let conn = init_db(path, COMMON_SERVICE_SCHEMA_SQL)?;
+    migrate_service_metrics_run_id(&conn)?;
     if !domain_schema_sql.trim().is_empty() {
         conn.execute_batch(domain_schema_sql)?;
     }
@@ -882,10 +910,15 @@ macro_rules! define_service_command {
     };
 }
 
-/// Gera os testes contratuais padrão de CLI, `--status` e shutdown para `service::tests`.
+/// Gera os testes contratuais padrão de CLI, `--status` e shutdown para
+/// `service::tests`.
+///
+/// As tabelas do domínio são passadas como argumento literal (ex.:
+/// `define_common_service_tests!( "bayesian_cycles" )`) para que a verificação
+/// de tabelas do SQLite use o schema real do serviço.
 #[macro_export]
 macro_rules! define_common_service_tests {
-    () => {
+    ($($extra:literal),* $(,)?) => {
         #[test]
         fn cli_once_and_ticks_conflict() {
             assert!(parse_args(["--once", "--ticks", "2"]).is_err());
@@ -1318,5 +1351,31 @@ mod tests {
             validate_common_config(1000, Path::new("")).unwrap_err(),
             "--state-dir vazio"
         );
+    }
+
+    #[test]
+    fn init_service_db_migrates_legacy_service_metrics_without_run_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("state.sqlite");
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE service_metrics (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ts REAL NOT NULL, cycle INTEGER NOT NULL, key TEXT NOT NULL,
+                    value REAL, text_value TEXT
+                );
+                INSERT INTO service_metrics (ts, cycle, key, value) VALUES (1.0, 1, 'k', 2.0);",
+            )
+            .unwrap();
+        }
+        let conn = init_service_db(&path, "").expect("migração de banco legado");
+        let run_id: String = conn
+            .query_row("SELECT run_id FROM service_metrics", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(run_id, "");
+        // idempotente
+        drop(conn);
+        init_service_db(&path, "").expect("segunda abertura");
     }
 }

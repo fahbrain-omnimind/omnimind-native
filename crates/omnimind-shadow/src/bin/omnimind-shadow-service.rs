@@ -14,44 +14,40 @@
 
 use std::process::ExitCode;
 
-use omnimind_service_cli::{
-    env_args, parse_error_exit, print_help, print_serialized_or_failure, report_run,
-};
+use omnimind_service_cli::{dispatch_exit, env_args, format_run_summary, ServiceDispatch};
 use omnimind_shadow::service::{self, ServiceCommand};
 
 fn main() -> ExitCode {
-    match service::parse_args(env_args()) {
-        Ok(ServiceCommand::Help) => print_help(service::usage_text()),
-        Ok(ServiceCommand::Status { state_dir }) => print_serialized_or_failure(
-            service::SERVICE_NAME,
-            "status",
+    let mapped = service::parse_args(env_args()).map(|cmd| match cmd {
+        ServiceCommand::Help => ServiceDispatch::Help,
+        ServiceCommand::Status { state_dir } => ServiceDispatch::Status(
             serde_json::to_string_pretty(&service::read_status(&state_dir))
                 .map_err(|err| err.to_string()),
         ),
-        Ok(ServiceCommand::Run(cfg)) => report_run(
-            service::SERVICE_NAME,
-            service::run(&cfg),
-            |summary| {
-                format!(
-                    "exit run={} status={} ticks={} ok={} failed={} stopped_by_signal={} kleene={} nutrient={} parquet_partitions={} parquet_rows={}",
-                    summary.run_id,
-                    summary.run_status,
-                    summary.ticks_total,
-                    summary.ticks_ok,
-                    summary.ticks_failed,
-                    summary.stopped_by_signal,
-                    summary
-                        .last_kleene
-                        .map(|k| k.to_string())
-                        .unwrap_or_else(|| "null".into()),
-                    summary.nutrient.clone().unwrap_or_else(|| "null".into()),
-                    summary.parquet.partitions,
-                    summary.parquet.rows
-                )
-            },
-            |summary| summary.last_error.clone(),
-            "último tick degradado",
-        ),
-        Err(err) => parse_error_exit(service::SERVICE_NAME, &err, service::usage_text()),
-    }
+        ServiceCommand::Run(cfg) => ServiceDispatch::Run(service::run(&cfg)),
+    });
+    dispatch_exit(
+        service::SERVICE_NAME,
+        service::usage_text(),
+        mapped,
+        |s| {
+            let extra = format!(
+                "kleene={} nutrient={}",
+                s.last_kleene.map(|k| k.to_string()).unwrap_or_else(|| "null".into()),
+                s.nutrient.as_deref().unwrap_or("null"),
+            );
+            format_run_summary(
+                &s.run_id,
+                &s.run_status,
+                s.ticks_total,
+                s.ticks_ok,
+                s.ticks_failed,
+                s.stopped_by_signal,
+                &extra,
+                s.parquet.partitions,
+                s.parquet.rows,
+            )
+        },
+        |s| s.last_error.clone(),
+    )
 }

@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -126,6 +127,43 @@ def _triage_with_erika(erika_url: str, incident: dict[str, Any]) -> str | None:
         return None
 
 
+def _pid_is_service(pid: int | None, bin_name: str) -> bool:
+    """True se `pid` está vivo e o cmdline contém `bin_name` (evita matar PID reciclado)."""
+    if pid is None or pid <= 0 or not _pid_alive(pid):
+        return False
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return False
+    return bin_name.encode() in raw
+
+
+def _terminate_previous(pid: int | None, bin_name: str, grace_s: float = 10.0) -> str:
+    """Encerra a instância anterior (SIGTERM, depois SIGKILL) antes de religar.
+
+    Sem isto, um daemon vivo porém com métricas atrasadas/degradadas ganha uma
+    segunda cópia que disputa o mesmo `state.sqlite`, o que atrasa ambas e
+    dispara novos restarts em cascata.
+    """
+    if not _pid_is_service(pid, bin_name):
+        return "none"
+    assert pid is not None
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return "none"
+    deadline = time.time() + grace_s
+    while time.time() < deadline:
+        if not _pid_is_service(pid, bin_name):
+            return "terminated"
+        time.sleep(0.2)
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except OSError:
+        pass
+    return "killed"
+
+
 def _restart_daemon(run_root: Path, bin_dir: Path, name: str) -> tuple[bool, int | None, str]:
     bin_name, extra_args = DAEMON_SPECS[name]
     bin_path = bin_dir / bin_name
@@ -133,6 +171,14 @@ def _restart_daemon(run_root: Path, bin_dir: Path, name: str) -> tuple[bool, int
         return False, None, f"binary missing: {bin_path}"
     state_dir = run_root / name
     state_dir.mkdir(parents=True, exist_ok=True)
+    old_pid: int | None = None
+    pid_file = state_dir / "service.pid"
+    if pid_file.is_file():
+        try:
+            old_pid = int(pid_file.read_text(encoding="utf-8").strip())
+        except ValueError:
+            old_pid = None
+    prev = _terminate_previous(old_pid, bin_name)
     cmd = [str(bin_path), *extra_args, "--state-dir", str(state_dir)]
     if name == "shadow":
         cmd.extend(["--project-root", str(run_root / "gemelo")])
@@ -151,7 +197,7 @@ def _restart_daemon(run_root: Path, bin_dir: Path, name: str) -> tuple[bool, int
             start_new_session=True,
         )
     (state_dir / "service.pid").write_text(f"{proc.pid}\n", encoding="utf-8")
-    return True, proc.pid, "restarted"
+    return True, proc.pid, f"restarted(prev={prev})"
 
 
 def _renice_pid(pid: int, nice_val: int) -> bool:
