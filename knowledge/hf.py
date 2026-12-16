@@ -102,12 +102,36 @@ def search_dataset(
     try:
         result = parquet.search_files(uris, query, k=k, text_cols=text_cols)
     except Exception as exc:  # noqa: BLE001
-        return {
-            "repo": repo,
-            "revision": revision,
-            "error": str(exc),
-            "hits": [],
-        }
+        result = {"error": str(exc), "hits": []}
+    if result.get("error") and len(uris) > 1:
+        # Heterogeneous HF repos (e.g. omnimind-crossdomain-parquets) may contain
+        # empty-schema or differing-schema parquets; fall back to per-file queries.
+        agg_hits: list[dict[str, Any]] = []
+        used_files: list[str] = []
+        text_columns: list[str] = []
+        last_err: str | None = None
+        for uri in uris:
+            try:
+                sub = parquet.search_files([uri], query, k=k, text_cols=text_cols)
+            except Exception as exc:  # noqa: BLE001
+                last_err = str(exc)
+                continue
+            if sub.get("error"):
+                last_err = str(sub["error"])
+                continue
+            used_files.extend(sub.get("files") or [uri])
+            for col in sub.get("text_columns") or []:
+                if col not in text_columns:
+                    text_columns.append(col)
+            agg_hits.extend(sub.get("hits") or [])
+        if used_files or agg_hits:
+            agg_hits.sort(key=lambda h: float(h.get("score") or 0.0), reverse=True)
+            result = {
+                "hits": agg_hits[: max(0, k)],
+                "files": used_files,
+                "text_columns": text_columns,
+                "note": f"partial_per_file_fallback (skipped_error: {last_err})" if last_err else "per_file_fallback",
+            }
     if result.get("error"):
         return {
             "repo": repo,

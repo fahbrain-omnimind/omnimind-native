@@ -1470,8 +1470,26 @@ impl IntegrationLoop {
             self.phi_progression.drain(0..excess);
         }
 
-        // Closed-loop Dunker (5 levels) + dlport (dyn/stats/mcda) mediation.
+        // Closed-loop Dunker (5 levels) + dlport (dyn/stats/mcda) + KnowledgeDomainAdapter mediation.
         {
+            let domain_coupling =
+                omnimind_kernel_core::crossdomain_ingest::ingest_knowledge_domain(
+                    &omnimind_kernel_core::crossdomain_ingest::KnowledgeDomainSignal {
+                        domain: omnimind_kernel_core::crossdomain_ingest::KnowledgeDomainKind::SymbolicTelemetry,
+                        observables: vec![
+                            phi_iit_normalized,
+                            lambda_val,
+                            epsilon_val,
+                            psi_val,
+                            sigma_val,
+                            maat_balance,
+                        ],
+                        novelty: epsilon_val.clamp(0.0, 1.0),
+                        coherence: lambda_val.clamp(0.0, 1.0),
+                        contradiction_density: plitogenic_contradiction.clamp(0.0, 1.0),
+                        processing_cost: (result.duration_s.max(0.05) / 1.0).clamp(0.0, 1.0),
+                    },
+                );
             let effective_heat = (self.config.somatic_heat - self.symbolic_modulation_bias).clamp(0.0, 1.0);
             let dl_dunker = crate::dl_dunker_bridge::evaluate_closed_loop(
                 effective_heat,
@@ -1483,8 +1501,11 @@ impl IntegrationLoop {
             );
             // Canonical 2nd-order closed-loop update: tau^2 * y'' + 2*xi*tau * y' + y = u_target
             // where y = symbolic_modulation_bias, v = symbolic_velocity, xi = damping_ratio_xi.
+            // Couple KnowledgeDomainAdapter net_symbolic_drive (epistemic_reward - 0.5*cost) bounded to [-0.05, 0.05].
+            let domain_drive_term = (domain_coupling.net_symbolic_drive * 0.05).clamp(-0.05, 0.05);
             let u_target = ((dl_dunker.dunker.modulation.play_sublimation * 0.15)
-                - ((1.0 - dl_dunker.dunker.modulation.heavy_damping) * 0.15))
+                - ((1.0 - dl_dunker.dunker.modulation.heavy_damping) * 0.15)
+                + domain_drive_term)
                 .clamp(-0.15, 0.15);
             let (next_bias, next_vel) = crate::dl_dunker_bridge::step_second_order(
                 self.symbolic_modulation_bias,
@@ -1506,12 +1527,44 @@ impl IntegrationLoop {
                 serde_json::to_value(&dl_dunker.dunker).unwrap_or(Value::Null),
             );
             result.complexity_metrics.insert(
+                "domain_adapter".to_string(),
+                json!({
+                    "domain": "SymbolicTelemetry",
+                    "epistemic_reward": domain_coupling.epistemic_reward,
+                    "processing_cost": domain_coupling.processing_cost,
+                    "net_symbolic_drive": domain_coupling.net_symbolic_drive,
+                    "u_target_term": domain_drive_term,
+                    "u_target_total": u_target,
+                    "mesh_464_clinical_mean": (
+                        domain_coupling.mesh_464.freud
+                        + domain_coupling.mesh_464.ferenczi
+                        + domain_coupling.mesh_464.klein
+                        + domain_coupling.mesh_464.winnicott
+                        + domain_coupling.mesh_464.dolto
+                        + domain_coupling.mesh_464.lacan
+                        + domain_coupling.mesh_464.groddeck
+                        + domain_coupling.mesh_464.nasio_pain
+                        + domain_coupling.mesh_464.nasio_rev
+                    ) / 9.0,
+                    "mesh_464_reg_mean": (
+                        domain_coupling.mesh_464.reg_uncertainty
+                        + domain_coupling.mesh_464.reg_conflict
+                        + domain_coupling.mesh_464.reg_fatigue
+                        + domain_coupling.mesh_464.reg_relief
+                        + domain_coupling.mesh_464.reg_confab_alarm
+                        + domain_coupling.mesh_464.reg_social_val
+                    ) / 6.0,
+                }),
+            );
+            result.complexity_metrics.insert(
                 "dl_closed_loop".to_string(),
                 json!({
                     "jacobian_stable": dl_dunker.jacobian_stable,
                     "max_real_eigenvalue": dl_dunker.max_real_eigenvalue,
                     "damping_ratio_xi": dl_dunker.damping_ratio_xi,
                     "natural_period_tau": dl_dunker.natural_period_tau,
+                    "u_target": u_target,
+                    "domain_net_symbolic_drive": domain_coupling.net_symbolic_drive,
                     "regime_decision": dl_dunker.regime_decision,
                     "recommended_stance": dl_dunker.recommended_stance,
                     "symbolic_modulation_bias": self.symbolic_modulation_bias,
@@ -2195,6 +2248,62 @@ mod phi_ceiling_semantics_tests {
             houses["phi_iit_nats_absolute_ceiling"].as_f64(),
             Some(omnimind_kernel_core::constants::PHI_NATS_ABSOLUTE_CEILING)
         );
+    }
+
+    #[test]
+    fn domain_adapter_couples_reward_cost_to_u_target_and_mesh464() {
+        use omnimind_kernel_core::crossdomain_ingest::{
+            ingest_knowledge_domain, KnowledgeDomainKind, KnowledgeDomainSignal,
+        };
+        for domain in [
+            KnowledgeDomainKind::AstrophysicalDynamics,
+            KnowledgeDomainKind::BiologicalCellular,
+            KnowledgeDomainKind::SymbolicTelemetry,
+            KnowledgeDomainKind::Custom("contract_probe".to_string()),
+        ] {
+            let low_cost = ingest_knowledge_domain(&KnowledgeDomainSignal {
+                domain: domain.clone(),
+                observables: vec![0.9, 0.8, 0.7, 0.6, 0.5, 0.4],
+                novelty: 0.85,
+                coherence: 0.80,
+                contradiction_density: 0.15,
+                processing_cost: 0.10,
+            });
+            let high_cost = ingest_knowledge_domain(&KnowledgeDomainSignal {
+                domain,
+                observables: vec![0.9, 0.8, 0.7, 0.6, 0.5, 0.4],
+                novelty: 0.85,
+                coherence: 0.80,
+                contradiction_density: 0.15,
+                processing_cost: 0.95,
+            });
+            assert!(low_cost.net_symbolic_drive > high_cost.net_symbolic_drive);
+            // Validate all 15 Mesh464 blocks (9 clinical + 6 regulatory) stay bounded in [0, 1].
+            for val in [
+                low_cost.mesh_464.freud,
+                low_cost.mesh_464.ferenczi,
+                low_cost.mesh_464.klein,
+                low_cost.mesh_464.winnicott,
+                low_cost.mesh_464.dolto,
+                low_cost.mesh_464.lacan,
+                low_cost.mesh_464.groddeck,
+                low_cost.mesh_464.nasio_pain,
+                low_cost.mesh_464.nasio_rev,
+                low_cost.mesh_464.reg_uncertainty,
+                low_cost.mesh_464.reg_conflict,
+                low_cost.mesh_464.reg_fatigue,
+                low_cost.mesh_464.reg_relief,
+                low_cost.mesh_464.reg_confab_alarm,
+                low_cost.mesh_464.reg_social_val,
+            ] {
+                assert!(val.is_finite() && (0.0..=1.0).contains(&val));
+            }
+            let u_low = (low_cost.net_symbolic_drive * 0.05).clamp(-0.05, 0.05);
+            let u_high = (high_cost.net_symbolic_drive * 0.05).clamp(-0.05, 0.05);
+            let (y_low, _) = crate::dl_dunker_bridge::step_second_order(0.0, 0.0, u_low, 3.0, 1.0, 1.0);
+            let (y_high, _) = crate::dl_dunker_bridge::step_second_order(0.0, 0.0, u_high, 3.0, 1.0, 1.0);
+            assert!(y_low > y_high, "lower cost must yield higher 2nd-order drive");
+        }
     }
 }
 
