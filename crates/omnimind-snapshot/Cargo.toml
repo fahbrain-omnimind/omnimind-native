@@ -9,7 +9,7 @@ description = "Biblioteca pura com a lógica comum das partições Parquet/JSON/
 [dependencies]
 arrow = "53"
 chrono = { version = "0.4", features = ["serde"] }
-parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
+parquet = { version = "54", features = ["arrow", "snap", "zstd"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 
 [dev-dependencies]

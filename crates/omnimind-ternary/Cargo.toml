@@ -15,7 +15,7 @@ chrono = { version = "0.4", features = ["serde"] }
 libc = "0.2"
 omnimind-telemetry = { path = "../omnimind-telemetry" }
 omnimind-snapshot = { path = "../omnimind-snapshot" }
-parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
+parquet = { version = "54", features = ["arrow", "snap", "zstd"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde_json = "1.0"
 thiserror = "1.0"

@@ -11,7 +11,7 @@ omnimind-service-cli = { path = "../omnimind-service-cli" }
 omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-bus = { path = "../omnimind-bus" }
 arrow = "53"
-parquet = { version = "53", default-features = false, features = ["arrow", "snap"] }
+parquet = { version = "54", default-features = false, features = ["arrow", "snap"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
