@@ -44,6 +44,9 @@
 2. **Critérios de Falsificação Cusa ↔ Dodecatíade & `R|S|I` (`debate_kilo_cusa_dodeca_falsification_20261216.md`):**
    * Toda terminologia cusana só permanece na documentação técnica se gerar invariante testável; caso contrário, é classificada como metáfora perigosa e removida.
    * Critérios objetivos `F1–F7` (ex.: `rank(cov(d12)) < 10` em 100 ciclos; `corr(boundary, entropy(d12)) < 0,15` em 200 ciclos; `< 2` anéis `R|S|I` ativos por `> 50` ciclos; `l1_norm(q19) ≠ 1,0 ± 1e-9`) e `A1–A4` / `P1–P4` (Adapter `464D` ↔ `u_target`/`ξ` e Plasticidade ECC/imutabilidade de `sensory_input`).
+3. **Auditoria de Código e Contra-Falsificação (Hermes + 2 subagentes, `hermes_debate_adapter_plasticity_20261216.md`):**
+   * Verificou no código real que `2241da4` acoplou apenas `net_symbolic_drive → u_target` (`±0,05`), sem fechar o contrato `368 + 96 = 464` nem acoplar blocos a `ξ` (que continua vindo do TOPSIS/stance com `τ = 3,0`).
+   * Identificou que `A2`, `A3`, `F7` e `jacobian_stable` são tautológicos no caminho atual, corrigiu a imprecisão geométrica da proposta tetraédrica (tetraedro tem `6` arestas, não `12`, e `d13[12] = boundary` difere da contagem de `13` casas com `malkuth`), e apontou que `OMNIHOT1` faz apenas SHA-256 (sem ECC multi-bit), `[15,11]` possui só diagnóstico XOR e `write_module_state` não aplica controle de escritor em `sensory_input`.
 
 ---
 
