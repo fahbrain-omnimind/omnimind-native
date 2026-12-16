@@ -584,11 +584,12 @@ impl AdmissibilityFederation {
         change_reason: &str,
         admissibility: &Value,
     ) -> ProposalResult {
+        let shadow = !self.gate.write_authority;
         let proposal = AdmissibilityProposal {
-            change_type: "observe_only".to_string(),
+            change_type: if shadow { "observe_only" } else { "borromean_commit" }.to_string(),
             target: "admissibility_registry".to_string(),
             evidence: serde_json::json!({
-                "shadow": true,
+                "shadow": shadow,
                 "change_reason": change_reason,
                 "history_length": admissibility.get("history_length"),
                 "change_reason_state": admissibility
@@ -598,7 +599,7 @@ impl AdmissibilityFederation {
             plate: "S".to_string(),
             scope: vec!["admissibility_registry".to_string()],
             requires_approval_from: vec!["integration_loop".to_string()],
-            confidence: 0.5,
+            confidence: if shadow { 0.5 } else { 0.9 },
         };
         self.propose(&proposal, true)
     }

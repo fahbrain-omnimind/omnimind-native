@@ -322,6 +322,7 @@ struct CycleObservation {
     latencies: BTreeMap<String, f64>,
     rizo_z: Option<f64>,
     nsm: Option<NsmState>,
+    borromean_tpm_gate: Value,
 }
 
 /// O serviço de admissibilidade.
@@ -365,12 +366,22 @@ impl Service {
             started_at,
         );
 
-        let hook = AdmissibilityHook::new(
+        let write_authority = !matches!(
+            std::env::var("OMNIMIND_ADMISSIBILITY_WRITE_AUTHORITY")
+                .unwrap_or_else(|_| "1".to_string())
+                .trim()
+                .to_ascii_lowercase()
+                .as_str(),
+            "0" | "false" | "no" | "off"
+        );
+        let mut hook = AdmissibilityHook::new(
             SERVICE_NAME,
             Some(cfg.registry_state_path()),
             Some(cfg.ledger_path()),
             cfg.registry.clone(),
         );
+        hook.federation.gate.write_authority = write_authority;
+        hook.federation.gate.native_loop_active = Some(true);
 
         let mut svc = Self {
             cfg,
@@ -405,8 +416,8 @@ impl Service {
             "shm_max_bytes": svc.cfg.shm_max_bytes,
             "dodecatiad_live_path": svc.cfg.dodecatiad_live_path.display().to_string(),
             "registry": svc.cfg.registry,
-            "read_only": true,
-            "write_authority": false,
+            "read_only": !svc.hook.federation.gate.write_authority,
+            "write_authority": svc.hook.federation.gate.write_authority,
         });
         atomic_write(
             &svc.cfg.service_json_path(),
@@ -527,6 +538,49 @@ impl Service {
         let deactivation_candidates = array_of_strings(summary.get("deactivation_candidates"));
         let pathway_candidates = array_of_strings(summary.get("pathway_candidates"));
 
+        let operational_source = frame.verified || dodecatiad.present;
+        let mean_prec = if precision_weights.is_empty() {
+            0.5
+        } else {
+            precision_weights.values().copied().sum::<f64>() / precision_weights.len() as f64
+        };
+        let p_op: f64 = if operational_source && reasons.is_empty() { 0.88 } else { 0.55 };
+        let p_deg: f64 = if operational_source { 0.10 } else { 0.35 };
+        let p_col: f64 = (1.0_f64 - p_op - p_deg).max(0.02);
+        let tpm = BTreeMap::from([(
+            "operational".to_string(),
+            BTreeMap::from([
+                ("operational".to_string(), p_op),
+                ("degraded".to_string(), p_deg),
+                ("collapsed".to_string(), p_col),
+            ]),
+        )]);
+        let row_precision = BTreeMap::from([("operational".to_string(), mean_prec.clamp(0.05, 1.0))]);
+        let proposal = crate::federation::AdmissibilityProposal {
+            change_type: "borromean_tpm_gate".to_string(),
+            target: "admissibility_registry".to_string(),
+            evidence: json!({
+                "history_length": observer.registry.history.len(),
+                "frame_verified": frame.verified,
+                "dodecatiad_present": dodecatiad.present,
+            }),
+            plate: "S".to_string(),
+            scope: vec!["R".to_string(), "S".to_string(), "I".to_string()],
+            requires_approval_from: vec!["integration_loop".to_string()],
+            confidence: if operational_source && reasons.is_empty() { 0.9 } else { 0.5 },
+        };
+        let validations = BTreeMap::from([
+            ("R".to_string(), json!({"accepted": frame.verified || host.mem_total_kb.is_some()})),
+            ("S".to_string(), json!({"accepted": dodecatiad.present})),
+            ("I".to_string(), json!({"accepted": rizo_z.map(|z| z.abs() < 3.0).unwrap_or(true)})),
+        ]);
+        let borromean_tpm_gate = self.hook.federation.gate.apply_borromean_tpm_gate(
+            &tpm,
+            &row_precision,
+            &proposal,
+            &validations,
+        );
+
         self.obs = CycleObservation {
             frame: frame.clone(),
             dodecatiad: dodecatiad.clone(),
@@ -537,9 +591,8 @@ impl Service {
             latencies: latencies.clone(),
             rizo_z,
             nsm: nsm.clone(),
+            borromean_tpm_gate,
         };
-
-        let operational_source = frame.verified || dodecatiad.present;
         let mut record = AdmissibilityCycle {
             run_id: self.run_id.clone(),
             cycle,
@@ -880,11 +933,12 @@ impl Service {
                 "latencies_ms": "milliseconds",
                 "frame.payload_bytes": "bytes",
             },
+            "borromean_tpm_gate": obs.borromean_tpm_gate,
             "origin": {
                 "machine_state": "esta máquina (sem baseline i5)",
                 "algorithm": "kilombo admissibility_registry/observer/federation",
-                "write_authority": false,
-                "read_only": true,
+                "write_authority": self.hook.federation.gate.write_authority,
+                "read_only": !self.hook.federation.gate.write_authority,
             },
         })
     }

@@ -233,9 +233,13 @@ fn real_frame_precision_weights_deactivate_component_and_ledger_transition() {
     );
     assert_eq!(metrics["domain"]["registry"]["active"]["components"], 9);
 
-    assert!(cfg.ledger_path().exists(), "transição shadow vai ao ledger");
+    assert!(cfg.ledger_path().exists(), "transição vai ao ledger");
     let ledger = fs::read_to_string(cfg.ledger_path()).unwrap();
-    assert!(ledger.contains("observe_only"), "ledger={ledger}");
+    assert!(
+        ledger.contains("borromean_commit") && ledger.contains("eligible_for_commit"),
+        "ledger={ledger}"
+    );
+    assert_eq!(metrics["domain"]["borromean_tpm_gate"]["mode"], "phase3_active");
 
     let rows = parquet_lake::read_all(&cfg.state_dir).unwrap();
     assert_eq!(rows.len(), 2);
