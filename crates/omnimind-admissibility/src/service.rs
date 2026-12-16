@@ -549,12 +549,8 @@ impl Service {
         } else {
             precision_weights.values().copied().sum::<f64>() / precision_weights.len() as f64
         };
-        let (tpm, empirical_transitions, empirical_sources_read) =
-            build_empirical_superdaemon_tpm(&self.conn, &self.cfg.state_dir, current_status);
-        let row_precision: BTreeMap<String, f64> = tpm
-            .keys()
-            .map(|k| (k.clone(), mean_prec.clamp(0.05, 1.0)))
-            .collect();
+        let (tpm, row_precision, empirical_transitions, empirical_sources_read) =
+            build_empirical_superdaemon_tpm(&self.conn, &self.cfg.state_dir, current_status, mean_prec);
         let proposal = crate::federation::AdmissibilityProposal {
             change_type: "borromean_tpm_gate".to_string(),
             target: "admissibility_registry".to_string(),
@@ -1168,60 +1164,62 @@ pub fn usage_text() -> &'static str {
   -h, --help                mostra esta ajuda"
 }
 
-fn _collect_status_transitions(
+fn _collect_bucketed_status(
     conn: &Connection,
     table: &str,
-    counts: &mut BTreeMap<String, BTreeMap<String, usize>>,
+    idx: usize,
+    by_bucket: &mut BTreeMap<i64, Vec<Option<bool>>>,
+    n_daemons: usize,
 ) -> bool {
-    let sql = format!("SELECT status FROM {table} ORDER BY cycle DESC LIMIT 64");
+    let sql = format!("SELECT CAST(ts AS INTEGER), status FROM {table} ORDER BY cycle DESC LIMIT 64");
     let Ok(mut stmt) = conn.prepare(&sql) else {
         return false;
     };
-    let Ok(rows) = stmt.query_map([], |r| r.get::<_, String>(0)) else {
+    let Ok(rows) = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))) else {
         return false;
     };
-    let mut seq: Vec<String> = rows.filter_map(Result::ok).collect();
-    if seq.len() < 2 {
-        return false;
+    let mut any = false;
+    for (bucket, st) in rows.filter_map(Result::ok) {
+        let entry = by_bucket.entry(bucket).or_insert_with(|| vec![None; n_daemons]);
+        entry[idx] = Some(st == "operational");
+        any = true;
     }
-    seq.reverse();
-    for pair in seq.windows(2) {
-        let src = pair[0].as_str();
-        let dst = pair[1].as_str();
-        *counts
-            .entry(src.to_string())
-            .or_default()
-            .entry(dst.to_string())
-            .or_insert(0) += 1;
-    }
-    true
+    any
 }
 
-/// Constrói a TPM empírica dos superdaemons (transições reais observadas nos bancos
-/// `state.sqlite` do `run_root` + `admissibility_cycles`), sem proxy sintético fixo.
+/// Constrói a TPM empírica conjunta síncrona dos superdaemons (vetor binário conjunto
+/// alinhado por bucket de timestamp nos bancos `state.sqlite` do `run_root`), com
+/// `row_precision` calculado empiricamente por linha.
 fn build_empirical_superdaemon_tpm(
     local_conn: &Connection,
     state_dir: &Path,
     current_status: &str,
-) -> (BTreeMap<String, BTreeMap<String, f64>>, usize, usize) {
-    let mut counts: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    fallback_prec: f64,
+) -> (
+    BTreeMap<String, BTreeMap<String, f64>>,
+    BTreeMap<String, f64>,
+    usize,
+    usize,
+) {
+    let siblings = [
+        ("mesh", "mesh_cycles"),
+        ("kernel-core", "engine_cycles"),
+        ("integration-loop", "loop_cycles"),
+        ("affect", "affect_cycles"),
+        ("consciousness", "consciousness_cycles"),
+        ("bayesian", "bayesian_cycles"),
+        ("iit", "iit_cycles"),
+    ];
+    let n_daemons = 1 + siblings.len();
+    let mut by_bucket: BTreeMap<i64, Vec<Option<bool>>> = BTreeMap::new();
     let mut sources_read = 0usize;
 
-    if _collect_status_transitions(local_conn, "admissibility_cycles", &mut counts) {
+    if _collect_bucketed_status(local_conn, "admissibility_cycles", 0, &mut by_bucket, n_daemons) {
         sources_read += 1;
     }
 
     if let Some(run_root) = state_dir.parent() {
-        let siblings = [
-            ("mesh", "mesh_cycles"),
-            ("kernel-core", "engine_cycles"),
-            ("integration-loop", "loop_cycles"),
-            ("affect", "affect_cycles"),
-            ("consciousness", "consciousness_cycles"),
-            ("bayesian", "bayesian_cycles"),
-            ("iit", "iit_cycles"),
-        ];
-        for (dir_name, table) in siblings {
+        for (i, (dir_name, table)) in siblings.iter().enumerate() {
             let db_path = run_root.join(dir_name).join("state.sqlite");
             if !db_path.is_file() {
                 continue;
@@ -1232,15 +1230,50 @@ fn build_empirical_superdaemon_tpm(
                     | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
             ) {
                 let _ = c.busy_timeout(std::time::Duration::from_millis(250));
-                if _collect_status_transitions(&c, table, &mut counts) {
+                if _collect_bucketed_status(&c, table, i + 1, &mut by_bucket, n_daemons) {
                     sources_read += 1;
                 }
             }
         }
     }
 
+    // Sequência síncrona de vetores conjuntos (apenas buckets onde >=2 daemons reportaram,
+    // ou o único daemon em testes isolados).
+    let min_present = if sources_read > 1 { 2 } else { 1 };
+    let mut seq: Vec<String> = Vec::new();
+    for (_bucket, vec_st) in by_bucket {
+        let present = vec_st.iter().filter(|x| x.is_some()).count();
+        if present < min_present {
+            continue;
+        }
+        let bits: String = vec_st
+            .iter()
+            .map(|x| match x {
+                Some(true) => '1',
+                Some(false) => '0',
+                None => '1',
+            })
+            .collect();
+        let label = if bits.contains('0') {
+            format!("degraded_{bits}")
+        } else {
+            format!("operational_{bits}")
+        };
+        seq.push(label);
+    }
+
+    let mut counts: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    for pair in seq.windows(2) {
+        *counts
+            .entry(pair[0].clone())
+            .or_default()
+            .entry(pair[1].clone())
+            .or_insert(0) += 1;
+    }
+
     let mut total_transitions = 0usize;
     let mut tpm: BTreeMap<String, BTreeMap<String, f64>> = BTreeMap::new();
+    let mut row_precision: BTreeMap<String, f64> = BTreeMap::new();
     for (src, row) in counts {
         let sum: usize = row.values().sum();
         if sum == 0 {
@@ -1248,20 +1281,25 @@ fn build_empirical_superdaemon_tpm(
         }
         total_transitions += sum;
         let mut probs = BTreeMap::new();
+        let mut max_p = 0.0_f64;
         for (dst, cnt) in row {
-            probs.insert(dst, cnt as f64 / sum as f64);
+            let p = cnt as f64 / sum as f64;
+            if p > max_p {
+                max_p = p;
+            }
+            probs.insert(dst, p);
         }
+        row_precision.insert(src.clone(), max_p.clamp(0.05, 1.0));
         tpm.insert(src, probs);
     }
 
     if tpm.is_empty() {
-        tpm.insert(
-            current_status.to_string(),
-            BTreeMap::from([(current_status.to_string(), 1.0)]),
-        );
+        let key = current_status.to_string();
+        tpm.insert(key.clone(), BTreeMap::from([(key.clone(), 1.0)]));
+        row_precision.insert(key, fallback_prec.clamp(0.05, 1.0));
     }
 
-    (tpm, total_transitions, sources_read)
+    (tpm, row_precision, total_transitions, sources_read)
 }
 
 #[cfg(test)]
