@@ -19,6 +19,12 @@ import tempfile
 from datetime import datetime, timezone
 from typing import Any
 
+try:
+    from urllib.request import urlopen
+    from urllib.error import URLError, HTTPError
+except ImportError:  # pragma: no cover
+    urlopen = None
+
 from path_safety import (
     UnsafePathError,
     read_regular_text,
@@ -179,19 +185,30 @@ def _collect_kernel_engine_highlights(run_root: pathlib.Path) -> dict[str, Any]:
         con.close()
 
 
-def _collect_iit4_audits(audits_dir: pathlib.Path | None) -> list[dict[str, Any]]:
-    if audits_dir is None or not audits_dir.exists():
-        return []
-    roots = _allowed_read_roots(audits_dir)
+def _collect_iit4_audits(
+    audits_dir: pathlib.Path | None,
+    fallback_dir: pathlib.Path | None = None,
+) -> list[dict[str, Any]]:
+    """Coleta a síntese IIT 4.0 mais recente por modo.
+
+    Prefere o diretório vivo de auditorias; se vazio, recorre aos artefatos
+    públicos sanitizados já commitados (ex.: `docs/reports_runtime/`).
+    """
     out: list[dict[str, Any]] = []
-    # Pick the latest run per mode (superclusters5, daemons)
+    # Pick the latest run per mode (superclusters5, daemons); live audits
+    # têm prioridade sobre o fallback commitado.
     by_mode: dict[str, tuple[str, dict[str, Any]]] = {}
-    for p in sorted(audits_dir.glob("iit4_mesh_*.json")):
-        data = _read_json(p, allowed_roots=roots)
-        if not data:
+    # Fallback commitado primeiro; auditorias vivas depois (prioridade).
+    for d in (fallback_dir, audits_dir):
+        if d is None or not d.exists():
             continue
-        mode = str(data.get("mode") or "unknown")
-        by_mode[mode] = (p.name, data)
+        roots = _allowed_read_roots(d)
+        for p in sorted(d.glob("iit4_mesh_*.json")):
+            data = _read_json(p, allowed_roots=roots)
+            if not data:
+                continue
+            mode = str(data.get("mode") or "unknown")
+            by_mode[mode] = (p.name, data)  # mais recente por nome empata/vence
     for mode, (fname, data) in sorted(by_mode.items()):
         cov = data.get("tpm_coverage") or {}
         out.append(
@@ -209,6 +226,319 @@ def _collect_iit4_audits(audits_dir: pathlib.Path | None) -> list[dict[str, Any]
                 "relations_count": data.get("relations_count"),
             }
         )
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Cérebro Erika (cb_eval :8098 / control plane :8081) — telemetria sanitizada
+# ---------------------------------------------------------------------------
+
+_SUPERDAEMONS = [
+    ("admissibility", "admissibility_cycles"),
+    ("mesh", "mesh_cycles"),
+    ("kernel-core", "engine_cycles"),
+    ("integration-loop", "loop_cycles"),
+    ("affect", "affect_cycles"),
+    ("consciousness", "consciousness_cycles"),
+    ("bayesian", "bayesian_cycles"),
+    ("iit", "iit_cycles"),
+]
+
+_PUBLISHED_TPM_URL = (
+    "https://huggingface.co/datasets/fabricioslv-omnimind/omnimind-admissibility-experiment-data/"
+    "resolve/main/admissibilidade_VM/mesh_tpm_vm_latest.json"
+)
+
+
+def _read_text_file(path: pathlib.Path) -> str:
+    try:
+        return read_regular_text(path, _allowed_read_roots(path.parent))
+    except (OSError, ValueError, UnsafePathError):
+        return ""
+
+
+def _collect_erika_brain(run_root: pathlib.Path) -> dict[str, Any]:
+    """Telemetria sanitizada do cérebro LLM (cb_eval) e do control plane Erika.
+
+    Sem caminhos locais nem segredos: apenas contagens dobradas, médias, shape
+    do `mps.bin` e a última amostra da Dodecatíade V2.
+    """
+    out: dict[str, Any] = {
+        "control_plane": {"service": "erika_server", "endpoint": ":8081"},
+        "inference_engine": {
+            "service": "llama-server (patch cb_eval)",
+            "endpoint": ":8098",
+            "model_id": "erika-qwen35-27b-live",
+        },
+        "mps_bin": {"shape": None, "bytes": None},
+        "llm_coupling_events": {
+            "total": 0,
+            "recent_window": 155,
+            "with_dodecatiad_v2": 0,
+            "with_chi_eff": 0,
+            "chi_eff_mean_recent": None,
+            "latest_model_id": None,
+            "latest_ts_utc": None,
+            "latest_dodecatiad_v2": None,
+        },
+        "subject_process": {
+            "events_total": 0,
+            "recent_window": 155,
+            "with_chi_eff": 0,
+            "epistemic_gain_mean": None,
+            "retention_tiers": {},
+            "positions": {},
+            "mimicry_echo_count": 0,
+        },
+    }
+
+    mps_dir = run_root.parent / "mps"
+    meta = mps_dir / "mps.bin.meta"
+    content = _read_text_file(meta).strip().split()
+    if content:
+        shape: list[int] = []
+        for tok in content:
+            try:
+                shape.append(int(tok))
+            except ValueError:
+                pass
+        out["mps_bin"]["shape"] = shape
+    mps_file = mps_dir / "mps.bin"
+    if mps_file.is_file():
+        out["mps_bin"]["bytes"] = mps_file.stat().st_size
+
+    # gemelo: eventos de acoplamento LLM/write_authority (dodecatiad_v2 + chi_eff)
+    gemelo_candidates = [
+        pathlib.Path.cwd() / "data" / "monitor" / "sovereign_gemelo_runtime.sqlite",
+        run_root.parent / "sovereign_gemelo_runtime.sqlite",
+        pathlib.Path.cwd() / "data" / "gemelo_runtime.sqlite",
+    ]
+    for cand in gemelo_candidates:
+        con = _connect_ro(cand)
+        if con is None:
+            continue
+        try:
+            total = con.execute("SELECT COUNT(*) FROM llm_coupling_events").fetchone()[0]
+            out["llm_coupling_events"]["total"] = total
+            rec = con.execute(
+                """
+                SELECT COUNT(*),
+                       SUM(dodecatiad_v2_json IS NOT NULL AND dodecatiad_v2_json <> ''),
+                       SUM(chi_eff_mean IS NOT NULL),
+                       AVG(chi_eff_mean)
+                FROM (SELECT * FROM llm_coupling_events ORDER BY id DESC LIMIT 155)
+                """
+            ).fetchone()
+            if rec:
+                out["llm_coupling_events"]["recent_window"] = int(rec[0] or 0)
+                out["llm_coupling_events"]["with_dodecatiad_v2"] = int(rec[1] or 0)
+                out["llm_coupling_events"]["with_chi_eff"] = int(rec[2] or 0)
+                out["llm_coupling_events"]["chi_eff_mean_recent"] = (
+                    round(float(rec[3]), 4) if rec[3] is not None else None
+                )
+            latest = con.execute(
+                "SELECT model_id, ts_utc, chi_eff_mean, dodecatiad_v2_json "
+                "FROM llm_coupling_events ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            if latest:
+                out["llm_coupling_events"]["latest_model_id"] = latest[0]
+                out["llm_coupling_events"]["latest_ts_utc"] = latest[1]
+                raw_v2 = latest[3]
+                if isinstance(raw_v2, str) and raw_v2.strip():
+                    try:
+                        out["llm_coupling_events"]["latest_dodecatiad_v2"] = json.loads(raw_v2)
+                    except ValueError:
+                        out["llm_coupling_events"]["latest_dodecatiad_v2"] = None
+        except Exception:
+            pass
+        finally:
+            con.close()
+        break
+
+    # subject-process (plano Erika :8081) — retenção 3 tiers + posições
+    sp_db = run_root / "subject_process" / "subject_process.sqlite"
+    con = _connect_ro(sp_db)
+    if con is not None:
+        try:
+            out["subject_process"]["events_total"] = con.execute(
+                "SELECT COUNT(*) FROM subject_process_events"
+            ).fetchone()[0]
+            rec = con.execute(
+                """
+                SELECT COUNT(*), SUM(chi_eff_mean IS NOT NULL), AVG(epistemic_gain_score)
+                FROM (SELECT * FROM subject_process_events ORDER BY id DESC LIMIT 155)
+                """
+            ).fetchone()
+            if rec:
+                out["subject_process"]["recent_window"] = int(rec[0] or 0)
+                out["subject_process"]["with_chi_eff"] = int(rec[1] or 0)
+                out["subject_process"]["epistemic_gain_mean"] = (
+                    round(float(rec[2]), 4) if rec[2] is not None else None
+                )
+            for row in con.execute(
+                """
+                SELECT retention_tier, COUNT(*) FROM
+                (SELECT retention_tier FROM subject_process_events ORDER BY id DESC LIMIT 155)
+                GROUP BY retention_tier
+                """
+            ).fetchall():
+                out["subject_process"]["retention_tiers"][row[0]] = int(row[1])
+            for row in con.execute(
+                """
+                SELECT enunciation_position, COUNT(*) FROM
+                (SELECT enunciation_position FROM subject_process_events ORDER BY id DESC LIMIT 155)
+                GROUP BY enunciation_position
+                """
+            ).fetchall():
+                out["subject_process"]["positions"][row[0]] = int(row[1])
+            out["subject_process"]["mimicry_echo_count"] = con.execute(
+                "SELECT COALESCE(SUM(COALESCE(human_mimicry_echo,0)),0) FROM "
+                "(SELECT human_mimicry_echo FROM subject_process_events ORDER BY id DESC LIMIT 155)"
+            ).fetchone()[0]
+        except Exception:
+            pass
+        finally:
+            con.close()
+    return out
+
+
+_SUPERDAEMON_TABLES = _SUPERDAEMONS
+
+
+def _collect_superdaemon_joint_tpm(run_root: pathlib.Path) -> dict[str, Any]:
+    """Replica o `build_empirical_superdaemon_tpm` do Rust: TPM empírica
+    conjunta **síncrona** dos superdaemons — vetor binário de status alinhado
+    por bucket de timestamp (LIMIT 64/ciclo), sem imputar status ausente."""
+    n = len(_SUPERDAEMON_TABLES)
+    by_bucket: dict[int, list[bool | None]] = {}
+    active: list[int] = []
+    for idx, (dname, tbl) in enumerate(_SUPERDAEMON_TABLES):
+        db = run_root / dname / "state.sqlite"
+        con = _connect_ro(db)
+        if con is None:
+            continue
+        rows: list[tuple[int, str]] = []
+        try:
+            rows = con.execute(
+                f'SELECT CAST(ts AS INTEGER), status FROM "{tbl}" ORDER BY cycle DESC LIMIT 64'
+            ).fetchall()
+        except Exception:
+            rows = []
+        finally:
+            con.close()
+        if not rows:
+            continue
+        active.append(idx)
+        for ts, st in rows:
+            by_bucket.setdefault(ts, [None] * n)[idx] = (st == "operational")
+    seq: list[str] = []
+    for ts in sorted(by_bucket):
+        vec = by_bucket[ts]
+        if any(vec[i] is None for i in active):
+            continue
+        bits = "".join("1" if vec[i] else "0" for i in sorted(active))
+        label = ("operational_" if "0" not in bits else "degraded_") + bits
+        seq.append(label)
+    counts: dict[str, dict[str, int]] = {}
+    for src, dst in zip(seq, seq[1:]):
+        counts.setdefault(src, {}).setdefault(dst, 0)
+        counts[src][dst] += 1
+    transitions = 0
+    tpm_rows: list[dict[str, Any]] = []
+    for src, row in sorted(counts.items()):
+        s = sum(row.values())
+        transitions += s
+        probs = {dst: round(cnt / s, 6) for dst, cnt in sorted(row.items())}
+        tpm_rows.append(
+            {
+                "source": src,
+                "next": probs,
+                "row_precision": round(max(probs.values()), 6),
+            }
+        )
+    names = [dname for dname, _ in _SUPERDAEMON_TABLES]
+    return {
+        "superdaemons": names,
+        "joint_bits": len(active),
+        "empirical_sources_read": len(active),
+        "empirical_transitions": transitions,
+        "buckets_scanned": len(by_bucket),
+        "rows": tpm_rows,
+    }
+
+
+def _collect_published_tpm_snapshot() -> dict[str, Any] | None:
+    """Snapshot público `admissibilidade_VM/mesh_tpm_vm_latest.json` (build
+    72dd361) publicado no HuggingFace — a evidência da TPM empírica conjunta
+    dos superdaemons. Retorna `None` se a rede estiver indisponível."""
+    if urlopen is None:
+        return None
+    try:
+        with urlopen(_PUBLISHED_TPM_URL, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        gate = data.get("borromean_tpm_gate") or {}
+        mutated = gate.get("mutated_tpm") or {}
+        rows = [
+            {"source": src, "next": dst}
+            for src, dsts in mutated.items()
+            for dst, prob in dsts.items()
+            if prob
+        ]
+        return {
+            "artifact": "admissibilidade_VM/mesh_tpm_vm_latest.json",
+            "build": data.get("build"),
+            "cycles_total": data.get("cycles_total"),
+            "cycles_ok": data.get("cycles_ok"),
+            "empirical_transitions": gate.get("empirical_transitions"),
+            "empirical_sources_read": gate.get("empirical_sources_read"),
+            "mode": gate.get("mode"),
+            "decision": gate.get("decision"),
+            "mutated_tpm": mutated,
+            "rows": rows,
+        }
+    except (OSError, ValueError, URLError, HTTPError):
+        return None
+
+
+def _collect_admissibility_phase3(run_root: pathlib.Path) -> dict[str, Any]:
+    adm_dir = run_root / "admissibility"
+    out: dict[str, Any] = {
+        "gate_active": None,
+        "mode": None,
+        "decision": None,
+        "tpm_source": None,
+        "blocked_transitions": None,
+        "rows_modified": None,
+        "l1_delta_total": None,
+        "survival_invariants_preserved": None,
+        "empirical_sources_read": None,
+        "empirical_transitions": None,
+        "registry": None,
+    }
+    data = _read_json(adm_dir / "metrics.json")
+    if data:
+        gate = (data.get("domain") or {}).get("borromean_tpm_gate") or {}
+        out["gate_active"] = gate.get("mode") == "phase3_active"
+        out["mode"] = gate.get("mode")
+        out["decision"] = gate.get("decision")
+        out["tpm_source"] = gate.get("tpm_source")
+        out["blocked_transitions"] = gate.get("blocked_transitions")
+        out["rows_modified"] = gate.get("rows_modified")
+        out["l1_delta_total"] = gate.get("l1_delta_total")
+        out["survival_invariants_preserved"] = gate.get("survival_invariants_preserved")
+        out["empirical_sources_read"] = gate.get("empirical_sources_read")
+        out["empirical_transitions"] = gate.get("empirical_transitions")
+    st = _read_json(adm_dir / "admissibility_state.json")
+    if st and isinstance((st.get("state") or {}), dict):
+        s = st["state"]
+        out["registry"] = {
+            "active_components": len(s.get("active_components") or []),
+            "active_faces": len(s.get("active_faces") or []),
+            "active_heads": len(s.get("active_heads") or []),
+            "active_operators": len(s.get("active_operators") or []),
+            "active_pathways": len(s.get("active_pathways") or []),
+            "history_length": st.get("history_length"),
+        }
     return out
 
 
@@ -235,6 +565,11 @@ def build_synthesis(run_root: pathlib.Path, audits_dir: pathlib.Path | None = No
                 "last_error": sanitize_text(data.get("last_error")),
             }
         )
+
+    phase3 = _collect_admissibility_phase3(run_root)
+    for row in daemon_rows:
+        if row.get("name") == "admissibility":
+            row["phase3_active"] = bool(phase3.get("gate_active"))
 
     kc = metrics_by_daemon.get("kernel-core", {})
     kc_dom = kc.get("domain") or {}
@@ -332,6 +667,7 @@ def build_synthesis(run_root: pathlib.Path, audits_dir: pathlib.Path | None = No
                 "nsm_status": (adm_dom.get("nsm") or {}).get("status"),
                 "granger_pairs_count": (adm_dom.get("granger_coupling") or {}).get("pairs"),
                 "top_directional_couplings": top_granger,
+                "phase3": phase3,
             },
             "consciousness": {
                 "phi_nats": ((consc_dom.get("phi") or {}).get("nats") or {}).get("value"),
@@ -353,7 +689,13 @@ def build_synthesis(run_root: pathlib.Path, audits_dir: pathlib.Path | None = No
                 "var1_stationary": (iit_dom.get("stationarity") or {}).get("var1_stationary"),
             },
         },
-        "iit4_empirical_syntheses": _collect_iit4_audits(audits_dir),
+        "iit4_empirical_syntheses": _collect_iit4_audits(
+            audits_dir,
+            fallback_dir=pathlib.Path.cwd() / "docs" / "reports_runtime",
+        ),
+        "superdaemon_joint_tpm": _collect_superdaemon_joint_tpm(run_root),
+        "published_tpm_snapshot": _collect_published_tpm_snapshot(),
+        "erika_brain": _collect_erika_brain(run_root),
         "daemons": daemon_rows,
     }
 
