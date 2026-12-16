@@ -26,9 +26,14 @@ def _build_xy(parquet_path: Path) -> tuple[np.ndarray, np.ndarray]:
     rows = pq.read_table(parquet_path).to_pylist()
     xs, ys = [], []
     axis_to_idx = {a: i for i, a in enumerate(AXES)}
+    expected_layers: int | None = None
     for r in rows:
         norms = r.get("t0_layer_norms") or []
-        if len(norms) != 64 or r["ground_truth_axis"] not in axis_to_idx:
+        if not norms or r["ground_truth_axis"] not in axis_to_idx:
+            continue
+        if expected_layers is None:
+            expected_layers = len(norms)
+        if len(norms) != expected_layers:
             continue
         vec = list(norms) + [
             float(r["t0_eff_rank"]),
