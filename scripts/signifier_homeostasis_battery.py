@@ -288,7 +288,7 @@ def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str) -
     )
     t0 = time.time()
     try:
-        with urllib.request.urlopen(req, timeout=360) as resp:
+        with urllib.request.urlopen(req, timeout=600) as resp:
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         dt = time.time() - t0

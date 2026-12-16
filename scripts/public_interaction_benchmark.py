@@ -96,7 +96,7 @@ def _call_erika_messages(
         method="POST",
     )
     t0 = time.monotonic()
-    with urllib.request.urlopen(req, timeout=360) as resp:
+    with urllib.request.urlopen(req, timeout=600) as resp:
         dt_ms = (time.monotonic() - t0) * 1000.0
         hdrs = {k.lower(): v for k, v in resp.headers.items() if k.lower().startswith("x-omnimind-")}
         data = json.loads(resp.read().decode("utf-8"))

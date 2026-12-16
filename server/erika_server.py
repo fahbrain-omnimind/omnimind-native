@@ -1086,7 +1086,7 @@ async def chat_completions(req: Request) -> JSONResponse:
         except Exception as exc:
             logger.debug("t0_prefill_gate skipped: %s", exc)
     try:
-        async with httpx.AsyncClient(timeout=300.0) as client:
+        async with httpx.AsyncClient(timeout=600.0) as client:
             upstream = await client.post(f"{UPSTREAM}/v1/chat/completions", json=upstream_body)
             payload = upstream.json()
             if upstream.status_code == 200 and isinstance(payload, dict):
