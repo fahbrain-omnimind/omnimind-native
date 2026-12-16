@@ -1,0 +1,32 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01MA0BRT1ZBBH53AHW9CYEWBK5",
+  "session_id": "01a27c38-23f7-7680-88b3-cd1405834872",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-16T21:23:04.994275118Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "revisao/Admissibilidade_Registrada_e_Governanca_Borromeana_v2.0.md",
+    "revisao/Admissibilidade_Registrada_e_Governanca_Borromeana_v2.0_EN.md"
+  ],
+  "agent": "Codex",
+  "model": "solar-mini",
+  "turn_id": "95271ee011c1",
+  "checkpoint_transcript_start": 6,
+  "transcript_lines_at_start": 6,
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
