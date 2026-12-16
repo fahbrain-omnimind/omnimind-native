@@ -1474,21 +1474,33 @@ fn build_domain(
 pub fn read_status(state_dir: &Path) -> Value {
     let db_path = state_dir.join(DB_FILE);
     let metrics_path = state_dir.join(METRICS_FILE);
-    let lake = daemon_core::LakeInfo {
-        root: state_dir,
-        partitions: 0,
-        rows: 0,
-        last_file: None,
-    };
-    let spec = daemon_core::StatusSpec {
-        service_name: SERVICE_NAME,
-        db_file: DB_FILE,
-        metrics_file: METRICS_FILE,
-        schema_version: Some("omnimind-runtime-metrics/v1"),
-        build: build_id(),
-        cycle_table: "loop_cycles",
-    };
-    daemon_core::read_status(state_dir, &spec, &lake, enrich_status_from_db)
+    let parsed_metrics = fs::read_to_string(&metrics_path)
+        .ok()
+        .and_then(|body| serde_json::from_str::<Value>(&body).ok())
+        .filter(|v| v.get("service").and_then(Value::as_str) == Some(SERVICE_NAME));
+
+    if let Some(mut doc) = parsed_metrics {
+        if db_path.exists() {
+            if let Ok(conn) = open_read_only(&db_path) {
+                enrich_status_from_db(&conn, &mut doc);
+            }
+        }
+        if let Value::Object(map) = &mut doc {
+            map.insert("read_only".into(), json!(true));
+            map.insert(
+                "source".into(),
+                json!(if db_path.exists() {
+                    "metrics.json+sqlite"
+                } else {
+                    "metrics.json"
+                }),
+            );
+            map.insert("updated_at".into(), json!(now_epoch()));
+        }
+        return doc;
+    }
+
+    status_from_db(state_dir, &db_path, &metrics_path)
 }
 
 #[derive(Debug, Clone)]
@@ -1569,6 +1581,32 @@ fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
 }
 
 fn status_from_db(state_dir: &Path, db_path: &Path, metrics_path: &Path) -> Value {
+    if !db_path.exists() {
+        let reason = if state_dir.exists() {
+            format!("{DB_FILE} inexistente em {}", state_dir.display())
+        } else {
+            format!("diretório de estado inexistente: {}", state_dir.display())
+        };
+        return json!({
+            "service": SERVICE_NAME,
+            "status": "degraded",
+            "pid": Value::Null,
+            "started_at": Value::Null,
+            "updated_at": now_epoch(),
+            "build": build_id(),
+            "state_dir": state_dir.display().to_string(),
+            "db_path": db_path.display().to_string(),
+            "cycles_total": 0,
+            "cycles_ok": 0,
+            "cycles_failed": 0,
+            "last_cycle": 0,
+            "last_success": false,
+            "last_error": reason,
+            "domain": { "reason": reason, "source": "state.sqlite" },
+            "read_only": true,
+            "source": "sqlite",
+        });
+    }
     let lake = daemon_core::LakeInfo {
         root: state_dir,
         partitions: 0,
