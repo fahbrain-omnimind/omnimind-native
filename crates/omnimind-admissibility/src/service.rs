@@ -539,23 +539,22 @@ impl Service {
         let pathway_candidates = array_of_strings(summary.get("pathway_candidates"));
 
         let operational_source = frame.verified || dodecatiad.present;
+        let current_status = if operational_source && reasons.is_empty() {
+            "operational"
+        } else {
+            "degraded"
+        };
         let mean_prec = if precision_weights.is_empty() {
             0.5
         } else {
             precision_weights.values().copied().sum::<f64>() / precision_weights.len() as f64
         };
-        let p_op: f64 = if operational_source && reasons.is_empty() { 0.88 } else { 0.55 };
-        let p_deg: f64 = if operational_source { 0.10 } else { 0.35 };
-        let p_col: f64 = (1.0_f64 - p_op - p_deg).max(0.02);
-        let tpm = BTreeMap::from([(
-            "operational".to_string(),
-            BTreeMap::from([
-                ("operational".to_string(), p_op),
-                ("degraded".to_string(), p_deg),
-                ("collapsed".to_string(), p_col),
-            ]),
-        )]);
-        let row_precision = BTreeMap::from([("operational".to_string(), mean_prec.clamp(0.05, 1.0))]);
+        let (tpm, empirical_transitions, empirical_sources_read) =
+            build_empirical_superdaemon_tpm(&self.conn, &self.cfg.state_dir, current_status);
+        let row_precision: BTreeMap<String, f64> = tpm
+            .keys()
+            .map(|k| (k.clone(), mean_prec.clamp(0.05, 1.0)))
+            .collect();
         let proposal = crate::federation::AdmissibilityProposal {
             change_type: "borromean_tpm_gate".to_string(),
             target: "admissibility_registry".to_string(),
@@ -563,6 +562,9 @@ impl Service {
                 "history_length": observer.registry.history.len(),
                 "frame_verified": frame.verified,
                 "dodecatiad_present": dodecatiad.present,
+                "tpm_source": "empirical_superdaemons",
+                "empirical_transitions": empirical_transitions,
+                "empirical_sources_read": empirical_sources_read,
             }),
             plate: "S".to_string(),
             scope: vec!["R".to_string(), "S".to_string(), "I".to_string()],
@@ -574,12 +576,17 @@ impl Service {
             ("S".to_string(), json!({"accepted": dodecatiad.present})),
             ("I".to_string(), json!({"accepted": rizo_z.map(|z| z.abs() < 3.0).unwrap_or(true)})),
         ]);
-        let borromean_tpm_gate = self.hook.federation.gate.apply_borromean_tpm_gate(
+        let mut borromean_tpm_gate = self.hook.federation.gate.apply_borromean_tpm_gate(
             &tpm,
             &row_precision,
             &proposal,
             &validations,
         );
+        if let Some(obj) = borromean_tpm_gate.as_object_mut() {
+            obj.insert("tpm_source".to_string(), json!("empirical_superdaemons"));
+            obj.insert("empirical_transitions".to_string(), json!(empirical_transitions));
+            obj.insert("empirical_sources_read".to_string(), json!(empirical_sources_read));
+        }
 
         self.obs = CycleObservation {
             frame: frame.clone(),
@@ -1159,6 +1166,102 @@ pub fn usage_text() -> &'static str {
   --once                    roda um único ciclo e sai
   --status                  imprime o status em JSON e sai, sem escrever nada
   -h, --help                mostra esta ajuda"
+}
+
+fn _collect_status_transitions(
+    conn: &Connection,
+    table: &str,
+    counts: &mut BTreeMap<String, BTreeMap<String, usize>>,
+) -> bool {
+    let sql = format!("SELECT status FROM {table} ORDER BY cycle DESC LIMIT 64");
+    let Ok(mut stmt) = conn.prepare(&sql) else {
+        return false;
+    };
+    let Ok(rows) = stmt.query_map([], |r| r.get::<_, String>(0)) else {
+        return false;
+    };
+    let mut seq: Vec<String> = rows.filter_map(Result::ok).collect();
+    if seq.len() < 2 {
+        return false;
+    }
+    seq.reverse();
+    for pair in seq.windows(2) {
+        let src = pair[0].as_str();
+        let dst = pair[1].as_str();
+        *counts
+            .entry(src.to_string())
+            .or_default()
+            .entry(dst.to_string())
+            .or_insert(0) += 1;
+    }
+    true
+}
+
+/// Constrói a TPM empírica dos superdaemons (transições reais observadas nos bancos
+/// `state.sqlite` do `run_root` + `admissibility_cycles`), sem proxy sintético fixo.
+fn build_empirical_superdaemon_tpm(
+    local_conn: &Connection,
+    state_dir: &Path,
+    current_status: &str,
+) -> (BTreeMap<String, BTreeMap<String, f64>>, usize, usize) {
+    let mut counts: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    let mut sources_read = 0usize;
+
+    if _collect_status_transitions(local_conn, "admissibility_cycles", &mut counts) {
+        sources_read += 1;
+    }
+
+    if let Some(run_root) = state_dir.parent() {
+        let siblings = [
+            ("mesh", "mesh_cycles"),
+            ("kernel-core", "engine_cycles"),
+            ("integration-loop", "loop_cycles"),
+            ("affect", "affect_cycles"),
+            ("consciousness", "consciousness_cycles"),
+            ("bayesian", "bayesian_cycles"),
+            ("iit", "iit_cycles"),
+        ];
+        for (dir_name, table) in siblings {
+            let db_path = run_root.join(dir_name).join("state.sqlite");
+            if !db_path.is_file() {
+                continue;
+            }
+            if let Ok(c) = Connection::open_with_flags(
+                &db_path,
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY
+                    | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+            ) {
+                let _ = c.busy_timeout(std::time::Duration::from_millis(250));
+                if _collect_status_transitions(&c, table, &mut counts) {
+                    sources_read += 1;
+                }
+            }
+        }
+    }
+
+    let mut total_transitions = 0usize;
+    let mut tpm: BTreeMap<String, BTreeMap<String, f64>> = BTreeMap::new();
+    for (src, row) in counts {
+        let sum: usize = row.values().sum();
+        if sum == 0 {
+            continue;
+        }
+        total_transitions += sum;
+        let mut probs = BTreeMap::new();
+        for (dst, cnt) in row {
+            probs.insert(dst, cnt as f64 / sum as f64);
+        }
+        tpm.insert(src, probs);
+    }
+
+    if tpm.is_empty() {
+        tpm.insert(
+            current_status.to_string(),
+            BTreeMap::from([(current_status.to_string(), 1.0)]),
+        );
+    }
+
+    (tpm, total_transitions, sources_read)
 }
 
 #[cfg(test)]
