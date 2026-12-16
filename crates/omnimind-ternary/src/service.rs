@@ -24,7 +24,6 @@
 //! A baseline é a média/variância exponencial de cada canal **nesta** máquina.
 //! Canal sem fonte nesta máquina vira `null` + motivo; nunca zero inventado.
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -107,11 +106,6 @@ pub use omnimind_daemon_core::{
     clear_shutdown, enrich_bus_trace, journal_mode, load_bus_trace, metric, metric_or_null,
     now_epoch, pid_alive, request_shutdown, shutdown_requested, sleep_interruptible, state_get,
 };
-
-/// Instala handlers de SIGTERM/SIGINT (idempotente).
-pub fn install_signal_handlers() -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::install_signal_handlers()?)
-}
 
 // ---------------------------------------------------------------------------
 // Configuração / CLI
@@ -303,44 +297,10 @@ where
 }
 
 // ---------------------------------------------------------------------------
-// Utilidades
-// ---------------------------------------------------------------------------
-
-/// SHA curto do build (injetado por `build.rs`).
-pub fn build_id() -> &'static str {
-    option_env!("OMNIMIND_BUILD_SHA").unwrap_or("unknown")
-}
-
-/// Escrita atômica (`.tmp` + fsync + rename + fsync do diretório).
-pub fn atomic_write(path: &Path, body: &str) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::atomic_write(path, body)?)
-}
-
-// ---------------------------------------------------------------------------
 // Banco
 // ---------------------------------------------------------------------------
 
 const SCHEMA_SQL: &str = "
-CREATE TABLE IF NOT EXISTS service_runs (
-    run_id TEXT PRIMARY KEY,
-    started_at REAL NOT NULL,
-    ended_at REAL,
-    status TEXT NOT NULL,
-    build TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS service_metrics (
-    ts REAL NOT NULL,
-    cycle INTEGER NOT NULL,
-    key TEXT NOT NULL,
-    value REAL,
-    text_value TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_service_metrics_cycle ON service_metrics(cycle);
-CREATE TABLE IF NOT EXISTS service_state (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL,
-    updated_at REAL NOT NULL
-);
 CREATE TABLE IF NOT EXISTS channel_baseline (
     channel TEXT PRIMARY KEY,
     ema REAL NOT NULL,
@@ -379,49 +339,15 @@ CREATE TABLE IF NOT EXISTS ternary_cycles (
 CREATE INDEX IF NOT EXISTS idx_ternary_cycles_cycle ON ternary_cycles(cycle);
 ";
 
-/// Abre o SQLite do serviço com WAL e `synchronous=NORMAL`, aplicando o schema.
-pub fn init_db(path: &Path) -> Result<Connection, ServiceError> {
-    Ok(omnimind_daemon_core::init_db(path, SCHEMA_SQL)?)
-}
+const TABLES: &[&str] = &[
+    "service_runs",
+    "service_metrics",
+    "service_state",
+    "channel_baseline",
+    "ternary_cycles",
+];
 
-/// Abre o SQLite em modo somente leitura **sem criar `-shm`/`-wal`**.
-pub fn open_read_only(path: &Path) -> Result<Connection, ServiceError> {
-    Ok(omnimind_daemon_core::open_read_only(path)?)
-}
-
-/// Inicia um run lógico.
-pub fn start_run(conn: &Connection, run_id: &str, started_at: f64, build: &str) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::start_run(conn, run_id, started_at, build)?)
-}
-
-/// Finaliza um run lógico.
-pub fn finish_run(conn: &Connection, run_id: &str, ended_at: f64, status: &str) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::finish_run(conn, run_id, ended_at, status)?)
-}
-
-/// Grava um par chave/valor de estado do serviço.
-pub fn state_put(conn: &Connection, key: &str, value: &str, ts: f64) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::state_put(conn, key, value, ts)?)
-}
-
-fn insert_metric(
-    conn: &Connection,
-    ts: f64,
-    cycle: u64,
-    key: &str,
-    value: Option<f64>,
-    text: Option<&str>,
-) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::insert_metric(conn, ts, cycle, key, value, text)?)
-}
-
-/// Contagens de tabela (evidência e testes).
-pub fn table_counts(path: &Path) -> Result<BTreeMap<String, i64>, ServiceError> {
-    Ok(omnimind_daemon_core::table_counts(
-        path,
-        &["service_runs", "service_metrics", "service_state", "channel_baseline", "ternary_cycles"],
-    )?)
-}
+omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, TABLES);
 
 // ---------------------------------------------------------------------------
 // Baseline local da máquina
@@ -1238,10 +1164,6 @@ fn metrics_document(
     )
 }
 
-fn write_metrics(path: &Path, doc: &Value) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::write_metrics(path, doc)?)
-}
-
 /// Resumo da execução (retornado por [`run`]).
 #[derive(Debug, Clone)]
 pub struct RunSummary {
@@ -1348,14 +1270,14 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     // Aquece a janela de CPU para o 1º ciclo já ter delta real.
     let _ = meter.sample();
     std::thread::sleep(Duration::from_millis(20));
-    let bus_handle = omnimind_bus::open_for_state_dir(&cfg.state_dir);
-    let mut bus_cursor = bus_handle
-        .as_ref()
-        .and_then(|b| b.load_cursor(SERVICE_NAME).ok())
-        .unwrap_or(0);
-
-    let (mut last_bus_phi, mut last_bus_acked) = load_bus_trace(&conn);
-    let mut last_bus_cursor = bus_cursor;
+    let (init_bus_phi, init_bus_acked) = load_bus_trace(&conn);
+    let mut bus = omnimind_bus::SpecialistBusTracker::open(
+        &cfg.state_dir,
+        SERVICE_NAME,
+        "ternary.trit",
+        init_bus_phi,
+        init_bus_acked,
+    );
 
     loop {
         if shutdown_requested() {
@@ -1436,36 +1358,19 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             domain,
         );
         // P1-1: keep the inbound integration-bus trace instead of discarding it.
-        let bus_sync = omnimind_bus::sync_specialist_doc_with_outcome(
-            bus_handle.as_ref(),
-            SERVICE_NAME,
-            "ternary.trit",
-            &doc,
-            &mut bus_cursor,
-        );
-        // Bounded feedback: `bus_integration_phi` is the phi of the newest
-        // `integration.cycle` event, clamped to the documented IIT [0,1] range,
-        // and is an observation only — it never overrides the daemon's own phi.
-        let inbound_phi = bus_sync.integration_phi.map(|p| p.clamp(0.0, 1.0));
-        if inbound_phi.is_some() {
-            last_bus_phi = inbound_phi;
-        }
-        last_bus_acked += bus_sync.events_acked;
-        last_bus_cursor = bus_sync.cursor;
-        enrich_bus_trace(&mut doc, last_bus_phi, last_bus_acked, last_bus_cursor);
+        bus.sync_and_enrich(&mut doc);
         write_metrics(&metrics_path, &doc)?;
 
         let ts = now_epoch();
-        state_put(
+        omnimind_daemon_core::record_cycle_state(
             &conn,
-            "bus_integration_phi",
-            &last_bus_phi.map(|p| format!("{p:.9}")).unwrap_or_else(|| "null".into()),
+            bus.last_phi,
+            bus.acked_total,
+            total,
+            status,
+            outcome.snap.cycle as u64,
             ts,
         )?;
-        state_put(&conn, "bus_events_acked", &last_bus_acked.to_string(), ts)?;
-        state_put(&conn, "cycles_total", &total.to_string(), ts)?;
-        state_put(&conn, "last_status", status, ts)?;
-        state_put(&conn, "last_cycle", &outcome.snap.cycle.to_string(), ts)?;
 
         println!(
             "[{SERVICE_NAME}] cycle={} status={} channels={} trits={} tmu={:.3} H={:.4} ECC7={} ECC15={} fidelity={:.3} parquet_ok={} dur_ms={:.3}",
@@ -1494,15 +1399,13 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     }
 
     let ended_at = now_epoch();
-    let final_status = if stopped_by_signal {
-        "stopped"
-    } else if failed == 0 {
-        "operational"
-    } else {
-        "degraded"
-    };
-    finish_run(&conn, &run_id, ended_at, final_status)?;
-    state_put(&conn, "run_status", final_status, ended_at)?;
+    let final_status = omnimind_daemon_core::finalize_run_metadata(
+        &conn,
+        &run_id,
+        ended_at,
+        failed,
+        stopped_by_signal,
+    )?;
 
     let mut run = run_map(&run_id, final_status, cfg, total);
     if let Value::Object(map) = &mut run {
@@ -1537,7 +1440,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         last_error.as_deref(),
         domain,
     );
-    enrich_bus_trace(&mut doc, last_bus_phi, last_bus_acked, last_bus_cursor);
+    enrich_bus_trace(&mut doc, bus.last_phi, bus.acked_total, bus.cursor());
     write_metrics(&metrics_path, &doc)?;
 
     println!(

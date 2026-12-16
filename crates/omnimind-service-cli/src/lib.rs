@@ -235,6 +235,11 @@ impl ArgScanner {
 
     /// Lê o valor seguinte como `u64` (`"{flag} inválido: {v}"` se não parsear).
     pub fn take_u64(&mut self, flag: &str) -> Result<u64, String> {
+        self.take_parsed(flag)
+    }
+
+    /// Lê o valor seguinte e faz parse genérico (`"{flag} inválido: {v}"` se falhar).
+    pub fn take_parsed<T: std::str::FromStr>(&mut self, flag: &str) -> Result<T, String> {
         let v = self.take_value(flag)?;
         v.parse().map_err(|_| format!("{flag} inválido: {v}"))
     }

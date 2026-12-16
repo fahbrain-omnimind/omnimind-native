@@ -690,6 +690,159 @@ pub fn read_metrics_json(dir: &Path) -> Value {
     serde_json::from_str(&body).expect("metrics.json válido")
 }
 
+/// Tabelas operacionais padrão compartilhadas por todos os daemons.
+pub const COMMON_SERVICE_SCHEMA_SQL: &str = "
+CREATE TABLE IF NOT EXISTS service_runs (
+    run_id TEXT PRIMARY KEY,
+    started_at REAL NOT NULL,
+    ended_at REAL,
+    status TEXT NOT NULL,
+    build TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS service_state (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS service_metrics (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts REAL NOT NULL,
+    cycle INTEGER NOT NULL,
+    key TEXT NOT NULL,
+    value REAL,
+    text_value TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_service_metrics_cycle ON service_metrics(cycle, key);
+";
+
+/// Inicializa o banco de serviço aplicando `COMMON_SERVICE_SCHEMA_SQL` seguido de `domain_schema_sql`.
+pub fn init_service_db(path: &Path, domain_schema_sql: &str) -> Result<Connection, DaemonError> {
+    let conn = init_db(path, COMMON_SERVICE_SCHEMA_SQL)?;
+    if !domain_schema_sql.trim().is_empty() {
+        conn.execute_batch(domain_schema_sql)?;
+    }
+    Ok(conn)
+}
+
+/// Registra os metadados iniciais de um `run` em `service_runs` e `service_state`.
+pub fn init_run_metadata(
+    conn: &Connection,
+    run_id: &str,
+    started_at: f64,
+    build: &str,
+    mode: &str,
+) -> Result<(), DaemonError> {
+    start_run(conn, run_id, started_at, build)?;
+    state_put(conn, "run_id", run_id, started_at)?;
+    state_put(conn, "run_status", "running", started_at)?;
+    state_put(conn, "mode", mode, started_at)?;
+    if let Some(jm) = journal_mode(conn) {
+        state_put(conn, "journal_mode", &jm, started_at)?;
+    }
+    Ok(())
+}
+
+/// Persiste os contadores de ciclo e rastreio do barramento em `service_state`.
+pub fn record_cycle_state(
+    conn: &Connection,
+    last_bus_phi: Option<f64>,
+    last_bus_acked: usize,
+    cycles_total: u64,
+    status: &str,
+    last_cycle: u64,
+    ts: f64,
+) -> Result<(), DaemonError> {
+    save_bus_trace(conn, last_bus_phi, last_bus_acked, ts)?;
+    state_put(conn, "cycles_total", &cycles_total.to_string(), ts)?;
+    state_put(conn, "last_status", status, ts)?;
+    state_put(conn, "last_cycle", &last_cycle.to_string(), ts)?;
+    Ok(())
+}
+
+/// Finaliza o `run` em `service_runs` e `service_state`, retornando o `final_status`.
+pub fn finalize_run_metadata(
+    conn: &Connection,
+    run_id: &str,
+    ended_at: f64,
+    failed: u64,
+    stopped_by_signal: bool,
+) -> Result<&'static str, DaemonError> {
+    let final_status = if stopped_by_signal {
+        "stopped"
+    } else if failed == 0 {
+        "operational"
+    } else {
+        "degraded"
+    };
+    finish_run(conn, run_id, ended_at, final_status)?;
+    state_put(conn, "run_status", final_status, ended_at)?;
+    Ok(final_status)
+}
+
+/// Gera os wrappers padrão de `service.rs` delegando para `omnimind_daemon_core`.
+#[macro_export]
+macro_rules! define_service_wrappers {
+    ($err:ty, $schema:expr, $tables:expr) => {
+        pub fn install_signal_handlers() -> Result<(), $err> {
+            Ok($crate::install_signal_handlers()?)
+        }
+        pub fn build_id() -> &'static str {
+            option_env!("OMNIMIND_BUILD_SHA").unwrap_or("unknown")
+        }
+        pub fn atomic_write(path: &::std::path::Path, body: &str) -> Result<(), $err> {
+            Ok($crate::atomic_write(path, body)?)
+        }
+        pub fn init_db(path: &::std::path::Path) -> Result<::rusqlite::Connection, $err> {
+            Ok($crate::init_service_db(path, $schema)?)
+        }
+        pub fn open_read_only(path: &::std::path::Path) -> Result<::rusqlite::Connection, $err> {
+            Ok($crate::open_read_only(path)?)
+        }
+        pub fn start_run(
+            conn: &::rusqlite::Connection,
+            run_id: &str,
+            started_at: f64,
+            build: &str,
+        ) -> Result<(), $err> {
+            Ok($crate::start_run(conn, run_id, started_at, build)?)
+        }
+        pub fn finish_run(
+            conn: &::rusqlite::Connection,
+            run_id: &str,
+            ended_at: f64,
+            status: &str,
+        ) -> Result<(), $err> {
+            Ok($crate::finish_run(conn, run_id, ended_at, status)?)
+        }
+        pub fn state_put(
+            conn: &::rusqlite::Connection,
+            key: &str,
+            value: &str,
+            ts: f64,
+        ) -> Result<(), $err> {
+            Ok($crate::state_put(conn, key, value, ts)?)
+        }
+        fn insert_metric(
+            conn: &::rusqlite::Connection,
+            ts: f64,
+            cycle: u64,
+            key: &str,
+            value: Option<f64>,
+            text: Option<&str>,
+        ) -> Result<(), $err> {
+            Ok($crate::insert_metric(conn, ts, cycle, key, value, text)?)
+        }
+        pub fn table_counts(
+            path: &::std::path::Path,
+        ) -> Result<::std::collections::BTreeMap<String, i64>, $err> {
+            Ok($crate::table_counts(path, $tables)?)
+        }
+        fn write_metrics(path: &::std::path::Path, doc: &::serde_json::Value) -> Result<(), $err> {
+            Ok($crate::write_metrics(path, doc)?)
+        }
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

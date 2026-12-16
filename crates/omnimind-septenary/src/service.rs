@@ -101,11 +101,6 @@ pub use omnimind_daemon_core::{
     shutdown_requested, sleep_interruptible, state_get,
 };
 
-/// Instala handlers de SIGTERM/SIGINT (idempotente).
-pub fn install_signal_handlers() -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::install_signal_handlers()?)
-}
-
 // ---------------------------------------------------------------------------
 // Configuração / CLI
 // ---------------------------------------------------------------------------
@@ -323,44 +318,10 @@ where
 }
 
 // ---------------------------------------------------------------------------
-// Utilidades
-// ---------------------------------------------------------------------------
-
-/// SHA curto do build.
-pub fn build_id() -> &'static str {
-    option_env!("OMNIMIND_BUILD_SHA").unwrap_or("unknown")
-}
-
-/// Escrita atômica (`.tmp` + fsync + rename + fsync do diretório).
-pub fn atomic_write(path: &Path, body: &str) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::atomic_write(path, body)?)
-}
-
-// ---------------------------------------------------------------------------
 // Banco
 // ---------------------------------------------------------------------------
 
 const SCHEMA_SQL: &str = "
-CREATE TABLE IF NOT EXISTS service_runs (
-    run_id TEXT PRIMARY KEY,
-    started_at REAL NOT NULL,
-    ended_at REAL,
-    status TEXT NOT NULL,
-    build TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS service_metrics (
-    ts REAL NOT NULL,
-    cycle INTEGER NOT NULL,
-    key TEXT NOT NULL,
-    value REAL,
-    text_value TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_service_metrics_cycle ON service_metrics(cycle);
-CREATE TABLE IF NOT EXISTS service_state (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL,
-    updated_at REAL NOT NULL
-);
 CREATE TABLE IF NOT EXISTS drive_baseline (
     metric TEXT PRIMARY KEY,
     ema REAL NOT NULL,
@@ -400,59 +361,15 @@ CREATE INDEX IF NOT EXISTS idx_septenary_cycles_cycle ON septenary_cycles(cycle)
 CREATE INDEX IF NOT EXISTS idx_septenary_cycles_action ON septenary_cycles(action);
 ";
 
-/// Abre o SQLite do serviço com WAL + `synchronous=NORMAL` e aplica o schema.
-pub fn init_db(path: &Path) -> Result<Connection, ServiceError> {
-    Ok(omnimind_daemon_core::init_db(path, SCHEMA_SQL)?)
-}
+const TABLES: &[&str] = &[
+    "service_runs",
+    "service_metrics",
+    "service_state",
+    "drive_baseline",
+    "septenary_cycles",
+];
 
-/// Abre o SQLite somente-leitura sem criar `-shm`/`-wal` (`immutable=1`).
-pub fn open_read_only(path: &Path) -> Result<Connection, ServiceError> {
-    Ok(omnimind_daemon_core::open_read_only(path)?)
-}
-
-/// Inicia um run lógico.
-pub fn start_run(
-    conn: &Connection,
-    run_id: &str,
-    started_at: f64,
-    build: &str,
-) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::start_run(conn, run_id, started_at, build)?)
-}
-
-/// Finaliza um run lógico.
-pub fn finish_run(
-    conn: &Connection,
-    run_id: &str,
-    ended_at: f64,
-    status: &str,
-) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::finish_run(conn, run_id, ended_at, status)?)
-}
-
-/// Grava estado do serviço.
-pub fn state_put(conn: &Connection, key: &str, value: &str, ts: f64) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::state_put(conn, key, value, ts)?)
-}
-
-fn insert_metric(
-    conn: &Connection,
-    ts: f64,
-    cycle: u64,
-    key: &str,
-    value: Option<f64>,
-    text: Option<&str>,
-) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::insert_metric(conn, ts, cycle, key, value, text)?)
-}
-
-/// Contagens de tabela (evidência e testes).
-pub fn table_counts(path: &Path) -> Result<BTreeMap<String, i64>, ServiceError> {
-    Ok(omnimind_daemon_core::table_counts(
-        path,
-        &["service_runs", "service_metrics", "service_state", "drive_baseline", "septenary_cycles"],
-    )?)
-}
+omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, TABLES);
 
 // ---------------------------------------------------------------------------
 // Baseline local da ativação
@@ -1219,10 +1136,6 @@ fn metrics_document(
     )
 }
 
-fn write_metrics(path: &Path, doc: &Value) -> Result<(), ServiceError> {
-    Ok(omnimind_daemon_core::write_metrics(path, doc)?)
-}
-
 /// Resumo da execução.
 #[derive(Debug, Clone)]
 pub struct RunSummary {
@@ -1461,15 +1374,13 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     }
 
     let ended_at = now_epoch();
-    let final_status = if stopped_by_signal {
-        "stopped"
-    } else if failed == 0 {
-        "operational"
-    } else {
-        "degraded"
-    };
-    finish_run(&conn, &run_id, ended_at, final_status)?;
-    state_put(&conn, "run_status", final_status, ended_at)?;
+    let final_status = omnimind_daemon_core::finalize_run_metadata(
+        &conn,
+        &run_id,
+        ended_at,
+        failed,
+        stopped_by_signal,
+    )?;
 
     let mut run = run_map(&run_id, final_status, cfg, total);
     if let Value::Object(map) = &mut run {

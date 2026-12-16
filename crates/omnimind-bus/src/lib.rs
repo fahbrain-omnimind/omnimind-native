@@ -438,6 +438,70 @@ pub fn sync_specialist_doc(
     sync_specialist_cycle(bus, daemon, topic, &compact, cursor)
 }
 
+/// Stateful tracker for specialist daemon bus synchronization and inbound Φ tracing.
+pub struct SpecialistBusTracker {
+    handle: Option<BusHandle>,
+    daemon: String,
+    topic: String,
+    cursor: i64,
+    pub last_phi: Option<f64>,
+    pub acked_total: usize,
+}
+
+impl SpecialistBusTracker {
+    pub fn open(
+        state_dir: &Path,
+        daemon: &str,
+        topic: &str,
+        initial_phi: Option<f64>,
+        initial_acked: usize,
+    ) -> Self {
+        let handle = open_for_state_dir(state_dir);
+        let cursor = handle
+            .as_ref()
+            .and_then(|b| b.load_cursor(daemon).ok())
+            .unwrap_or(0);
+        Self {
+            handle,
+            daemon: daemon.to_string(),
+            topic: topic.to_string(),
+            cursor,
+            last_phi: initial_phi,
+            acked_total: initial_acked,
+        }
+    }
+
+    pub fn sync_and_enrich(&mut self, doc: &mut Value) {
+        let outcome = sync_specialist_doc_with_outcome(
+            self.handle.as_ref(),
+            &self.daemon,
+            &self.topic,
+            doc,
+            &mut self.cursor,
+        );
+        if let Some(p) = outcome.integration_phi.map(|p| p.clamp(0.0, 1.0)) {
+            self.last_phi = Some(p);
+        }
+        self.acked_total += outcome.events_acked;
+        self.cursor = outcome.cursor;
+        if let Some(obj) = doc.as_object_mut() {
+            obj.insert(
+                "bus_integration_phi".into(),
+                self.last_phi
+                    .filter(|p| p.is_finite())
+                    .map(|p| serde_json::json!(p))
+                    .unwrap_or(Value::Null),
+            );
+            obj.insert("bus_events_acked".into(), serde_json::json!(self.acked_total));
+            obj.insert("bus_cursor".into(), serde_json::json!(self.cursor));
+        }
+    }
+
+    pub fn cursor(&self) -> i64 {
+        self.cursor
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
