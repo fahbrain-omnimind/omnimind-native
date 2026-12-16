@@ -1212,10 +1212,10 @@ fn build_empirical_superdaemon_tpm(
     ];
     let n_daemons = 1 + siblings.len();
     let mut by_bucket: BTreeMap<i64, Vec<Option<bool>>> = BTreeMap::new();
-    let mut sources_read = 0usize;
+    let mut active_indices: Vec<usize> = Vec::new();
 
     if _collect_bucketed_status(local_conn, "admissibility_cycles", 0, &mut by_bucket, n_daemons) {
-        sources_read += 1;
+        active_indices.push(0);
     }
 
     if let Some(run_root) = state_dir.parent() {
@@ -1231,27 +1231,28 @@ fn build_empirical_superdaemon_tpm(
             ) {
                 let _ = c.busy_timeout(std::time::Duration::from_millis(250));
                 if _collect_bucketed_status(&c, table, i + 1, &mut by_bucket, n_daemons) {
-                    sources_read += 1;
+                    active_indices.push(i + 1);
                 }
             }
         }
     }
+    let sources_read = active_indices.len();
 
-    // Sequência síncrona de vetores conjuntos (apenas buckets onde >=2 daemons reportaram,
-    // ou o único daemon em testes isolados).
-    let min_present = if sources_read > 1 { 2 } else { 1 };
+    // Descarta buckets incompletos (onde qualquer superdaemon ativo esteja ausente/None),
+    // sem imputar `None => '1'` (paridade com mesh_superdaemons.py no i5).
     let mut seq: Vec<String> = Vec::new();
     for (_bucket, vec_st) in by_bucket {
-        let present = vec_st.iter().filter(|x| x.is_some()).count();
-        if present < min_present {
+        if active_indices.is_empty()
+            || active_indices.iter().any(|&idx| vec_st[idx].is_none())
+        {
             continue;
         }
-        let bits: String = vec_st
+        let bits: String = active_indices
             .iter()
-            .map(|x| match x {
+            .map(|&idx| match vec_st[idx] {
                 Some(true) => '1',
                 Some(false) => '0',
-                None => '1',
+                None => unreachable!(),
             })
             .collect();
         let label = if bits.contains('0') {
