@@ -10,19 +10,7 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 
-_ALLOWED_ROOTS = (
-    Path("/content/omnimind-native").resolve(),
-    Path.home().joinpath(".local", "share", "omnimind").resolve(),
-)
-
-
-def _safe_path(raw: str) -> Path:
-    if "\x00" in raw:
-        raise ValueError("null byte in path")
-    p = Path(raw).expanduser().resolve()
-    if not any(p == r or r in p.parents for r in _ALLOWED_ROOTS):
-        raise ValueError(f"path outside allowed roots: {p}")
-    return p
+from hf_signifier_t0_harvest import _safe_path
 
 AXES = [
     "subversao_interna_runtime",

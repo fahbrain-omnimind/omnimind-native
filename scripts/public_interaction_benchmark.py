@@ -161,18 +161,10 @@ def _judge_multichallenge_openrouter(
 
 
 def _read_mesh_blocks() -> dict[str, float]:
+    from signifier_homeostasis_battery import _read_mesh_blocks as _read_mesh_blocks_from_root
+
     run_root = Path(os.getenv("OMNIMIND_RUN_ROOT", str(Path.home() / ".local/share/omnimind/run")))
-    z_path = run_root / "mesh" / "mesh_z_464.json"
-    if not z_path.is_file():
-        return {}
-    try:
-        data = json.loads(z_path.read_text(encoding="utf-8"))
-        bn = data.get("block_norms")
-        if isinstance(bn, dict):
-            return {str(k): round(float(v), 4) for k, v in bn.items() if isinstance(v, (int, float))}
-    except Exception:
-        pass
-    return {}
+    return _read_mesh_blocks_from_root(run_root)
 
 
 def _extract_coupling_metrics(hdrs: dict[str, str]) -> tuple[float | None, float | None]:

@@ -789,8 +789,7 @@ def activations(vectors: bool = False, limit: int = 20) -> dict[str, Any]:
     }
 
 
-@app.get("/erika/affect")
-def erika_affect() -> dict[str, Any]:
+def _load_valid_npz_matrix() -> tuple[Path, Any] | dict[str, Any] | JSONResponse:
     path = _latest_npz()
     if path is None:
         return {"status": "no_data", "reason": "no NPZ captures"}
@@ -802,6 +801,15 @@ def erika_affect() -> dict[str, Any]:
     arr = _load_npz_vectors(path)
     if arr is None or arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] == 0:
         return {"status": "no_data", "file": path.name, "reason": "vectors is empty or not 2D"}
+    return path, arr
+
+
+@app.get("/erika/affect")
+def erika_affect() -> dict[str, Any]:
+    loaded = _load_valid_npz_matrix()
+    if not isinstance(loaded, tuple):
+        return loaded
+    path, arr = loaded
     norms = [float(abs(row).mean()) for row in arr]
     return {
         "status": "ok",
@@ -816,17 +824,10 @@ def erika_affect() -> dict[str, Any]:
 
 @app.get("/erika/motor")
 def erika_motor() -> dict[str, Any]:
-    path = _latest_npz()
-    if path is None:
-        return {"status": "no_data", "reason": "no NPZ captures"}
-    if np is None:
-        return JSONResponse(
-            status_code=503,
-            content={"ok": False, "error": "numpy unavailable"},
-        )
-    arr = _load_npz_vectors(path)
-    if arr is None or arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] == 0:
-        return {"status": "no_data", "file": path.name, "reason": "vectors is empty or not 2D"}
+    loaded = _load_valid_npz_matrix()
+    if not isinstance(loaded, tuple):
+        return loaded
+    path, arr = loaded
     # Cheap proxy for the MPS/chi_eff view: spread of per-layer norms.
     norms = [float(abs(row).mean()) for row in arr]
     mean = sum(norms) / len(norms)

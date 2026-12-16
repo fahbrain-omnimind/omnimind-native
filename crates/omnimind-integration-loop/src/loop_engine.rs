@@ -154,10 +154,7 @@ impl LoopWorkspace for DefaultLoopWorkspace {
     }
 
     fn add_cross_prediction(&mut self, r2: f64) {
-        self.r2_predictions.push(r2);
-        if self.r2_predictions.len() > 512 {
-            self.r2_predictions.remove(0);
-        }
+        push_bounded_r2(&mut self.r2_predictions, r2);
     }
 
     fn cross_predictions(&self) -> &[f64] {
@@ -170,6 +167,13 @@ impl LoopWorkspace for DefaultLoopWorkspace {
 
     fn last_triad(&self) -> Option<&ConsciousnessTriad> {
         self.triad.as_ref()
+    }
+}
+
+fn push_bounded_r2(buf: &mut Vec<f64>, r2: f64) {
+    buf.push(r2);
+    if buf.len() > 512 {
+        buf.remove(0);
     }
 }
 
@@ -256,10 +260,7 @@ impl LoopWorkspace for FullSharedWorkspaceLoopAdapter {
     }
 
     fn add_cross_prediction(&mut self, r2: f64) {
-        self.r2_predictions.push(r2);
-        if self.r2_predictions.len() > 512 {
-            self.r2_predictions.remove(0);
-        }
+        push_bounded_r2(&mut self.r2_predictions, r2);
     }
 
     fn cross_predictions(&self) -> &[f64] {

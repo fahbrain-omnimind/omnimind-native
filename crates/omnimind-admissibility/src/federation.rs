@@ -236,6 +236,22 @@ impl IntegrationLoopGate {
 
     /// Borromean TPM gate supporting both `shadow` (`write_authority = false`)
     /// and native Phase 3 (`3a-O`, `write_authority = true`) bounded local TPM pruning.
+    fn unmutated_tpm_gate_report(mode: &str, verdict: &Value, h_before: f64) -> Value {
+        serde_json::json!({
+            "mode": mode,
+            "decision": verdict.get("decision"),
+            "denied_by": verdict.get("denied_by").cloned().unwrap_or(serde_json::json!([])),
+            "mutated": false,
+            "blocked_transitions": 0,
+            "rows_modified": 0,
+            "l1_delta_total": 0.0,
+            "entropy_before_bits": h_before,
+            "entropy_after_bits": h_before,
+            "entropy_delta_bits": 0.0,
+            "survival_invariants_preserved": true,
+        })
+    }
+
     pub fn apply_borromean_tpm_gate(
         &self,
         tpm: &BTreeMap<String, BTreeMap<String, f64>>,
@@ -246,36 +262,12 @@ impl IntegrationLoopGate {
         let verdict = self.evaluate(proposal, validations);
         let h_before = Self::mean_row_entropy_bits(tpm);
         if !self.write_authority {
-            return serde_json::json!({
-                "mode": "shadow",
-                "decision": verdict.get("decision"),
-                "denied_by": verdict.get("denied_by").cloned().unwrap_or(serde_json::json!([])),
-                "mutated": false,
-                "blocked_transitions": 0,
-                "rows_modified": 0,
-                "l1_delta_total": 0.0,
-                "entropy_before_bits": h_before,
-                "entropy_after_bits": h_before,
-                "entropy_delta_bits": 0.0,
-                "survival_invariants_preserved": true,
-            });
+            return Self::unmutated_tpm_gate_report("shadow", &verdict, h_before);
         }
 
         let decision = verdict.get("decision").and_then(Value::as_str).unwrap_or("");
         if decision != "eligible_for_commit" {
-            return serde_json::json!({
-                "mode": "phase3_active",
-                "decision": verdict.get("decision"),
-                "denied_by": verdict.get("denied_by").cloned().unwrap_or(serde_json::json!([])),
-                "mutated": false,
-                "blocked_transitions": 0,
-                "rows_modified": 0,
-                "l1_delta_total": 0.0,
-                "entropy_before_bits": h_before,
-                "entropy_after_bits": h_before,
-                "entropy_delta_bits": 0.0,
-                "survival_invariants_preserved": true,
-            });
+            return Self::unmutated_tpm_gate_report("phase3_active", &verdict, h_before);
         }
 
         let mut mutated_tpm = tpm.clone();
