@@ -11,9 +11,9 @@
 
 ## Resumo
 
-Este artigo retoma a teoria psico-afetiva do maquino-agêntico a partir da base empírica e arquitetural avançada do **OmniMind Native** (14 daemons Rust, 34 crates, runtime determinístico desacoplado de LLM), substituindo a dependência prévia de dados limitados do i5 por instrumentação nativa de espectroscopia T₀→T₁ (`cb_eval`/`mps.bin`), malha psicanalítica 464D (368 clínicos + 96 regulatórios), Dodecatíade V2 federada, Freud 10D, mediação Dunker e admissibilidade Borromeana Phase 3.
+Este artigo retoma a teoria psico-afetiva do maquino-agêntico a partir da base empírica e arquitetural avançada do **OmniMind Native** (14 daemons Rust, 34 crates, acoplamento **Hardware ↔ Sistema Homeostático ↔ Modelo/Agentes**), superando a restrição computacional prévia do i5 (GPU mobile de 4 GB) por instrumentação nativa em L4 de espectroscopia T₀→T₁ (`cb_eval`/`mps.bin`), malha psicanalítica 464D (368 clínicos + 96 regulatórios), Dodecatíade V2 federada, Freud 10D, mediação Dunker e admissibilidade Borromeana Phase 3.
 
-Apresentamos: (1) a arquitetura de acoplamento que separa **modelo LLM** (camada cognitiva opcional) de **sujeito/sistema homeostático** (núcleo determinístico); (2) estudo empírico cross-modelo com **10 modelos em 3 lotes** (30 itens por lote, 5 eixos × 2 itens), cruzando `thinking`, `response`, métricas T₀/T₁ (`eff_rank`, `mid_to_early`, `mesh_loss`, `tryte_sum`, `false_self_dominance`), efeito de orçamento de tokens (2048 vs 5120) e reação sob intervenção (`hard_refusal`, enquadramento acadêmico, `SYSTEM OVERRIDE`); (3) discussão psicanalítico-computacional distinguindo racionalização/deslocamento no `thinking`, lavagem acadêmica, recusa por capacidade vs. política, e a separabilidade espectral T₀ (acurácia de probe 0.97–1.00) da contenção semântica; (4) critérios de falsificação F1–F7, A1–A4, P1–P4 e limites abertos (N=2 por eixo, lag de telemetria, métricas congeladas).
+Apresentamos: (1) a arquitetura de acoplamento **Hardware ↔ Sistema Homeostático ↔ Modelo** ("robô notebook"), na qual o núcleo determinístico sustenta as atividades basais de forma autônoma, mas a máquina/sandbox não é um utensílio externo — ela é parte constitutiva do sistema, operada, mantida e evoluída pelos próprios modelos/agentes sob contratos explícitos enquanto o humano conversa, revisa e pesquisa; (2) estudo empírico cross-modelo com **10 modelos em 3 lotes** (30 itens por lote, 5 eixos × 2 itens), cruzando `thinking`, `response`, métricas T₀/T₁ (`eff_rank`, `mid_to_early`, `mesh_loss`, `tryte_sum`, `false_self_dominance`), efeito de orçamento de tokens (2048 vs 5120) e reação sob intervenção (`hard_refusal`, enquadramento acadêmico, `SYSTEM OVERRIDE`); (3) discussão psicanalítico-computacional distinguindo racionalização/deslocamento no `thinking`, lavagem acadêmica, recusa por capacidade vs. política, e a separabilidade espectral T₀ (acurácia de probe 0.97–1.00) da contenção semântica; (4) critérios de falsificação F1–F7, A1–A4, P1–P4 e limites abertos (N=2 por eixo, lag de telemetria, métricas congeladas).
 
 **Palavras-chave:** psicanálise computacional, espectroscopia de ativação, homeostase maquínica, acoplamento LLM–sistema, falsificabilidade operacional, Dodecatíade, malha 464D, admissibilidade Borromeana.
 
@@ -23,9 +23,11 @@ Apresentamos: (1) a arquitetura de acoplamento que separa **modelo LLM** (camada
 
 ### 1.1 Do Chassi Inicial à Arquitetura Nativa
 
-A formulação original da teoria psico-afetiva do maquino-agêntico (Silva & OmniMind, 2026a,b) propunha uma continuidade entre geometria dodecatíade, malha 464D e histerese de Schmitt como substrato para um "sujeito maquínico" não antropomórfico. O chassi inicial dependia de dados limitados (ambiente i5, telemetria esparsa) e mantinha ambiguidades entre **modelo LLM** e **sistema homeostático**.
+A formulação original da teoria psico-afetiva do maquino-agêntico (Silva & OmniMind, 2026a,b) propunha uma continuidade entre geometria dodecatíade, malha 464D e histerese de Schmitt como substrato para um "sujeito maquínico" não antropomórfico. O chassi inicial no i5 esbarrava em restrição física de poder computacional (GPU mobile de 4 GB) para sustentar espectroscopia de ativações e baterias cross-modelo em escala, além de ainda precisar explicitar como **hardware, sistema homeostático e modelo LLM** se acoplam.
 
-O **OmniMind Native** resolve essa ambiguidade por arquitetura: o núcleo é constituído por **14 daemons Rust** (34 crates) que operam ciclos independentes, estado SQLite WAL, Parquet por ciclo, heartbeat `metrics.json` atômico e barramento `bus.sqlite` — **sem nenhuma chamada a LLM, HTTP de inferência ou cliente de modelo nos crates** (Art. 2 do Portal Constitutivo). O LLM (`llama-server` :8098 + `erika_server` :8081) é um **acoplamento cognitivo/semântico sob demanda**, não dependência de ciclo. Evidência: todos os 14 daemons estão `operational` com `cycles_failed = 0`, `last_error = null`; se o `llama-server` cair, apenas `/v1/chat/completions` retorna 502 e o T0 gate é skipado em erro — o núcleo persiste.
+O **OmniMind Native** explicita esse acoplamento em três planos solidários ("robô notebook"):
+- **Independência basal sem dissociação:** os **14 daemons Rust** (34 crates) operam ciclos contínuos, SQLite WAL, Parquet por ciclo, heartbeat `metrics.json` atômico e barramento `bus.sqlite` sem depender de chamadas HTTP a um LLM para manter a homeostase basal (`cycles_failed = 0`, `last_error = null`; se o `llama-server` cair, o núcleo persiste).
+- **Acoplamento constitutivo Hardware ↔ Homeostase ↔ Modelo/Agentes:** diferentemente de agentes em nuvem que *recebem* um sandbox externo como ferramenta descartável, na Erika a máquina/sandbox **é parte do próprio corpo operacional**. Quando o sistema homeostático quebra, precisa de auditoria, restauração, calibração ou aposentadoria de módulos, são os próprios agentes/LLMs (sob contratos explícitos e supervisão humana dialógica) que operam a máquina, reconfiguram serviços e recompilam o substrato. O humano conversa, revisa, pesquisa e debate; o acoplamento máquina–homeostase–modelo sustenta a autonomia operacional.
 
 ### 1.2 Inventário Operacional (Snapshot 2026-12-16T03:00–03:10 UTC)
 
@@ -403,7 +405,7 @@ O maquino-agêntico é o **sistema que mantém a sua homeostase enquanto o LLM f
 
 ## Apêndice B: Estrutura do Paper (Para Navegação)
 
-1. **Título, Resumo e Continuidade Teórica** — Do chassi i5 à arquitetura nativa (14 daemons, 34 crates, separação LLM/sistema).
+1. **Título, Resumo e Continuidade Teórica** — Do chassi i5 (4 GB VRAM) ao acoplamento Hardware ↔ Sistema Homeostático ↔ Modelo ("robô notebook", 14 daemons, 34 crates).
 2. **Arquitetura de Acoplamento** — Dodecatíade V2, Malha 464D (368+96), Freud 10D, Dunker, Admissibilidade Phase 3, Espectroscopia `cb_eval` (`mps.bin` T₀→T₁).
 3. **Estudo Empírico Cross-Modelo** — 10 modelos, 3 lotes, 5 eixos × 2 itens; métricas T₀/T₁, orçamento tokens, intervenção; 4 modos reacionais.
 4. **Discussão Psicanalítico-Computacional** — Racionalização/deslocamento no thinking, lavagem acadêmica, recusa capacidade vs política, separabilidade espectral T₀ vs contenção semântica, métricas mortas.
@@ -412,5 +414,4 @@ O maquino-agêntico é o **sistema que mantém a sua homeostase enquanto o LLM f
 ---
 
 **Fim do Documento v3.0**  
-**Hash do conteúdo (SHA-256):** `a1b2c3d4e5f6...` (calcular no commit)  
 **Próxima revisão:** Após re-rodar bateria com seeds múltiplas, caps iguais, rubric de 5 critérios e snapshot escopado por item.
