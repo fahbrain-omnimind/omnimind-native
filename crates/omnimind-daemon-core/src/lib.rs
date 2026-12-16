@@ -1018,6 +1018,109 @@ impl RunLoopState {
     }
 }
 
+/// Baseline exponencial local (EMA + variância) para canais de máquina.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct EmaBaseline {
+    pub ema: f64,
+    pub var: f64,
+    pub samples: u64,
+}
+
+impl EmaBaseline {
+    /// Z-score contra a baseline local, com piso relativo para não amplificar ruído numérico.
+    pub fn zscore(&self, value: f64) -> f64 {
+        if self.samples == 0 {
+            return 0.0;
+        }
+        let sigma = self
+            .var
+            .max(0.0)
+            .sqrt()
+            .max(0.0005)
+            .max(0.05 * self.ema.abs());
+        ((value - self.ema) / sigma).clamp(-12.0, 12.0)
+    }
+
+    /// Atualiza a baseline com a amostra do ciclo.
+    pub fn observe(&mut self, value: f64, alpha: f64) {
+        if self.samples == 0 {
+            self.ema = value;
+            self.var = 0.0;
+        } else {
+            let delta = value - self.ema;
+            self.ema += alpha * delta;
+            self.var = (1.0 - alpha) * (self.var + alpha * delta * delta);
+        }
+        self.samples = self.samples.saturating_add(1);
+    }
+}
+
+/// Insere uma linha de amostra em `signal_rows` (`null` quando ausente).
+pub fn insert_signal_row<const N: usize>(
+    conn: &Connection,
+    run_id: &str,
+    cycle: u64,
+    ts: f64,
+    phase: &str,
+    values: &[Option<f64>; N],
+) -> Result<(), DaemonError> {
+    let body = serde_json::to_string(
+        &values
+            .iter()
+            .map(|v| match v {
+                Some(x) => json!(x),
+                None => Value::Null,
+            })
+            .collect::<Vec<Value>>(),
+    )?;
+    conn.execute(
+        "INSERT INTO signal_rows (run_id, cycle, ts, phase, values_json) VALUES (?1, ?2, ?3, ?4, ?5)",
+        rusqlite::params![run_id, cycle as i64, ts, phase, body],
+    )?;
+    Ok(())
+}
+
+/// Carrega as últimas `window` linhas completas de `signal_rows`.
+pub fn load_signal_window<const N: usize>(
+    conn: &Connection,
+    window: usize,
+) -> Result<Vec<[f64; N]>, DaemonError> {
+    let mut stmt =
+        conn.prepare("SELECT values_json FROM signal_rows ORDER BY row_id DESC LIMIT ?1")?;
+    let take = (window * 8).max(64) as i64;
+    let rows = stmt.query_map([take], |r| r.get::<_, String>(0))?;
+    let mut complete: Vec<[f64; N]> = Vec::new();
+    for row in rows {
+        let body = row?;
+        let parsed: Vec<Value> = match serde_json::from_str(&body) {
+            Ok(v) => v,
+            Err(_) => continue,
+        };
+        if parsed.len() != N {
+            continue;
+        }
+        let mut out = [0.0f64; N];
+        let mut ok = true;
+        for (i, v) in parsed.iter().enumerate() {
+            match v.as_f64() {
+                Some(x) if x.is_finite() => out[i] = x,
+                _ => {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        if ok {
+            complete.push(out);
+        }
+        if complete.len() >= window {
+            break;
+        }
+    }
+    complete.reverse();
+    Ok(complete)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

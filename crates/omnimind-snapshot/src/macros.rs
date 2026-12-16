@@ -295,9 +295,12 @@ macro_rules! __snap_col {
     ($self:ident, $field:ident, String) => { $crate::macros::str_arr(&$self.$field) };
     ($self:ident, $field:ident, opt_str) => { $crate::macros::opt_str($self.$field.as_deref()) };
     ($self:ident, $field:ident, u32) => { $crate::macros::u32_arr($self.$field) };
+    ($self:ident, $field:ident, opt_u32) => { $crate::macros::opt_u32($self.$field) };
     ($self:ident, $field:ident, i64) => { $crate::macros::i64_arr($self.$field) };
     ($self:ident, $field:ident, f64) => { $crate::macros::f64_arr($self.$field) };
+    ($self:ident, $field:ident, opt_f64) => { $crate::macros::opt_f64($self.$field) };
     ($self:ident, $field:ident, bool) => { $crate::macros::u32_arr(u32::from($self.$field)) };
+    ($self:ident, $field:ident, opt_bool) => { $crate::macros::opt_u32($self.$field.map(u32::from)) };
 }
 
 #[macro_export]
@@ -305,9 +308,12 @@ macro_rules! __snap_field {
     ($name:expr, String) => { $crate::macros::string_field($name) };
     ($name:expr, opt_str) => { $crate::macros::opt_field($name, ::arrow::datatypes::DataType::Utf8) };
     ($name:expr, u32) => { $crate::macros::u32_field($name) };
+    ($name:expr, opt_u32) => { $crate::macros::opt_field($name, ::arrow::datatypes::DataType::UInt32) };
     ($name:expr, i64) => { $crate::macros::i64_field($name) };
     ($name:expr, f64) => { $crate::macros::f64_field($name) };
+    ($name:expr, opt_f64) => { $crate::macros::opt_field($name, ::arrow::datatypes::DataType::Float64) };
     ($name:expr, bool) => { $crate::macros::u32_field($name) };
+    ($name:expr, opt_bool) => { $crate::macros::opt_field($name, ::arrow::datatypes::DataType::UInt32) };
 }
 
 #[macro_export]
@@ -315,9 +321,12 @@ macro_rules! __snap_rd {
     ($b:ident, $name:expr, String) => { $crate::lake_files::col_str($b, $name)? };
     ($b:ident, $name:expr, opt_str) => { $crate::lake_files::col_str($b, $name)? };
     ($b:ident, $name:expr, u32) => { $crate::lake_files::col_u32($b, $name)? };
+    ($b:ident, $name:expr, opt_u32) => { $crate::lake_files::col_u32($b, $name)? };
     ($b:ident, $name:expr, i64) => { $crate::lake_files::col_i64($b, $name)? };
     ($b:ident, $name:expr, f64) => { $crate::lake_files::col_f64($b, $name)? };
+    ($b:ident, $name:expr, opt_f64) => { $crate::lake_files::col_f64($b, $name)? };
     ($b:ident, $name:expr, bool) => { $crate::lake_files::col_u32($b, $name)? };
+    ($b:ident, $name:expr, opt_bool) => { $crate::lake_files::col_u32($b, $name)? };
 }
 
 #[macro_export]
@@ -325,9 +334,12 @@ macro_rules! __snap_val {
     ($col:ident, $i:ident, String) => { $col[$i].clone().unwrap_or_default() };
     ($col:ident, $i:ident, opt_str) => { $col[$i].clone() };
     ($col:ident, $i:ident, u32) => { $col[$i].unwrap_or(0) };
+    ($col:ident, $i:ident, opt_u32) => { $col[$i] };
     ($col:ident, $i:ident, i64) => { $col[$i].unwrap_or(0) };
     ($col:ident, $i:ident, f64) => { $col[$i].unwrap_or(0.0) };
+    ($col:ident, $i:ident, opt_f64) => { $col[$i] };
     ($col:ident, $i:ident, bool) => { $col[$i].unwrap_or(0) != 0 };
+    ($col:ident, $i:ident, opt_bool) => { $col[$i].map(|v| v != 0) };
 }
 
 #[macro_export]
@@ -335,9 +347,12 @@ macro_rules! __snap_rust_ty {
     (String) => { String };
     (opt_str) => { Option<String> };
     (u32) => { u32 };
+    (opt_u32) => { Option<u32> };
     (i64) => { i64 };
     (f64) => { f64 };
+    (opt_f64) => { Option<f64> };
     (bool) => { bool };
+    (opt_bool) => { Option<bool> };
 }
 
 /// Gera `CycleSnapshot`, `SnapshotLocation`, `SnapshotRow` e a API do lake Parquet.

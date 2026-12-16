@@ -244,39 +244,31 @@ where
         {
             continue;
         }
-        let mut take_value = |flag: &str| scanner.take_value(flag).map_err(ServiceError::Usage);
         match arg.as_str() {
             "--collection" => {
-                let v = take_value("--collection")?;
-                cfg.collection = v;
+                cfg.collection = scanner
+                    .take_value("--collection")
+                    .map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--dim" => {
-                let v = take_value("--dim")?;
-                cfg.dim = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--dim inválido: {v}")))?;
+                cfg.dim = scanner.take_parsed("--dim").map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--topk" => {
-                let v = take_value("--topk")?;
-                cfg.topk = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--topk inválido: {v}")))?;
+                cfg.topk = scanner.take_parsed("--topk").map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--trmu-threshold" => {
-                let v = take_value("--trmu-threshold")?;
-                cfg.trmu_threshold = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--trmu-threshold inválido: {v}")))?;
+                cfg.trmu_threshold = scanner
+                    .take_parsed("--trmu-threshold")
+                    .map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--ema-alpha" => {
-                let v = take_value("--ema-alpha")?;
-                cfg.ema_alpha = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--ema-alpha inválido: {v}")))?;
+                cfg.ema_alpha = scanner
+                    .take_parsed("--ema-alpha")
+                    .map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             other => {
@@ -374,40 +366,7 @@ omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, TABLES)
 // Baseline local da máquina
 // ---------------------------------------------------------------------------
 
-/// Baseline exponencial de um canal.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct Baseline {
-    /// Média exponencial.
-    pub ema: f64,
-    /// Variância exponencial.
-    pub var: f64,
-    /// Amostras.
-    pub samples: u64,
-}
-
-impl Baseline {
-    /// Z-score contra a baseline local.
-    pub fn zscore(&self, value: f64) -> f64 {
-        if self.samples == 0 {
-            return 0.0;
-        }
-        let sigma = self.var.max(0.0).sqrt().max(0.0005).max(0.05 * self.ema.abs());
-        ((value - self.ema) / sigma).clamp(-12.0, 12.0)
-    }
-
-    /// Atualiza a baseline.
-    pub fn observe(&mut self, value: f64, alpha: f64) {
-        if self.samples == 0 {
-            self.ema = value;
-            self.var = 0.0;
-        } else {
-            let delta = value - self.ema;
-            self.ema += alpha * delta;
-            self.var = (1.0 - alpha) * (self.var + alpha * delta * delta);
-        }
-        self.samples = self.samples.saturating_add(1);
-    }
-}
+pub type Baseline = omnimind_daemon_core::EmaBaseline;
 
 fn load_baselines(conn: &Connection) -> Result<[Baseline; CHANNEL_COUNT], ServiceError> {
     let mut out = [Baseline::default(); CHANNEL_COUNT];

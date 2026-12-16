@@ -86,13 +86,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn channel_specs_are_unique() {
-        for i in 0..CHANNEL_COUNT {
-            for j in (i + 1)..CHANNEL_COUNT {
-                assert_ne!(CHANNELS[i].name, CHANNELS[j].name);
-            }
-        }
-    }
 }

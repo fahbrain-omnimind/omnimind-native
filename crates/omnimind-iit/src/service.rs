@@ -260,38 +260,29 @@ where
         {
             continue;
         }
-        let mut take_value = |flag: &str| scanner.take_value(flag).map_err(ServiceError::Usage);
         match arg.as_str() {
             "--dim" => {
-                let v = take_value("--dim")?;
-                cfg.dim = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--dim inválido: {v}")))?;
+                cfg.dim = scanner.take_parsed("--dim").map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--samples" => {
-                let v = take_value("--samples")?;
-                cfg.samples = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--samples inválido: {v}")))?;
+                cfg.samples = scanner
+                    .take_parsed("--samples")
+                    .map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--sample-interval-ms" => {
-                let v = take_value("--sample-interval-ms")?;
-                cfg.sample_interval_ms = v.parse().map_err(|_| {
-                    ServiceError::Usage(format!("--sample-interval-ms inválido: {v}"))
-                })?;
+                cfg.sample_interval_ms = scanner
+                    .take_parsed("--sample-interval-ms")
+                    .map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--tau" => {
-                let v = take_value("--tau")?;
-                cfg.tau = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--tau inválido: {v}")))?;
+                cfg.tau = scanner.take_parsed("--tau").map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--method" => {
-                let v = take_value("--method")?;
+                let v = scanner.take_value("--method").map_err(ServiceError::Usage)?;
                 cfg.method = match v.to_ascii_lowercase().as_str() {
                     "auto" => MethodArg::Auto,
                     "brute-force" | "brute_force" | "exact" => MethodArg::BruteForce,
@@ -305,17 +296,13 @@ where
                 tuning_seen = true;
             }
             "--max-exact-dim" => {
-                let v = take_value("--max-exact-dim")?;
-                cfg.max_exact_dim = v.parse().map_err(|_| {
-                    ServiceError::Usage(format!("--max-exact-dim inválido: {v}"))
-                })?;
+                cfg.max_exact_dim = scanner
+                    .take_parsed("--max-exact-dim")
+                    .map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--reg" => {
-                let v = take_value("--reg")?;
-                cfg.reg = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--reg inválido: {v}")))?;
+                cfg.reg = scanner.take_parsed("--reg").map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             other => {

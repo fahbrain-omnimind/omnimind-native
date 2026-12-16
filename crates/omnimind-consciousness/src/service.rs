@@ -457,59 +457,14 @@ fn insert_signal_row(
     phase: &str,
     values: &[Option<f64>; CHANNEL_COUNT],
 ) -> Result<(), ServiceError> {
-    let body = serde_json::to_string(
-        &values
-            .iter()
-            .map(|v| match v {
-                Some(x) => json!(x),
-                None => Value::Null,
-            })
-            .collect::<Vec<Value>>(),
-    )?;
-    conn.execute(
-        "INSERT INTO signal_rows (run_id, cycle, ts, phase, values_json) VALUES (?1, ?2, ?3, ?4, ?5)",
-        rusqlite::params![run_id, cycle as i64, ts, phase, body],
-    )?;
-    Ok(())
+    Ok(omnimind_daemon_core::insert_signal_row(
+        conn, run_id, cycle, ts, phase, values,
+    )?)
 }
 
 /// Carrega as últimas `window` linhas **completas** (todos os canais medidos).
 fn load_window(conn: &Connection, window: usize) -> Result<Vec<[f64; CHANNEL_COUNT]>, ServiceError> {
-    let mut stmt = conn.prepare(
-        "SELECT values_json FROM signal_rows ORDER BY row_id DESC LIMIT ?1",
-    )?;
-    let take = (window * 8).max(64) as i64;
-    let rows = stmt.query_map([take], |r| r.get::<_, String>(0))?;
-    let mut complete: Vec<[f64; CHANNEL_COUNT]> = Vec::new();
-    for row in rows {
-        let body = row?;
-        let parsed: Vec<Value> = match serde_json::from_str(&body) {
-            Ok(v) => v,
-            Err(_) => continue,
-        };
-        if parsed.len() != CHANNEL_COUNT {
-            continue;
-        }
-        let mut out = [0.0f64; CHANNEL_COUNT];
-        let mut ok = true;
-        for (i, v) in parsed.iter().enumerate() {
-            match v.as_f64() {
-                Some(x) if x.is_finite() => out[i] = x,
-                _ => {
-                    ok = false;
-                    break;
-                }
-            }
-        }
-        if ok {
-            complete.push(out);
-        }
-        if complete.len() >= window {
-            break;
-        }
-    }
-    complete.reverse();
-    Ok(complete)
+    Ok(omnimind_daemon_core::load_signal_window(conn, window)?)
 }
 
 /// Z-scores da janela contra as estatísticas atuais (piso de sigma local).

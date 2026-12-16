@@ -302,34 +302,21 @@ where
         {
             continue;
         }
-        let mut take_value = |flag: &str| scanner.take_value(flag).map_err(ServiceError::Usage);
         match arg.as_str() {
             "--threshold" => {
-                let v = take_value("--threshold")?;
-                cfg.threshold = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--threshold inválido: {v}")))?;
+                cfg.threshold = scanner.take_parsed("--threshold").map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--fault-sigma" => {
-                let v = take_value("--fault-sigma")?;
-                cfg.fault_sigma = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--fault-sigma inválido: {v}")))?;
+                cfg.fault_sigma = scanner.take_parsed("--fault-sigma").map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--membrane-dim" => {
-                let v = take_value("--membrane-dim")?;
-                cfg.membrane_dim = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--membrane-dim inválido: {v}")))?;
+                cfg.membrane_dim = scanner.take_parsed("--membrane-dim").map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             "--ema-alpha" => {
-                let v = take_value("--ema-alpha")?;
-                cfg.ema_alpha = v
-                    .parse()
-                    .map_err(|_| ServiceError::Usage(format!("--ema-alpha inválido: {v}")))?;
+                cfg.ema_alpha = scanner.take_parsed("--ema-alpha").map_err(ServiceError::Usage)?;
                 tuning_seen = true;
             }
             other => {
@@ -415,46 +402,7 @@ omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, TABLES)
 // Baseline local da máquina
 // ---------------------------------------------------------------------------
 
-/// Baseline exponencial de uma afecção (média e variância desta máquina).
-#[derive(Debug, Clone, Copy, Default)]
-pub struct Baseline {
-    /// Média exponencial.
-    pub ema: f64,
-    /// Variância exponencial.
-    pub var: f64,
-    /// Amostras observadas.
-    pub samples: u64,
-}
-
-impl Baseline {
-    /// Z-score contra a baseline local, com piso relativo para não amplificar
-    /// ruído numérico quando a variância é ~0.
-    pub fn zscore(&self, value: f64) -> f64 {
-        if self.samples == 0 {
-            return 0.0;
-        }
-        let sigma = self
-            .var
-            .max(0.0)
-            .sqrt()
-            .max(0.0005)
-            .max(0.05 * self.ema.abs());
-        ((value - self.ema) / sigma).clamp(-12.0, 12.0)
-    }
-
-    /// Atualiza a baseline com a amostra do ciclo.
-    pub fn observe(&mut self, value: f64, alpha: f64) {
-        if self.samples == 0 {
-            self.ema = value;
-            self.var = 0.0;
-        } else {
-            let delta = value - self.ema;
-            self.ema += alpha * delta;
-            self.var = (1.0 - alpha) * (self.var + alpha * delta * delta);
-        }
-        self.samples = self.samples.saturating_add(1);
-    }
-}
+pub type Baseline = omnimind_daemon_core::EmaBaseline;
 
 fn load_baselines(conn: &Connection) -> Result<[Baseline; BASAL_COUNT], ServiceError> {
     let mut out = [Baseline::default(); BASAL_COUNT];
