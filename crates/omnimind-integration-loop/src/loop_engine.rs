@@ -1502,18 +1502,26 @@ impl IntegrationLoop {
             );
             // Canonical 2nd-order closed-loop update: tau^2 * y'' + 2*xi*tau * y' + y = u_target
             // where y = symbolic_modulation_bias, v = symbolic_velocity, xi = damping_ratio_xi.
-            // Couple KnowledgeDomainAdapter net_symbolic_drive (epistemic_reward - 0.5*cost) bounded to [-0.05, 0.05].
+            // Couple KnowledgeDomainAdapter net_symbolic_drive (epistemic_reward - 0.5*cost) bounded to [-0.05, 0.05]
+            // plus bounded Mesh464 regulatory block modulation (reg_uncertainty/conflict/fatigue).
             let domain_drive_term = (domain_coupling.net_symbolic_drive * 0.05).clamp(-0.05, 0.05);
+            let (mesh_delta_u, mesh_delta_xi) = crate::dl_dunker_bridge::mesh_block_modulation(
+                domain_coupling.mesh_464.reg_uncertainty,
+                domain_coupling.mesh_464.reg_conflict,
+                domain_coupling.mesh_464.reg_fatigue,
+            );
             let u_target = ((dl_dunker.dunker.modulation.play_sublimation * 0.15)
                 - ((1.0 - dl_dunker.dunker.modulation.heavy_damping) * 0.15)
-                + domain_drive_term)
+                + domain_drive_term
+                + mesh_delta_u)
                 .clamp(-0.15, 0.15);
+            let effective_xi = (dl_dunker.damping_ratio_xi + mesh_delta_xi).clamp(0.35, 1.60);
             let (next_bias, next_vel) = crate::dl_dunker_bridge::step_second_order(
                 self.symbolic_modulation_bias,
                 self.symbolic_velocity,
                 u_target,
                 dl_dunker.natural_period_tau,
-                dl_dunker.damping_ratio_xi,
+                effective_xi,
                 1.0,
             );
             let prev_bias = self.symbolic_modulation_bias;
@@ -1535,6 +1543,8 @@ impl IntegrationLoop {
                     "processing_cost": domain_coupling.processing_cost,
                     "net_symbolic_drive": domain_coupling.net_symbolic_drive,
                     "u_target_term": domain_drive_term,
+                    "mesh_delta_u": mesh_delta_u,
+                    "mesh_delta_xi": mesh_delta_xi,
                     "u_target_total": u_target,
                     "mesh_464_clinical_mean": (
                         domain_coupling.mesh_464.freud
@@ -1562,7 +1572,7 @@ impl IntegrationLoop {
                 json!({
                     "jacobian_stable": dl_dunker.jacobian_stable,
                     "max_real_eigenvalue": dl_dunker.max_real_eigenvalue,
-                    "damping_ratio_xi": dl_dunker.damping_ratio_xi,
+                    "damping_ratio_xi": effective_xi,
                     "natural_period_tau": dl_dunker.natural_period_tau,
                     "u_target": u_target,
                     "domain_net_symbolic_drive": domain_coupling.net_symbolic_drive,
@@ -1585,7 +1595,7 @@ impl IntegrationLoop {
             );
             result.complexity_metrics.insert(
                 "damping_ratio_xi".into(),
-                json!(dl_dunker.damping_ratio_xi),
+                json!(effective_xi),
             );
             result.complexity_metrics.insert(
                 "natural_period_tau".into(),
@@ -2305,6 +2315,29 @@ mod phi_ceiling_semantics_tests {
             let (y_high, _) = crate::dl_dunker_bridge::step_second_order(0.0, 0.0, u_high, 3.0, 1.0, 1.0);
             assert!(y_low > y_high, "lower cost must yield higher 2nd-order drive");
         }
+    }
+
+    #[test]
+    fn mesh_464_blocks_modulate_u_target_and_xi_independently_of_cost() {
+        let base_u = 0.02_f64;
+        let base_xi = 1.0_f64; // Fixed WitnessAudit stance & fixed cost.
+
+        let (du_low, dxi_low) = crate::dl_dunker_bridge::mesh_block_modulation(0.10, 0.15, 0.10);
+        let (du_high, dxi_high) = crate::dl_dunker_bridge::mesh_block_modulation(0.90, 0.85, 0.90);
+
+        let u_low = (base_u + du_low).clamp(-0.15, 0.15);
+        let u_high = (base_u + du_high).clamp(-0.15, 0.15);
+        let xi_low = (base_xi + dxi_low).clamp(0.35, 1.60);
+        let xi_high = (base_xi + dxi_high).clamp(0.35, 1.60);
+
+        assert!(
+            (u_low - u_high).abs() > 0.01,
+            "Mesh464 regulatory blocks must measurably alter u_target: {u_low} vs {u_high}"
+        );
+        assert!(
+            (xi_high - xi_low).abs() > 0.05,
+            "Mesh464 regulatory blocks must measurably alter xi: {xi_low} vs {xi_high}"
+        );
     }
 }
 

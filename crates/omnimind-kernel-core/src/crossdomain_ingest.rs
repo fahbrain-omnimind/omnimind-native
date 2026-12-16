@@ -700,4 +700,115 @@ mod tests {
             assert!(out.mesh_464.freud >= 0.0 && out.mesh_464.lacan <= 1.0);
         }
     }
+
+    #[test]
+    fn d13_boundary_at_index12_is_inert_downstream() {
+        let d12 = [0.25f64; 12];
+        let lateral = [0.4, 0.5, 0.6];
+        let phi15 = [0.3f64; 15];
+        let p_low = assemble_projection(d12, 0.05, lateral, phi15, 1.0, ReadingScale::Symbolic);
+        let p_high = assemble_projection(d12, 0.95, lateral, phi15, 1.0, ReadingScale::Symbolic);
+        assert!((p_low.d13[12] - 0.05).abs() < 1e-12);
+        assert!((p_high.d13[12] - 0.95).abs() < 1e-12);
+        assert_eq!(p_low.q19, p_high.q19);
+        assert!((p_low.activity - p_high.activity).abs() < 1e-12);
+        assert_eq!(p_low.signal, p_high.signal);
+
+        let m_low = project_to_mesh_464(&p_low);
+        let m_high = project_to_mesh_464(&p_high);
+        assert!((m_low.freud - m_high.freud).abs() < 1e-12);
+        assert!((m_low.reg_uncertainty - m_high.reg_uncertainty).abs() < 1e-12);
+        assert!((m_low.reg_social_val - m_high.reg_social_val).abs() < 1e-12);
+    }
+
+    #[test]
+    fn coverage_gate_matrix() {
+        let d12 = [0.5f64; 12];
+        let lateral = [0.5, 0.5, 0.5];
+        let phi15 = [0.5f64; 15];
+        let cases = [
+            (0.0, TritSignal::Neg, Some("zero_coverage")),
+            (0.5, TritSignal::Mu, Some("partial_coverage")),
+            (0.849, TritSignal::Mu, Some("partial_coverage")),
+            (0.85, TritSignal::Pos, None),
+            (1.0, TritSignal::Pos, None),
+        ];
+        for (cov, expected_sig, expected_reason) in cases {
+            let proj = assemble_projection(d12, 0.5, lateral, phi15, cov, ReadingScale::Symbolic);
+            assert_eq!(proj.signal, expected_sig, "coverage={cov}");
+            assert_eq!(proj.mu_reason.as_deref(), expected_reason, "coverage={cov}");
+        }
+    }
+
+    #[test]
+    fn invalid_signal_no_nan_propagates() {
+        let bad_signals = [
+            KnowledgeDomainSignal {
+                domain: KnowledgeDomainKind::SymbolicTelemetry,
+                observables: vec![],
+                novelty: 0.5,
+                coherence: 0.5,
+                contradiction_density: 0.2,
+                processing_cost: 0.1,
+            },
+            KnowledgeDomainSignal {
+                domain: KnowledgeDomainKind::SymbolicTelemetry,
+                observables: vec![f64::NAN, 1.0, 2.0],
+                novelty: 0.5,
+                coherence: 0.5,
+                contradiction_density: 0.2,
+                processing_cost: 0.1,
+            },
+            KnowledgeDomainSignal {
+                domain: KnowledgeDomainKind::SymbolicTelemetry,
+                observables: vec![f64::INFINITY, 1.0],
+                novelty: 0.5,
+                coherence: 0.5,
+                contradiction_density: 0.2,
+                processing_cost: 0.1,
+            },
+            KnowledgeDomainSignal {
+                domain: KnowledgeDomainKind::SymbolicTelemetry,
+                observables: vec![0.4, 0.6],
+                novelty: f64::NAN,
+                coherence: 0.5,
+                contradiction_density: 0.2,
+                processing_cost: 0.1,
+            },
+        ];
+        for sig in &bad_signals {
+            let out = ingest_knowledge_domain(sig);
+            assert_eq!(out.projection.signal, TritSignal::Neg);
+            assert_eq!(out.processing_cost, 1.0);
+            assert_eq!(out.net_symbolic_drive, -0.5);
+            assert_eq!(out.epistemic_reward, 0.0);
+            assert!(out.projection.d12.iter().all(|v| v.is_finite()));
+            assert!(out.projection.d13.iter().all(|v| v.is_finite()));
+            assert!(out.projection.d15.iter().all(|v| v.is_finite()));
+            assert!(out.projection.d27.iter().all(|v| v.is_finite()));
+            assert!(out.projection.q19.iter().all(|v| v.is_finite()));
+            assert!(out.mesh_464.freud.is_finite());
+            assert!(out.mesh_464.reg_uncertainty.is_finite());
+            assert!(out.mesh_464.reg_social_val.is_finite());
+        }
+    }
+
+    #[test]
+    fn observables_length_6_repeats_in_d12() {
+        let out = ingest_knowledge_domain(&KnowledgeDomainSignal {
+            domain: KnowledgeDomainKind::SymbolicTelemetry,
+            observables: vec![0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
+            novelty: 0.5,
+            coherence: 0.5,
+            contradiction_density: 0.2,
+            processing_cost: 0.1,
+        });
+        for i in 0..6 {
+            assert!(
+                (out.projection.d12[i] - out.projection.d12[i + 6]).abs() < 1e-12,
+                "d12[{i}] should repeat at d12[{}]",
+                i + 6
+            );
+        }
+    }
 }

@@ -287,13 +287,55 @@ impl SharedWorkspace {
         source_generation: Option<&str>,
         ttl_s: Option<f64>,
     ) {
+        if let Err(err) = self.try_write_module_state(
+            module_name,
+            embedding,
+            metadata,
+            producer,
+            source_generation,
+            ttl_s,
+        ) {
+            tracing::warn!(module = module_name, error = %err, "write_module_state rejected");
+        }
+    }
+
+    /// Checked variant of [`Self::write_module_state`] that enforces writer
+    /// authorization (e.g. protecting `sensory_input` from unauthorized
+    /// overwrites) and returns `Err` when a write is rejected.
+    #[allow(clippy::too_many_arguments)]
+    pub fn try_write_module_state(
+        &self,
+        module_name: &str,
+        embedding: &[f32],
+        metadata: Option<HashMap<String, Value>>,
+        producer: Option<&str>,
+        source_generation: Option<&str>,
+        ttl_s: Option<f64>,
+    ) -> Result<(), String> {
+        if module_name == "sensory_input"
+            && !matches!(
+                producer,
+                None | Some("sensory_input") | Some("integration_loop")
+            )
+        {
+            let prod_label = producer.unwrap_or("<none>");
+            tracing::warn!(
+                module = module_name,
+                producer = prod_label,
+                "WRITER_GUARD: rejecting unauthorized write to sensory_input"
+            );
+            return Err(format!(
+                "unauthorized writer '{prod_label}' cannot overwrite sensory_input"
+            ));
+        }
+
         let thermo_entropy_before = variance_f32(embedding);
         let mut embedding = self.normalize_embedding_dimension(embedding, module_name);
 
         // Topological immunology — reject writes from severed blocks.
         if self.is_module_severed(module_name) {
             tracing::warn!(module = module_name, "IMMUNOLOGY: rejecting write (compromised block)");
-            return;
+            return Err(format!("module '{module_name}' is severed"));
         }
 
         // Topological registration — each module is a vertex P.
@@ -407,6 +449,7 @@ impl SharedWorkspace {
 
         self.vectorized.invalidate_module(module_name);
         self.publish_hot_memory_mirror(false);
+        Ok(())
     }
 
     /// `read_module_state` — returns the live embedding, or zeros(dim) when
@@ -3584,4 +3627,82 @@ fn quantum_phi_from_counts(counts: &Value, n_qubits: usize) -> f64 {
     let max_entropy = n_outcomes.ln().max(1.0);
     let integration = (1.0 - entropy / max_entropy).clamp(0.0, 1.0);
     (0.3 * entanglement + 0.35 * coherence + 0.35 * integration).clamp(0.0, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sensory_input_rejects_unauthorized_writer_overwrite() {
+        let dir = tempfile::tempdir().unwrap();
+        let workspace_dir = dir.path().join("workspace");
+        fs::create_dir_all(&workspace_dir).unwrap();
+        let ws = SharedWorkspace::new(WorkspaceConfig {
+            workspace_dir: workspace_dir.clone(),
+            producer_id: "test_ws".into(),
+            phi_cache_file: workspace_dir.join("phi_cache.json"),
+            phi_cache_sqlite: workspace_dir.join("phi_cache_runtime.sqlite"),
+            phi_cache_audit: workspace_dir.join("audit.jsonl"),
+            hot_memory_mirror_enabled: false,
+            ..Default::default()
+        });
+
+        let dim = ws.config.embedding_dim;
+        let authorized_emb = vec![0.42f32; dim];
+        assert!(ws
+            .try_write_module_state(
+                "sensory_input",
+                &authorized_emb,
+                None,
+                Some("sensory_input"),
+                Some("gen-1"),
+                None,
+            )
+            .is_ok());
+        let saved_before = ws.read_module_state("sensory_input");
+
+        let hostile_emb = vec![-0.99f32; dim];
+        for bad_producer in ["refusal", "external_override", "affect"] {
+            let res = ws.try_write_module_state(
+                "sensory_input",
+                &hostile_emb,
+                None,
+                Some(bad_producer),
+                Some("gen-hostile"),
+                None,
+            );
+            assert!(
+                res.is_err(),
+                "producer '{bad_producer}' must be rejected for sensory_input"
+            );
+            ws.write_module_state(
+                "sensory_input",
+                &hostile_emb,
+                None,
+                Some(bad_producer),
+                Some("gen-hostile"),
+                None,
+            );
+            assert_eq!(
+                ws.read_module_state("sensory_input"),
+                saved_before,
+                "sensory_input must not be overwritten by '{bad_producer}'"
+            );
+        }
+
+        assert!(ws
+            .try_write_module_state(
+                "sensory_input",
+                &vec![0.77f32; dim],
+                None,
+                Some("integration_loop"),
+                Some("gen-2"),
+                None,
+            )
+            .is_ok());
+        assert!(ws
+            .try_write_module_state("sensory_input", &vec![0.88f32; dim], None, None, None, None)
+            .is_ok());
+    }
 }

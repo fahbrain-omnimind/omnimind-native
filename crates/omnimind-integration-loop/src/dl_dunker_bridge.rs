@@ -63,6 +63,25 @@ pub fn step_second_order(
     (next_y, next_v)
 }
 
+/// Computes bounded `(delta_u_target, delta_xi)` modulation from the 3 non-trivial
+/// regulatory Mesh464 blocks (`d15[9..11]`: `reg_uncertainty`, `reg_conflict`,
+/// `reg_fatigue`). Higher regulatory load gently pulls `u_target` down (`[-0.03, 0.03]`)
+/// and increases damping ratio `xi` (`[-0.10, 0.10]`).
+pub fn mesh_block_modulation(
+    reg_uncertainty: f64,
+    reg_conflict: f64,
+    reg_fatigue: f64,
+) -> (f64, f64) {
+    let sanitize = |v: f64| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.5 };
+    let u_c = sanitize(reg_uncertainty) - 0.5;
+    let c_c = sanitize(reg_conflict) - 0.5;
+    let f_c = sanitize(reg_fatigue) - 0.5;
+
+    let delta_u_target = (-0.02 * u_c - 0.025 * c_c - 0.015 * f_c).clamp(-0.03, 0.03);
+    let delta_xi = (0.07 * u_c + 0.08 * c_c + 0.05 * f_c).clamp(-0.10, 0.10);
+    (delta_u_target, delta_xi)
+}
+
 /// Evaluates Dunker 5-level affect + `dlport` stability, statistical gate, and MCDA ranking
 /// for a single `IntegrationLoop` cycle.
 pub fn evaluate_closed_loop(
@@ -247,5 +266,19 @@ mod tests {
             max_over = max_over.max(y_over);
         }
         assert!(max_over <= 1.0, "overdamped must not overshoot, got {max_over}");
+    }
+
+    #[test]
+    fn mesh_block_modulation_is_bounded_and_sensitive_to_all_three_blocks() {
+        let (du0, dxi0) = mesh_block_modulation(0.5, 0.5, 0.5);
+        assert!(du0.abs() < 1e-12);
+        assert!(dxi0.abs() < 1e-12);
+
+        let (du_low, dxi_low) = mesh_block_modulation(0.0, 0.0, 0.0);
+        let (du_high, dxi_high) = mesh_block_modulation(1.0, 1.0, 1.0);
+        assert!((-0.03..=0.03).contains(&du_low) && (-0.03..=0.03).contains(&du_high));
+        assert!((-0.10..=0.10).contains(&dxi_low) && (-0.10..=0.10).contains(&dxi_high));
+        assert!(du_low > du_high);
+        assert!(dxi_high > dxi_low);
     }
 }
