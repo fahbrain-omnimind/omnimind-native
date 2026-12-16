@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9YESXB77K3RH6SVNEYY9X00",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 11,
+  "checkpoints_count": 12,
   "files_touched": [
     "revisao/Admissibilidade_Registrada_e_Governanca_Borromeana_v2.0.md",
     "revisao/Admissibilidade_Registrada_e_Governanca_Borromeana_v2.0_EN.md"
@@ -74,15 +74,21 @@
       "transcript": "/10/full.jsonl",
       "content_hash": "/10/content_hash.txt",
       "prompt": "/10/prompt.txt"
+    },
+    {
+      "metadata": "/11/metadata.json",
+      "transcript": "/11/full.jsonl",
+      "content_hash": "/11/content_hash.txt",
+      "prompt": "/11/prompt.txt"
     }
   ],
   "redaction": {
-    "replacements": 22,
+    "replacements": 24,
     "layers": {
       "betterleaks": 0,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 22,
+      "credential_value": 24,
       "credentialed_uri": 0,
       "entropy": 0,
       "key_context": 0,
