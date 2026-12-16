@@ -628,7 +628,11 @@ fn cycle_engine_metrics(
         if key == "os_feedback" {
             continue;
         }
-        if value.is_number() || value.is_boolean() || value.is_string() {
+        if value.is_number()
+            || value.is_boolean()
+            || value.is_string()
+            || matches!(key.as_str(), "dl_closed_loop" | "domain_adapter")
+        {
             engine.insert(key.clone(), value.clone());
         }
     }
@@ -865,6 +869,8 @@ impl DomainMetrics {
                 None => json!({"value": Value::Null, "unit": "bool", "source": "KernelBasalStandbyDirective", "reason": no_cycle}),
             },
             "os_telemetry": os_obj,
+            "dl_closed_loop": self.engine.get("dl_closed_loop").cloned().unwrap_or(Value::Null),
+            "domain_adapter": self.engine.get("domain_adapter").cloned().unwrap_or(Value::Null),
             "engine": if self.engine.is_empty() {
                 json!({"reason": no_cycle, "source": "LoopCycleResult::complexity_metrics"})
             } else {

@@ -78,6 +78,103 @@ pub fn decode_hamming_7_4(mut cw: [bool; 7]) -> ([bool; 4], SyndromeDiagnosis) {
     ([cw[2], cw[4], cw[5], cw[6]], diag)
 }
 
+/// Posições de dados (0-based) no código sistemático Hamming `[15, 11, 3]`
+/// (paridades ficam em 0, 1, 3, 7 — posições 1-based 1, 2, 4, 8).
+const HAMMING_15_11_DATA_IDX: [usize; 11] = [2, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14];
+const HAMMING_15_11_PARITY_IDX: [usize; 4] = [0, 1, 3, 7];
+
+/// Codifica 11 bits em Hamming `[15, 11, 3]` sistemático (paridades em 1,2,4,8; dados nas demais).
+pub fn encode_hamming_15_11(data: [bool; 11]) -> [bool; 15] {
+    let mut cw = [false; 15];
+    for (bit, &pos) in data.iter().zip(&HAMMING_15_11_DATA_IDX) {
+        cw[pos] = *bit;
+    }
+    for (p_bit, &p_pos) in HAMMING_15_11_PARITY_IDX.iter().enumerate() {
+        let mask = 1usize << p_bit;
+        let mut parity = false;
+        for (idx, &val) in cw.iter().enumerate() {
+            if idx != p_pos && (((idx + 1) & mask) != 0) {
+                parity ^= val;
+            }
+        }
+        cw[p_pos] = parity;
+    }
+    cw
+}
+
+/// Decodifica Hamming `[15, 11, 3]`, corrigindo 1 bit por palavra e retornando `(dados, diagnóstico)`.
+pub fn decode_hamming_15_11(mut cw: [bool; 15]) -> ([bool; 11], SyndromeDiagnosis) {
+    let diag = diagnose_15_sectors(&cw);
+    if let Some(idx) = diag.faulty_channel {
+        cw[idx] = !cw[idx];
+    }
+    let mut data = [false; 11];
+    for (out, &pos) in data.iter_mut().zip(&HAMMING_15_11_DATA_IDX) {
+        *out = cw[pos];
+    }
+    (data, diag)
+}
+
+/// Resultado da decodificação SECDED `[16, 11, 4]` (corrige 1 bit, detecta 2 bits sem corrigir errado).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Secded16Result {
+    pub data: [bool; 11],
+    pub syndrome: u8,
+    pub corrected_bit: Option<usize>,
+    pub double_error_detected: bool,
+}
+
+/// Codifica 11 bits em Hamming estendido SECDED `[16, 11, 4]` (bit 15 = paridade global).
+pub fn encode_secded_16_11(data: [bool; 11]) -> [bool; 16] {
+    let h = encode_hamming_15_11(data);
+    let mut out = [false; 16];
+    out[..15].copy_from_slice(&h);
+    out[15] = h.iter().fold(false, |acc, &b| acc ^ b);
+    out
+}
+
+/// Decodifica SECDED `[16, 11, 4]`:
+/// - `syndrome == 0 && overall == 0`: sem erro
+/// - `syndrome != 0 && overall == 1`: erro simples em `syndrome - 1` -> corrigido
+/// - `syndrome == 0 && overall == 1`: erro simples no bit de paridade global (15) -> corrigido
+/// - `syndrome != 0 && overall == 0`: erro duplo detectado (`double_error_detected = true`)
+pub fn decode_secded_16_11(mut cw: [bool; 16]) -> Secded16Result {
+    let mut first15 = [false; 15];
+    first15.copy_from_slice(&cw[..15]);
+    let diag = diagnose_15_sectors(&first15);
+    let overall = cw.iter().fold(false, |acc, &b| acc ^ b);
+
+    let mut corrected_bit = None;
+    let mut double_error_detected = false;
+
+    match (diag.syndrome, overall) {
+        (0, false) => {}
+        (0, true) => {
+            cw[15] = !cw[15];
+            corrected_bit = Some(15);
+        }
+        (syn, true) => {
+            let idx = (syn - 1) as usize;
+            cw[idx] = !cw[idx];
+            corrected_bit = Some(idx);
+        }
+        (_, false) => {
+            double_error_detected = true;
+        }
+    }
+
+    let mut data = [false; 11];
+    for (out, &pos) in data.iter_mut().zip(&HAMMING_15_11_DATA_IDX) {
+        *out = cw[pos];
+    }
+    Secded16Result {
+        data,
+        syndrome: diag.syndrome,
+        corrected_bit,
+        double_error_detected,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -124,5 +221,35 @@ mod tests {
                 assert_eq!(diag.faulty_channel, Some(flip));
             }
         }
+    }
+
+    #[test]
+    fn test_hamming_15_11_and_secded_16_11_single_and_double_bit() {
+        let data = [true, false, true, true, false, false, true, false, true, false, true];
+        let cw15 = encode_hamming_15_11(data);
+        for flip in 0..15 {
+            let mut corrupted = cw15;
+            corrupted[flip] = !corrupted[flip];
+            let (decoded, diag) = decode_hamming_15_11(corrupted);
+            assert_eq!(decoded, data);
+            assert_eq!(diag.faulty_channel, Some(flip));
+        }
+
+        let cw16 = encode_secded_16_11(data);
+        for flip in 0..16 {
+            let mut corrupted = cw16;
+            corrupted[flip] = !corrupted[flip];
+            let res = decode_secded_16_11(corrupted);
+            assert_eq!(res.data, data);
+            assert_eq!(res.corrected_bit, Some(flip));
+            assert!(!res.double_error_detected);
+        }
+
+        // Double-bit error must be detected without miscorrecting
+        let mut two_bit = cw16;
+        two_bit[2] = !two_bit[2];
+        two_bit[10] = !two_bit[10];
+        let res2 = decode_secded_16_11(two_bit);
+        assert!(res2.double_error_detected);
     }
 }

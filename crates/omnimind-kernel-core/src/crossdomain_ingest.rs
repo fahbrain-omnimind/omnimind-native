@@ -452,6 +452,11 @@ pub fn extract_morphological_dendritic(
     assemble_projection(d12, boundary, lateral, phi15, 1.0, ReadingScale::Symbolic)
 }
 
+/// Dimensões contratuais da Malha Psicanalítica 464D (368 clínicos + 96 regulatórios).
+pub const MESH_CLINICAL_DIM: usize = 368;
+pub const MESH_REGULATORY_DIM: usize = 96;
+pub const MESH_464_TOTAL_DIM: usize = MESH_CLINICAL_DIM + MESH_REGULATORY_DIM;
+
 /// Homologous 15-block projection into all 9 clinical networks + 6 regulatory blocks of Mesh 464D
 /// (`Freud`, `Ferenczi`, `Klein`, `Winnicott`, `Dolto`, `Lacan`, `Groddeck`, `NasioPain`, `NasioRev` + Reg).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -473,6 +478,51 @@ pub struct Mesh464HomologousProfile {
     pub reg_social_val: f64,
     pub scale: ReadingScale,
     pub signal: TritSignal,
+}
+
+impl Mesh464HomologousProfile {
+    /// Expande os 15 blocos homólogos no vetor completo de 464 dimensões
+    /// (`[0..368]` = 9 redes clínicas: Freud 48 + 8×40; `[368..464]` = 6 blocos regulatórios × 16).
+    pub fn to_464d_vector(&self) -> [f64; MESH_464_TOTAL_DIM] {
+        let mut out = [0.0f64; MESH_464_TOTAL_DIM];
+        let clinical_blocks: [(usize, f64); 9] = [
+            (48, self.freud),
+            (40, self.ferenczi),
+            (40, self.klein),
+            (40, self.winnicott),
+            (40, self.dolto),
+            (40, self.lacan),
+            (40, self.groddeck),
+            (40, self.nasio_pain),
+            (40, self.nasio_rev),
+        ];
+        let mut offset = 0usize;
+        for (len, val) in clinical_blocks {
+            let clean = if val.is_finite() { val.clamp(0.0, 1.0) } else { 0.0 };
+            for slot in &mut out[offset..offset + len] {
+                *slot = clean;
+            }
+            offset += len;
+        }
+        debug_assert_eq!(offset, MESH_CLINICAL_DIM);
+        let reg_blocks = [
+            self.reg_uncertainty,
+            self.reg_conflict,
+            self.reg_fatigue,
+            self.reg_relief,
+            self.reg_confab_alarm,
+            self.reg_social_val,
+        ];
+        for val in reg_blocks {
+            let clean = if val.is_finite() { val.clamp(0.0, 1.0) } else { 0.0 };
+            for slot in &mut out[offset..offset + 16] {
+                *slot = clean;
+            }
+            offset += 16;
+        }
+        debug_assert_eq!(offset, MESH_464_TOTAL_DIM);
+        out
+    }
 }
 
 /// Projects any `DodecatriadProjection` (`neuro/brain`, `cellular`, `morphological`, `gw_strain`, `qml_latent`)
@@ -810,5 +860,27 @@ mod tests {
                 i + 6
             );
         }
+    }
+
+    #[test]
+    fn mesh_464_vector_enforces_368_plus_96_contract() {
+        assert_eq!(MESH_CLINICAL_DIM + MESH_REGULATORY_DIM, 464);
+        assert_eq!(MESH_464_TOTAL_DIM, 464);
+        let out = ingest_knowledge_domain(&KnowledgeDomainSignal {
+            domain: KnowledgeDomainKind::NeuroConnectome,
+            observables: vec![0.4, 0.7, 0.2, 0.9],
+            novelty: 0.6,
+            coherence: 0.8,
+            contradiction_density: 0.3,
+            processing_cost: 0.2,
+        });
+        let v = out.mesh_464.to_464d_vector();
+        assert_eq!(v.len(), 464);
+        assert!(v.iter().all(|x| x.is_finite() && (0.0..=1.0).contains(x)));
+        // Freud occupies [0..48], reg_social_val occupies [448..464]
+        assert!((v[0] - out.mesh_464.freud).abs() < 1e-12);
+        assert!((v[47] - out.mesh_464.freud).abs() < 1e-12);
+        assert!((v[368] - out.mesh_464.reg_uncertainty).abs() < 1e-12);
+        assert!((v[463] - out.mesh_464.reg_social_val).abs() < 1e-12);
     }
 }

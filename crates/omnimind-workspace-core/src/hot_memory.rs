@@ -82,6 +82,105 @@ pub struct HotSnapshot {
 }
 
 // ---------------------------------------------------------------------------
+// Nibble-wise Hamming [8,4,4] SECDED ECC for OMNIHOT1 payload
+// ---------------------------------------------------------------------------
+
+#[inline]
+fn nibble_secded_parity(nib: u8) -> u8 {
+    let d0 = (nib >> 3) & 1;
+    let d1 = (nib >> 2) & 1;
+    let d2 = (nib >> 1) & 1;
+    let d3 = nib & 1;
+    let p1 = d0 ^ d1 ^ d3;
+    let p2 = d0 ^ d2 ^ d3;
+    let p4 = d1 ^ d2 ^ d3;
+    let p_all = d0 ^ d1 ^ d2 ^ d3 ^ p1 ^ p2 ^ p4;
+    (p1 << 3) | (p2 << 2) | (p4 << 1) | p_all
+}
+
+#[inline]
+fn repair_nibble_secded(nib: u8, parity: u8) -> Result<(u8, bool), WorkspaceError> {
+    let p1 = (parity >> 3) & 1;
+    let p2 = (parity >> 2) & 1;
+    let p4 = (parity >> 1) & 1;
+    let p_all = parity & 1;
+
+    let d0 = (nib >> 3) & 1;
+    let d1 = (nib >> 2) & 1;
+    let d2 = (nib >> 1) & 1;
+    let d3 = nib & 1;
+
+    let s1 = p1 ^ d0 ^ d1 ^ d3;
+    let s2 = p2 ^ d0 ^ d2 ^ d3;
+    let s4 = p4 ^ d1 ^ d2 ^ d3;
+    let syn = (s4 << 2) | (s2 << 1) | s1;
+    let overall = p_all ^ d0 ^ d1 ^ d2 ^ d3 ^ p1 ^ p2 ^ p4;
+
+    if syn == 0 && overall == 0 {
+        return Ok((nib, false));
+    }
+    if overall == 1 {
+        // Single-bit error: positions 3,5,6,7 correspond to d0,d1,d2,d3.
+        let fixed = match syn {
+            3 => nib ^ 0b1000,
+            5 => nib ^ 0b0100,
+            6 => nib ^ 0b0010,
+            7 => nib ^ 0b0001,
+            _ => nib, // error in parity bit itself; data nibble is intact
+        };
+        return Ok((fixed, true));
+    }
+    Err(WorkspaceError::HotMemory(
+        "OMNIHOT1 SECDED double-bit error detected in nibble".into(),
+    ))
+}
+
+fn encode_secded_hex(payload: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(payload.len() * 2);
+    for &b in payload {
+        let hi_p = nibble_secded_parity((b >> 4) & 0x0f);
+        let lo_p = nibble_secded_parity(b & 0x0f);
+        let packed = (hi_p << 4) | lo_p;
+        out.push(HEX[(packed >> 4) as usize] as char);
+        out.push(HEX[(packed & 0x0f) as usize] as char);
+    }
+    out
+}
+
+fn decode_hex_bytes(hex: &str) -> Result<Vec<u8>, WorkspaceError> {
+    if !hex.len().is_multiple_of(2) {
+        return Err(WorkspaceError::HotMemory("odd ecc hex length".into()));
+    }
+    let mut out = Vec::with_capacity(hex.len() / 2);
+    let bytes = hex.as_bytes();
+    for pair in bytes.chunks_exact(2) {
+        let s = std::str::from_utf8(pair)
+            .map_err(|_| WorkspaceError::HotMemory("invalid ecc utf8".into()))?;
+        let v = u8::from_str_radix(s, 16)
+            .map_err(|_| WorkspaceError::HotMemory("invalid ecc hex".into()))?;
+        out.push(v);
+    }
+    Ok(out)
+}
+
+fn repair_payload_with_secded(payload: &[u8], ecc_hex: &str) -> WsResult<(Vec<u8>, usize)> {
+    let parity_bytes = decode_hex_bytes(ecc_hex)?;
+    if parity_bytes.len() != payload.len() {
+        return Err(WorkspaceError::HotMemory("ecc length mismatch".into()));
+    }
+    let mut repaired = Vec::with_capacity(payload.len());
+    let mut corrected = 0usize;
+    for (&b, &p) in payload.iter().zip(&parity_bytes) {
+        let (hi, c1) = repair_nibble_secded((b >> 4) & 0x0f, (p >> 4) & 0x0f)?;
+        let (lo, c2) = repair_nibble_secded(b & 0x0f, p & 0x0f)?;
+        corrected += usize::from(c1) + usize::from(c2);
+        repaired.push((hi << 4) | lo);
+    }
+    Ok((repaired, corrected))
+}
+
+// ---------------------------------------------------------------------------
 // OMNIHOT1 frame encode/decode
 // ---------------------------------------------------------------------------
 
@@ -96,6 +195,7 @@ pub fn encode_omnihot1(snapshot: &HotSnapshot) -> WsResult<Vec<u8>> {
     let compressed = enc.finish()?;
 
     let sha = format!("{:x}", Sha256::digest(&compressed));
+    let ecc_secded = encode_secded_hex(&compressed);
 
     let header = json!({
         "magic": "OMNIHOT1",
@@ -103,6 +203,7 @@ pub fn encode_omnihot1(snapshot: &HotSnapshot) -> WsResult<Vec<u8>> {
         "encoding": "gzip+json",
         "payload_size": compressed.len(),
         "payload_sha256": sha,
+        "payload_ecc_secded": ecc_secded,
         "snapshot_timestamp": snapshot.timestamp,
         "cycle": snapshot.cycle,
         "module_count": snapshot.module_count,
@@ -119,7 +220,7 @@ pub fn encode_omnihot1(snapshot: &HotSnapshot) -> WsResult<Vec<u8>> {
 }
 
 /// Decode an OMNIHOT1 frame into `(header_json, HotSnapshot)` verifying
-/// magic, lengths, and SHA-256 of the compressed payload.
+/// magic, lengths, optional multi-bit SECDED ECC recovery, and SHA-256 of the compressed payload.
 pub fn decode_omnihot1(buf: &[u8]) -> WsResult<(Value, HotSnapshot)> {
     if buf.len() < 16 {
         return Err(WorkspaceError::HotMemory("frame too short".into()));
@@ -139,18 +240,28 @@ pub fn decode_omnihot1(buf: &[u8]) -> WsResult<(Value, HotSnapshot)> {
         return Err(WorkspaceError::HotMemory("length exceeds buffer".into()));
     }
     let header: Value = serde_json::from_slice(&buf[16..header_end])?;
-    let compressed = &buf[header_end..payload_end];
+    let compressed_slice = &buf[header_end..payload_end];
 
-    // SHA-256 verify against the compressed bytes (as omnimind_shm does).
-    let actual_sha = format!("{:x}", Sha256::digest(compressed));
+    let mut owned_payload: Option<Vec<u8>> = None;
+    let mut actual_sha = format!("{:x}", Sha256::digest(compressed_slice));
     if let Some(expected) = header.get("payload_sha256").and_then(|v| v.as_str()) {
         if !expected.eq_ignore_ascii_case(&actual_sha) {
-            return Err(WorkspaceError::HotMemory(format!(
-                "sha256 mismatch: expected {expected} got {actual_sha}"
-            )));
+            if let Some(ecc_hex) = header.get("payload_ecc_secded").and_then(|v| v.as_str()) {
+                let (repaired, _corrected) = repair_payload_with_secded(compressed_slice, ecc_hex)?;
+                actual_sha = format!("{:x}", Sha256::digest(&repaired));
+                if expected.eq_ignore_ascii_case(&actual_sha) {
+                    owned_payload = Some(repaired);
+                }
+            }
+            if owned_payload.is_none() {
+                return Err(WorkspaceError::HotMemory(format!(
+                    "sha256 mismatch: expected {expected} got {actual_sha}"
+                )));
+            }
         }
     }
 
+    let compressed = owned_payload.as_deref().unwrap_or(compressed_slice);
     let mut decoder = GzDecoder::new(compressed);
     let mut json_bytes = Vec::new();
     std::io::Read::read_to_end(&mut decoder, &mut json_bytes)?;
@@ -371,5 +482,48 @@ pub fn build_hot_snapshot(
         history_tail,
         timestamp: crate::types::now_epoch(),
         version: 1,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn omnihot1_secded_recovers_multi_bit_errors_across_nibbles() {
+        let mut modules = HashMap::new();
+        modules.insert("sensory_input".to_string(), vec![0.1f32, 0.2, 0.3, 0.4]);
+        let snap = HotSnapshot {
+            cycle: 42,
+            producer: "integration_loop".to_string(),
+            source_generation: None,
+            embedding_dim: 4,
+            workspace_dir: "/tmp/ws".to_string(),
+            module_count: 1,
+            history_size: 1,
+            modules,
+            metadata: HashMap::new(),
+            writer_metadata: HashMap::new(),
+            recent_cross_predictions: vec![],
+            history_tail: HashMap::new(),
+            timestamp: 1234.5,
+            version: 1,
+        };
+        let mut frame = encode_omnihot1(&snap).expect("encode");
+        let header_len = u32::from_be_bytes([frame[8], frame[9], frame[10], frame[11]]) as usize;
+        let payload_start = 16 + header_len;
+        // Corrupt 4 different nibbles (1 bit per nibble = 4 bit flips across the payload)
+        frame[payload_start] ^= 0b0001_0000;
+        frame[payload_start + 1] ^= 0b0000_0010;
+        frame[payload_start + 2] ^= 0b0100_0000;
+        frame[payload_start + 3] ^= 0b0000_1000;
+
+        let (_hdr, decoded) = decode_omnihot1(&frame).expect("SECDED must recover multi-nibble flips");
+        assert_eq!(decoded.cycle, 42);
+        assert_eq!(decoded.producer, "integration_loop");
+
+        // Double-bit error inside the same nibble must be rejected
+        frame[payload_start + 4] ^= 0b0011_0000;
+        assert!(decode_omnihot1(&frame).is_err());
     }
 }
