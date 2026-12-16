@@ -724,24 +724,6 @@ pub fn init_service_db(path: &Path, domain_schema_sql: &str) -> Result<Connectio
     Ok(conn)
 }
 
-/// Registra os metadados iniciais de um `run` em `service_runs` e `service_state`.
-pub fn init_run_metadata(
-    conn: &Connection,
-    run_id: &str,
-    started_at: f64,
-    build: &str,
-    mode: &str,
-) -> Result<(), DaemonError> {
-    start_run(conn, run_id, started_at, build)?;
-    state_put(conn, "run_id", run_id, started_at)?;
-    state_put(conn, "run_status", "running", started_at)?;
-    state_put(conn, "mode", mode, started_at)?;
-    if let Some(jm) = journal_mode(conn) {
-        state_put(conn, "journal_mode", &jm, started_at)?;
-    }
-    Ok(())
-}
-
 /// Persiste os contadores de ciclo e rastreio do barramento em `service_state`.
 pub fn record_cycle_state(
     conn: &Connection,
@@ -841,6 +823,199 @@ macro_rules! define_service_wrappers {
             Ok($crate::write_metrics(path, doc)?)
         }
     };
+}
+
+/// Gera `ServiceError` padrão com uma variante de domínio (`$domain_variant`).
+#[macro_export]
+macro_rules! define_service_error {
+    ($domain_variant:ident, $domain_fmt:literal) => {
+        /// Erros do serviço.
+        #[derive(Debug, thiserror::Error)]
+        pub enum ServiceError {
+            /// I/O.
+            #[error("io: {0}")]
+            Io(#[from] ::std::io::Error),
+            /// SQLite.
+            #[error("sqlite: {0}")]
+            Sqlite(#[from] ::rusqlite::Error),
+            /// JSON.
+            #[error("json: {0}")]
+            Json(#[from] ::serde_json::Error),
+            /// Uso incorreto da CLI.
+            #[error("uso: {0}")]
+            Usage(String),
+            /// Erro de domínio.
+            #[error($domain_fmt)]
+            $domain_variant(String),
+        }
+
+        impl From<$crate::DaemonError> for ServiceError {
+            fn from(err: $crate::DaemonError) -> Self {
+                match err {
+                    $crate::DaemonError::Io(e) => Self::Io(e),
+                    $crate::DaemonError::Sqlite(e) => Self::Sqlite(e),
+                    $crate::DaemonError::Json(e) => Self::Json(e),
+                    $crate::DaemonError::Usage(s) => Self::Usage(s),
+                }
+            }
+        }
+    };
+}
+
+/// Gera `ServiceCommand` padrão (`Help`, `Status { state_dir }`, `Run(ServiceConfig)`).
+#[macro_export]
+macro_rules! define_service_command {
+    () => {
+        /// Subcomando resultante do parse da CLI.
+        #[derive(Debug, Clone)]
+        pub enum ServiceCommand {
+            /// Ajuda.
+            Help,
+            /// Status somente-leitura.
+            Status {
+                /// Diretório de estado.
+                state_dir: ::std::path::PathBuf,
+            },
+            /// Execução normal.
+            Run(ServiceConfig),
+        }
+    };
+}
+
+/// Gera os testes contratuais padrão de CLI, `--status` e shutdown para `service::tests`.
+#[macro_export]
+macro_rules! define_common_service_tests {
+    () => {
+        #[test]
+        fn cli_once_and_ticks_conflict() {
+            assert!(parse_args(["--once", "--ticks", "2"]).is_err());
+            match parse_args(["--once"]).unwrap() {
+                ServiceCommand::Run(cfg) => assert_eq!(cfg.ticks, 1),
+                other => panic!("esperado Run, veio {other:?}"),
+            }
+        }
+
+        #[test]
+        fn cli_rejects_common_out_of_range() {
+            assert!(parse_args(["--interval-ms", "3600001"]).is_err());
+            assert!(parse_args(["--state-dir", ""]).is_err());
+            assert!(parse_args(["--interval-ms", "3600000"]).is_ok());
+        }
+
+        #[test]
+        fn status_on_empty_dir_is_absent_and_writes_nothing() {
+            let dir = tempfile::tempdir().unwrap();
+            let doc = read_status(dir.path());
+            assert_eq!(doc["service"], SERVICE_NAME);
+            assert_eq!(doc["status"], "absent");
+            assert_eq!(doc["read_only"], true);
+            assert_eq!(doc["writes"], 0);
+            assert!(doc["domain"]["degraded_reasons"].is_array());
+            let entries: Vec<_> = ::std::fs::read_dir(dir.path()).unwrap().flatten().collect();
+            assert!(entries.is_empty(), "status escreveu em diretório vazio");
+        }
+
+        #[test]
+        fn shutdown_flag_stops_infinite_loop() {
+            clear_shutdown();
+            assert!(!shutdown_requested());
+            request_shutdown();
+            assert!(shutdown_requested());
+            clear_shutdown();
+            assert!(!shutdown_requested());
+        }
+    };
+}
+
+/// Estado mutável do loop principal de um daemon (`total`, `ok`, `failed`, `status`, `last_error`, `stopped_by_signal`).
+pub struct RunLoopState {
+    pub pid: u32,
+    pub started_at: f64,
+    pub total: u64,
+    pub ok: u64,
+    pub failed: u64,
+    pub status: &'static str,
+    pub last_error: Option<String>,
+    pub stopped_by_signal: bool,
+}
+
+impl Default for RunLoopState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl RunLoopState {
+    pub fn new() -> Self {
+        Self {
+            pid: std::process::id(),
+            started_at: now_epoch(),
+            total: 0,
+            ok: 0,
+            failed: 0,
+            status: "degraded",
+            last_error: None,
+            stopped_by_signal: false,
+        }
+    }
+
+    /// Registra falha de execução de um ciclo e verifica se o loop deve parar/dormir.
+    /// Retorna `true` se o loop deve encerrar (`break`), `false` se deve continuar (`continue`).
+    pub fn handle_cycle_err(
+        &mut self,
+        service_name: &str,
+        err: &dyn std::fmt::Display,
+        ticks: u64,
+        interval_ms: u64,
+    ) -> bool {
+        self.total += 1;
+        self.failed += 1;
+        self.last_error = Some(format!("ciclo falhou: {err}"));
+        self.status = "degraded";
+        println!("[{service_name}] ciclo {} falhou: {err}", self.total);
+        self.should_break_after_tick(ticks, interval_ms)
+    }
+
+    /// Atualiza contadores após um ciclo bem-sucedido e aplica resultado da persistência.
+    pub fn record_cycle_and_store(
+        &mut self,
+        service_name: &str,
+        cycle: u64,
+        cycle_status: &str,
+        reason: Option<String>,
+        store_err: Option<&dyn std::fmt::Display>,
+    ) -> bool {
+        self.total += 1;
+        let cycle_ok = cycle_status == "operational";
+        if cycle_ok {
+            self.ok += 1;
+        } else {
+            self.failed += 1;
+        }
+        self.last_error = reason;
+        self.status = if cycle_ok { "operational" } else { "degraded" };
+        if let Some(err) = store_err {
+            self.failed += 1;
+            self.last_error = Some(format!("persistência falhou: {err}"));
+            self.status = "degraded";
+            println!("[{service_name}] ciclo {cycle} não persistido: {err}");
+            false
+        } else {
+            true
+        }
+    }
+
+    /// Verifica limite de `ticks` ou `sleep_interruptible(interval_ms)`. Retorna `true` para `break`.
+    pub fn should_break_after_tick(&mut self, ticks: u64, interval_ms: u64) -> bool {
+        if ticks != 0 && self.total >= ticks {
+            return true;
+        }
+        if sleep_interruptible(interval_ms) {
+            self.stopped_by_signal = true;
+            return true;
+        }
+        false
+    }
 }
 
 #[cfg(test)]

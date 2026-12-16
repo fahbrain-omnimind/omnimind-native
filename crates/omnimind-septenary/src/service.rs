@@ -65,36 +65,7 @@ pub const DEFAULT_EMA_ALPHA: f64 = 0.2;
 /// Tolerância dos invariantes de normalização.
 pub const NORM_ATOL: f64 = 1e-9;
 
-/// Erros do serviço.
-#[derive(Debug, thiserror::Error)]
-pub enum ServiceError {
-    /// I/O.
-    #[error("io: {0}")]
-    Io(#[from] std::io::Error),
-    /// SQLite.
-    #[error("sqlite: {0}")]
-    Sqlite(#[from] rusqlite::Error),
-    /// JSON.
-    #[error("json: {0}")]
-    Json(#[from] serde_json::Error),
-    /// Uso incorreto da CLI.
-    #[error("uso: {0}")]
-    Usage(String),
-    /// Invariante do navegador violada.
-    #[error("septenário: {0}")]
-    Navigator(String),
-}
-
-impl From<omnimind_daemon_core::DaemonError> for ServiceError {
-    fn from(err: omnimind_daemon_core::DaemonError) -> Self {
-        match err {
-            omnimind_daemon_core::DaemonError::Io(e) => Self::Io(e),
-            omnimind_daemon_core::DaemonError::Sqlite(e) => Self::Sqlite(e),
-            omnimind_daemon_core::DaemonError::Json(e) => Self::Json(e),
-            omnimind_daemon_core::DaemonError::Usage(s) => Self::Usage(s),
-        }
-    }
-}
+omnimind_daemon_core::define_service_error!(Navigator, "septenário: {0}");
 
 pub use omnimind_daemon_core::{
     clear_shutdown, journal_mode, metric, metric_or_null, now_epoch, pid_alive, request_shutdown,
@@ -193,19 +164,7 @@ impl ServiceConfig {
     }
 }
 
-/// Comando parseado da CLI.
-#[derive(Debug, Clone)]
-pub enum ServiceCommand {
-    /// Ajuda.
-    Help,
-    /// Status somente-leitura.
-    Status {
-        /// Diretório de estado.
-        state_dir: PathBuf,
-    },
-    /// Execução normal.
-    Run(ServiceConfig),
-}
+omnimind_daemon_core::define_service_command!();
 
 /// Texto de ajuda.
 pub fn usage_text() -> &'static str {

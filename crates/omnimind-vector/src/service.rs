@@ -203,19 +203,7 @@ impl ServiceConfig {
     }
 }
 
-/// Comando parseado da CLI.
-#[derive(Debug, Clone)]
-pub enum ServiceCommand {
-    /// Ajuda.
-    Help,
-    /// Status somente-leitura.
-    Status {
-        /// Diretório de estado.
-        state_dir: PathBuf,
-    },
-    /// Execução normal.
-    Run(ServiceConfig),
-}
+omnimind_daemon_core::define_service_command!();
 
 /// Texto de ajuda.
 pub fn usage_text() -> &'static str {

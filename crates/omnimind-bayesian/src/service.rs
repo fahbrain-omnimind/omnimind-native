@@ -70,36 +70,7 @@ pub const LAMBDA_P: f64 = 1.0;
 /// Ações do decisor de risco.
 pub const ACTIONS: [&str; 3] = ["manter", "reduzir_amostragem", "pausar"];
 
-/// Erros do serviço.
-#[derive(Debug, thiserror::Error)]
-pub enum ServiceError {
-    /// I/O.
-    #[error("io: {0}")]
-    Io(#[from] std::io::Error),
-    /// SQLite.
-    #[error("sqlite: {0}")]
-    Sqlite(#[from] rusqlite::Error),
-    /// JSON.
-    #[error("json: {0}")]
-    Json(#[from] serde_json::Error),
-    /// Uso incorreto da CLI.
-    #[error("uso: {0}")]
-    Usage(String),
-    /// Invariante do domínio violada.
-    #[error("bayes: {0}")]
-    Substrate(String),
-}
-
-impl From<omnimind_daemon_core::DaemonError> for ServiceError {
-    fn from(err: omnimind_daemon_core::DaemonError) -> Self {
-        match err {
-            omnimind_daemon_core::DaemonError::Io(e) => Self::Io(e),
-            omnimind_daemon_core::DaemonError::Sqlite(e) => Self::Sqlite(e),
-            omnimind_daemon_core::DaemonError::Json(e) => Self::Json(e),
-            omnimind_daemon_core::DaemonError::Usage(s) => Self::Usage(s),
-        }
-    }
-}
+omnimind_daemon_core::define_service_error!(Substrate, "bayes: {0}");
 
 pub use omnimind_daemon_core::{
     clear_shutdown, enrich_bus_trace, journal_mode, load_bus_trace, metric, metric_or_null,
@@ -188,19 +159,7 @@ impl ServiceConfig {
     }
 }
 
-/// Comando parseado da CLI.
-#[derive(Debug, Clone)]
-pub enum ServiceCommand {
-    /// Ajuda.
-    Help,
-    /// Status somente-leitura.
-    Status {
-        /// Diretório de estado.
-        state_dir: PathBuf,
-    },
-    /// Execução normal.
-    Run(ServiceConfig),
-}
+omnimind_daemon_core::define_service_command!();
 
 /// Texto de ajuda.
 pub fn usage_text() -> &'static str {
@@ -1399,21 +1358,15 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         (now_epoch() * 1e9) as u64,
         std::process::id()
     );
-    let started_at = now_epoch();
-    let pid = std::process::id();
+    let mut st = omnimind_daemon_core::RunLoopState::new();
+    let started_at = st.started_at;
+    let pid = st.pid;
+    let mut last_outcome: Option<CycleOutcome> = None;
 
     start_run(&conn, &run_id, started_at, build_id())?;
     state_put(&conn, "run_id", &run_id, started_at)?;
     state_put(&conn, "pid", &pid.to_string(), started_at)?;
     state_put(&conn, "journal_mode", &journal, started_at)?;
-
-    let mut total: u64 = 0;
-    let mut ok: u64 = 0;
-    let mut failed: u64 = 0;
-    let mut last_outcome: Option<CycleOutcome> = None;
-    let mut last_error: Option<String> = None;
-    let mut status = "degraded";
-    let mut stopped_by_signal = false;
 
     println!(
         "[{SERVICE_NAME}] pid={pid} run={run_id} build={} state_dir={} channels={CHANNEL_COUNT} window={} components={} warmup={} warmup_ms={} ticks={} interval_ms={}",
@@ -1460,11 +1413,11 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     let mut warmup_rows = 0u64;
     for n in 0..cfg.warmup_samples {
         if shutdown_requested() {
-            stopped_by_signal = true;
+            st.stopped_by_signal = true;
             break;
         }
         if n > 0 && sleep_interruptible(cfg.warmup_interval_ms) {
-            stopped_by_signal = true;
+            st.stopped_by_signal = true;
             break;
         }
         let tel = telemetry::collect(&mut meter);
@@ -1483,10 +1436,10 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         init_bus_acked,
     );
 
-    if !stopped_by_signal {
+    if !st.stopped_by_signal {
         loop {
             if shutdown_requested() {
-                stopped_by_signal = true;
+                st.stopped_by_signal = true;
                 break;
             }
             let outcome = match run_cycle(
@@ -1494,43 +1447,27 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
                 &conn,
                 &mut meter,
                 &run_id,
-                total + 1,
+                st.total + 1,
                 &cfg.state_dir,
             ) {
                 Ok(o) => o,
                 Err(err) => {
-                    total += 1;
-                    failed += 1;
-                    last_error = Some(format!("ciclo falhou: {err}"));
-                    status = "degraded";
-                    println!("[{SERVICE_NAME}] ciclo {total} falhou: {err}");
-                    if cfg.ticks != 0 && total >= cfg.ticks {
-                        break;
-                    }
-                    if sleep_interruptible(cfg.interval_ms) {
-                        stopped_by_signal = true;
+                    if st.handle_cycle_err(SERVICE_NAME, &err, cfg.ticks, cfg.interval_ms) {
                         break;
                     }
                     continue;
                 }
             };
 
-            total += 1;
             let cycle_ok = outcome.status == "operational";
-            if cycle_ok {
-                ok += 1;
-            } else {
-                failed += 1;
-            }
-            last_error = outcome.reason.clone();
-            status = if cycle_ok { "operational" } else { "degraded" };
-
-            if let Err(err) = store_cycle(&conn, &outcome, now_epoch()) {
-                failed += 1;
-                last_error = Some(format!("persistência falhou: {err}"));
-                status = "degraded";
-                println!("[{SERVICE_NAME}] ciclo {} não persistido: {err}", outcome.snap.cycle);
-            } else {
+            let store_res = store_cycle(&conn, &outcome, now_epoch());
+            if st.record_cycle_and_store(
+                SERVICE_NAME,
+                u64::from(outcome.snap.cycle),
+                &outcome.status,
+                outcome.reason.clone(),
+                store_res.as_ref().err().map(|e| e as &dyn std::fmt::Display),
+            ) {
                 lake.partitions += u64::from(outcome.parquet_path.is_some());
                 lake.rows += 1;
                 if let Some(p) = &outcome.parquet_path {
@@ -1541,7 +1478,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             let domain = domain_doc(
                 Some(&outcome),
                 &lake,
-                run_map(&run_id, "running", cfg, total),
+                run_map(&run_id, "running", cfg, st.total),
                 outcome.reason.as_deref(),
                 cfg,
             );
@@ -1550,13 +1487,13 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
                 pid,
                 started_at,
                 now_epoch(),
-                status,
-                total,
-                ok,
-                failed,
+                st.status,
+                st.total,
+                st.ok,
+                st.failed,
                 outcome.snap.cycle as u64,
                 cycle_ok,
-                last_error.as_deref(),
+                st.last_error.as_deref(),
                 domain,
             );
             // P1-1: keep the inbound integration-bus trace instead of discarding it.
@@ -1568,8 +1505,8 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
                 &conn,
                 bus.last_phi,
                 bus.acked_total,
-                total,
-                status,
+                st.total,
+                st.status,
                 outcome.snap.cycle as u64,
                 ts,
             )?;
@@ -1591,11 +1528,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 
             last_outcome = Some(outcome);
 
-            if cfg.ticks != 0 && total >= cfg.ticks {
-                break;
-            }
-            if sleep_interruptible(cfg.interval_ms) {
-                stopped_by_signal = true;
+            if st.should_break_after_tick(cfg.ticks, cfg.interval_ms) {
                 break;
             }
         }
@@ -1606,13 +1539,13 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         &conn,
         &run_id,
         ended_at,
-        failed,
-        stopped_by_signal,
+        st.failed,
+        st.stopped_by_signal,
     )?;
 
-    let mut run = run_map(&run_id, final_status, cfg, total);
+    let mut run = run_map(&run_id, final_status, cfg, st.total);
     if let Value::Object(map) = &mut run {
-        map.insert("stopped_by_signal".into(), json!(stopped_by_signal));
+        map.insert("stopped_by_signal".into(), json!(st.stopped_by_signal));
         map.insert("ended_at".into(), json!(ended_at));
         map.insert("warmup_rows".into(), json!(warmup_rows));
     }
@@ -1620,7 +1553,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         last_outcome.as_ref(),
         &lake,
         run,
-        last_error.as_deref(),
+        st.last_error.as_deref(),
         cfg,
     );
     let last_cycle = last_outcome
@@ -1632,16 +1565,16 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         pid,
         started_at,
         now_epoch(),
-        status,
-        total,
-        ok,
-        failed,
+        st.status,
+        st.total,
+        st.ok,
+        st.failed,
         last_cycle,
         last_outcome
             .as_ref()
             .map(|o| o.status == "operational")
             .unwrap_or(false),
-        last_error.as_deref(),
+        st.last_error.as_deref(),
         domain,
     );
     enrich_bus_trace(&mut doc, bus.last_phi, bus.acked_total, bus.cursor());
@@ -1649,18 +1582,18 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 
     println!(
         "[{SERVICE_NAME}] run={} encerrado status={} ciclos={} ok={} falhas={} sinal={} parquet_partitions={} parquet_rows={} warmup={}",
-        run_id, final_status, total, ok, failed, stopped_by_signal, lake.partitions, lake.rows, warmup_rows
+        run_id, final_status, st.total, st.ok, st.failed, st.stopped_by_signal, lake.partitions, lake.rows, warmup_rows
     );
 
     Ok(RunSummary {
         run_id,
-        cycles_total: total,
-        cycles_ok: ok,
-        cycles_failed: failed,
-        stopped_by_signal,
+        cycles_total: st.total,
+        cycles_ok: st.ok,
+        cycles_failed: st.failed,
+        stopped_by_signal: st.stopped_by_signal,
         run_status: final_status.to_string(),
-        status: status.to_string(),
-        last_error,
+        status: st.status.to_string(),
+        last_error: st.last_error,
         db_path,
         metrics_path,
         parquet: lake,
@@ -1743,14 +1676,7 @@ mod tests {
         assert!(parse_args(["--status", "--components", "2"]).is_err());
     }
 
-    #[test]
-    fn cli_once_and_ticks_conflict() {
-        assert!(parse_args(["--once", "--ticks", "2"]).is_err());
-        match parse_args(["--once"]).unwrap() {
-            ServiceCommand::Run(cfg) => assert_eq!(cfg.ticks, 1),
-            other => panic!("esperado Run, veio {other:?}"),
-        }
-    }
+    omnimind_daemon_core::define_common_service_tests!();
 
     #[test]
     fn cli_rejects_out_of_range_tuning() {
@@ -1759,13 +1685,6 @@ mod tests {
         assert!(parse_args(["--components", "99"]).is_err());
         assert!(parse_args(["--warmup-samples", "99999999"]).is_err());
         assert!(parse_args(["--nope"]).is_err());
-    }
-
-    #[test]
-    fn cli_rejects_common_out_of_range() {
-        assert!(parse_args(["--interval-ms", "3600001"]).is_err());
-        assert!(parse_args(["--state-dir", ""]).is_err());
-        assert!(parse_args(["--interval-ms", "3600000"]).is_ok());
     }
 
     #[test]
@@ -1801,19 +1720,6 @@ mod tests {
         let sample_var = variance(&col) * col.len() as f64 / (col.len() - 1) as f64;
         assert!((cov[0] - sample_var).abs() < 1e-9);
         assert!((cov[1] - cov[2]).abs() < 1e-12);
-    }
-
-    #[test]
-    fn status_on_empty_dir_is_absent_and_writes_nothing() {
-        let dir = tempfile::tempdir().unwrap();
-        let doc = read_status(dir.path());
-        assert_eq!(doc["service"], SERVICE_NAME);
-        assert_eq!(doc["status"], "absent");
-        assert_eq!(doc["read_only"], true);
-        assert_eq!(doc["writes"], 0);
-        assert!(doc["domain"]["degraded_reasons"].is_array());
-        let entries: Vec<_> = fs::read_dir(dir.path()).unwrap().flatten().collect();
-        assert!(entries.is_empty(), "status escreveu em diretório vazio");
     }
 
     #[test]
@@ -1902,13 +1808,4 @@ mod tests {
         assert!(rows >= 16 + 3, "janela persiste entre runs: {rows}");
     }
 
-    #[test]
-    fn shutdown_flag_stops_infinite_loop() {
-        clear_shutdown();
-        assert!(!shutdown_requested());
-        request_shutdown();
-        assert!(shutdown_requested());
-        clear_shutdown();
-        assert!(!shutdown_requested());
-    }
 }
