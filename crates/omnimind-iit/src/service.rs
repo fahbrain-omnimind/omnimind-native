@@ -1158,12 +1158,10 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             outcome.reason.clone(),
             store_res.as_ref().err().map(|e| e as &dyn std::fmt::Display),
         );
-        if st.status == "operational" {
-            lake.partitions += u64::from(outcome.parquet_path.is_some());
+        if let Some(p) = &outcome.parquet_path {
+            lake.partitions += 1;
             lake.rows += 1;
-            if let Some(p) = &outcome.parquet_path {
-                lake.last_file = Some(p.clone());
-            }
+            lake.last_file = Some(p.clone());
         }
 
         let summary = phi_summary(&conn);
@@ -1548,6 +1546,9 @@ mod tests {
             ..ServiceConfig::default()
         };
         let summary = run(&cfg).expect("run");
+        // A amostragem de `/proc` pode descartar canais numa janela curta
+        // (dimensão efetiva < 4), degradando o ciclo — o contrato é
+        // `cycles_total == ticks`, não "todos operacionais".
         assert_eq!(summary.cycles_total, 3);
         assert_eq!(summary.parquet.partitions, 3);
         assert_eq!(summary.parquet.rows, 3);
