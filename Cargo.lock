@@ -1281,6 +1281,7 @@ name = "omnimind-admissibility"
 version = "0.1.0"
 dependencies = [
  "arrow",
+ "omnimind-daemon-core",
  "omnimind-kernel-core",
  "omnimind-shm",
  "parquet",
@@ -1339,6 +1340,25 @@ name = "omnimind-bus"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "omnimind-cn-bridge"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "omnimind-cn-ledger"
+version = "0.1.0"
+dependencies = [
+ "chrono",
  "serde",
  "serde_json",
  "tempfile",
@@ -1470,12 +1490,15 @@ dependencies = [
  "omnimind-affect",
  "omnimind-bayesian",
  "omnimind-bus",
+ "omnimind-cn-bridge",
+ "omnimind-cn-ledger",
  "omnimind-consciousness",
  "omnimind-dl-dyn",
  "omnimind-dl-mcda",
  "omnimind-dl-stats",
  "omnimind-kernel-core",
  "omnimind-phenomenology",
+ "omnimind-qbf-live",
  "omnimind-septenary",
  "omnimind-service-cli",
  "omnimind-shm",
@@ -1582,6 +1605,20 @@ dependencies = [
  "rusqlite",
  "serde_json",
  "uuid",
+]
+
+[[package]]
+name = "omnimind-qbf-live"
+version = "0.1.0"
+dependencies = [
+ "arrow",
+ "chrono",
+ "parquet",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]

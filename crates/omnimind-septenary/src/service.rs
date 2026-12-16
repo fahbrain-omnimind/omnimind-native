@@ -1535,68 +1535,31 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 // ---------------------------------------------------------------------------
 
 fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
-    let table_counts = |name: &str| -> Option<i64> {
-        conn.query_row(&format!("SELECT COUNT(*) FROM {name}"), [], |r| r.get(0))
-            .ok()
-    };
     let last: Option<(i64, f64, String, String, f64, String)> = conn
         .query_row(
             "SELECT cycle, ts, action, cycle_type, born_max, shadow
              FROM septenary_cycles ORDER BY cycle DESC LIMIT 1",
             [],
-            |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                ))
-            },
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
         )
         .optional()
         .ok()
         .flatten();
-    let run: Option<(String, String, Option<f64>)> = conn
-        .query_row(
-            "SELECT run_id, status, ended_at FROM service_runs ORDER BY started_at DESC LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()
-        .ok()
-        .flatten();
-    let journal = state_get(conn, "journal_mode").or_else(|| journal_mode(conn));
-    if let Value::Object(map) = doc {
-        map.insert(
-            "db".into(),
-            json!({
-                "journal_mode": journal,
-                "tables": {
-                    "service_runs": table_counts("service_runs"),
-                    "service_metrics": table_counts("service_metrics"),
-                    "service_state": table_counts("service_state"),
-                    "drive_baseline": table_counts("drive_baseline"),
-                    "septenary_cycles": table_counts("septenary_cycles"),
-                },
-                "last_cycle": last.map(|(cycle, ts, action, ctype, born_max, shadow)| json!({
-                    "cycle": cycle,
-                    "ts": ts,
-                    "action": action,
-                    "cycle_type": ctype,
-                    "born_max": born_max,
-                    "shadow": shadow,
-                })),
-                "last_run": run.map(|(run_id, status, ended_at)| json!({
-                    "run_id": run_id,
-                    "status": status,
-                    "ended_at": ended_at,
-                })),
-                "actions": action_histogram(conn),
-                "cycle_types": cycle_type_histogram(conn),
-            }),
-        );
+    let last_cycle = last.map(|(cycle, ts, action, ctype, born_max, shadow)| {
+        json!({
+            "cycle": cycle, "ts": ts, "action": action,
+            "cycle_type": ctype, "born_max": born_max, "shadow": shadow,
+        })
+    });
+    omnimind_daemon_core::insert_status_db(
+        conn,
+        doc,
+        &["drive_baseline", "septenary_cycles"],
+        last_cycle,
+    );
+    if let Some(db) = doc.get_mut("db").and_then(Value::as_object_mut) {
+        db.insert("actions".into(), json!(action_histogram(conn)));
+        db.insert("cycle_types".into(), json!(cycle_type_histogram(conn)));
     }
 }
 

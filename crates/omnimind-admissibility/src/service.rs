@@ -952,69 +952,30 @@ impl Service {
 // ---------------------------------------------------------------------------
 
 fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
-    let count = |table: &str| -> Option<i64> {
-        conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
-            .ok()
-    };
     let last: Option<(i64, f64, String, i64, i64, String)> = conn
         .query_row(
             "SELECT cycle, ts, change_reason, history_length, changed, status
              FROM admissibility_cycles ORDER BY cycle DESC LIMIT 1",
             [],
-            |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                ))
-            },
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
         )
         .optional()
         .ok()
         .flatten();
-    let run: Option<(String, String, Option<f64>)> = conn
-        .query_row(
-            "SELECT run_id, status, ended_at FROM service_runs ORDER BY started_at DESC LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()
-        .ok()
-        .flatten();
-    let journal = store::state_get(conn, "journal_mode")
-        .ok()
-        .flatten()
-        .or_else(|| store::journal_mode(conn));
-    if let Value::Object(map) = doc {
-        map.insert(
-            "db".into(),
-            json!({
-                "path": Value::Null,
-                "journal_mode": journal,
-                "tables": {
-                    "service_runs": count("service_runs"),
-                    "service_metrics": count("service_metrics"),
-                    "admissibility_cycles": count("admissibility_cycles"),
-                    "service_state": count("service_state"),
-                },
-                "last_cycle": last.map(|(cycle, ts, change_reason, history_length, changed, status)| json!({
-                    "cycle": cycle,
-                    "ts": ts,
-                    "change_reason": change_reason,
-                    "history_length": history_length,
-                    "changed": changed != 0,
-                    "status": status,
-                })),
-                "last_run": run.map(|(run_id, status, ended_at)| json!({
-                    "run_id": run_id,
-                    "status": status,
-                    "ended_at": ended_at,
-                })),
-            }),
-        );
+    let last_cycle = last.map(|(cycle, ts, change_reason, history_length, changed, status)| {
+        json!({
+            "cycle": cycle, "ts": ts, "change_reason": change_reason,
+            "history_length": history_length, "changed": changed != 0, "status": status,
+        })
+    });
+    omnimind_daemon_core::insert_status_db(
+        conn,
+        doc,
+        &["admissibility_cycles"],
+        last_cycle,
+    );
+    if let Some(db) = doc.get_mut("db").and_then(Value::as_object_mut) {
+        db.insert("path".into(), Value::Null);
     }
 }
 

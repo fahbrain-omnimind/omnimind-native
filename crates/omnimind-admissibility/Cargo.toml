@@ -19,6 +19,7 @@ arrow = "53"
 parquet = { version = "53", features = ["arrow", "snap"] }
 # Raiz padrão de runtime compartilhada (`$OMNIMIND_RUN_ROOT` → home).
 omnimind-kernel-core = { path = "../omnimind-kernel-core" }
+omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 
 [dev-dependencies]
 tempfile = "3.8"
