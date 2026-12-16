@@ -315,7 +315,7 @@ impl SharedWorkspace {
         if module_name == "sensory_input"
             && !matches!(
                 producer,
-                None | Some("sensory_input") | Some("integration_loop")
+                Some("sensory_input") | Some("integration_loop")
             )
         {
             let prod_label = producer.unwrap_or("<none>");
@@ -3703,6 +3703,6 @@ mod tests {
             .is_ok());
         assert!(ws
             .try_write_module_state("sensory_input", &vec![0.88f32; dim], None, None, None, None)
-            .is_ok());
+            .is_err());
     }
 }

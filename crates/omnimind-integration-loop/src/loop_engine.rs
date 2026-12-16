@@ -1516,6 +1516,8 @@ impl IntegrationLoop {
                 + mesh_delta_u)
                 .clamp(-0.15, 0.15);
             let effective_xi = (dl_dunker.damping_ratio_xi + mesh_delta_xi).clamp(0.35, 1.60);
+            let effective_jacobian_stable =
+                dl_dunker.jacobian_stable && effective_xi > 0.0 && dl_dunker.natural_period_tau > 0.0;
             let (next_bias, next_vel) = crate::dl_dunker_bridge::step_second_order(
                 self.symbolic_modulation_bias,
                 self.symbolic_velocity,
@@ -1570,8 +1572,9 @@ impl IntegrationLoop {
             result.complexity_metrics.insert(
                 "dl_closed_loop".to_string(),
                 json!({
-                    "jacobian_stable": dl_dunker.jacobian_stable,
+                    "jacobian_stable": effective_jacobian_stable,
                     "max_real_eigenvalue": dl_dunker.max_real_eigenvalue,
+                    "nominal_damping_ratio_xi": dl_dunker.damping_ratio_xi,
                     "damping_ratio_xi": effective_xi,
                     "natural_period_tau": dl_dunker.natural_period_tau,
                     "u_target": u_target,
@@ -1603,7 +1606,7 @@ impl IntegrationLoop {
             );
             result.complexity_metrics.insert(
                 "jacobian_stable".into(),
-                json!(dl_dunker.jacobian_stable),
+                json!(effective_jacobian_stable),
             );
             result.complexity_metrics.insert(
                 "max_real_eigenvalue".into(),
