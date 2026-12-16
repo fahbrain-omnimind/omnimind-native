@@ -26,39 +26,7 @@ pub const CHANNELS: [ChannelSpec; CHANNEL_COUNT] = [
     ChannelSpec { name: "pressure_mem_some", unit: "fraction_0_1", source: "/proc/pressure/memory some avg10/100" },
 ];
 
-/// Telemetria da amostra: a máquina lida compartilhada, projetada nos 8 canais.
-#[derive(Debug, Clone)]
-pub struct Telemetry(MachineTelemetry);
-
-impl std::ops::Deref for Telemetry {
-    type Target = MachineTelemetry;
-
-    fn deref(&self) -> &MachineTelemetry {
-        &self.0
-    }
-}
-
-impl Telemetry {
-    /// `true` quando há pelo menos uma medida real.
-    pub fn has_machine_data(&self) -> bool {
-        self.0.has_machine_data()
-    }
-
-    /// Valores dos 8 canais da série, `None` quando a fonte não existe.
-    pub fn channel_values(&self) -> [Option<f64>; CHANNEL_COUNT] {
-        self.0.project(&CHANNELS)
-    }
-
-    /// Canais sem medição nesta amostra.
-    pub fn missing_channels(&self) -> Vec<&'static str> {
-        self.0.missing_channels_with(&CHANNELS)
-    }
-}
-
-/// Coleta a telemetria; CPU usa o delta do [`CpuMeter`].
-pub fn collect(meter: &mut CpuMeter) -> Telemetry {
-    Telemetry(omnimind_telemetry::collect(meter))
-}
+omnimind_telemetry::define_projected_telemetry!(CHANNEL_COUNT, CHANNELS);
 
 #[cfg(test)]
 mod tests {

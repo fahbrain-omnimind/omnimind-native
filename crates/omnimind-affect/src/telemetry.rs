@@ -38,39 +38,7 @@ pub const CHANNELS: [ChannelSpec; CHANNEL_COUNT] = [
     ChannelSpec { name: "cgroup_mem_fraction", unit: "fraction_0_1", source: "/sys/fs/cgroup/memory.current/memory.max" },
 ];
 
-/// Telemetria do ciclo: a máquina lida compartilhada, projetada nos 20 canais.
-#[derive(Debug, Clone)]
-pub struct Telemetry(MachineTelemetry);
-
-impl std::ops::Deref for Telemetry {
-    type Target = MachineTelemetry;
-
-    fn deref(&self) -> &MachineTelemetry {
-        &self.0
-    }
-}
-
-impl Telemetry {
-    /// `true` quando há pelo menos uma medida real da máquina.
-    pub fn has_machine_data(&self) -> bool {
-        self.0.has_machine_data()
-    }
-
-    /// Valores dos 20 canais, `None` quando a fonte não existe nesta máquina.
-    pub fn channel_values(&self) -> [Option<f64>; CHANNEL_COUNT] {
-        self.0.project(&CHANNELS)
-    }
-
-    /// Nome dos canais indisponíveis neste ciclo.
-    pub fn missing_channels(&self) -> Vec<&'static str> {
-        self.0.missing_channels_with(&CHANNELS)
-    }
-}
-
-/// Coleta a telemetria da máquina; CPU usa o delta do [`CpuMeter`].
-pub fn collect(meter: &mut CpuMeter) -> Telemetry {
-    Telemetry(omnimind_telemetry::collect(meter))
-}
+omnimind_telemetry::define_projected_telemetry!(CHANNEL_COUNT, CHANNELS);
 
 #[cfg(test)]
 mod tests {

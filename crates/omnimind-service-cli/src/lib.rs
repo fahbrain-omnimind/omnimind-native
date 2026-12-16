@@ -447,6 +447,46 @@ where
     Ok(CommonCommand::Run(common))
 }
 
+/// Gera a função `main() -> ExitCode` padrão dos binários `omnimind-*-service`.
+#[macro_export]
+macro_rules! define_service_bin {
+    ($service_mod:path, $extra_fmt:expr) => {
+        fn main() -> ::std::process::ExitCode {
+            use $service_mod as service;
+            let mapped = service::parse_args($crate::env_args()).map(|cmd| match cmd {
+                service::ServiceCommand::Help => $crate::ServiceDispatch::Help,
+                service::ServiceCommand::Status { state_dir } => $crate::ServiceDispatch::Status(
+                    ::serde_json::to_string_pretty(&service::read_status(&state_dir))
+                        .map_err(|err| err.to_string()),
+                ),
+                service::ServiceCommand::Run(cfg) => {
+                    $crate::ServiceDispatch::Run(service::run(&cfg))
+                }
+            });
+            $crate::dispatch_exit(
+                service::SERVICE_NAME,
+                service::usage_text(),
+                mapped,
+                |s| {
+                    let extra: String = ($extra_fmt)(s);
+                    $crate::format_run_summary(
+                        &s.run_id,
+                        &s.run_status,
+                        s.cycles_total,
+                        s.cycles_ok,
+                        s.cycles_failed,
+                        s.stopped_by_signal,
+                        &extra,
+                        s.parquet.partitions,
+                        s.parquet.rows,
+                    )
+                },
+                |s| s.last_error.clone(),
+            )
+        }
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -288,3 +288,116 @@ macro_rules! define_snapshot_lake_api {
         }
     };
 }
+
+/// Helpers internos para `define_cycle_snapshot!` (conversão de tipos Arrow por campo).
+#[macro_export]
+macro_rules! __snap_col {
+    ($self:ident, $field:ident, String) => { $crate::macros::str_arr(&$self.$field) };
+    ($self:ident, $field:ident, opt_str) => { $crate::macros::opt_str($self.$field.as_deref()) };
+    ($self:ident, $field:ident, u32) => { $crate::macros::u32_arr($self.$field) };
+    ($self:ident, $field:ident, i64) => { $crate::macros::i64_arr($self.$field) };
+    ($self:ident, $field:ident, f64) => { $crate::macros::f64_arr($self.$field) };
+    ($self:ident, $field:ident, bool) => { $crate::macros::u32_arr(u32::from($self.$field)) };
+}
+
+#[macro_export]
+macro_rules! __snap_field {
+    ($name:expr, String) => { $crate::macros::string_field($name) };
+    ($name:expr, opt_str) => { $crate::macros::opt_field($name, ::arrow::datatypes::DataType::Utf8) };
+    ($name:expr, u32) => { $crate::macros::u32_field($name) };
+    ($name:expr, i64) => { $crate::macros::i64_field($name) };
+    ($name:expr, f64) => { $crate::macros::f64_field($name) };
+    ($name:expr, bool) => { $crate::macros::u32_field($name) };
+}
+
+#[macro_export]
+macro_rules! __snap_rd {
+    ($b:ident, $name:expr, String) => { $crate::lake_files::col_str($b, $name)? };
+    ($b:ident, $name:expr, opt_str) => { $crate::lake_files::col_str($b, $name)? };
+    ($b:ident, $name:expr, u32) => { $crate::lake_files::col_u32($b, $name)? };
+    ($b:ident, $name:expr, i64) => { $crate::lake_files::col_i64($b, $name)? };
+    ($b:ident, $name:expr, f64) => { $crate::lake_files::col_f64($b, $name)? };
+    ($b:ident, $name:expr, bool) => { $crate::lake_files::col_u32($b, $name)? };
+}
+
+#[macro_export]
+macro_rules! __snap_val {
+    ($col:ident, $i:ident, String) => { $col[$i].clone().unwrap_or_default() };
+    ($col:ident, $i:ident, opt_str) => { $col[$i].clone() };
+    ($col:ident, $i:ident, u32) => { $col[$i].unwrap_or(0) };
+    ($col:ident, $i:ident, i64) => { $col[$i].unwrap_or(0) };
+    ($col:ident, $i:ident, f64) => { $col[$i].unwrap_or(0.0) };
+    ($col:ident, $i:ident, bool) => { $col[$i].unwrap_or(0) != 0 };
+}
+
+#[macro_export]
+macro_rules! __snap_rust_ty {
+    (String) => { String };
+    (opt_str) => { Option<String> };
+    (u32) => { u32 };
+    (i64) => { i64 };
+    (f64) => { f64 };
+    (bool) => { bool };
+}
+
+/// Gera `CycleSnapshot`, `SnapshotLocation`, `SnapshotRow` e a API do lake Parquet.
+#[macro_export]
+macro_rules! define_cycle_snapshot {
+    (
+        schema_version: $schema_version:expr,
+        lake: $lake:expr,
+        tag: $tag:expr,
+        fields: [ $( $field:ident : $kind:tt ),* $(,)? ]
+    ) => {
+        pub const SCHEMA_VERSION: &str = $schema_version;
+        pub const LAKE: &str = $lake;
+
+        #[derive(Debug, Clone, PartialEq)]
+        pub struct CycleSnapshot {
+            $( pub $field: $crate::__snap_rust_ty!($kind), )*
+        }
+
+        impl $crate::macros::SnapshotLocation for CycleSnapshot {
+            fn run_id(&self) -> &str { &self.run_id }
+            fn ts(&self) -> f64 { self.ts }
+            fn cycle(&self) -> u32 { self.cycle }
+        }
+
+        impl $crate::macros::SnapshotRow for CycleSnapshot {
+            fn column_names() -> Vec<String> {
+                vec![ $( stringify!($field).into(), )* "schema_version".into() ]
+            }
+
+            fn columns(&self) -> Vec<::std::sync::Arc<dyn ::arrow::array::Array>> {
+                vec![
+                    $( $crate::__snap_col!(self, $field, $kind), )*
+                    $crate::macros::str_arr(SCHEMA_VERSION),
+                ]
+            }
+
+            fn schema() -> ::std::sync::Arc<::arrow::datatypes::Schema> {
+                ::std::sync::Arc::new(::arrow::datatypes::Schema::new(vec![
+                    $( $crate::__snap_field!(stringify!($field), $kind), )*
+                    $crate::macros::string_field("schema_version"),
+                ]))
+            }
+
+            fn from_batches(
+                batches: &[::arrow::record_batch::RecordBatch],
+            ) -> Result<Vec<CycleSnapshot>, String> {
+                let mut out = Vec::new();
+                for b in batches {
+                    $( let $field = $crate::__snap_rd!(b, stringify!($field), $kind); )*
+                    for i in 0..b.num_rows() {
+                        out.push(CycleSnapshot {
+                            $( $field: $crate::__snap_val!($field, i, $kind), )*
+                        });
+                    }
+                }
+                Ok(out)
+            }
+        }
+
+        $crate::define_snapshot_lake_api!(LAKE, $tag);
+    };
+}
