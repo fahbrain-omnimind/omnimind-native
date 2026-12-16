@@ -218,17 +218,31 @@ def _validated_read_path(raw: str | Path, *, expect_dir: bool) -> Path | None:
     if expanded_str != real_str:
         # Reject symlinks anywhere in the path without probing untrusted path directly.
         return None
-    if real_str.startswith(temp_str + os.sep):
-        cand = Path(real_str)
+    if os.path.commonpath([temp_str, real_str]) == temp_str and real_str != temp_str:
+        rel = os.path.relpath(real_str, temp_str)
+        rel_parts = Path(rel).parts
+        if ".." in rel_parts:
+            return None
+        cand = Path(temp_str).joinpath(*rel_parts)
         if not _has_private_component(cand, Path(temp_str)):
             return None
         safe_path = cand
     else:
         for base in _allowed_base_roots():
             base_str = os.path.normpath(str(base))
-            if real_str != base_str and not real_str.startswith(base_str + os.sep):
+            try:
+                if os.path.commonpath([base_str, real_str]) != base_str:
+                    continue
+            except ValueError:
                 continue
-            safe_path = Path(real_str)
+            rel = os.path.relpath(real_str, base_str)
+            if rel == ".":
+                safe_path = Path(base_str)
+            else:
+                rel_parts = Path(rel).parts
+                if ".." in rel_parts:
+                    continue
+                safe_path = Path(base_str).joinpath(*rel_parts)
             break
 
     if safe_path is None:

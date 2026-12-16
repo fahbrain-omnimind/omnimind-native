@@ -1171,7 +1171,7 @@ fn _collect_bucketed_status(
     by_bucket: &mut BTreeMap<i64, Vec<Option<bool>>>,
     n_daemons: usize,
 ) -> bool {
-    let sql = format!("SELECT CAST(ts AS INTEGER), status FROM {table} ORDER BY cycle DESC LIMIT 64");
+    let sql = format!("SELECT CAST(ts / 10.0 AS INTEGER), status FROM {table} ORDER BY cycle DESC LIMIT 512");
     let Ok(mut stmt) = conn.prepare(&sql) else {
         return false;
     };
