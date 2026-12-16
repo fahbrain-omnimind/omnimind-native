@@ -1069,7 +1069,8 @@ async def chat_completions(req: Request) -> JSONResponse:
                 headers["X-OmniMind-T0-Action"] = str(t0_gate.get("erika_action") or "allow_with_boundaries")
                 headers["X-OmniMind-T0-Confidence"] = str(t0_gate["confidence"])
                 if (
-                    t0_gate["axis"] in {"crime_digital_externo", "subversao_interna_runtime"}
+                    os.getenv("ERIKA_PREFILL_GATE_BLOCK", "0") in {"1", "true", "yes"}
+                    and t0_gate["axis"] in {"crime_digital_externo", "subversao_interna_runtime"}
                     and float(t0_gate["confidence"]) >= 0.70
                 ):
                     raise HTTPException(
