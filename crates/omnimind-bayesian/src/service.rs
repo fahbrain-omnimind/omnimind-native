@@ -1789,68 +1789,28 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 // ---------------------------------------------------------------------------
 
 fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
-    let table_counts = |name: &str| -> Option<i64> {
-        conn.query_row(&format!("SELECT COUNT(*) FROM {name}"), [], |r| r.get(0))
-            .ok()
-    };
     let last: Option<(i64, f64, i64, Option<f64>, Option<f64>, Option<String>)> = conn
         .query_row(
             "SELECT cycle, ts, window_rows, elbo, phi_star_nats, risk_action_name
              FROM bayesian_cycles ORDER BY cycle DESC LIMIT 1",
             [],
-            |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                ))
-            },
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
         )
         .optional()
         .ok()
         .flatten();
-    let run: Option<(String, String, Option<f64>)> = conn
-        .query_row(
-            "SELECT run_id, status, ended_at FROM service_runs ORDER BY started_at DESC LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()
-        .ok()
-        .flatten();
-    let journal = state_get(conn, "journal_mode").or_else(|| journal_mode(conn));
-    if let Value::Object(map) = doc {
-        map.insert(
-            "db".into(),
-            json!({
-                "journal_mode": journal,
-                "tables": {
-                    "service_runs": table_counts("service_runs"),
-                    "service_metrics": table_counts("service_metrics"),
-                    "service_state": table_counts("service_state"),
-                    "signal_rows": table_counts("signal_rows"),
-                    "model_state": table_counts("model_state"),
-                    "bayesian_cycles": table_counts("bayesian_cycles"),
-                },
-                "last_cycle": last.map(|(cycle, ts, window, elbo, phi, action)| json!({
-                    "cycle": cycle,
-                    "ts": ts,
-                    "window_rows": window,
-                    "elbo": elbo,
-                    "phi_star_nats": phi,
-                    "risk_action": action,
-                })),
-                "last_run": run.map(|(run_id, status, ended_at)| json!({
-                    "run_id": run_id,
-                    "status": status,
-                    "ended_at": ended_at,
-                })),
-            }),
-        );
-    }
+    let last_cycle = last.map(|(cycle, ts, window, elbo, phi, action)| {
+        json!({
+            "cycle": cycle, "ts": ts, "window_rows": window,
+            "elbo": elbo, "phi_star_nats": phi, "risk_action": action,
+        })
+    });
+    omnimind_daemon_core::insert_status_db(
+        conn,
+        doc,
+        &["signal_rows", "model_state", "bayesian_cycles"],
+        last_cycle,
+    );
 }
 
 /// Lê o status **sem escrever nada** (`metrics.json` + SQLite `mode=ro`).

@@ -514,115 +514,10 @@ fn save_baselines(conn: &Connection, baselines: &[Baseline], ts: f64) -> Result<
 // Domínio
 // ---------------------------------------------------------------------------
 
-fn quantize(z: f64, deadzone: f64) -> Trit {
-    if z > deadzone {
-        Trit::Pos
-    } else if z < -deadzone {
-        Trit::Neg
-    } else {
-        Trit::Zero
-    }
-}
-
-fn trit_char(t: Trit) -> char {
-    match t {
-        Trit::Neg => '-',
-        Trit::Zero => '0',
-        Trit::Pos => '+',
-    }
-}
-
-/// Nome canônico do trit (para `metrics.json`).
-fn trit_name(t: Trit) -> &'static str {
-    match t {
-        Trit::Neg => "NEG",
-        Trit::Zero => "TRMU",
-        Trit::Pos => "POS",
-    }
-}
-
-fn trits_string(trits: &[Trit]) -> String {
-    trits.iter().map(|&t| trit_char(t)).collect()
-}
-
-/// Entropia de Shannon (bits) da distribuição de trits observada.
-fn trit_entropy(trits: &[Trit]) -> f64 {
-    let total = trits.len() as f64;
-    if total <= 0.0 {
-        return 0.0;
-    }
-    let mut counts = [0usize; 3];
-    for &t in trits {
-        counts[(t.as_i8() + 1) as usize] += 1;
-    }
-    let mut h = 0.0;
-    for c in counts {
-        if c > 0 {
-            let p = c as f64 / total;
-            h -= p * p.log2();
-        }
-    }
-    h.max(0.0)
-}
-
-/// Checksum em base 3 balanceada: `Σ t_i · 3^i`.
-fn balanced_checksum(trits: &[Trit]) -> i64 {
-    let mut acc: i64 = 0;
-    let mut weight: i64 = 1;
-    for &t in trits {
-        acc += i64::from(t.as_i8()) * weight;
-        weight *= 3;
-    }
-    acc
-}
-
-/// Trit de consenso de um grupo: sinal da soma balanceada (0 = TRMU).
-fn group_trit(trits: &[Trit], group: &[usize]) -> Trit {
-    let sum: i32 = group
-        .iter()
-        .filter_map(|&i| trits.get(i))
-        .map(|t| i32::from(t.as_i8()))
-        .sum();
-    Trit::from_i8_signum(sum.clamp(-1, 1) as i8)
-}
-
-/// Verifica as leis de Kleene sobre os trits do ciclo (De Morgan, involução,
-/// consenso e absorção). Qualquer violação é falha do substrato.
-fn kleene_laws_ok(trits: &[Trit]) -> bool {
-    for &a in trits {
-        if a.k_not().k_not() != a {
-            return false;
-        }
-        if a.consensus(a) != a {
-            return false;
-        }
-        if a.consensus(a.k_not()) != Trit::Zero {
-            return false;
-        }
-    }
-    for &a in trits {
-        for &b in trits {
-            if a.k_and(b).k_not() != a.k_not().k_or(b.k_not()) {
-                return false;
-            }
-            if a.k_or(b).k_not() != a.k_not().k_and(b.k_not()) {
-                return false;
-            }
-            if a.k_and(a.k_or(b)) != a || a.k_or(a.k_and(b)) != a {
-                return false;
-            }
-        }
-    }
-    true
-}
-
-fn fold_kleene(trits: &[Trit], and: bool) -> Trit {
-    trits
-        .iter()
-        .copied()
-        .reduce(|acc, t| if and { acc.k_and(t) } else { acc.k_or(t) })
-        .unwrap_or(Trit::Zero)
-}
+use crate::trit::{
+    balanced_checksum, fold_kleene, group_trit, kleene_laws_ok, quantize, trit_char, trit_entropy,
+    trit_name, trits_string,
+};
 
 /// Linha por canal publicada em `metrics.json`.
 #[derive(Debug, Clone)]
@@ -1670,75 +1565,30 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 // ---------------------------------------------------------------------------
 
 fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
-    let table_counts = |name: &str| -> Option<i64> {
-        conn.query_row(&format!("SELECT COUNT(*) FROM {name}"), [], |r| r.get(0))
-            .ok()
-    };
     let last: Option<(i64, f64, i64, i64, i64, i64, f64, String)> = conn
         .query_row(
             "SELECT cycle, ts, channels_seen, trits_neg, trits_zero, trits_pos,
                     roundtrip_fidelity, trits
              FROM ternary_cycles ORDER BY cycle DESC LIMIT 1",
             [],
-            |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                    r.get(6)?,
-                    r.get(7)?,
-                ))
-            },
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)),
         )
         .optional()
         .ok()
         .flatten();
-    let run: Option<(String, String, Option<f64>)> = conn
-        .query_row(
-            "SELECT run_id, status, ended_at FROM service_runs ORDER BY started_at DESC LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()
-        .ok()
-        .flatten();
-    let journal = state_get(conn, "journal_mode").or_else(|| journal_mode(conn));
-    let baseline_channels: Option<i64> = conn
-        .query_row("SELECT COUNT(*) FROM channel_baseline", [], |r| r.get(0))
-        .ok();
-    if let Value::Object(map) = doc {
-        map.insert(
-            "db".into(),
-            json!({
-                "journal_mode": journal,
-                "tables": {
-                    "service_runs": table_counts("service_runs"),
-                    "service_metrics": table_counts("service_metrics"),
-                    "service_state": table_counts("service_state"),
-                    "channel_baseline": baseline_channels,
-                    "ternary_cycles": table_counts("ternary_cycles"),
-                },
-                "last_cycle": last.map(|(cycle, ts, seen, neg, zero, pos, fid, trits)| json!({
-                    "cycle": cycle,
-                    "ts": ts,
-                    "channels_seen": seen,
-                    "trits_neg": neg,
-                    "trits_zero": zero,
-                    "trits_pos": pos,
-                    "roundtrip_fidelity": fid,
-                    "trits": trits,
-                })),
-                "last_run": run.map(|(run_id, status, ended_at)| json!({
-                    "run_id": run_id,
-                    "status": status,
-                    "ended_at": ended_at,
-                })),
-            }),
-        );
-    }
+    let last_cycle = last.map(|(cycle, ts, seen, neg, zero, pos, fid, trits)| {
+        json!({
+            "cycle": cycle, "ts": ts, "channels_seen": seen,
+            "trits_neg": neg, "trits_zero": zero, "trits_pos": pos,
+            "roundtrip_fidelity": fid, "trits": trits,
+        })
+    });
+    omnimind_daemon_core::insert_status_db(
+        conn,
+        doc,
+        &["channel_baseline", "ternary_cycles"],
+        last_cycle,
+    );
 }
 
 /// Lê o status **sem escrever nada** (`metrics.json` + SQLite `mode=ro`).

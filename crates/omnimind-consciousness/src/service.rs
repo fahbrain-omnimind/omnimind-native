@@ -2068,73 +2068,35 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 // ---------------------------------------------------------------------------
 
 fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
-    let table_counts = |name: &str| -> Option<i64> {
-        conn.query_row(&format!("SELECT COUNT(*) FROM {name}"), [], |r| r.get(0))
-            .ok()
-    };
     let last: Option<(i64, f64, i64, Option<f64>, String, String, Option<String>)> = conn
         .query_row(
             "SELECT cycle, ts, window_rows, phi_nats, phi_envelope, phi_trit, federation_state
              FROM consciousness_cycles ORDER BY cycle DESC LIMIT 1",
             [],
-            |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                    r.get(6)?,
-                ))
-            },
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
         )
         .optional()
         .ok()
         .flatten();
-    let run: Option<(String, String, Option<f64>)> = conn
-        .query_row(
-            "SELECT run_id, status, ended_at FROM service_runs ORDER BY started_at DESC LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()
-        .ok()
-        .flatten();
-    let journal = state_get(conn, "journal_mode").or_else(|| journal_mode(conn));
-    if let Value::Object(map) = doc {
-        map.insert(
-            "db".into(),
-            json!({
-                "journal_mode": journal,
-                "tables": {
-                    "service_runs": table_counts("service_runs"),
-                    "service_metrics": table_counts("service_metrics"),
-                    "service_state": table_counts("service_state"),
-                    "channel_stats": table_counts("channel_stats"),
-                    "phi_stats": table_counts("phi_stats"),
-                    "signal_rows": table_counts("signal_rows"),
-                    "workspace_modules": table_counts("workspace_modules"),
-                    "phi_history": table_counts("phi_history"),
-                    "consciousness_cycles": table_counts("consciousness_cycles"),
-                },
-                "last_cycle": last.map(|(cycle, ts, window, phi, env, trit, state)| json!({
-                    "cycle": cycle,
-                    "ts": ts,
-                    "window_rows": window,
-                    "phi_nats": phi,
-                    "phi_envelope": env,
-                    "phi_trit": trit,
-                    "federation_state": state,
-                })),
-                "last_run": run.map(|(run_id, status, ended_at)| json!({
-                    "run_id": run_id,
-                    "status": status,
-                    "ended_at": ended_at,
-                })),
-            }),
-        );
-    }
+    let last_cycle = last.map(|(cycle, ts, window, phi, env, trit, state)| {
+        json!({
+            "cycle": cycle, "ts": ts, "window_rows": window,
+            "phi_nats": phi, "phi_envelope": env, "phi_trit": trit, "federation_state": state,
+        })
+    });
+    omnimind_daemon_core::insert_status_db(
+        conn,
+        doc,
+        &[
+            "channel_stats",
+            "phi_stats",
+            "signal_rows",
+            "workspace_modules",
+            "phi_history",
+            "consciousness_cycles",
+        ],
+        last_cycle,
+    );
 }
 
 /// Lê o status **sem escrever nada** (`metrics.json` + SQLite `mode=ro`).

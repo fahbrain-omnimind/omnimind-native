@@ -5,8 +5,6 @@
 //! O schema Parquet (tipos/nulos) é definido aqui; a escrita atômica, a leitura
 //! de round-trip e a varredura do lake vêm de `omnimind_snapshot`.
 
-use std::path::{Path, PathBuf};
-
 use arrow::array::Array;
 use arrow::datatypes::{DataType, Schema};
 use arrow::record_batch::RecordBatch;
@@ -260,41 +258,4 @@ impl SnapshotRow for CycleSnapshot {
     }
 }
 
-/// Caminho determinístico da partição do ciclo.
-pub fn partition_path(root: &Path, snap: &CycleSnapshot) -> PathBuf {
-    omnimind_snapshot::cycle::partition_path(root, LAKE, &snap.run_id, snap.ts, snap.cycle)
-}
-
-/// Escreve a partição do ciclo de forma atômica.
-pub fn write_cycle_partition(root: &Path, snap: &CycleSnapshot) -> Result<PathBuf, String> {
-    omnimind_snapshot::write_cycle_parquet(root, LAKE, "omnimind-consciousness/1.0", snap)
-}
-
-/// Lê as linhas de uma partição (usado para verificar round-trip).
-pub fn read_rows(path: &Path) -> Result<Vec<CycleSnapshot>, String> {
-    omnimind_snapshot::read_rows(path)
-}
-
-/// Resumo do lake de consciência.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct LakeSummary {
-    /// Raiz.
-    pub root: PathBuf,
-    /// Número de partições.
-    pub partitions: u64,
-    /// Total de linhas.
-    pub rows: u64,
-    /// Último arquivo.
-    pub last_file: Option<PathBuf>,
-}
-
-/// Varre as partições somando linhas pelos footers.
-pub fn scan(root: &Path) -> LakeSummary {
-    let summary = omnimind_snapshot::scan::<CycleSnapshot>(root, LAKE);
-    LakeSummary {
-        root: summary.root,
-        partitions: summary.partitions,
-        rows: summary.rows,
-        last_file: summary.last_file,
-    }
-}
+omnimind_snapshot::define_snapshot_lake_api!(LAKE, "omnimind-consciousness/1.0");

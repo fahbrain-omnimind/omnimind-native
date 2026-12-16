@@ -589,6 +589,101 @@ pub fn count_parquet_files(root: &Path) -> usize {
     n
 }
 
+/// Preenche `doc["db"]` com `journal_mode`, contagens das tabelas padrão + `extra_tables`,
+/// `last_cycle` e `last_run` (helper compartilhado pelos `enrich_status_from_db` dos daemons).
+pub fn insert_status_db(
+    conn: &Connection,
+    doc: &mut Value,
+    extra_tables: &[&str],
+    last_cycle: Option<Value>,
+) {
+    let table_count = |name: &str| -> Option<i64> {
+        conn.query_row(&format!("SELECT COUNT(*) FROM {name}"), [], |r| r.get(0))
+            .ok()
+    };
+    let run: Option<(String, String, Option<f64>)> = conn
+        .query_row(
+            "SELECT run_id, status, ended_at FROM service_runs ORDER BY started_at DESC LIMIT 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()
+        .ok()
+        .flatten();
+    let journal = state_get(conn, "journal_mode").or_else(|| journal_mode(conn));
+    let mut tables = serde_json::Map::new();
+    for name in ["service_runs", "service_metrics", "service_state"] {
+        tables.insert(name.into(), json!(table_count(name)));
+    }
+    for name in extra_tables {
+        tables.insert((*name).into(), json!(table_count(name)));
+    }
+    if let Value::Object(map) = doc {
+        map.insert(
+            "db".into(),
+            json!({
+                "journal_mode": journal,
+                "tables": tables,
+                "last_cycle": last_cycle,
+                "last_run": run.map(|(run_id, status, ended_at)| json!({
+                    "run_id": run_id,
+                    "status": status,
+                    "ended_at": ended_at,
+                })),
+            }),
+        );
+    }
+}
+
+/// Carrega `(count, mean, m2)` de `channel_baseline` para `n` canais indexados `[0..n)`.
+pub fn load_channel_baselines(
+    conn: &Connection,
+    n: usize,
+) -> Result<Vec<(u64, f64, f64)>, DaemonError> {
+    let mut out = vec![(0u64, 0.0f64, 0.0f64); n];
+    let mut stmt = conn.prepare("SELECT channel_idx, count, mean, m2 FROM channel_baseline")?;
+    let rows = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            r.get::<_, i64>(1)?,
+            r.get::<_, f64>(2)?,
+            r.get::<_, f64>(3)?,
+        ))
+    })?;
+    for row in rows {
+        let (idx, count, mean, m2) = row?;
+        if idx >= 0 && (idx as usize) < n && count >= 0 {
+            out[idx as usize] = (count as u64, mean, m2);
+        }
+    }
+    Ok(out)
+}
+
+/// Persiste `(count, mean, m2)` em `channel_baseline` dentro de uma transação.
+pub fn save_channel_baselines(
+    conn: &Connection,
+    rows: &[(u64, f64, f64)],
+    ts: f64,
+) -> Result<(), DaemonError> {
+    let tx = conn.unchecked_transaction()?;
+    {
+        let mut stmt = tx.prepare(
+            "INSERT INTO channel_baseline (channel_idx, count, mean, m2, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(channel_idx) DO UPDATE SET
+               count = excluded.count,
+               mean = excluded.mean,
+               m2 = excluded.m2,
+               updated_at = excluded.updated_at",
+        )?;
+        for (idx, &(count, mean, m2)) in rows.iter().enumerate() {
+            stmt.execute(rusqlite::params![idx as i64, count as i64, mean, m2, ts])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 /// Lê e faz parse de `<dir>/metrics.json` (helper para testes `service_bin`).
 pub fn read_metrics_json(dir: &Path) -> Value {
     let body = std::fs::read_to_string(dir.join("metrics.json")).expect("metrics.json");

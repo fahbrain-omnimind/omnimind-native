@@ -616,45 +616,9 @@ fn save_baselines(conn: &Connection, baselines: &[Baseline], ts: f64) -> Result<
 // Domínio
 // ---------------------------------------------------------------------------
 
-fn trit_char(t: Trit) -> char {
-    match t {
-        Trit::Neg => '-',
-        Trit::Zero => '0',
-        Trit::Pos => '+',
-    }
-}
-
-fn trit_name(t: Trit) -> &'static str {
-    match t {
-        Trit::Neg => "NEG",
-        Trit::Zero => "TRMU",
-        Trit::Pos => "POS",
-    }
-}
-
-fn trits_string(trits: &[Trit]) -> String {
-    trits.iter().map(|&t| trit_char(t)).collect()
-}
-
-/// Entropia de Shannon (bits) da distribuição de trits observada.
-fn trit_entropy(trits: &[Trit]) -> f64 {
-    let total = trits.len() as f64;
-    if total <= 0.0 {
-        return 0.0;
-    }
-    let mut counts = [0usize; 3];
-    for &t in trits {
-        counts[(t.as_i8() + 1) as usize] += 1;
-    }
-    let mut h = 0.0;
-    for c in counts {
-        if c > 0 {
-            let p = c as f64 / total;
-            h -= p * p.log2();
-        }
-    }
-    h.max(0.0)
-}
+use omnimind_ternary::trit::{
+    kleene_laws_ok, trit_char, trit_entropy, trit_name, trits_string,
+};
 
 fn count_trits<const N: usize>(trits: &[Trit; N]) -> [u32; 3] {
     let mut counts = [0u32; 3];
@@ -662,34 +626,6 @@ fn count_trits<const N: usize>(trits: &[Trit; N]) -> [u32; 3] {
         counts[(t.as_i8() + 1) as usize] += 1;
     }
     counts
-}
-
-fn kleene_laws_ok(trits: &[Trit]) -> bool {
-    for &a in trits {
-        if a.k_not().k_not() != a {
-            return false;
-        }
-        if a.consensus(a) != a {
-            return false;
-        }
-        if a.consensus(a.k_not()) != Trit::Zero {
-            return false;
-        }
-    }
-    for &a in trits {
-        for &b in trits {
-            if a.k_and(b).k_not() != a.k_not().k_or(b.k_not()) {
-                return false;
-            }
-            if a.k_or(b).k_not() != a.k_not().k_and(b.k_not()) {
-                return false;
-            }
-            if a.k_and(a.k_or(b)) != a || a.k_or(a.k_and(b)) != a {
-                return false;
-            }
-        }
-    }
-    true
 }
 
 fn fold_kleene(trits: &[Trit], and: bool) -> Trit {
@@ -1910,70 +1846,28 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
 // ---------------------------------------------------------------------------
 
 fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
-    let table_counts = |name: &str| -> Option<i64> {
-        conn.query_row(&format!("SELECT COUNT(*) FROM {name}"), [], |r| r.get(0))
-            .ok()
-    };
     let last: Option<(i64, f64, i64, String, String, i64)> = conn
         .query_row(
             "SELECT cycle, ts, channels_seen, basal_trits, soler_trits, panksepp_syndrome
              FROM affect_cycles ORDER BY cycle DESC LIMIT 1",
             [],
-            |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                ))
-            },
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
         )
         .optional()
         .ok()
         .flatten();
-    let run: Option<(String, String, Option<f64>)> = conn
-        .query_row(
-            "SELECT run_id, status, ended_at FROM service_runs ORDER BY started_at DESC LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()
-        .ok()
-        .flatten();
-    let journal = state_get(conn, "journal_mode").or_else(|| journal_mode(conn));
-    let baseline_affects: Option<i64> = conn
-        .query_row("SELECT COUNT(*) FROM affect_baseline", [], |r| r.get(0))
-        .ok();
-    if let Value::Object(map) = doc {
-        map.insert(
-            "db".into(),
-            json!({
-                "journal_mode": journal,
-                "tables": {
-                    "service_runs": table_counts("service_runs"),
-                    "service_metrics": table_counts("service_metrics"),
-                    "service_state": table_counts("service_state"),
-                    "affect_baseline": baseline_affects,
-                    "affect_cycles": table_counts("affect_cycles"),
-                },
-                "last_cycle": last.map(|(cycle, ts, seen, basal, soler, syndrome)| json!({
-                    "cycle": cycle,
-                    "ts": ts,
-                    "channels_seen": seen,
-                    "basal_trits": basal,
-                    "soler_trits": soler,
-                    "panksepp_syndrome": syndrome,
-                })),
-                "last_run": run.map(|(run_id, status, ended_at)| json!({
-                    "run_id": run_id,
-                    "status": status,
-                    "ended_at": ended_at,
-                })),
-            }),
-        );
-    }
+    let last_cycle = last.map(|(cycle, ts, seen, basal, soler, syndrome)| {
+        json!({
+            "cycle": cycle, "ts": ts, "channels_seen": seen,
+            "basal_trits": basal, "soler_trits": soler, "panksepp_syndrome": syndrome,
+        })
+    });
+    omnimind_daemon_core::insert_status_db(
+        conn,
+        doc,
+        &["affect_baseline", "affect_cycles"],
+        last_cycle,
+    );
 }
 
 /// Lê o status **sem escrever nada** (`metrics.json` + SQLite `mode=ro`).

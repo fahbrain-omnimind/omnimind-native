@@ -180,6 +180,114 @@ impl Sub for Trit {
     }
 }
 
+/// Quantiza um z-score em trit balanceado usando zona morta simétrica.
+#[inline]
+pub fn quantize(z: f64, deadzone: f64) -> Trit {
+    if z > deadzone {
+        Trit::Pos
+    } else if z < -deadzone {
+        Trit::Neg
+    } else {
+        Trit::Zero
+    }
+}
+
+/// Caractere simbólico do trit (`-`, `0`, `+`).
+#[inline]
+pub const fn trit_char(t: Trit) -> char {
+    match t {
+        Trit::Neg => '-',
+        Trit::Zero => '0',
+        Trit::Pos => '+',
+    }
+}
+
+/// Nome canônico do trit (`NEG`, `TRMU`, `POS`).
+#[inline]
+pub const fn trit_name(t: Trit) -> &'static str {
+    match t {
+        Trit::Neg => "NEG",
+        Trit::Zero => "TRMU",
+        Trit::Pos => "POS",
+    }
+}
+
+/// Serializa fatia de trits como string de `-`, `0`, `+`.
+pub fn trits_string(trits: &[Trit]) -> String {
+    trits.iter().map(|&t| trit_char(t)).collect()
+}
+
+/// Entropia de Shannon (bits) da distribuição de trits observada.
+pub fn trit_entropy(trits: &[Trit]) -> f64 {
+    let total = trits.len() as f64;
+    if total <= 0.0 {
+        return 0.0;
+    }
+    let mut counts = [0usize; 3];
+    for &t in trits {
+        counts[(t.as_i8() + 1) as usize] += 1;
+    }
+    let mut h = 0.0;
+    for c in counts {
+        if c > 0 {
+            let p = c as f64 / total;
+            h -= p * p.log2();
+        }
+    }
+    h.max(0.0)
+}
+
+/// Checksum em base 3 balanceada: `Σ t_i · 3^i`.
+pub fn balanced_checksum(trits: &[Trit]) -> i64 {
+    let mut acc: i64 = 0;
+    let mut weight: i64 = 1;
+    for &t in trits {
+        acc += i64::from(t.as_i8()) * weight;
+        weight *= 3;
+    }
+    acc
+}
+
+/// Trit de consenso de um grupo: sinal da soma balanceada (`Zero` = TRMU).
+pub fn group_trit(trits: &[Trit], group: &[usize]) -> Trit {
+    let sum: i32 = group
+        .iter()
+        .filter_map(|&i| trits.get(i))
+        .map(|t| i32::from(t.as_i8()))
+        .sum();
+    Trit::from_i8_signum(sum.clamp(-1, 1) as i8)
+}
+
+/// Verifica as leis de Kleene sobre os trits do ciclo (De Morgan, involução, consenso e absorção).
+pub fn kleene_laws_ok(trits: &[Trit]) -> bool {
+    for &a in trits {
+        if a.k_not().k_not() != a || a.consensus(a) != a || a.consensus(a.k_not()) != Trit::Zero {
+            return false;
+        }
+    }
+    for &a in trits {
+        for &b in trits {
+            if a.k_and(b).k_not() != a.k_not().k_or(b.k_not())
+                || a.k_or(b).k_not() != a.k_not().k_and(b.k_not())
+                || a.k_and(a.k_or(b)) != a
+                || a.k_or(a.k_and(b)) != a
+            {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Dobra uma fatia de trits com `k_and` (`and == true`) ou `k_or`.
+pub fn fold_kleene(trits: &[Trit], and: bool) -> Trit {
+    trits
+        .iter()
+        .copied()
+        .reduce(|acc, t| if and { acc.k_and(t) } else { acc.k_or(t) })
+        .unwrap_or(Trit::Zero)
+}
+
 impl fmt::Display for Trit {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

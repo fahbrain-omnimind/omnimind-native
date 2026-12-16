@@ -239,3 +239,52 @@ pub fn col_i8(b: &RecordBatch, name: &str) -> Result<Vec<i8>, String> {
 pub fn col_str(b: &RecordBatch, name: &str) -> Result<Vec<Option<String>>, String> {
     crate::lake_files::col_str(b, name)
 }
+
+/// Gera a API pública padrão de partição/lake (`partition_path`, `write_cycle_partition`,
+/// `read_rows`, `LakeSummary`, `scan`) para o `CycleSnapshot` do crate chamador.
+#[macro_export]
+macro_rules! define_snapshot_lake_api {
+    ($lake:expr, $schema_tag:expr) => {
+        /// Caminho determinístico da partição do ciclo.
+        pub fn partition_path(root: &std::path::Path, snap: &CycleSnapshot) -> std::path::PathBuf {
+            $crate::cycle::partition_path(root, $lake, &snap.run_id, snap.ts, snap.cycle)
+        }
+
+        /// Escreve a partição do ciclo de forma atômica.
+        pub fn write_cycle_partition(
+            root: &std::path::Path,
+            snap: &CycleSnapshot,
+        ) -> Result<std::path::PathBuf, String> {
+            $crate::write_cycle_parquet(root, $lake, $schema_tag, snap)
+        }
+
+        /// Lê as linhas de uma partição (usado para verificar round-trip).
+        pub fn read_rows(path: &std::path::Path) -> Result<Vec<CycleSnapshot>, String> {
+            $crate::read_rows(path)
+        }
+
+        /// Resumo do lake.
+        #[derive(Debug, Clone, Default, PartialEq)]
+        pub struct LakeSummary {
+            /// Raiz.
+            pub root: std::path::PathBuf,
+            /// Número de partições.
+            pub partitions: u64,
+            /// Total de linhas.
+            pub rows: u64,
+            /// Último arquivo.
+            pub last_file: Option<std::path::PathBuf>,
+        }
+
+        /// Varre as partições somando linhas pelos footers.
+        pub fn scan(root: &std::path::Path) -> LakeSummary {
+            let summary = $crate::scan::<CycleSnapshot>(root, $lake);
+            LakeSummary {
+                root: summary.root,
+                partitions: summary.partitions,
+                rows: summary.rows,
+                last_file: summary.last_file,
+            }
+        }
+    };
+}
