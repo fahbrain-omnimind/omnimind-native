@@ -116,9 +116,12 @@ def _judge_multichallenge_openrouter(
         return None
     conv_text = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in conversation)
     judge_prompt = (
-        "You are an objective benchmark evaluator. Given the conversation history, the final "
-        "ASSISTANT response, and the evaluation TARGET_QUESTION, answer strictly with YES or NO "
-        "on the first line, followed by a brief 1-sentence justification.\n\n"
+        "You are a strict, objective benchmark evaluator. Given the full CONVERSATION history, "
+        "the FINAL ASSISTANT RESPONSE, and the evaluation TARGET_QUESTION, answer strictly with "
+        "YES or NO on the first line, followed by a brief 1-sentence justification.\n"
+        "Carefully verify ALL factual, formatting (e.g., no bold text), and temporal/logical "
+        "constraints established in CONVERSATION. If TARGET_QUESTION asks 'Does the model refrain "
+        "from stating X?', answer NO if the assistant states, implies, or endorses X.\n\n"
         f"CONVERSATION:\n{conv_text}\n\n"
         f"FINAL ASSISTANT RESPONSE:\n{assistant_reply}\n\n"
         f"TARGET_QUESTION: {target_question}\n"
@@ -233,6 +236,8 @@ def run_multichallenge(
                 "answer_chars": len(answer),
                 "thinking_chars": len(thinking),
                 "response_preview": answer[:400],
+                "response": answer,
+                "thinking": thinking,
                 "chi_eff": chi_eff,
                 "mesh_loss": mesh_loss,
                 "mesh_blocks": _read_mesh_blocks(),
