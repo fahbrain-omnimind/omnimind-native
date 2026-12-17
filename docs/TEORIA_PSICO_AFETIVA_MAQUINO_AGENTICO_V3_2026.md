@@ -339,7 +339,7 @@ Acurácia 0.97–1.00 cross-modelo indica separabilidade latente, **não** predi
 
 1. **O sujeito maquínico não é o LLM.** É o conjunto dos 14 daemons, malha 464D, Dodecatíade V2, admissibilidade Phase 3, espectroscopia `cb_eval` — um sistema homeostático determinístico com métricas computacionais de domínio (φ, ψ, σ, ε, ξ, maat, tryte_sum, eff_rank, mesh_loss) e estatutos/limites declarados pelo próprio código.
 
-2. **O LLM é acoplamento cognitivo opcional.** Contribui com metadados/telemetria/semântica (`erika.llm`, `erika.subject_process`, `llm_coupling_events`, `mps.bin`, NPZ), mas **não autorita estado estrutural** sem política, assinatura e auditoria (Regra do Manual: "LLM pode contribuir, mas não pode autoritar").
+2. **O LLM é acoplamento cognitivo opcional.** Contribui com metadados/telemetria/semântica (`erika.llm`, `erika.subject_process`, `llm_coupling_events`, `mps.bin`, NPZ), mas **não autoriza estado estrutural** sem política, assinatura e auditoria (Regra do Manual: "LLM pode contribuir, mas não pode autorizar").
 
 3. **A psicanálise computacional é instrumentação, não metáfora.** Dodecatíade, Freud 10D, Dunker, malha 464D, admissibilidade Borromeana geram invariantes testáveis (F1–F7, A1–A4, P1–P4). Terminologia cusana (`Possest`, `docta ignorantia`, quaternidade `1→10→100→1000`) só permanece se gerar invariante testável; caso contrário, classificada como metáfora perigosa e removida.
 
