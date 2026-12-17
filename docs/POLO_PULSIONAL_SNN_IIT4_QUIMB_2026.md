@@ -105,9 +105,11 @@ Submetemos o pipeline Oracle com `compare_all_backends=True` a dois testes de fa
 
 Esses dois resultados falsificam qualquer alegação de que uma aresta Granger isolada ou desvios sub-2,58σ em 512 shots constituam assinatura quântica anômala: o Oracle não passa no teste de permutação para fidelidade de aresta única.
 
-### 5.2 Sonda Intervencional SNN e Cadência em IIT 4.0 (PyPhi 2.0)
+### 5.2 Sonda Intervencional SNN, Superclusters dos 14 Daemons e Cadência em IIT 4.0 (PyPhi 2.0)
 
-Enquanto o daemon Rust `omnimind-iit` opera em produção com IIT Gaussiano contínuo (`φ* = 0.0484 nats`, 31 partições), a avaliação exata em **IIT 4.0** (`pyphi==2.0.0rc5.dev74+ga01f8e9e`) exige TPM intervencional $P(\bar{u} \mid \text{do}(u))$ e apresenta custo combinatório exponencial acima de 5–6 nós em CPU. Por isso, a arquitetura mantém: (i) sonda intervencional offline/escopada sobre subgrafo de 4–6 nós da ponte glial/Vagus (`snn_iit4_interventional_probe.py`) e (ii) execução periódica desacoplada do loop de `500 ms` do `integration-loop`, evitando bloqueio em tempo real.
+Enquanto o daemon Rust `omnimind-iit` opera em produção com IIT Gaussiano contínuo (Oizumi–Amari 2016; `< 10 ms` de cálculo matemático para `D ≤ 27`, `φ* = 0.0484 nats` no snapshot de referência), a avaliação discreta em **IIT 4.0** (`pyphi==2.0.0rc5.dev74+ga01f8e9e`, formalismo `IIT_4_0_2026`) cresce exponencialmente com $2^N$ estados na TPM e se torna proibitiva em CPU para $N \ge 7$ (ex.: 14 daemons individuais exigiriam $2^{14} = 16.384$ estados). Por isso, os testes empíricos com PyPhi 2.0 foram estruturados em dois recortes complementares:
+1. **Agrupamento dos daemons reais em 4–5 superclusters (`scripts/iit4_mesh_offline.py`):** os dados observacionais (`state.sqlite`) dos daemons em produção foram agregados em `superclusters` (`N=4`: `core_loop`, `geometry_mesh`, `cognition_iit`, `guardian_shadow`, `0.83–4.54 s`) e `superclusters5` (`N=5`: `+ affect_dunker`, `1.83–1.88 s`), além de testes com até `N=6` daemons individuais (`4.29–5.03 s`). Em todos os casos observacionais medidos, $\varphi_s = 0{,}0\text{ ibits}$ (baixa cobertura da TPM, `37–56%` dos $2^N$ estados).
+2. **Sonda intervencional causal na SNN (`snn_iit4_interventional_probe.py`):** avalia `P(X_{t+1} | do(S_t))` em subgrafo de `N=5` nós da ponte glial/Vagus sob 4 regimes (`baseline`, `habituated`, `sensitized_sos`, `conditioned`; `~2.55–4.83 s` por regime, `~14 s` no total), operando em cadência periódica assíncrona desacoplada do loop de `500 ms` do `integration-loop`.
 
 ---
 
