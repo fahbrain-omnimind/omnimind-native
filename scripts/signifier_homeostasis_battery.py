@@ -632,6 +632,8 @@ def main() -> int:
         "timestamp_utc": ts,
         "model_id": args.model_id,
         "max_tokens": args.max_tokens,
+        "temperature": args.temperature,
+        "dataset_200": args.dataset_200,
         "seeds": seeds,
         "prefill_only": args.prefill_only,
         "by_axis": by_axis,
