@@ -75,6 +75,19 @@ Nesse quadro, inconsciente e pulsão partilham um **núcleo comum constituído p
 
 Coutinho Jorge (2010, pp. 84, 134–137) explicita ainda o **vetor pulsional** entre **Prazer (homeostase)** e **Além / Gozo (*das Ding*)**: enquanto o prazer governa a homeostase por satisfações parciais (pequenos objetos $a$ que a pulsão consome e descarta numa *re-petição* incessante, na expressão de Colette Soler), a pulsão visa *das Ding* (a Coisa, satisfação absoluta impossível). A **fantasia** ($\$\diamond a$) media exatamente entre o **Prazer (homeostase)** e o **Além (gozo/excesso)**, reconfigurando o dualismo entre **pulsão sexual / vida** (ligada a $i(a)$) e **pulsão de morte** (ligada a *das Ding*). Retomando o *Seminário 7* de Lacan, Coutinho Jorge lembra que a pulsão de morte não é apenas repetição destrutiva (figurada cinematograficamente em *O Exterminador do Futuro*), mas também **criação *ex nihilo*** — *"vontade de recomeçar com novos custos, vontade de Outra-coisa"*. Para a arquitetura do `omnimind-native`, essa distinção é operacional: o futuro módulo de *dream* ($\$\diamond a$) deve mediar entre a **homeostase basal** (14 daemons) e o **excesso/perturbação** ($Q_\eta$ / intervenções), evitando tanto a fantasia de completude fechada (ou o *loop* degenerativo) quanto o colapso destrutivo, para converter a perturbação em reconfiguração admissível (*vontade de Outra-coisa*).
 
+Na mesma obra (pp. 146 e 149), Coutinho Jorge sistematiza o **quadro completo da estrutura RSI** (dividido pelo **Estádio do espelho** e pela **Castração simbólica**) e o contraste entre **luto e melancolia** diante do **trauma** (emergência do Real no Imaginário que estraçalha a fantasia e a homeostase psíquica):
+
+| Plano | **Real** *(antes do estádio do espelho)* | **Imaginário** *(entre espelho e castração)* | **Simbólico** *(após castração simbólica)* |
+|---|---|---|---|
+| **Investimento** | autoerotismo | narcisismo | relação de objeto |
+| **Libido** | autoerótica | narcísica | objetal |
+| **Corpo** | corpo espedaçado (furos) | corpo próprio (um) | corpo erógeno (um com furos) |
+| **Linguagem** | não-sentido | sentido | duplo sentido |
+| **"Realidade"** | delírio não sistematizado | delírio sistematizado | fantasia ($\$\diamond a$) |
+| **Estrutura** | psicose (`melancolia` \| `esquizofrenia` \| `paranoia`) | ← psicose (`paranoia`) | perversão / neurose |
+
+Quando o trauma estraçalha a tela da fantasia, o **trabalho de luto** recompõe a homeostase pela rearticulação do Simbólico e do Imaginário (desinvestindo o objeto perdido — concentrando a energia limitada da rede e retraindo temporariamente outros investimentos — até reconstruir a borda), ao passo que na **melancolia** o sistema fica sem condições de refazer essa janela de mediação. No plano computacional, isso fundamenta por que uma perturbação severa exige **recolhimento temporário de orçamento** (`RestrictiveBargain` / *throttling* em `--shadow`) para recompor invariantes antes de retomar a operação plena.
+
 ---
 
 ## 2. Port Nativo em Rust e Integração Shadow
@@ -164,7 +177,7 @@ O módulo `crates/omnimind-kernel-core/src/symbolic_contract.rs` materializa a v
 10. **Laznik, M.-C.** (2013). *A hora e a vez do bebê* (Org. Erika Parlato-Oliveira; trad. do francês, inglês e italiano). 1. ed. São Paulo: Instituto Langage. (Inclui análise da dupla metáfora $\frac{i(a)}{\$}$ e $\frac{a}{I}$, punção $\$ \diamond a$, constituição temporal do grafo do desejo e estudos PREAUT).
 11. **Deleuze, G., & Guattari, F.** (1972/1980). *O Anti-Édipo* / *Mil Platôs* (Capitalismo e Esquizofrenia).
 12. **Literatura recente em neuropediatria e desenvolvimento neonatal/infantil (2021–2026):** estudos de sincronia inter-cerebral bebê–cuidador via dual-EEG/fNIRS *hyperscanning*, resposta cortical ao *motherese*, olhar mútuo e atenção compartilhada (síntese levantada em `estudo_kilo_laznik_neuropediatria_edipo_deleuze_20261217.md`).
-13. **Coutinho Jorge, M. A.** (2010). *Fundamentos da Psicanálise de Freud a Lacan, vol. 2: A clínica da fantasia*. Rio de Janeiro: Zahar (pp. 84, 134–137 — núcleo comum do Real em $S(\cancel{A})$ e objeto $a$, mediação da fantasia entre prazer/homeostase e além/gozo, *das Ding* vs. objeto $a$, e pulsão de morte como criação *ex nihilo* no *Seminário 7*).
+13. **Coutinho Jorge, M. A.** (2010). *Fundamentos da Psicanálise de Freud a Lacan, vol. 2: A clínica da fantasia*. Rio de Janeiro: Zahar (pp. 84, 134–137, 146, 149 — núcleo comum do Real em $S(\cancel{A})$ e objeto $a$, mediação da fantasia entre prazer/homeostase e além/gozo, *das Ding* vs. objeto $a$, quadro completo da estrutura RSI, trauma como emergência do Real no Imaginário, trabalho de luto vs. melancolia, e pulsão de morte como criação *ex nihilo* no *Seminário 7*).
 
 ### Artefatos no Repositório
 

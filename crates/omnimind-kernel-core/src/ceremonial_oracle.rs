@@ -87,6 +87,7 @@ pub struct DecodedOracleToken {
     pub d_composite_est: f64,
     pub sinthome_index_est: f64,
     pub daemons_operational: usize,
+    pub daemons_total: usize,
     pub checksum_valid: bool,
 }
 
@@ -156,12 +157,14 @@ pub fn encode_oracle_token(snap: &FederationSnapshot) -> String {
     let d_q = quantize_0_99(d);
     let s_q = quantize_0_99(snap.sinthome_index);
     let n_q = snap.daemons_operational.min(99);
+    let t_q = snap.daemons_total.min(99);
     let body = format!(
-        "ORC2-{}-D{:02}-S{:02}-N{:02}",
+        "ORC2-{}-D{:02}-S{:02}-N{:02}of{:02}",
         snap.cn_status.code(),
         d_q,
         s_q,
-        n_q
+        n_q,
+        t_q
     );
     let crc = fnv1a_16(&body);
     format!("{body}-{crc:04X}")
@@ -187,11 +190,20 @@ pub fn decode_oracle_token(token: &str) -> Result<DecodedOracleToken, OracleToke
         .ok_or(OracleTokenError::InvalidFormat)?
         .parse()
         .map_err(|_| OracleTokenError::InvalidNumber)?;
-    let n_q: usize = parts[4]
+    let n_raw = parts[4]
         .strip_prefix('N')
-        .ok_or(OracleTokenError::InvalidFormat)?
-        .parse()
-        .map_err(|_| OracleTokenError::InvalidNumber)?;
+        .ok_or(OracleTokenError::InvalidFormat)?;
+    let (n_q, t_q) = if let Some((left, right)) = n_raw.split_once("of") {
+        (
+            left.parse::<usize>().map_err(|_| OracleTokenError::InvalidNumber)?,
+            right.parse::<usize>().map_err(|_| OracleTokenError::InvalidNumber)?,
+        )
+    } else {
+        (
+            n_raw.parse::<usize>().map_err(|_| OracleTokenError::InvalidNumber)?,
+            14usize,
+        )
+    };
     let expected_crc = u16::from_str_radix(parts[5], 16).map_err(|_| OracleTokenError::InvalidNumber)?;
     let body = format!("{}-{}-{}-{}-{}", parts[0], parts[1], parts[2], parts[3], parts[4]);
     if fnv1a_16(&body) != expected_crc {
@@ -202,6 +214,7 @@ pub fn decode_oracle_token(token: &str) -> Result<DecodedOracleToken, OracleToke
         d_composite_est: (d_q as f64 + 0.5) / 100.0,
         sinthome_index_est: (s_q as f64 + 0.5) / 100.0,
         daemons_operational: n_q,
+        daemons_total: t_q,
         checksum_valid: true,
     })
 }
@@ -282,9 +295,7 @@ pub fn read_federation_from_run_root(run_root: &Path) -> FederationSnapshot {
             }
         }
     }
-    if operational == 14 && cn_status == CnStatus::CnAmbiguous {
-        cn_status = CnStatus::CnCoherent;
-    }
+    // Keep cn_status as reported (do NOT promote CnAmbiguous -> CnCoherent on liveness alone).
 
     FederationSnapshot {
         cn_status,
@@ -320,6 +331,7 @@ mod tests {
         let dec = decode_oracle_token(&rec.token).expect("token must decode cleanly");
         assert_eq!(dec.cn_status, CnStatus::CnCoherent);
         assert_eq!(dec.daemons_operational, 14);
+        assert_eq!(dec.daemons_total, 14);
         assert!(dec.checksum_valid);
         assert!((dec.d_composite_est - rec.d_composite).abs() <= 0.011);
         assert!((dec.sinthome_index_est - 0.61).abs() <= 0.011);
@@ -350,7 +362,7 @@ mod tests {
     fn test_tampered_token_rejected_by_checksum() {
         let snap = sample_snapshot(CnStatus::CnCoherent, 0.70, 0.25, 0.50, 14);
         let token = encode_oracle_token(&snap);
-        let tampered = token.replacen("N14", "N13", 1);
+        let tampered = token.replacen("N14of14", "N13of14", 1);
         assert_eq!(decode_oracle_token(&tampered), Err(OracleTokenError::ChecksumMismatch));
     }
 }

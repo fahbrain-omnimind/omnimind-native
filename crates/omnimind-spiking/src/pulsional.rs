@@ -51,6 +51,19 @@ impl Default for FourthKnotRegister {
 
 impl FourthKnotRegister {
     pub fn step(&mut self, drive_xi: f64, ego_zeta: f64, sublimation_lambda: f64, inconsistency: f64) -> f64 {
+        self.step_with_dt(drive_xi, ego_zeta, sublimation_lambda, inconsistency, 0.5)
+    }
+
+    /// Time-normalized step (`dt_s` in seconds) so hysteresis decay is cadence-independent.
+    pub fn step_with_dt(
+        &mut self,
+        drive_xi: f64,
+        ego_zeta: f64,
+        sublimation_lambda: f64,
+        inconsistency: f64,
+        dt_s: f64,
+    ) -> f64 {
+        let dt = dt_s.clamp(0.001, 60.0);
         let tension = (drive_xi - ego_zeta).abs().max(inconsistency.abs());
         if tension >= self.threshold_on {
             self.active = true;
@@ -59,10 +72,12 @@ impl FourthKnotRegister {
         }
 
         if self.active {
-            self.state = (0.85 * self.state + 0.15 * (sublimation_lambda - 0.5 * inconsistency))
+            let alpha = 1.0 - (-dt / 3.0).exp();
+            self.state = (self.state * (1.0 - alpha) + alpha * (sublimation_lambda - 0.5 * inconsistency))
                 .clamp(-1.0, 1.0);
         } else {
-            self.state *= 0.95;
+            let decay = (-dt / 10.0).exp();
+            self.state *= decay;
         }
         self.state
     }
@@ -74,6 +89,8 @@ pub struct EnergyRankPrediction {
     pub eff_rank_pred: f64,
     pub mid_to_early_pred: f64,
     pub chi_eff_pred: f64,
+    /// Explicitly marks this struct as an uncalibrated model heuristic, not a physical measurement.
+    pub is_model_estimate: bool,
 }
 
 /// Computes coupled energy-rank predictions from basal energy `Q_eta` and mesh coupling.
@@ -107,6 +124,7 @@ pub fn predict_energy_ranks(
         eff_rank_pred,
         mid_to_early_pred,
         chi_eff_pred,
+        is_model_estimate: true,
     }
 }
 

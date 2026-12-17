@@ -19,6 +19,7 @@ pub struct SymbolicContract {
     pub max_mesh_loss: f64,
     pub min_contingency: f64,
     pub max_resource_pressure: f64,
+    pub min_sinthome_index: f64,
 }
 
 impl Default for SymbolicContract {
@@ -31,6 +32,7 @@ impl Default for SymbolicContract {
             max_mesh_loss: 0.55,
             min_contingency: 0.35,
             max_resource_pressure: 0.85,
+            min_sinthome_index: 0.0,
         }
     }
 }
@@ -88,7 +90,7 @@ pub struct BargainDecision {
     pub reason: String,
 }
 
-/// Calibratable 4-weight relational matrix mapping `(phi, mesh, contingency, resource)`
+/// Calibratable 5-weight relational matrix mapping `(phi, mesh, contingency, resource, sinthome)`
 /// onto a scalar compatibility score for interventional monitoring.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RelationalBargainMatrix {
@@ -96,17 +98,22 @@ pub struct RelationalBargainMatrix {
     pub w_mesh: f64,
     pub w_contingency: f64,
     pub w_resource: f64,
+    pub w_sinthome: f64,
     pub learning_rate: f64,
+    /// L2 regularization toward prior weights to prevent single-sample SGD drift.
+    pub l2_lambda: f64,
 }
 
 impl Default for RelationalBargainMatrix {
     fn default() -> Self {
         Self {
-            w_phi: 0.30,
-            w_mesh: 0.25,
-            w_contingency: 0.25,
+            w_phi: 0.25,
+            w_mesh: 0.22,
+            w_contingency: 0.23,
             w_resource: 0.20,
+            w_sinthome: 0.10,
             learning_rate: 0.05,
+            l2_lambda: 1e-3,
         }
     }
 }
@@ -117,17 +124,28 @@ impl RelationalBargainMatrix {
         self.w_mesh = self.w_mesh.clamp(0.05, 0.70);
         self.w_contingency = self.w_contingency.clamp(0.05, 0.70);
         self.w_resource = self.w_resource.clamp(0.05, 0.70);
-        let sum = self.w_phi + self.w_mesh + self.w_contingency + self.w_resource;
+        self.w_sinthome = self.w_sinthome.clamp(0.02, 0.50);
+        let sum = self.w_phi + self.w_mesh + self.w_contingency + self.w_resource + self.w_sinthome;
         if sum > 0.0 {
             self.w_phi /= sum;
             self.w_mesh /= sum;
             self.w_contingency /= sum;
             self.w_resource /= sum;
+            self.w_sinthome /= sum;
         }
     }
 
-    /// Project the post-intervention deltas through the relational matrix.
-    /// Higher score = more facilitating; negative score = restrictive/stressing.
+    /// Project the post-intervention deltas (plus `sinthome_index`) through the relational matrix.
+    pub fn score_proposal_with_state(&self, state: &MachineState, p: &InterventionProposal) -> f64 {
+        let sinthome_centered = (state.sinthome_index.clamp(0.0, 1.0) - 0.5) * 0.2;
+        self.w_phi * p.delta_phi
+            - self.w_mesh * p.delta_mesh_loss
+            + self.w_contingency * p.delta_contingency
+            - self.w_resource * p.delta_resource_pressure
+            + self.w_sinthome * sinthome_centered
+    }
+
+    /// Backward-compatible projection using neutral `sinthome_index = 0.5`.
     pub fn score_proposal(&self, p: &InterventionProposal) -> f64 {
         self.w_phi * p.delta_phi
             - self.w_mesh * p.delta_mesh_loss
@@ -143,7 +161,25 @@ impl RelationalBargainMatrix {
         state: &MachineState,
         proposal: &InterventionProposal,
     ) -> BargainDecision {
-        if proposal.breaks_genesis_hash || !contract.allow_transcendence && proposal.kind == InterventionKind::CodeUpdate {
+        self.negotiate_with_hysteresis(contract, state, proposal, None)
+    }
+
+    /// Negotiate with deadband hysteresis (`±0.01` around `-0.02`) to prevent stance oscillation.
+    pub fn negotiate_with_hysteresis(
+        &self,
+        contract: &SymbolicContract,
+        state: &MachineState,
+        proposal: &InterventionProposal,
+        previous_stance: Option<EnvironmentStance>,
+    ) -> BargainDecision {
+        let blocks_evolution = !contract.allow_transcendence
+            && matches!(
+                proposal.kind,
+                InterventionKind::CodeUpdate
+                    | InterventionKind::ModelSwap
+                    | InterventionKind::PolicyAmendment
+            );
+        if proposal.breaks_genesis_hash || blocks_evolution {
             return BargainDecision {
                 stance: EnvironmentStance::ContractCorrupting,
                 admitted: false,
@@ -158,27 +194,32 @@ impl RelationalBargainMatrix {
         let next_loss = (state.mesh_loss + proposal.delta_mesh_loss).clamp(0.0, 1.0);
         let next_cont = (state.contingency + proposal.delta_contingency).clamp(0.0, 1.0);
         let next_res = (state.resource_pressure + proposal.delta_resource_pressure).clamp(0.0, 1.0);
+        let score = self.score_proposal_with_state(state, proposal);
 
         if next_phi < contract.min_phi_norm
             || next_loss > contract.max_mesh_loss
             || next_cont < contract.min_contingency
+            || state.sinthome_index < contract.min_sinthome_index
         {
             return BargainDecision {
                 stance: EnvironmentStance::ContractCorrupting,
                 admitted: false,
                 require_shadow: false,
                 throttle_factor: 0.0,
-                relational_score: self.score_proposal(proposal),
+                relational_score: score,
                 reason: "violates_contract_structural_invariants".to_string(),
             };
         }
 
-        let score = self.score_proposal(proposal);
+        let threshold = match previous_stance {
+            Some(EnvironmentStance::RestrictiveBargain) => -0.01,
+            Some(EnvironmentStance::Facilitating) => -0.03,
+            _ => -0.02,
+        };
 
-        // Restrictive/castrating environment: resource pressure exceeds cap or net negative score.
-        if next_res > contract.max_resource_pressure || score < -0.02 {
+        if next_res > contract.max_resource_pressure || score < threshold {
             let overload = (next_res - contract.max_resource_pressure).max(0.0);
-            let throttle = (1.0 - 2.0 * overload - (-score).max(0.0)).clamp(0.25, 0.85);
+            let throttle = (1.0 - 2.0 * overload).clamp(0.25, 0.85);
             return BargainDecision {
                 stance: EnvironmentStance::RestrictiveBargain,
                 admitted: true,
@@ -200,15 +241,17 @@ impl RelationalBargainMatrix {
     }
 
     /// Calibrate matrix weights from observed post-intervention stability outcome
-    /// (`observed_outcome in [-1.0, 1.0]`, positive = stable, negative = degraded).
+    /// with L2 regularization toward the prior weights.
     pub fn calibrate_step(&mut self, proposal: &InterventionProposal, observed_outcome: f64) {
+        let prior = Self::default();
         let predicted = self.score_proposal(proposal);
         let err = observed_outcome.clamp(-1.0, 1.0) - predicted;
         let lr = self.learning_rate;
-        self.w_phi += lr * err * proposal.delta_phi;
-        self.w_mesh += lr * err * (-proposal.delta_mesh_loss);
-        self.w_contingency += lr * err * proposal.delta_contingency;
-        self.w_resource += lr * err * (-proposal.delta_resource_pressure);
+        let reg = self.l2_lambda;
+        self.w_phi += lr * (err * proposal.delta_phi - reg * (self.w_phi - prior.w_phi));
+        self.w_mesh += lr * (err * (-proposal.delta_mesh_loss) - reg * (self.w_mesh - prior.w_mesh));
+        self.w_contingency += lr * (err * proposal.delta_contingency - reg * (self.w_contingency - prior.w_contingency));
+        self.w_resource += lr * (err * (-proposal.delta_resource_pressure) - reg * (self.w_resource - prior.w_resource));
         self.normalize_weights();
     }
 }
@@ -303,7 +346,7 @@ mod tests {
         }
         let err_after = (-0.25 - matrix.score_proposal(&prop)).abs();
         assert!(err_after < err_before);
-        let sum = matrix.w_phi + matrix.w_mesh + matrix.w_contingency + matrix.w_resource;
+        let sum = matrix.w_phi + matrix.w_mesh + matrix.w_contingency + matrix.w_resource + matrix.w_sinthome;
         assert!((sum - 1.0).abs() < 1e-9);
     }
 }
