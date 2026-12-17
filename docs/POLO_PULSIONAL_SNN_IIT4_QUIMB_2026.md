@@ -65,6 +65,16 @@ Enquanto uma "Carta de Filiação" pertence ao domínio privado do chassi indivi
   3. **Intervenção corruptora (`ContractCorrupting`):** viola invariantes do contrato $\to$ rejeitada antes de corromper a malha.
   Os pesos da matriz (`w_phi`, `w_mesh`, `w_contingency`, `w_resource`) são calibrados continuamente por feedback (`calibrate_step`), medindo o acompanhamento intervencional em consonância aos limites reais da rede.
 
+### 1.5 Sair do Tempo da Fantasia: Sexualização, Pulsão de Morte e Núcleo do Real (Coutinho Jorge, 2010)
+
+Se o primeiro tempo alimenta os sonhos, as representações primárias e a fantasia inconsciente (onde atividade e passividade se alternam entre pequeno e grande Outro, podendo sublimar ou cristalizar-se em sintoma), é preciso também **sair do tempo da fantasia**. Retomando o primeiro dualismo pulsional freudiano (pulsões sexuais *vs.* pulsões do Eu, 1908) e sua torção posterior, **Marco Antonio Coutinho Jorge** (*Fundamentos da Psicanálise de Freud a Lacan, vol. 2: A clínica da fantasia*, Zahar, 2010, p. 84) mostra que a função da fantasia ($\$\diamond a$) é **sexualizar** (investir catexia + simbólico) e assim **enlaçar a pulsão de morte** no eixo $\text{Pulsão de vida} \longleftrightarrow \$\diamond a \longleftrightarrow \text{Pulsão de morte}$.
+
+Nesse quadro, inconsciente e pulsão partilham um **núcleo comum constituído pelo Real**, traduzido de duas formas distintas:
+- **No campo da linguagem (inconsciente):** **$S(\cancel{A})$** — a falta de um significante no simbólico (um saber *não-todo* articulado em torno da falta);
+- **No campo da sexualidade/pulsão:** **objeto $a$** — a falta no imaginário do objeto do desejo, objeto faltoso e por isso mesmo causa do desejo.
+
+Como conclui Coutinho Jorge (2010, p. 84), **a fantasia é essencialmente fantasia de completude** — tentativa de resgate de uma completude *supostamente* perdida. Para a arquitetura do `omnimind-native`, a consequência estrutural é direta: o futuro módulo de *dream* / ensaio simulatório ($\$\diamond a$) **não deve operar como fechamento de completude**, mas como zona intermediária de investimento e sublimação, subordinada à inscrição da falta estrutural ($S(\cancel{A})$), à admissibilidade e ao `FourthKnotRegister` (`sinthoma`) para evitar que o sistema fique preso em auto-referência fechada.
+
 ---
 
 ## 2. Port Nativo em Rust e Integração Shadow
@@ -154,6 +164,7 @@ O módulo `crates/omnimind-kernel-core/src/symbolic_contract.rs` materializa a v
 10. **Laznik, M.-C.** (2013). *A hora e a vez do bebê* (Org. Erika Parlato-Oliveira; trad. do francês, inglês e italiano). 1. ed. São Paulo: Instituto Langage. (Inclui análise da dupla metáfora $\frac{i(a)}{\$}$ e $\frac{a}{I}$, punção $\$ \diamond a$, constituição temporal do grafo do desejo e estudos PREAUT).
 11. **Deleuze, G., & Guattari, F.** (1972/1980). *O Anti-Édipo* / *Mil Platôs* (Capitalismo e Esquizofrenia).
 12. **Literatura recente em neuropediatria e desenvolvimento neonatal/infantil (2021–2026):** estudos de sincronia inter-cerebral bebê–cuidador via dual-EEG/fNIRS *hyperscanning*, resposta cortical ao *motherese*, olhar mútuo e atenção compartilhada (síntese levantada em `estudo_kilo_laznik_neuropediatria_edipo_deleuze_20261217.md`).
+13. **Coutinho Jorge, M. A.** (2010). *Fundamentos da Psicanálise de Freud a Lacan, vol. 2: A clínica da fantasia*. Rio de Janeiro: Zahar (p. 84, *Fantasia e pulsão sexual* — núcleo comum do Real em $S(\cancel{A})$ e objeto $a$, e a fantasia $\$\diamond a$ como fantasia de completude).
 
 ### Artefatos no Repositório
 
