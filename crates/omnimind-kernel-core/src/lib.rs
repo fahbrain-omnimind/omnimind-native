@@ -36,6 +36,7 @@ pub mod kernel;
 pub mod engines_service;
 pub mod runtime_root;
 pub mod contraction;
+pub mod ceremonial_oracle;
 
 pub use constants::*;
 pub use state::*;
@@ -65,6 +66,11 @@ pub use transatlantic::{
     EXPANDED_MATRICES, EXPANDED_ROOTS, TUPI_PARTICLES,
 };
 pub use kernel::TranscendentKernel;
+pub use ceremonial_oracle::{
+    binary_entropy_bits, decode_oracle_token, emit_ceremonial_oracle, encode_oracle_token,
+    read_federation_from_run_root, CeremonialOracleRecord, CnStatus, DecodedOracleToken,
+    FederationSnapshot, OracleTokenError,
+};
 pub use tensor_sketch::{TensorSketcher8192, TensorSketchSummary, SKETCH_DIM};
 pub use contraction::{
     classify, finite_time_exponent_constant, finite_time_lyapunov_exponent, log_spectral_norm,
