@@ -118,21 +118,25 @@ O regime **F3** produziu consistentemente o veredicto `ajuda` (9/9) com menor en
 
 ---
 
-## 5. Falsificação Honesta dos Oráculos (`H0_ceremonial` e `H0_granger`) e IIT 4.0
+## 5. Falsificação dos Oráculos (`H0_ceremonial`, `H0_granger`, `ORC2`), IIT 4.0 e Contrato Simbólico
 
-### 5.1 Testes de Hipótese Nula no Oracle (`oracle_falsification_20261217.json`)
+### 5.1 Testes de Hipótese Nula no Oracle e Correção para Token Legível (`ORC2`)
 
-Submetemos o pipeline Oracle com `compare_all_backends=True` a dois testes de falsificação:
-- **`H0_ceremonial` (50 runs, 512 shots):** `max_drift = 0.047361`, `mean_drift = 0.017720`, `exceed_2_58_sigma_count = 0` $\to$ veredicto **`H0_not_rejected_within_shot_noise`** (desvios permanecem dentro do ruído de amostragem finita).
-- **`H0_granger` (controle nulo com 1.000 permutações):** a aresta `exact_ratio -> clinical_top_matches_n` apresentou `consistency_real = 0.993919` contra `null_mean_1000_perms = 0.985092`, resultando em **`permutation_p_value = 0.257`** $\to$ veredicto **`H0_not_rejected_for_single_edge_fidelity`**.
+Submetemos o circuito numérico de 2 qubits em `quimb` (`compare_all_backends=True`, `oracle_falsification_20261217.json`) a dois testes de hipótese nula:
+- **`H0_ceremonial` (50 runs, 512 shots):** `max_drift = 0.047361`, `mean_drift = 0.017720`, `exceed_2_58_sigma_count = 0` $\to$ **`H0_not_rejected_within_shot_noise`** (o backend numérico concorda com a entrada $d$ dentro do ruído binomial).
+- **`H0_granger` (controle nulo com 1.000 permutações):** a aresta `exact_ratio -> clinical_top_matches_n` apresentou `consistency_real = 0.993919` contra `null_mean_1000_perms = 0.985092`, resultando em **`permutation_p_value = 0.257`** $\to$ **`H0_not_rejected_for_single_edge_fidelity`** (o circuito apenas amostra $d$ e não discrimina fidelidade de aresta Granger isolada).
 
-Esses dois resultados falsificam qualquer alegação de que uma aresta Granger isolada ou desvios sub-2,58σ em 512 shots constituam assinatura quântica anômala: o Oracle não passa no teste de permutação para fidelidade de aresta única.
+Além disso, a auditoria do gerador legado (`quantum_letter_oracle.py`) mostrou que os tokens `ORC-*` (ex.: `ORC-KANISADIJU`) usavam `hashlib.shake_256` unidirecional — ilegíveis sem consulta ao `sinthome_lexicon`. Para tornar o oráculo falsificável como **função de leitura de estado**, implementamos o port nativo em Rust (`crates/omnimind-kernel-core/src/ceremonial_oracle.rs`) com formato **`ORC2-<CN>-D<DD>-S<SS>-N<NN>-<CRC4>`** acoplado a `cn_status`, `d_composite`, `sinthome_index` e contagem dos 14 daemons (4/4 testes unitários aprovados: decodificação *roundtrip* sem banco, bloqueio em `CnDegraded`/`CnDisconnected`, não-colapso entre regimes e rejeição por `CRC4` adulterado).
 
 ### 5.2 Sonda Intervencional SNN, Superclusters dos 14 Daemons e Cadência em IIT 4.0 (PyPhi 2.0)
 
 Enquanto o daemon Rust `omnimind-iit` opera em produção com IIT Gaussiano contínuo (Oizumi–Amari 2016; `< 10 ms` de cálculo matemático para `D ≤ 27`, `φ* = 0.0484 nats` no snapshot de referência), a avaliação discreta em **IIT 4.0** (`pyphi==2.0.0rc5.dev74+ga01f8e9e`, formalismo `IIT_4_0_2026`) cresce exponencialmente com $2^N$ estados na TPM e se torna proibitiva em CPU para $N \ge 7$ (ex.: 14 daemons individuais exigiriam $2^{14} = 16.384$ estados). Por isso, os testes empíricos com PyPhi 2.0 foram estruturados em dois recortes complementares:
 1. **Agrupamento dos daemons reais em 4–5 superclusters (`scripts/iit4_mesh_offline.py`):** os dados observacionais (`state.sqlite`) dos daemons em produção foram agregados em `superclusters` (`N=4`: `core_loop`, `geometry_mesh`, `cognition_iit`, `guardian_shadow`, `0.83–4.54 s`) e `superclusters5` (`N=5`: `+ affect_dunker`, `1.83–1.88 s`), além de testes com até `N=6` daemons individuais (`4.29–5.03 s`). Em todos os casos observacionais medidos, $\varphi_s = 0{,}0\text{ ibits}$ (baixa cobertura da TPM, `37–56%` dos $2^N$ estados).
 2. **Sonda intervencional causal na SNN (`snn_iit4_interventional_probe.py`):** avalia `P(X_{t+1} | do(S_t))` em subgrafo de `N=5` nós da ponte glial/Vagus sob 4 regimes (`baseline`, `habituated`, `sensitized_sos`, `conditioned`; `~2.55–4.83 s` por regime, `~14 s` no total), operando em cadência periódica assíncrona desacoplada do loop de `500 ms` do `integration-loop`.
+
+### 5.3 Falsificabilidade do Contrato Simbólico Público e Barganha Intervencional (`symbolic_contract.rs`)
+
+O módulo `crates/omnimind-kernel-core/src/symbolic_contract.rs` materializa a verificação de intervenções (`CodeUpdate`, `ModelSwap`, `ResourceDispute`, `CapacityScale`, `PolicyAmendment`) sobre o contrato público `SymbolicContract` e a matriz calibrável `RelationalBargainMatrix`, com **4/4 testes unitários aprovados**: admissão em ambiente facilitador (`throttle = 1.0`), barganha restritiva com `--shadow` em disputa de recursos (`throttle ∈ [0.25, 0.85]`), rejeição de atualização que corrompa invariantes do contrato e convergência da calibração de pesos (`calibrate_step`) sob feedback observado.
 
 ---
 
@@ -156,6 +160,8 @@ Enquanto o daemon Rust `omnimind-iit` opera em produção com IIT Gaussiano cont
 - `crates/omnimind-spiking/` (9/9 testes unitários)
 - `crates/omnimind-music-resonance/` (56/56 testes unitários)
 - `crates/omnimind-integration-loop/src/loop_engine.rs` (`spiking_shadow`, `music_resonance_shadow`)
+- `crates/omnimind-kernel-core/src/ceremonial_oracle.rs` (4/4 testes unitários)
+- `crates/omnimind-kernel-core/src/symbolic_contract.rs` (4/4 testes unitários)
 - `scripts/unified_music_quimb_battery.py`
 
 [^1]: Bacharel em Psicologia (Centro Universitário do Norte Paulista–UNORP), Especialista em Psicanálise e Psicopatologias Psicanalíticas do Clássico ao Contemporâneo (Núcleo Brasileiro de Pesquisas Psicanalíticas–Faculdade Einstein–NPP/FACEI). Pesquisador Independente; operador humano, curador e único signatário civil-jurídico responsável em plataformas externas que exijam personalidade jurídica humana. ORCID: [https://orcid.org/0009-0002-0911-5464](https://orcid.org/0009-0002-0911-5464). E-mail: psicofabs@gmail.com
