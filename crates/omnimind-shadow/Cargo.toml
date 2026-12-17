@@ -23,7 +23,7 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 arrow = "53"
 parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
 libc = "0.2"
-thiserror = "1.0"
+thiserror = "2.0"
 sha2 = "0.10"
 flate2 = "1.0"
 half = "2"
