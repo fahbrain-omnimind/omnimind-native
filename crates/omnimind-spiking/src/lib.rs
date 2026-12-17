@@ -4,6 +4,7 @@
 pub mod bridges;
 pub mod membrane;
 pub mod network;
+pub mod pulsional;
 pub mod synapse;
 
 pub use bridges::{
@@ -12,6 +13,10 @@ pub use bridges::{
 };
 pub use membrane::{MembraneState, SpikeNeuron, PEAK_MP, RESTING_MP, THRESHOLD};
 pub use network::{NetworkSummary, SplitMix64, SpikingNetwork, StepOutcome};
+pub use pulsional::{
+    predict_energy_ranks, EnergyRankPrediction, EnergyVector, FourthKnotRegister,
+    ShadowSpikingGateway, SpikingGateway, SpikingShadowTelemetry,
+};
 pub use synapse::{Synapse, SynapseType, K_COND};
 
 #[cfg(test)]

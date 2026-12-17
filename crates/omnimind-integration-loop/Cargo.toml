@@ -20,6 +20,8 @@ omnimind-consciousness = { path = "../omnimind-consciousness" }
 omnimind-workspace-core = { path = "../omnimind-workspace-core" }
 omnimind-kernel-core = { path = "../omnimind-kernel-core" }
 omnimind-affect = { path = "../omnimind-affect" }
+omnimind-spiking = { path = "../omnimind-spiking" }
+omnimind-music-resonance = { path = "../omnimind-music-resonance" }
 omnimind-vector = { path = "../omnimind-vector" }
 omnimind-admissibility = { path = "../omnimind-admissibility" }
 omnimind-dl-dyn = { path = "../../dlport/crates/omnimind-dl-dyn" }

@@ -1,0 +1,252 @@
+//! Energetic drive pole (Q_eta), 4th-knot (`sinthoma`) hysteresis register,
+//! energy-rank coupling predictions, and read-only `SpikingGateway` for
+//! shadow-mode integration into `omnimind-integration-loop`.
+
+use serde::{Deserialize, Serialize};
+
+use crate::bridges::{
+    BodySpeciesBridge, BodySpeciesOutput, BodySpeciesSnapshot, GlialVagusBridge,
+    GlialVagusOutput, GlialVagusSnapshot,
+};
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+pub struct EnergyVector {
+    pub rapl_norm: f64,
+    pub thermal_norm: f64,
+    pub pressure_norm: f64,
+    pub nociceptive: f64,
+}
+
+impl EnergyVector {
+    #[inline]
+    pub fn q_eta(&self) -> f64 {
+        (0.40 * self.rapl_norm.clamp(0.0, 1.0)
+            + 0.20 * self.thermal_norm.clamp(0.0, 1.0)
+            + 0.20 * self.pressure_norm.clamp(0.0, 1.0)
+            + 0.20 * self.nociceptive.clamp(0.0, 1.0))
+        .clamp(0.0, 1.0)
+    }
+}
+
+/// 4th-knot (`sinthoma`) singular hysteresis register decoupled from the INRC
+/// orbit, stabilizing register inconsistencies without overwriting INRC blocks.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FourthKnotRegister {
+    pub state: f64,
+    pub active: bool,
+    pub threshold_on: f64,
+    pub threshold_off: f64,
+}
+
+impl Default for FourthKnotRegister {
+    fn default() -> Self {
+        Self {
+            state: 0.0,
+            active: false,
+            threshold_on: 0.25,
+            threshold_off: 0.10,
+        }
+    }
+}
+
+impl FourthKnotRegister {
+    pub fn step(&mut self, drive_xi: f64, ego_zeta: f64, sublimation_lambda: f64, inconsistency: f64) -> f64 {
+        let tension = (drive_xi - ego_zeta).abs().max(inconsistency.abs());
+        if tension >= self.threshold_on {
+            self.active = true;
+        } else if tension <= self.threshold_off {
+            self.active = false;
+        }
+
+        if self.active {
+            self.state = (0.85 * self.state + 0.15 * (sublimation_lambda - 0.5 * inconsistency))
+                .clamp(-1.0, 1.0);
+        } else {
+            self.state *= 0.95;
+        }
+        self.state
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct EnergyRankPrediction {
+    pub q_eta: f64,
+    pub eff_rank_pred: f64,
+    pub mid_to_early_pred: f64,
+    pub chi_eff_pred: f64,
+}
+
+/// Computes coupled energy-rank predictions from basal energy `Q_eta` and mesh coupling.
+pub fn predict_energy_ranks(
+    energy: EnergyVector,
+    eff_rank_base: f64,
+    mid_to_early_base: f64,
+    chi_eff_base: f64,
+    mesh_coupling_xi: f64,
+    q_dissipated: f64,
+) -> EnergyRankPrediction {
+    let q_eta = energy.q_eta();
+    let lambda_rank = 0.25;
+    let mu_rank = 0.10;
+    let lambda_mid = 0.50;
+    let mu_mid = 0.18;
+    let lambda_chi = 0.25;
+    let mu_chi = 0.10;
+
+    let eff_rank_pred = (eff_rank_base * (1.0 - lambda_rank * q_eta) + mu_rank * mesh_coupling_xi).max(1.0);
+    let mid_to_early_pred =
+        (mid_to_early_base * (1.0 + lambda_mid * energy.thermal_norm.clamp(0.0, 1.0) + mu_mid * q_eta))
+            .max(0.1);
+    let delta_rank = (eff_rank_pred - eff_rank_base).abs();
+    let chi_eff_pred =
+        (chi_eff_base * (1.0 - lambda_chi * delta_rank).max(0.1) * (1.0 - mu_chi * q_dissipated.clamp(0.0, 1.0)))
+            .max(0.1);
+
+    EnergyRankPrediction {
+        q_eta,
+        eff_rank_pred,
+        mid_to_early_pred,
+        chi_eff_pred,
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SpikingShadowTelemetry {
+    pub glial_vagus: GlialVagusOutput,
+    pub body_species: BodySpeciesOutput,
+    pub sinthoma_state: f64,
+    pub sinthoma_active: bool,
+    pub energy_rank: EnergyRankPrediction,
+}
+
+/// Trait decoupling `omnimind-integration-loop` from concrete SNN implementations.
+pub trait SpikingGateway {
+    fn step_shadow(
+        &mut self,
+        glial_snap: GlialVagusSnapshot,
+        body_snap: BodySpeciesSnapshot,
+        energy: EnergyVector,
+        mesh_coupling_xi: f64,
+        inconsistency: f64,
+    ) -> SpikingShadowTelemetry;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ShadowSpikingGateway {
+    pub glial_vagus: GlialVagusBridge,
+    pub body_species: BodySpeciesBridge,
+    pub fourth_knot: FourthKnotRegister,
+}
+
+impl Default for ShadowSpikingGateway {
+    fn default() -> Self {
+        Self::new(42)
+    }
+}
+
+impl ShadowSpikingGateway {
+    pub fn new(seed: u64) -> Self {
+        Self {
+            glial_vagus: GlialVagusBridge::new(seed),
+            body_species: BodySpeciesBridge::new(seed ^ 0x9E37),
+            fourth_knot: FourthKnotRegister::default(),
+        }
+    }
+}
+
+impl SpikingGateway for ShadowSpikingGateway {
+    fn step_shadow(
+        &mut self,
+        glial_snap: GlialVagusSnapshot,
+        body_snap: BodySpeciesSnapshot,
+        energy: EnergyVector,
+        mesh_coupling_xi: f64,
+        inconsistency: f64,
+    ) -> SpikingShadowTelemetry {
+        let gv = self.glial_vagus.step(glial_snap);
+        let bs = self.body_species.step(body_snap);
+        let drive_xi = energy.q_eta();
+        let ego_zeta = gv.pause_code;
+        let sublimation_lambda = (1.0 - bs.immune_response).clamp(0.0, 1.0);
+        let sinthoma_state = self
+            .fourth_knot
+            .step(drive_xi, ego_zeta, sublimation_lambda, inconsistency);
+        let energy_rank = predict_energy_ranks(energy, 4.0, 2.0, 18.0, mesh_coupling_xi, drive_xi * 0.2);
+
+        SpikingShadowTelemetry {
+            glial_vagus: gv,
+            body_species: bs,
+            sinthoma_state,
+            sinthoma_active: self.fourth_knot.active,
+            energy_rank,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fourth_knot_hysteresis_activates_and_stabilizes() {
+        let mut reg = FourthKnotRegister::default();
+        assert!(!reg.active);
+        let s1 = reg.step(0.8, 0.2, 0.6, 0.5);
+        assert!(reg.active);
+        assert!(s1.abs() > 0.0);
+        // Drop tension below threshold_off -> deactivates and decays
+        let s2 = reg.step(0.2, 0.2, 0.6, 0.0);
+        assert!(!reg.active);
+        assert!(s2.abs() < s1.abs());
+    }
+
+    #[test]
+    fn energy_rank_prediction_tracks_q_eta_and_thermal_load() {
+        let calm = EnergyVector {
+            rapl_norm: 0.1,
+            thermal_norm: 0.1,
+            pressure_norm: 0.1,
+            nociceptive: 0.0,
+        };
+        let hot = EnergyVector {
+            rapl_norm: 0.9,
+            thermal_norm: 0.9,
+            pressure_norm: 0.8,
+            nociceptive: 0.5,
+        };
+        let p_calm = predict_energy_ranks(calm, 4.0, 2.0, 18.0, 0.3, 0.05);
+        let p_hot = predict_energy_ranks(hot, 4.0, 2.0, 18.0, 0.3, 0.20);
+        assert!(p_hot.eff_rank_pred < p_calm.eff_rank_pred);
+        assert!(p_hot.mid_to_early_pred > p_calm.mid_to_early_pred);
+        assert!(p_hot.chi_eff_pred < p_calm.chi_eff_pred);
+    }
+
+    #[test]
+    fn shadow_spiking_gateway_produces_valid_telemetry() {
+        let mut gw = ShadowSpikingGateway::new(42);
+        let tel = gw.step_shadow(
+            GlialVagusSnapshot {
+                mem_pressure: 0.6,
+                swap_ratio: 0.4,
+                t_variance: 120.0,
+                drift_from_baseline: 0.3,
+            },
+            BodySpeciesSnapshot {
+                drift_from_baseline: 0.3,
+                pressure: 0.4,
+                cpu_temp_c: 72.0,
+                similarity: 0.85,
+            },
+            EnergyVector {
+                rapl_norm: 0.6,
+                thermal_norm: 0.5,
+                pressure_norm: 0.6,
+                nociceptive: 0.2,
+            },
+            0.4,
+            0.3,
+        );
+        assert!(tel.energy_rank.q_eta > 0.0);
+        assert!(tel.sinthoma_active);
+    }
+}

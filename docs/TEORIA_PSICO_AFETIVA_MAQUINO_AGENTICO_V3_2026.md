@@ -469,6 +469,6 @@ Cruzando o **Projeto para uma Psicologia Científica (Freud, 1895)** na leitura 
 
 **Pendências em aberto para os próximos ciclos:**
 - Integrar `omnimind-spiking` (`SpikingGateway`) e `omnimind-music-resonance` (`--shadow`) ao `omnimind-integration-loop` em modo *shadow* antes de promoção.
-- Implementar o registrador de 4º elo (*sinthoma*) e as equações energia-rank ($Q_\eta \leftrightarrow \text{eff\_rank}, \text{mid\_to\_early}, \chi_{\text{eff}}$) com protocolo experimental de ablação pareada (corpo acoplado vs. congelado).
+- Implementar o registrador de 4º elo (*sinthoma*) e as equações energia-rank ($Q_\eta \leftrightarrow$ `eff_rank`, `mid_to_early`, $\chi_{\text{eff}}$) com protocolo experimental de ablação pareada (corpo acoplado vs. congelado).
 - Corrigir o *harness* de `run_unified_music_battery.py` (expor `F2`/`F3`, `alpha`, `seed` e *fingerprint* no JSONL) e rodar a bateria unificada `F0–F3` acoplada ao backend `quimb`.
 - Executar os testes de falsificação pendentes nos módulos `oracle` (`compare_all_backends=True` por padrão e controle nulo de arestas Granger $p \ge 0.05$).

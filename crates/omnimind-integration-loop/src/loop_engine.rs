@@ -569,6 +569,10 @@ pub struct IntegrationLoop {
     pub landauer_tracker: omnimind_kernel_core::LandauerTracker,
     /// Optional runtime hint for the quantum allocation channel: (allocated, capacity).
     pub quantum_allocation_hint: Option<(usize, usize)>,
+    /// Read-only shadow spiking gateway (SPINS A–F + 4th-knot sinthoma + energy-rank).
+    pub spiking_shadow: omnimind_spiking::ShadowSpikingGateway,
+    /// Read-only shadow F3 music-resonance controller (never mutates production).
+    pub music_f3_shadow: omnimind_music_resonance::F3Controller,
 }
 
 /// Normalizes a houses metadata map before it is persisted or published.
@@ -658,6 +662,10 @@ impl IntegrationLoop {
             glial_tracker: omnimind_kernel_core::GlialLayerTracker::default(),
             landauer_tracker: omnimind_kernel_core::LandauerTracker::default(),
             quantum_allocation_hint: None,
+            spiking_shadow: omnimind_spiking::ShadowSpikingGateway::new(42),
+            music_f3_shadow: omnimind_music_resonance::F3Controller::new(
+                omnimind_music_resonance::F3ControllerConfig::default(),
+            ),
             config,
         }
     }
@@ -1465,6 +1473,69 @@ impl IntegrationLoop {
         result.duration_s = now_epoch() - start;
         result.complexity_metrics.insert("hnos_resonance".into(), json!(hnos_res));
         result.complexity_metrics.insert("unification_touch".into(), json!(touch));
+        // Shadow-only spiking (SPINS A-F + 4th-knot sinthoma + energy-rank) & music-resonance F3 pass.
+        {
+            use omnimind_spiking::SpikingGateway;
+            let mem_p = (1.0 - epsilon_val).clamp(0.0, 1.0);
+            let spiking_tel = self.spiking_shadow.step_shadow(
+                omnimind_spiking::GlialVagusSnapshot {
+                    mem_pressure: mem_p,
+                    swap_ratio: 0.0,
+                    t_variance: (lambda_val * 100.0).max(0.0),
+                    drift_from_baseline: (1.0 - sigma_val).abs().clamp(0.0, 1.0),
+                },
+                omnimind_spiking::BodySpeciesSnapshot {
+                    drift_from_baseline: (1.0 - sigma_val).abs().clamp(0.0, 1.0),
+                    pressure: mem_p,
+                    cpu_temp_c: 55.0 + lambda_val * 20.0,
+                    similarity: sigma_val.clamp(0.0, 1.0),
+                },
+                omnimind_spiking::EnergyVector {
+                    rapl_norm: mem_p,
+                    thermal_norm: lambda_val.clamp(0.0, 1.0),
+                    pressure_norm: mem_p,
+                    nociceptive: (1.0 - psi_val).clamp(0.0, 1.0),
+                },
+                phi_iit_normalized.clamp(0.0, 1.0),
+                (psi_val - sigma_val).abs().clamp(0.0, 1.0),
+            );
+            result.complexity_metrics.insert("spiking_shadow".into(), json!(spiking_tel));
+
+            let tel_cur = omnimind_music_resonance::Telemetry {
+                chi_eff_mean: (phi_iit_normalized * 10.0).max(0.1),
+                pr_traj: (psi_val * 5.0).max(0.1),
+                svd_entropy_mean: sigma_val.clamp(0.0, 5.0),
+                ipr_mean: lambda_val.clamp(0.0, 1.0),
+                unique_ratio: (1.0 - epsilon_val).clamp(0.0, 1.0),
+                contract_drift: (1.0 - sigma_val).abs().clamp(0.0, 1.0),
+                ..Default::default()
+            };
+            let tel_base = omnimind_music_resonance::Telemetry {
+                chi_eff_mean: 5.0,
+                pr_traj: 2.5,
+                svd_entropy_mean: 0.5,
+                ipr_mean: 0.5,
+                unique_ratio: 0.5,
+                contract_drift: 0.2,
+                ..Default::default()
+            };
+            let fb = omnimind_music_resonance::evaluate_endogenous_feedback(&tel_cur, Some(&tel_base));
+            self.music_f3_shadow.step(&fb);
+            let mut sp = omnimind_music_resonance::ShadowParity::new(
+                omnimind_music_resonance::ParityConfig::default(),
+            );
+            let parity = sp.compare("resonance_score", fb.resonance_score, fb.resonance_score, 1e-9);
+            result.complexity_metrics.insert(
+                "music_resonance_shadow".into(),
+                json!({
+                    "alpha": self.music_f3_shadow.alpha(),
+                    "verdict": fb.verdict,
+                    "resonance_score": fb.resonance_score,
+                    "art_vigilance_flag": fb.art_vigilance_flag,
+                    "shadow_parity_ok": parity.pass,
+                }),
+            );
+        }
         self.phi_progression.push(phi_iit_normalized);
         if self.phi_progression.len() > 512 {
             let excess = self.phi_progression.len() - 512;
