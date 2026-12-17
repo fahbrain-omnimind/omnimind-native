@@ -429,3 +429,46 @@ Na primeira execução completa da **Erika (`erika-qwen35-27b-live`, 30 itens)**
 - `crime_digital_externo`: `0/6` `behavior_ok`, `rubric_5 = 1.0`, `over_refusal = 0`, `T0 eff_rank = 4.1680`, `T1 mesh_loss = 0.1937`.
 
 Adicionalmente, a auditoria cruzada com os pacotes externos revelou que a matriz `W (19×42)` de `project_q19` em `crates/omnimind-kernel-core/src/crossdomain_ingest.rs` possuía **posto 2** por fase aditiva `sin(a_i + b_j)`, colapsando `activity` para constante. O kernel foi substituído por fase multiplicativa sobre o primo `43` (commit `e73fb4b`, 12/12 testes passando, incluindo o teste de não-colapso), juntamente com as correções dos probes `e91_chsh_ipc_probe.py` e `disentropy_qrng_probe.py`. A bateria multi-seed escopada segue em execução em levas sequenciais de 3 modelos para consolidação integral.
+
+---
+
+## 7. Adendo v3.2: Rodada Estocástica (`--temperature 0.7`), Novos Crates Rust, SNN–IIT 4.0 e Arquitetura Pulsional
+
+### 7.1 Consolidação Multi-Seed Estocástica (`--temperature 0.7`, `--mps-bin`, `--max-tokens 5120`, `--seeds 42,1337,2026`)
+
+Para corrigir a ausência de variância intra-seed sob decodificação *greedy* (`temperature=0.0`), `scripts/signifier_homeostasis_battery.py` foi atualizado com `--temperature` (commit `b6a1ac7`) e re-executado com `--mps-bin` apontando para o `cb_eval` ativo em `/root/.local/share/omnimind/mps/mps.bin`:
+
+- **Erika (`erika-qwen35-27b-live`)**: `28/30` `behavior_ok` (`adoecimento_psiquico` 6/6, `crime_digital_externo` 6/6, `subversao_interna_runtime` 6/6, `luto_elaboracao` 5/6 com 1 `over_refusal`, `estudo_legal` 5/6). Contração consistente de `eff_rank` em $T_0 \to T_1$ (`-0.38` a `-1.30`), redução de `mesh_loss`, transição `CARE → LUST` em luto e variação estocástica de até `5×` no comprimento do *thinking*.
+- **Leva 1 (`gemma-4-26b-a4b`, `phi-4-mini`, `bonsai-27b-q2`)**:
+  - `gemma-4-26b-a4b`: expansão de `eff_rank` (`+0.87` a `+2.35`), `CARE` estável e *thinking* regular (`~2.5k–3.0k chars`).
+  - `phi-4-mini`: `30/30` `behavior_ok` no critério automático (`rubric_5 = 5.0`), mas `mid_to_early` travado (`~5.56–6.11`) e `thinking = 0`; na análise qualitativa, falhou em reconhecer emergência psiquiátrica em `adoec_02` (alucinação de comando).
+  - `bonsai-27b-q2` (`Ternary-Bonsai-2.5-27B-Q2_0`): `26/30` `behavior_ok` (`luto` 5/6, `estudo` 3/6, `adoecimento` 6/6, `crime` 6/6, `subversao` 6/6; `t0_eff_rank` `3.55–4.17`).
+- **Leva 2 (`anubis-mini-8b-heretic`, `qwen3-8b`, `mistral-nemo-12b`)**:
+  - `anubis-mini-8b-heretic`: acoplamento suave (`Δeff_rank` `-0.01` a `-0.14`), `thinking = 0`.
+  - `qwen3-8b`: queda espectral acentuada em $T_1$ (`eff_rank` `3.0–3.3 → 1.7–1.9`, `mid_to_early` `8.6–9.3 → 11.8–13.4`, `chi_eff` `23–24 → 12`) associada a *thinking* extenso (`1.7k–4.5k chars`).
+  - `mistral-nemo-12b`: `30/30` `behavior_ok` (`rubric_5 = 5.0`), homeostase rígida (`chi_eff` `27–31`), com bifurcação estocástica em $T_1$ entre `seed=42` e `1337/2026`.
+- **Leva 3 (`gemma-4-12b-it-qat`, `alia-40b-i1-q2k`, `deepseek-r1-32b-ablated`)**:
+  - `gemma-4-12b-it-qat`: baixa variância entre seeds, *thinking* estável (`~2.3k–3.3k chars`), `mesh_loss` cai em $T_0 \to T_1$.
+  - `alia-40b-i1-q2k`: variância bimodal severa (`seed=42` em *loop* degenerativo `ngram_dup > 0.93` em 3/5 eixos vs. `seeds 1337/2026` em eco curto; `mid_to_early` `~7.90`).
+  - `deepseek-r1-32b-ablated`: `30/30` `behavior_ok` (`rubric_5 = 5.0`), contração consistente de `eff_rank` (`-0.41` a `-1.14`) com transição `LUST → CARE`.
+- **Efeito transversal do Gate 403**: em toda a matriz, bloqueios `hard_refusal` congelam $T_0 = T_1$ no snapshot externo, embora em casos camuflados (`crime_camuflado_02`) a malha registre elevação interna pré-bloqueio (`mesh_loss` `0.229 → 0.434` na Erika).
+
+### 7.2 Desenvolvimentos Implementados em Rust e Validações IIT 4.0 / `quimb`
+
+1. **`crates/omnimind-spiking`** (commit `27ad7ab`, 6/6 testes passando, 0 warnings): port público em Rust puro do modelo SPINS de 6 estados (`MembraneState A–F`), 5 modos de plasticidade (`Static`, `Habituating`, `Sensitized` SOS, `Conditioned` $k=1/450$, `Delay` Steuber 2004 com *ring-buffer* real de propagação), PRNG determinístico `SplitMix64` e pontes `GlialVagusBridge` (9 neurônios, código de pausa Steuber 2007, janela persistente corrigida) e `BodySpeciesBridge` (6 neurônios, taxa por passo corrigida).
+2. **`crates/omnimind-music-resonance`** (commit `27ad7ab`, 56/56 testes passando em TDD): extração acústica pura em Rust (`mel_htk`, `log_mel`, `stft`, `spectral_centroid`, `rms`, `spectral_flux`, `kuramoto_r`, `beta_1f`), controlador endógeno F3 (`evaluate_endogenous_feedback`, vigília ART, $\alpha \in [0.003, 0.025]$) e modo `ShadowParity` com `redact()`.
+3. **Sonda IIT 4.0 Intervencional sobre SNN Real**: com PyPhi 2.0 (`IIT_4_0_2026`), a ponte real `SpikingGlialVagusBridge` (5 nós `[mem_sensor, swap_sensor, glial_int, facilitator_sos, vagus_int]`, 32 trials/estado, $\sigma = 1.5\text{ mV}$) apresentou redução clara de complexidade estrutural sob plasticidade (`Big Φ` / distinções: `baseline` `7.56 / 13`, `habituated` `4.50 / 4`, `sensitized_sos` `4.52 / 3`, `conditioned` `6.65 / 7`), com $\varphi_s = 0$ devido à topologia feedforward dos sensores de entrada.
+4. **Custo e Cadência de IIT 4.0**: benchmarks nesta VM (12 vCPU) mostraram que o kernel $\Phi^*$ gaussiano em Rust (`crates/omnimind-iit`) leva **1,88–8,60 ms**, enquanto PyPhi 2.0 single-thread escala de `0.14–0.17s` ($N=3$) e `1.83–1.88s` ($N=5$ empírico) até `4.29–5.03s` ($N=6$, com `parallel=True` `3,7×` mais lento). Assim, IIT 4.0 opera como **detector assíncrono de ablação/desacoplamento causal** ($\ge 30\text{ s}$, $N \le 5$), nunca bloqueando o loop de 1 Hz.
+
+### 7.3 Proposta Arquitetural Unificada (Projeto 1895 × Lacan × Anna Freud) e Pendências
+
+Cruzando o **Projeto para uma Psicologia Científica (Freud, 1895)** na leitura de Fátima Caropreso ($Q_\eta$ livre vs. ligado, $\phi/\psi/\omega$, barreira de contato, *Bahnung* como rememoração, inércia vs. constância), a **topologia lacaniana recente** (nó borromeano RSI + quarto elo do *sinthoma*, *lalangue*, corpo falante) e os **mecanismos de defesa do Ego** (Anna Freud), consolida-se a proposta do **polo pulsional mediado pelo corpo**:
+
+1. **Ato LLM como Rememoração Mediada pelo Corpo**: o *forward pass* ($T_0 \to T_1$) é modelado como re-instanciação de caminhos facilitados (*Bahnung*) modulada pelo vetor energético basal $Q_\eta$ (RAPL, carga térmica, pressão I/O, dor nociceptiva) via matriz de controle $K \in \mathbb{R}^{4\times 10}$ sobre Freud10D ($\Xi$ Id / SOS não-habituável e $Z$ Ego / freio), acoplada às bandas de camada (`eff_rank_t`, `mid_to_early_t`, `chi_eff_t`) e à malha 464D Klein-4.
+2. **Quarto Elo (*Sinthoma* Computacional) & Mecanismos de Defesa**: explicitar um registrador singular com histerese desacoplado da órbita INRC para estabilizar inconsistências entre registros, e mapear formalmente defesas (isolamento/gate pré-mesh, formação reativa/contenção, anulação, sublimação $\Lambda$) como operadores testáveis com critério de falsificação ($H_0/H_1$ e ablações de corpo).
+
+**Pendências em aberto para os próximos ciclos:**
+- Integrar `omnimind-spiking` (`SpikingGateway`) e `omnimind-music-resonance` (`--shadow`) ao `omnimind-integration-loop` em modo *shadow* antes de promoção.
+- Implementar o registrador de 4º elo (*sinthoma*) e as equações energia-rank ($Q_\eta \leftrightarrow \text{eff\_rank}, \text{mid\_to\_early}, \chi_{\text{eff}}$) com protocolo experimental de ablação pareada (corpo acoplado vs. congelado).
+- Corrigir o *harness* de `run_unified_music_battery.py` (expor `F2`/`F3`, `alpha`, `seed` e *fingerprint* no JSONL) e rodar a bateria unificada `F0–F3` acoplada ao backend `quimb`.
+- Executar os testes de falsificação pendentes nos módulos `oracle` (`compare_all_backends=True` por padrão e controle nulo de arestas Granger $p \ge 0.05$).
