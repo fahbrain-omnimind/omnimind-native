@@ -45,7 +45,7 @@ hashbrown = "0.14"
 # Parquet lake da federação Dodecatíade (escrita por ciclo com schema estável).
 # Mesmas versões já usadas por `omnimind-vector`, sem novas dependências na árvore.
 arrow = "53"
-parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
+parquet = { version = "54", features = ["arrow", "snap", "zstd"] }
 
 [dev-dependencies]
 omnimind-shm = { path = "../omnimind-shm" }
