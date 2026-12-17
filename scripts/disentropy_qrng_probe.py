@@ -56,13 +56,10 @@ def pair_probabilities(bits: np.ndarray) -> np.ndarray:
 
 def disentropy(bits: np.ndarray, q: float = 1.0) -> float:
     p = pair_probabilities(bits)
-    # D = -sum W_q(p_i)
-    s = 0.0
-    for pi in p:
-        if pi <= 0:
-            continue
-        s += lambert_tsallis_w(q, float(pi))
-    return float(-s)
+    if abs(q - 1.0) < 1e-12:
+        return float(-sum(float(pi) * math.log2(float(pi)) for pi in p if pi > 0))
+    # Tsallis generalized entropy for q != 1: (1 - sum(p_i^q)) / (q - 1)
+    return float((1.0 - sum(float(pi) ** q for pi in p if pi > 0)) / (q - 1.0))
 
 
 def make_bits(n: int, p_one: float, seed: int) -> np.ndarray:
@@ -93,7 +90,7 @@ def main() -> int:
     db2 = disentropy(biased2, args.q)
     runtime = audit_bytes()
 
-    falsification_ok = (du < db1) and (du < db2)
+    falsification_ok = (du > db1) and (db1 > db2)
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     payload = {

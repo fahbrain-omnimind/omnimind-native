@@ -31,9 +31,8 @@ from path_safety import default_audit_dir
 
 
 def _singlet_corr(theta_a: float, theta_b: float) -> float:
-    # For |Psi-> singlet measured along planar angles theta_a, theta_b:
-    # E(a, b) = -cos(2*(theta_a - theta_b)) when using polarizer angles,
-    # or -cos(theta_a - theta_b) for Bloch-sphere spin-1/2 directions.
+    # For |Psi-> singlet measured along Bloch-sphere spin-1/2 directions theta_a, theta_b:
+    # E(a, b) = -cos(theta_a - theta_b).
     return -math.cos(theta_a - theta_b)
 
 

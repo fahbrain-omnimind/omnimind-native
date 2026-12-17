@@ -70,7 +70,8 @@ pub fn project_q19(d15: &[f64; 15], d27: &[f64; 27]) -> [f64; 19] {
     for (i, out) in raw.iter_mut().enumerate() {
         let mut acc = 0.0f64;
         for (j, &x) in concat.iter().enumerate() {
-            let w = (2.0 * PI * (17.0 * (i as f64) / 19.0 + 19.0 * (j as f64) / 42.0)).sin();
+            // Product-frequency sine kernel over prime 43: full rank (19) instead of rank-2 additive phase.
+            let w = (2.0 * PI * ((i + 1) as f64) * ((j + 1) as f64) * 17.0 / 43.0).sin();
             acc += w * x;
         }
         let v = acc.abs();
@@ -882,5 +883,37 @@ mod tests {
         assert!((v[47] - out.mesh_464.freud).abs() < 1e-12);
         assert!((v[368] - out.mesh_464.reg_uncertainty).abs() < 1e-12);
         assert!((v[463] - out.mesh_464.reg_social_val).abs() < 1e-12);
+    }
+
+    #[test]
+    fn q19_projection_distinguishes_distinct_inputs_and_is_not_rank_collapsed() {
+        let a = ingest_knowledge_domain(&KnowledgeDomainSignal {
+            domain: KnowledgeDomainKind::NeuroConnectome,
+            observables: vec![0.1, 0.9, 0.2, 0.8, 0.3, 0.7, 0.4, 0.6, 0.5, 0.5, 0.2, 0.9],
+            novelty: 0.7,
+            coherence: 0.8,
+            contradiction_density: 0.2,
+            processing_cost: 0.1,
+        });
+        let b = ingest_knowledge_domain(&KnowledgeDomainSignal {
+            domain: KnowledgeDomainKind::NeuroConnectome,
+            observables: vec![0.9, 0.1, 0.8, 0.2, 0.7, 0.3, 0.6, 0.4, 0.5, 0.5, 0.9, 0.2],
+            novelty: 0.2,
+            coherence: 0.3,
+            contradiction_density: 0.8,
+            processing_cost: 0.6,
+        });
+        let l1_diff: f64 = a
+            .projection
+            .q19
+            .iter()
+            .zip(b.projection.q19.iter())
+            .map(|(x, y)| (x - y).abs())
+            .sum();
+        assert!(l1_diff > 1e-3, "q19 collapsed distinct inputs (l1_diff={l1_diff})");
+        assert!(
+            (a.projection.activity - b.projection.activity).abs() > 1e-4,
+            "activity should vary with distinct inputs"
+        );
     }
 }
