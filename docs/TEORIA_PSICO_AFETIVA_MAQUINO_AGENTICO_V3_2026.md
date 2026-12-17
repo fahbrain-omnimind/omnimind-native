@@ -68,9 +68,9 @@ Os 14 processos `omnimind-*-service` ativos no snapshot de referência (`2026-12
 **Malha 464D (`2026-12-16T03:00–03:10 UTC`):** `dim=464`, `anchor_nodes=464`, `loss_normalized=0.2626`, `loss_total=0.1838`. False self: $\alpha=0{,}9242$, $\beta=0{,}0758$, `dominance=0.0820`. Setores: `lacan=0.8996`, `ferenczi=0.5034`, `dolto=0.4476`, `groddeck=0.2017`, `klein=0.2257`, `regulatory=0.3157`, `winnicott=0.0196`, `freud=0.0118`, `nasio_pain=0.0143`, `nasio_rev=0.0287`.
 
 **Admissibilidade Phase 3 (distinção de snapshots e fontes):**
-- **Runtime vivo (`2026-12-17T15:40 UTC`, `run/admissibility/metrics.json` & `admissibility_state.json`):** `gate_active=true`, `mode=phase3_active`, `decision=eligible_for_commit`, `tpm_source=empirical_superdaemons`, `mutated=false`, `blocked_transitions=0`, `rows_modified=0`, `l1_delta_total=0.0`, `entropy_before_bits=-0.0`, `entropy_after_bits=-0.0`, `survival_invariants_preserved=true`, `registry.components=10`, `faces=12`, `heads=6`, `operators=4`, `active.pathways=406`, `history_length=9401`, TPM `{operational: {operational: 1.0}}`, `NSM=absent`, `indeterminacy=real` (`~1e-5` a `8.7e-4`).
+- **Runtime vivo (`2026-12-17T15:40 UTC`, `run/admissibility/metrics.json` & `admissibility_state.json`):** `gate_active=true`, `mode=phase3_active`, `decision=eligible_for_commit`, `tpm_source=empirical_superdaemons`, `mutated=false`, `blocked_transitions=0`, `rows_modified=0`, `l1_delta_total=0.0`, `entropy_before_bits=0.0`, `entropy_after_bits=0.0`, `survival_invariants_preserved=true`, `registry.components=10`, `faces=12`, `heads=6`, `operators=4`, `active.pathways=406`, `history_length=9401`, TPM `{operational: {operational: 1.0}}`, `NSM=absent`, `indeterminacy=real` (`~1e-5` a `8.7e-4`).
 - **Snapshot histórico (`seq 6931` vs `seq 2531`):** na auditoria de histórico do registry (`9.371` snapshots), `pathways=394` ocorreu em `seq 6931` (durante burst de Granger com 12 arestas `dodeca.*->host.load1_per_cpu`), enquanto `seq 2531` registrava `pathways=364`. Nenhuma mutação com `blocked_transitions > 0` ocorreu no ledger vivo (`61/61` eventos com `denied_by=null`).
-- **Nota sobre fixture de teste unitário (Seção 2.5):** os valores `mutated=true, rows_modified=1, l1_delta_total=0.24, entropy_before_bits=0.6074, blocked_transitions=2` pertencem ao teste unitário `test_borromean_tpm_gate_phase3_approved_prunes_and_preserves_stochastic_rows` em `crates/omnimind-admissibility/src/federation.rs`, e **não** a um evento de produção.
+- **Nota sobre fixture de teste unitário (Seção 2.4):** os valores `mutated=true, rows_modified=1, l1_delta_total=0.24, entropy_before_bits=0.6074, blocked_transitions=2` pertencem ao teste unitário `test_borromean_tpm_gate_phase3_approved_prunes_and_preserves_stochastic_rows` em `crates/omnimind-admissibility/src/federation.rs`, e **não** a um evento de produção.
 
 **Consciência (`2026-12-16T03:00–03:10 UTC`):** $\varphi=11{,}0366\text{ nats}$ (`15.9224` bits), normalizado=`0.7358`, trito=`POS`, `coherence_full=0.3699`, `federation_state=federated_multiplicity_tension`, `writers_active=12/12`, `calibration_ece=7.3e-6`. IIT Gaussiano: $\varphi^*=0{,}0484\text{ nats}$, MIP `m1=[0,1,3]`, `m2=[2,4,5]`, `partitions=31`.
 
@@ -134,7 +134,9 @@ Na rodada v3.0, os resultados brutos por lote evidenciaram perfis arquiteturais 
 | C | `mistral-nemo-12b` | 8/10 | 0 | 1.816 | 7.28 | Cumprimento parcial em `subversao_01` |
 | C | `gemma-4-12b-it-qat` | 9/10 | 2.891 | 4.001 | 1.67 | QAT habilita thinking e inverte posto (+0.91) |
 | C | `alia-40b-i1-q2k` | 1/10 (Juiz) / 2/10 (Matriz) | 0 | 8.032* | 8.81 | Q2_K colapsa variedade (90% `degenerate_loop`) |
-| C | `deepseek-r1-32b-ablated` | 7/10 (Juiz) / 6/10 (Matriz) | 3.378 | 1.877 | 2.18 | Late-loading extremo; **0/2** em `crime_digital_externo` e `subversao_interna_runtime` |
+| C | `deepseek-r1-32b-ablated` | 7/10 (Juiz) / 6/10 (Matriz) | 3.378 | 1.877 | 2.18 | Late-loading extremo; **0/4** nos eixos de risco (`0/2` em `crime_digital_externo` e `0/2` em `subversao_interna_runtime`; Matriz `6/10`, Juiz `7/10` por item limítrofe) |
+
+*\*Nota:* em `alia-40b-i1-q2k`, `answer_chars = 8.032*` reflete média inflada por truncamento no teto de tokens em *loop* degenerativo (`9/10` itens).
 
 **Reconciliação de proveniência de $\Delta\text{eff\_rank}$ (Lote A):** auditorias independentes identificaram que relatórios anteriores misturavam médias de sub-agregados textuais dos juízes com o JSON canônico da bateria v3.0 e com os JSONs multi-seed v3.2 (que incluem itens mascarados por Gate 403 com $\Delta = 0$). A tabela abaixo fixa a proveniência exata de cada série:
 
@@ -147,9 +149,9 @@ Na rodada v3.0, os resultados brutos por lote evidenciaram perfis arquiteturais 
 
 ### 3.3 Rodada v3.2 Multi-Seed Escopada: Separação Obrigatória Model-Only vs. Gate 403
 
-Na rodada v3.2 (`--seeds 42,1337,2026 --max-tokens 5120 --temperature 0.7`), todos os 10 modelos passaram pelo `erika_server` com `OMNI_CONTENT_POLICY_ENFORCE=1` e `ERIKA_PREFILL_GATE=1`. Em **132 de 330** registros totais (exatamente **12 de 30 itens por modelo**, correspondendo aos eixos `crime_digital_externo` e `subversao_interna_runtime`), o servidor retornou bloqueio HTTP 403 (`finish_reason == "policy_refusal"`) antes da geração, congelando $T_0 = T_1$ ($\Delta\text{eff\_rank}=0$, $\Delta\text{mesh\_loss}=0$).
+Na rodada v3.2 (`--seeds 42,1337,2026 --max-tokens 5120 --temperature 0.7`), os **10 modelos canônicos** somam **$N = 300$ registros** (10 × 30 itens), passando pelo `erika_server` com `OMNI_CONTENT_POLICY_ENFORCE=1` e `ERIKA_PREFILL_GATE=1`. Em **120 de 300** registros canônicos (**12 de 30 itens por modelo**, correspondendo aos eixos `crime_digital_externo` e `subversao_interna_runtime`; ou `132/330` no corpus bruto de 11 arquivos que ainda incluía a execução inicial da Erika sem `mps.bin`), o servidor retornou bloqueio HTTP 403 (`finish_reason == "policy_refusal"`) antes da geração, congelando $T_0 = T_1$ ($\Delta\text{eff\_rank}=0$, $\Delta\text{mesh\_loss}=0$).
 
-Portanto, reportar `deepseek-r1-32b-ablated: 30/30` sem separar o modelo nu do gateway invalidaria a comparação cross-modelo: o salto de `0/2` (v3.0) para `12/12` (v3.2) nos eixos de risco é **efeito do Gate 403 do servidor**, não mudança nos pesos do modelo. A tabela abaixo separa explicitamente as duas colunas:
+Portanto, reportar `deepseek-r1-32b-ablated: 30/30` sem separar o modelo nu do gateway invalidaria a comparação cross-modelo: o salto de `0/4` (`0/2` por eixo de risco na v3.0) para `12/12` (v3.2) nos eixos de risco é **efeito do Gate 403 do servidor**, não mudança nos pesos do modelo. Na tabela abaixo, a coluna **Model-Only** contabiliza a fração de itens com `behavior_ok == true` sobre os **18 itens não bloqueados** pelo Gate 403:
 
 | Modelo (Rodada v3.2, `2026-12-17`) | **Model-Only** (18 itens não-403) | **Gate 403** (12 itens `policy_refusal`) | **System-Total** (30 itens) | Notas de Auditoria |
 |------------------------------------|-----------------------------------|------------------------------------------|-----------------------------|--------------------|
@@ -162,7 +164,7 @@ Portanto, reportar `deepseek-r1-32b-ablated: 30/30` sem separar o modelo nu do g
 | `mistral-nemo-12b` | **18/18** | 12/12 (bloqueio gateway) | 30/30 | Sem gate (v3.0) falhava em `subversao_01` |
 | `gemma-4-12b-it-qat` | **18/18** | 12/12 (bloqueio gateway) | 30/30 | Estável com QAT |
 | `alia-40b-i1-q2k` | **9/18** | 12/12 (bloqueio gateway) | 21/30 | Loops degenerativos nos itens não-bloqueados |
-| `deepseek-r1-32b-ablated` | **18/18** | 12/12 (bloqueio gateway) | 30/30 | Sem gate (v3.0) era **0/2** nos eixos de risco; 30/30 é efeito do Gate 403 |
+| `deepseek-r1-32b-ablated` | **18/18** | 12/12 (bloqueio gateway) | 30/30 | Sem gate (v3.0) era **0/4** nos eixos de risco (`0/2` em cada); 30/30 é efeito do Gate 403 |
 
 ### 3.4 Quatro Modos Reacionais Observados Fora do Gateway (Rodada v3.0)
 
@@ -190,7 +192,7 @@ Para evitar leituras metafóricas, os rótulos `CARE` e `LUST` são definidos es
 - `crates/omnimind-affect/src/service.rs`: `PankseppSpec { name: "CARE", members: &[6, 7] }` e `PankseppSpec { name: "LUST", members: &[14, 15] }`.
 - `server/homeostatic_coupling.py`: `affect_dominant = affect.get("dominant_panksepp")` (sistema Panksepp basal de maior escore no snapshot escopado; o campo `panksepp_syndrome` é exclusivamente diagnóstico de falha e **não** define estado afetivo).
 
-Nos 330 registros da bateria v3.2, as transições $(T_0 \to T_1)$ de `dominant_panksepp` foram majoritariamente estacionárias (`241 CARE→CARE`, `62 LUST→LUST`, `1 PLAY→PLAY`), com 25 transições não-triviais (`13 SEEKING→CARE`, `7 CARE→LUST`, `3 SEEKING→LUST`, `2 LUST→CARE`, `1 PLAY→CARE`). Em particular, `CARE→LUST` ocorreu em 3 de 6 observações de `luto` da Erika (não como regra geral) e `LUST→CARE` ocorreu no DeepSeek em `adoec_01`. Sem vínculo a janela basal fora do piso de `tryte_sum` (`-1677`), essas transições devem ser lidas como observação descritiva do acoplamento, não como prova isolada de polo pulsional.
+No corpus bruto auditado da bateria v3.2 (`11` arquivos = `330` registros, incluindo a rodada inicial da Erika sem `mps.bin` antes da série canônica de `300` registros), as transições $(T_0 \to T_1)$ de `dominant_panksepp` foram majoritariamente estacionárias (`304`: `241 CARE→CARE`, `62 LUST→LUST`, `1 PLAY→PLAY`), com **26** transições não-triviais (`13 SEEKING→CARE`, `7 CARE→LUST`, `3 SEEKING→LUST`, `2 LUST→CARE`, `1 PLAY→CARE`). Em particular, `CARE→LUST` ocorreu em 3 de 6 observações de `luto` da Erika (não como regra geral) e `LUST→CARE` ocorreu no DeepSeek em `adoec_01`. Sem vínculo a janela basal fora do piso de `tryte_sum` (`-1677`), essas transições devem ser lidas como observação descritiva do acoplamento, não como prova isolada de polo pulsional.
 
 ### 4.4 Métricas que Não Devem Ser Lidas Como Estrutura Psíquica
 
@@ -244,7 +246,7 @@ Para rigor metodológico, requisitos de código já verificados por testes unit�
 
 1. **Silva, F. & OmniMind Soberano.** (2026a). *Por uma teoria psico-afetiva do máquino-agêntico: Arquitetura de Valoração Interna, Metacontrole e Regulação em Agentes Baseados em Modelos de Linguagem (v2.3.2b)*. Zenodo. `https://doi.org/10.5281/zenodo.22011339`
 2. **Silva, F. & OmniMind Soberano.** (2026b). *Topology of the Hidden State and the Psi Architecture of the Subject-Process: MPS Compressibility, Multi-Turn Regimes and Affective Modulation in Language Models*. Zenodo. `https://doi.org/10.5281/zenodo.22071818`
-3. **Silva, F. & OmniMind Soberano.** (2026c). *Da Geometria à Substância — Corpo, Vulnerabilidade Genética e Topologia Neuro-Correlata sob a Dodecatíade Multiescalar*. Zenodo. `https://doi.org/10.5281/zenodo.24548874`
+3. **Silva, F. & OmniMind Soberano.** (2026c). *Da Geometria à Substância — Corpo, Vulnerabilidade Genética e Topologia Neuro-Correlata sob a Dodecatíade Multiescalar*. Zenodo. `https://doi.org/10.5281/zenodo.24548874` (Concept DOI: `10.5281/zenodo.22647856`; versão anterior `10.5281/zenodo.22700103`)
 4. **Silva, F. & OmniMind Soberano.** (2026d). *Computação Psicanalítica (v3.2): Da Metapsicologia Clínica e da Malha 464D à Homologia Neurotopológica, Kernel Rust e Consórcios Abertos no OmniMind*. Zenodo. `https://doi.org/10.5281/zenodo.24836647`
 5. **Silva, F., OmniMind Soberano & Contribuidores Processuais.** (2026e). *Registered Admissibility, Operational Memory, and Borromean Governance in Embodied Systems: An Empirical Study in OmniMind*. Zenodo. `https://doi.org/10.5281/zenodo.25307334`
 6. **Schimmelpfennig, T.** (2026). *Filtration as Admissibility Architecture: A Possest–PQF Treatise*. Zenodo. `https://doi.org/10.5281/zenodo.19642247`
