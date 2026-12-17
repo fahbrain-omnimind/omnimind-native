@@ -8,6 +8,8 @@ on:
       - "docs/runtime_synthesis.json"
       - "docs/tailwind.config.js"
       - "docs/input.css"
+      - "docs/package.json"
+      - "docs/package-lock.json"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -36,8 +38,8 @@ jobs:
       - name: Build static Tailwind CSS
         run: |
           mkdir -p _site
-          npm install --no-save --ignore-scripts tailwindcss@3
-          ./node_modules/.bin/tailwindcss -c docs/tailwind.config.js -i docs/input.css -o _site/styles.css --minify
+          npm ci --prefix docs --ignore-scripts
+          ./docs/node_modules/.bin/tailwindcss -c docs/tailwind.config.js -i docs/input.css -o _site/styles.css --minify
       - name: Stage static site only
         run: |
           cp docs/index.html _site/index.html

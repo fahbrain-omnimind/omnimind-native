@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -76,18 +77,25 @@ def _f3_adapt_alpha(alpha: float, resonance_score: float) -> tuple[float, str]:
 
 
 def main() -> int:
+    default_audits = Path(os.environ.get("OMNIMIND_AUDITS_DIR", str(Path.home() / ".local/share/omnimind/audits")))
     ap = argparse.ArgumentParser(description="Unified F0-F3 Music + Quimb MPS Battery")
     ap.add_argument("--regimes", default="F0,F1,F2,F3")
     ap.add_argument("--alphas", default="0.005,0.008,0.012")
     ap.add_argument("--seeds", default="42,1337,2026")
-    ap.add_argument("--out-jsonl", default="/root/.local/share/omnimind/audits/unified_music_f0_f3_quimb_trials.jsonl")
+    ap.add_argument("--out-jsonl", default=str(default_audits / "unified_music_f0_f3_quimb_trials.jsonl"))
     args = ap.parse_args()
 
     regimes = [r.strip() for r in args.regimes.split(",") if r.strip()]
     alphas = [float(a.strip()) for a in args.alphas.split(",") if a.strip()]
     seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
 
-    out_path = Path(args.out_jsonl)
+    raw_out = Path(args.out_jsonl)
+    if ".." in raw_out.parts:
+        raise ValueError("Refusing path traversal ('..') in --out-jsonl")
+    out_path = raw_out.resolve()
+    allowed_roots = [Path.home().resolve(), Path("/tmp").resolve(), Path.cwd().resolve()]
+    if not any(out_path.is_relative_to(root) for root in allowed_roots):
+        raise ValueError(f"Refusing --out-jsonl outside allowed directories: {out_path}")
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     summary: dict[str, list[float]] = {r: [] for r in regimes}
