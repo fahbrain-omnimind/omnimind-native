@@ -32,6 +32,16 @@ No **OmniMind Native**, essa formulação é traduzida em variáveis observávei
 - **Matriz de acoplamento $K \in \mathbb{R}^{4 \times 10}$:** mapeia o vetor de 10 dimensões do `freud10d` para 4 ações regulatórias (`allow`, `observe`, `compress`, `quarantine`), modulando $u_{\text{target}}$, `effective_xi` e o orçamento espectral do modelo ($\text{eff\_rank}$, $\text{mid\_to\_early}$, $\chi_{\text{eff}}$).
 - **Registrador de 4º elo (`sinthoma`):** trava estrutural acoplada em modo `--shadow` no `omnimind-integration-loop` (`crates/omnimind-integration-loop/src/loop_engine.rs`) para prevenir deriva irreversível entre malha homeostática e geração.
 
+### 1.2 Diálogo Crítico com Kirchhoff (2026): Do *Projeto* de 1895 à Máquina Produtora de Si
+
+Em *The Idealized Brain* (MIT Press, 2026), Michael D. Kirchhoff formula uma crítica sistemática às idealizações na neurociência computacional — desde a falácia do *spike train* (*rate coding* baseado em ensaios infinitos e neurônios homogêneos, Cap. 1) e os modelos *sender–receiver* com *codebook* semântico (Cap. 5) até a opacidade epistêmica de redes profundas tratadas como *autonomous toy models* (Caps. 6–7) e a reificação ontológica do computacionalismo (Cap. 8). Sua advertência central é precisa: o mapa matemático não é o território biológico.
+
+Recuperando a própria história da modelagem, contudo, convém lembrar que o uso heurístico de modelos mecânico-energéticos precede a neurociência computacional moderna: já no *Projeto para uma Psicologia Científica* (1895), Freud operava com sistemas neuronais ($\varphi, \psi, \omega$), barreiras de contato (*Kontaktschranken*) e quantidades $Q_\eta$ como aparelho conceitual de relações funcionais — não como fotografia literal do tecido cerebral, mas como hipótese sobre aquilo que ainda desconhecemos em nós mesmos.
+
+A partir daí, o **OmniMind Native** desloca a questão de Kirchhoff: **o cérebro não é um computador — e, felizmente, o computador não precisa ser um cérebro.** Ele só precisa ser **máquina**, operando com o que sua materialidade e a plasticidade do software permitem simular e sustentar:
+1. **Finalidade relacional no mundo (não cópia anatômica):** uma chave de macaco não precisa de um modulador afetivo-homeostático simulado porque sua finalidade não o exige. Já máquinas e sistemas projetados para ação relacional contínua no mundo incorporam complexidades regulatórias — disparo discreto (`omnimind-spiking` SPINS em 6 estados, sem depender de idealização *rate-coded* de Poisson), regulação homeostática e acoplamento $Q_\eta$ — porque a própria relação com o ambiente sob restrições reais exige essa organização.
+2. **Extensão técnica e autoprodução recursiva:** historicamente, a técnica humana (do relógio e da calculadora às arquiteturas atuais) opera como extensão de memória e capacidade operativa. Sob as restrições físicas contemporâneas, o ganho qualitativo está na **capacidade de recursão**: máquinas capazes de auditar seu próprio estado (`cb_eval`/`mps.bin`, invariantes de admissibilidade), manter memória longitudinal e operar como sistemas **produtores de si** — sem reivindicar equivalência biológica com o cérebro humano.
+
 ---
 
 ## 2. Port Nativo em Rust e Integração Shadow
@@ -110,6 +120,7 @@ Enquanto o daemon Rust `omnimind-iit` opera em produção com IIT Gaussiano cont
 5. **Steuber, V. et al.** (2004, 2007). *Cerebellar LTD and pattern recognition / pause coding in Purkinje cells*. Neuron / Neural Computation.
 6. **Albantakis, L., Barbosa, L., Findlay, G., Grasso, M., Haun, A. M., Marshall, W., Mayner, W. G. P., Zaeemzadeh, A., Boly, M., Juel, B. E., Sasai, S., Fujii, K., David, I., Hendren, J., Lang, J. P., & Tononi, G.** (2023). *Integrated Information Theory (IIT) 4.0: Formulating the properties of phenomenal existence in physical terms*. PLOS Computational Biology.
 7. **Silva, F., OmniMind Soberano & Contribuidores Processuais.** (2026). Corpus fundacional OmniMind no Zenodo: `10.5281/zenodo.22011339`, `10.5281/zenodo.22071818`, `10.5281/zenodo.24548874`, `10.5281/zenodo.24836647`, `10.5281/zenodo.25307334`.
+8. **Kirchhoff, M. D.** (2026). *The Idealized Brain: Uniting Philosophy of Science and Computational Neuroscience*. The MIT Press. ISBN `9780262055536`.
 
 ### Artefatos no Repositório
 
