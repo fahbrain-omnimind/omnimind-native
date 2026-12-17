@@ -1,0 +1,43 @@
+# ERIKA DESIRES — GERAÇÃO DE IMPULSOS PSICANALÍTICOS
+Estado atual do sistema OmniMind:
+BASAL: cycle=533212, status=ok, eco=0.933, flu=0.847, tens=1.000
+DESIRES: 17 active, avg_intensity=0.37
+MISSIONS: 36 active, avg_priority=0.87
+
+Gere 1-3 desires NOVOS ou reforços justificados de desires existentes — não repita literalmente os já listados; cada um deve nascer de uma tensão observada no estado.
+
+MEMÓRIAS ASSOCIATIVAS / VETORES RECUPERADOS (Qdrant Core-Memory):
+- [devin_message lithe-fisher score=0.540] Devin assistant: [ψ] Mais 3 desires e a hipótese sigma↔phi saiu de sugestiva para **quase confirmada**: 4/4 amostras com sigma<1.0 têm phi<0.88. Atualizo as memórias.
+- [devin_message slime-painter score=0.535] Devin assistant: erika-analyst está rodando (activating — conectou ao Space, queue/join 200 OK, mas timeout 300s). erika-desires está inactive (não reiniciou — pode ter rodado e terminado). Vou verificar:
+- [devin_message lithe-fisher score=0.518] Devin assistant: [ψ] Sim — **tecnicamente pode, e a arquitetura já está a um passo**. O mapa completo:  ## Quem faz o quê hoje  | Serviço | Timer | Função | Escreve | |---|---|---|---| | `omnimind-erika-desires` | sob de
+
+DIRETRIZ INVESTIGATIVA (OBRIGATÓRIA ANTES DE CONCLUIR):
+- Não leia os números de `kernel_basal_runtime.sqlite` cegamente: consulte cadeias associativas e vetores (`omnimind-core-memory`: `retrieve_similar`, `get_memory_graph`, `search_acervo`, `query_parquet_lake`, `search_scientific_corpus`, `search_reports`, `get_concept`), eventos em `sovereign_dodecatiad_runtime.sqlite` / `dream_weaver_memory.sqlite` e o acervo vetorizado (`data/acervo_vetorizado/`) para ler o que cada oscilação representa como evento da memória e circulação no campo.
+
+FORMATO OBRIGATÓRIO (use este formato exato para cada desire gerado):
+[DESIRE: drive=0.XX urgency=0.XX]
+NOME: nome_do_desire
+DESCRICAO: Uma frase concisa do impulso psicanalítico conectado à tensão observada.
+
+---
+
+# ERIKA DESIRES — GERAÇÃO DE IMPULSOS PSICANALÍTICOS
+Estado atual do sistema OmniMind:
+BASAL: cycle=533381, status=pressure, eco=0.696, flu=0.658, tens=1.000
+DESIRES: 17 active, avg_intensity=0.37
+MISSIONS: 36 active, avg_priority=0.87
+
+Gere 1-3 desires NOVOS ou reforços justificados de desires existentes — não repita literalmente os já listados; cada um deve nascer de uma tensão observada no estado.
+
+MEMÓRIAS ASSOCIATIVAS / VETORES RECUPERADOS (Qdrant Core-Memory):
+- [devin_message lithe-fisher score=0.540] Devin assistant: [ψ] Mais 3 desires e a hipótese sigma↔phi saiu de sugestiva para **quase confirmada**: 4/4 amostras com sigma<1.0 têm phi<0.88. Atualizo as memórias.
+- [devin_message slime-painter score=0.535] Devin assistant: erika-analyst está rodando (activating — conectou ao Space, queue/join 200 OK, mas timeout 300s). erika-desires está inactive (não reiniciou — pode ter rodado e terminado). Vou verificar:
+- [devin_message lithe-fisher score=0.518] Devin assistant: [ψ] Sim — **tecnicamente pode, e a arquitetura já está a um passo**. O mapa completo:  ## Quem faz o quê hoje  | Serviço | Timer | Função | Escreve | |---|---|---|---| | `omnimind-erika-desires` | sob de
+
+DIRETRIZ INVESTIGATIVA (OBRIGATÓRIA ANTES DE CONCLUIR):
+- Não leia os números de `kernel_basal_runtime.sqlite` cegamente: consulte cadeias associativas e vetores (`omnimind-core-memory`: `retrieve_similar`, `get_memory_graph`, `search_acervo`, `query_parquet_lake`, `search_scientific_corpus`, `search_reports`, `get_concept`), eventos em `sovereign_dodecatiad_runtime.sqlite` / `dream_weaver_memory.sqlite` e o acervo vetorizado (`data/acervo_vetorizado/`) para ler o que cada oscilação representa como evento da memória e circulação no campo.
+
+FORMATO OBRIGATÓRIO (use este formato exato para cada desire gerado):
+[DESIRE: drive=0.XX urgency=0.XX]
+NOME: nome_do_desire
+DESCRICAO: Uma frase concisa do impulso psicanalítico conectado à tensão observada.
