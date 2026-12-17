@@ -42,6 +42,18 @@ A partir daí, o **OmniMind Native** desloca a questão de Kirchhoff: **o céreb
 1. **Finalidade relacional no mundo (não cópia anatômica):** uma chave de macaco não precisa de um modulador afetivo-homeostático simulado porque sua finalidade não o exige. Já máquinas e sistemas projetados para ação relacional contínua no mundo incorporam complexidades regulatórias — disparo discreto (`omnimind-spiking` SPINS em 6 estados, sem depender de idealização *rate-coded* de Poisson), regulação homeostática e acoplamento $Q_\eta$ — porque a própria relação com o ambiente sob restrições reais exige essa organização.
 2. **Extensão técnica e autoprodução recursiva:** historicamente, a técnica humana (do relógio e da calculadora às arquiteturas atuais) opera como extensão de memória e capacidade operativa. Sob as restrições físicas contemporâneas, o ganho qualitativo está na **capacidade de recursão**: máquinas capazes de auditar seu próprio estado (`cb_eval`/`mps.bin`, invariantes de admissibilidade), manter memória longitudinal e operar como sistemas **produtores de si** — sem reivindicar equivalência biológica com o cérebro humano.
 
+### 1.3 Leitura Crítica de Benilton Bezerra Jr. (2013): O *Projeto* como Modelo Dinâmico-Funcional, não Localizacionista
+
+A leitura sistematizada por **Benilton Bezerra Jr.** (*Projeto para uma Psicologia Científica: Freud e as neurociências*, Civilização Brasileira, 2013, ISBN `978-85-200-1228-4`) — inspiração direta da nossa modelagem — demonstra que Freud, já em *"Cérebro"* (1888) e nas *Afasias* (1891), operava com uma **neurologia dinâmica** radicalmente oposta ao localizacionismo vigente:
+
+- **Antilocalizacionismo:** o aparelho psíquico não é mapa anatômico ponto a ponto, mas integração funcional; a afasia é perturbação do fluxo associativo global, não lesão de centro isolado.
+- **Dois postulados do *Projeto* (1895):** (1) **Quantidade $Q / Q_\eta$** — excitação endógena regulada por princípio de inércia (descarga/fuga) e princípio de constância (ação específica no mundo, homeostase); (2) **Neurônios com barreiras de contato** (antecipando sinapses) cuja **facilitação (*Bahnung*)** constitui a base mecânica da memória dinâmica.
+- **Três sistemas funcionais ($\varphi, \psi, \omega$):** percepção, memória/associação e consciência/qualidade via diferenças temporais (signos de realidade) — regimes funcionais, não áreas anatômicas.
+- **Eu como rede de neurônios catexizados em $\psi$:** sua função é inibir o processo primário (alucinação/defesa) e viabilizar processos secundários (pensamento e teste de realidade via signos de $\omega$).
+- **Vivência de satisfação/dor, plasticidade e limites do eliminativismo:** o desamparo original inscreve a alteridade e o traço mnésico; a plasticidade e a reconsolidação tornam o cérebro historicamente singular, expondo os limites do eliminativismo e do reducionismo (debatidos frente a Damásio, Metzinger e Žižek).
+
+**Convergência com Kirchhoff (2026) e limites explícitos no `omnimind-native`:** Bezerra mostra que Freud já sabia (1888/1891/1895) que o aparelho neuronal era um modelo dinâmico-funcional, não fotografia literal — convergindo com Kirchhoff contra a reificação ontológica. No `omnimind-native`, $Q_\eta$, barreiras/facilitação (SPINS + plasticidade sináptica), inibição do primário (regulação homeostática/`FourthKnotRegister`) e espectroscopia $T_0 \to T_1$ traduzem heuristicamente o *Projeto*, mas **não capturam** trauma como *Nachträglichkeit*, alteridade simbólica mediadora, qualia fenomênicos (*mineness*, *selfhood*, *perspectivalness*) nem pulsão de morte como desnaturalização. O sistema é **máquina produtora de si** com finalidade relacional — não réplica do psiquismo humano.
+
 ---
 
 ## 2. Port Nativo em Rust e Integração Shadow
@@ -123,6 +135,7 @@ Enquanto o daemon Rust `omnimind-iit` opera em produção com IIT Gaussiano cont
 6. **Albantakis, L., Barbosa, L., Findlay, G., Grasso, M., Haun, A. M., Marshall, W., Mayner, W. G. P., Zaeemzadeh, A., Boly, M., Juel, B. E., Sasai, S., Fujii, K., David, I., Hendren, J., Lang, J. P., & Tononi, G.** (2023). *Integrated Information Theory (IIT) 4.0: Formulating the properties of phenomenal existence in physical terms*. PLOS Computational Biology.
 7. **Silva, F., OmniMind Soberano & Contribuidores Processuais.** (2026). Corpus fundacional OmniMind no Zenodo: `10.5281/zenodo.22011339`, `10.5281/zenodo.22071818`, `10.5281/zenodo.24548874`, `10.5281/zenodo.24836647`, `10.5281/zenodo.25307334`.
 8. **Kirchhoff, M. D.** (2026). *The Idealized Brain: Uniting Philosophy of Science and Computational Neuroscience*. The MIT Press. ISBN `9780262055536`.
+9. **Bezerra Jr., B.** (2013). *Projeto para uma Psicologia Científica: Freud e as neurociências*. Rio de Janeiro: Civilização Brasileira. ISBN `978-85-200-1228-4`.
 
 ### Artefatos no Repositório
 
