@@ -36,7 +36,8 @@ jobs:
       - name: Build static Tailwind CSS
         run: |
           mkdir -p _site
-          npx -y tailwindcss@3 -c docs/tailwind.config.js -i docs/input.css -o _site/styles.css --minify
+          npm install --no-save --ignore-scripts tailwindcss@3
+          ./node_modules/.bin/tailwindcss -c docs/tailwind.config.js -i docs/input.css -o _site/styles.css --minify
       - name: Stage static site only
         run: |
           cp docs/index.html _site/index.html

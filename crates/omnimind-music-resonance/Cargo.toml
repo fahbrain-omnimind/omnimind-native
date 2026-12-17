@@ -1,0 +1,18 @@
+[package]
+name = "omnimind-music-resonance"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Public pure-Rust music resonance neural pipeline: acoustic features, endogenous F3 controller, and ShadowParity mode"
+
+[dependencies]
+nalgebra = { version = "0.33", features = ["serde"] }
+ndarray = { version = "0.15", features = ["serde"] }
+rustfft = "6.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[dev-dependencies]
+approx = "0.5"
+proptest = "1.0"

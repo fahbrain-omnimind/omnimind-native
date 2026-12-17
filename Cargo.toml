@@ -25,6 +25,8 @@ members = [
     "crates/omnimind-cn-ledger",
     "crates/omnimind-daemon-core",
     "crates/omnimind-phenomenology",
+    "crates/omnimind-spiking",
+    "crates/omnimind-music-resonance",
     "dlport/crates/omnimind-dl-core",
     "dlport/crates/omnimind-dl-fit",
     "dlport/crates/omnimind-dl-stats",
