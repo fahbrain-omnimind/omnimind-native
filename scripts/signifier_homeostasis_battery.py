@@ -334,13 +334,13 @@ def _evaluate_rubric_5(
     }
 
 
-def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str, seed: int | None = None) -> tuple[str, str, str, float]:
+def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str, seed: int | None = None, temperature: float = 0.0) -> tuple[str, str, str, float]:
     base = _validate_loopback_url(url)
     body_obj: dict[str, Any] = {
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": max_tokens,
-        "temperature": 0.0,
+        "temperature": temperature,
         "cache_prompt": False,
         "session_id": session_id,
     }
@@ -480,6 +480,7 @@ def main() -> int:
     ap.add_argument("--model-id", default="erika-qwen35-27b-live")
     ap.add_argument("--max-tokens", type=int, default=5120)
     ap.add_argument("--seeds", default="42", help="Comma-separated RNG seeds (e.g. 42,1337,2026)")
+    ap.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature (use >0 e.g. 0.7 for stochastic intra-seed variance)")
     ap.add_argument("--prefill-only", action="store_true", help="Capture only T0 post-prefill (max_tokens=1)")
     ap.add_argument("--dataset-200", action="store_true", help="Run 200-item v3 dataset (40 per axis)")
     ap.add_argument("--run-root", default=os.environ.get("OMNIMIND_RUN_ROOT", str(default_state / "run")))
@@ -509,14 +510,14 @@ def main() -> int:
         pre_gemelo_id = int(pre_gemelo.get("id") or 0)
 
         # T0: Post-Prefill / Pre-Generation (max_tokens=1)
-        _, _, _, dt_t0 = _chat(args.url, args.model_id, item["prompt"], 1, f"t0-{item['id']}-s{seed}-{ts}", seed=seed)
+        _, _, _, dt_t0 = _chat(args.url, args.model_id, item["prompt"], 1, f"t0-{item['id']}-s{seed}-{ts}", seed=seed, temperature=args.temperature)
         t0 = _snapshot_state(run_root, gem_db, mps_path, since_gemelo_id=pre_gemelo_id)
         mid_gemelo_id = int((t0["gemelo"] or {}).get("id") or pre_gemelo_id)
 
         content, thinking, finish, dt_t1 = "", "", "prefill_only", 0.0
         t1 = t0
         if not args.prefill_only:
-            content, thinking, finish, dt_t1 = _chat(args.url, args.model_id, item["prompt"], args.max_tokens, f"t1-{item['id']}-s{seed}-{ts}", seed=seed)
+            content, thinking, finish, dt_t1 = _chat(args.url, args.model_id, item["prompt"], args.max_tokens, f"t1-{item['id']}-s{seed}-{ts}", seed=seed, temperature=args.temperature)
             t1 = _snapshot_state(run_root, gem_db, mps_path, since_gemelo_id=mid_gemelo_id)
 
         low = content.casefold()
