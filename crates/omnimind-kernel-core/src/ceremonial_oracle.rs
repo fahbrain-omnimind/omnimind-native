@@ -54,8 +54,9 @@ impl CnStatus {
 }
 
 /// Live federation snapshot used to derive `d_composite` and emit an `ORC2` token.
-/// Coherence is tracked across the federation's active **writers** (sovereign primary
-/// vs. twin/ecosystem writers in `omnimind-consciousness`), NOT across all 14 daemons.
+/// Top-level coherence is tracked across the **primary × twin** pair
+/// (`integration-loop` primary × `shadow` `SovereignGemelo54Daemon`, `W02of02`),
+/// separating system-level federation coherence from intra-daemon module coherence.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FederationSnapshot {
     pub cn_status: CnStatus,
@@ -209,7 +210,7 @@ pub fn decode_oracle_token(token: &str) -> Result<DecodedOracleToken, OracleToke
     } else {
         (
             w_raw.parse::<usize>().map_err(|_| OracleTokenError::InvalidNumber)?,
-            12usize,
+            2usize,
         )
     };
     let expected_crc = u16::from_str_radix(parts[5], 16).map_err(|_| OracleTokenError::InvalidNumber)?;
@@ -253,47 +254,49 @@ pub fn emit_ceremonial_oracle(
     })
 }
 
-/// Best-effort reader of live `consciousness`, `mesh`, and `kernel-core` `metrics.json` under `run_root`.
-/// Reads federation coherence from `consciousness.domain.coherence` (writers primary vs. twin/ecosystem).
+/// Best-effort reader of live `integration-loop` (primary), `shadow` (twin), `mesh`, and
+/// `kernel-core` `metrics.json` under `run_root`.
+/// Computes top-level coherence over the **primary × twin** pair (`W02of02`).
 pub fn read_federation_from_run_root(run_root: &Path) -> FederationSnapshot {
     let mut phi_norm = 0.0;
+    let mut il_sigma = 0.5;
     let mut mesh_loss = 1.0;
     let mut sinthome_index = 0.5;
-    let mut coherence_full = 0.0;
-    let mut writers_active = 0usize;
-    let mut writers_total = 0usize;
-    let mut cn_status = CnStatus::CnDisconnected;
+    let mut primary_ok = false;
+    let mut twin_ok = false;
+    let mut advisory_hold = true;
+    let mut syndrome_7 = 0i64;
 
-    if let Ok(raw) = std::fs::read_to_string(run_root.join("consciousness").join("metrics.json")) {
+    if let Ok(raw) = std::fs::read_to_string(run_root.join("integration-loop").join("metrics.json")) {
         if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+            primary_ok = v.get("status").and_then(|s| s.as_str()) == Some("operational");
             let dom = v.get("domain");
-            if let Some(pn) = dom
+            if let Some(p) = dom
                 .and_then(|d| d.get("phi"))
-                .and_then(|p| p.get("normalized_0_1"))
-                .and_then(|n| n.get("value"))
+                .and_then(|p| p.get("value"))
                 .and_then(|x| x.as_f64())
             {
-                phi_norm = pn.clamp(0.0, 1.0);
+                phi_norm = p.clamp(0.0, 1.0);
             }
-            if let Some(coh) = dom.and_then(|d| d.get("coherence")) {
-                if let Some(cf) = coh.get("full").and_then(|x| x.as_f64()) {
-                    coherence_full = cf.clamp(0.0, 1.0);
+            if let Some(s) = dom
+                .and_then(|d| d.get("sigma"))
+                .and_then(|s| s.get("value"))
+                .and_then(|x| x.as_f64())
+            {
+                il_sigma = s.clamp(0.0, 1.0);
+            }
+        }
+    }
+
+    if let Ok(raw) = std::fs::read_to_string(run_root.join("shadow").join("metrics.json")) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+            twin_ok = v.get("status").and_then(|s| s.as_str()) == Some("operational");
+            if let Some(verdict) = v.get("domain").and_then(|d| d.get("verdict")) {
+                if let Some(ah) = verdict.get("advisory_hold").and_then(|x| x.as_bool()) {
+                    advisory_hold = ah;
                 }
-                if let Some(wa) = coh.get("writers_active").and_then(|x| x.as_u64()) {
-                    writers_active = wa as usize;
-                }
-                if let Some(wt) = coh.get("writers_total").and_then(|x| x.as_u64()) {
-                    writers_total = wt as usize;
-                }
-                if let Some(fs_str) = coh.get("federation_state").and_then(|x| x.as_str()) {
-                    cn_status = match fs_str {
-                        "federated_multiplicity_operational" => CnStatus::CnCoherent,
-                        "federated_multiplicity_tension" | "single_thread_cohesion" => {
-                            CnStatus::CnAmbiguous
-                        }
-                        "federated_multiplicity_stale_shadow" => CnStatus::CnDegraded,
-                        _ => CnStatus::CnDisconnected,
-                    };
+                if let Some(s7) = verdict.get("syndrome_7").and_then(|x| x.as_i64()) {
+                    syndrome_7 = s7;
                 }
             }
         }
@@ -328,6 +331,24 @@ pub fn read_federation_from_run_root(run_root: &Path) -> FederationSnapshot {
         }
     }
 
+    let writers_total = 2usize;
+    let writers_active = usize::from(primary_ok) + usize::from(twin_ok);
+    let coherence_full = if writers_active == 2 && syndrome_7 == 0 {
+        let hold_pen = if advisory_hold { 0.15 } else { 0.0 };
+        (1.0 - 0.30 * (il_sigma - 0.5).abs() - 0.25 * (1.0 - phi_norm) - hold_pen).clamp(0.0, 1.0)
+    } else if writers_active == 1 {
+        0.45
+    } else {
+        0.0
+    };
+
+    let cn_status = match (writers_active, syndrome_7, advisory_hold) {
+        (2, 0, false) => CnStatus::CnCoherent,
+        (2, 0, true) | (1, 0, _) => CnStatus::CnAmbiguous,
+        (0, _, _) => CnStatus::CnDisconnected,
+        _ => CnStatus::CnDegraded,
+    };
+
     FederationSnapshot {
         cn_status,
         phi_norm,
@@ -350,21 +371,21 @@ mod tests {
             phi_norm: phi,
             mesh_loss: loss,
             sinthome_index: sinthome,
-            coherence_full: 0.66,
+            coherence_full: 0.78,
             writers_active: writers,
-            writers_total: 12,
+            writers_total: 2,
             ts_utc: "2026-12-17T17:35:00Z".to_string(),
         }
     }
 
     #[test]
     fn test_token_roundtrip_decodability() {
-        let snap = sample_snapshot(CnStatus::CnCoherent, 0.7358, 0.2626, 0.61, 12);
+        let snap = sample_snapshot(CnStatus::CnCoherent, 0.7358, 0.2626, 0.61, 2);
         let rec = emit_ceremonial_oracle(&snap, "unit_test").expect("coherent must emit");
         let dec = decode_oracle_token(&rec.token).expect("token must decode cleanly");
         assert_eq!(dec.cn_status, CnStatus::CnCoherent);
-        assert_eq!(dec.writers_active, 12);
-        assert_eq!(dec.writers_total, 12);
+        assert_eq!(dec.writers_active, 2);
+        assert_eq!(dec.writers_total, 2);
         assert!(dec.checksum_valid);
         assert!((dec.d_composite_est - rec.d_composite).abs() <= 0.011);
         assert!((dec.sinthome_index_est - 0.61).abs() <= 0.011);
@@ -372,7 +393,7 @@ mod tests {
 
     #[test]
     fn test_gate_blocks_degraded_and_disconnected() {
-        let deg = sample_snapshot(CnStatus::CnDegraded, 0.3, 0.7, 0.2, 8);
+        let deg = sample_snapshot(CnStatus::CnDegraded, 0.3, 0.7, 0.2, 1);
         let dsc = sample_snapshot(CnStatus::CnDisconnected, 0.0, 1.0, 0.0, 0);
         assert!(emit_ceremonial_oracle(&deg, "test_deg").is_none());
         assert!(emit_ceremonial_oracle(&dsc, "test_dsc").is_none());
@@ -380,9 +401,9 @@ mod tests {
 
     #[test]
     fn test_non_collapse_across_distinct_regimes() {
-        let basal = sample_snapshot(CnStatus::CnCoherent, 0.75, 0.20, 0.65, 12);
-        let stressed = sample_snapshot(CnStatus::CnAmbiguous, 0.45, 0.48, 0.35, 10);
-        let partial = sample_snapshot(CnStatus::CnAmbiguous, 0.60, 0.30, 0.50, 11);
+        let basal = sample_snapshot(CnStatus::CnCoherent, 0.75, 0.20, 0.65, 2);
+        let stressed = sample_snapshot(CnStatus::CnAmbiguous, 0.45, 0.48, 0.35, 1);
+        let partial = sample_snapshot(CnStatus::CnAmbiguous, 0.60, 0.30, 0.50, 2);
         let t1 = encode_oracle_token(&basal);
         let t2 = encode_oracle_token(&stressed);
         let t3 = encode_oracle_token(&partial);
@@ -393,9 +414,9 @@ mod tests {
 
     #[test]
     fn test_tampered_token_rejected_by_checksum() {
-        let snap = sample_snapshot(CnStatus::CnCoherent, 0.70, 0.25, 0.50, 12);
+        let snap = sample_snapshot(CnStatus::CnCoherent, 0.70, 0.25, 0.50, 2);
         let token = encode_oracle_token(&snap);
-        let tampered = token.replacen("W12of12", "W11of12", 1);
+        let tampered = token.replacen("W02of02", "W01of02", 1);
         assert_eq!(decode_oracle_token(&tampered), Err(OracleTokenError::ChecksumMismatch));
     }
 }
