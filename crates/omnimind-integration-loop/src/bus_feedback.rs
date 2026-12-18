@@ -55,6 +55,9 @@ pub struct BusFeedbackSummary {
     pub erika_chi_eff: Option<f64>,
     pub erika_drift: Option<f64>,
     pub mesh_loss: Option<f64>,
+    pub mesh_reg_epistemic: Option<f64>,
+    pub mesh_reg_conflict: Option<f64>,
+    pub mesh_reg_fatigue: Option<f64>,
     pub affect_trytes_sum: Option<f64>,
     pub ternary_tryte_sum: Option<f64>,
     pub iit_phi_star: Option<f64>,
@@ -275,7 +278,26 @@ pub fn collect_and_inject(
             };
             let cycles = doc.get("cycles_ok").and_then(|v| v.as_f64()).unwrap_or(0.0);
             match *daemon {
-                "mesh" => summary.mesh_loss = Some(primary),
+                "mesh" => {
+                    summary.mesh_loss = Some(primary);
+                    let block_scalar = |name: &str| -> Option<f64> {
+                        doc.pointer(&format!("/domain/blocks/{name}/value"))
+                            .or_else(|| doc.pointer(&format!("/domain/blocks/{name}/norm")))
+                            .or_else(|| doc.pointer(&format!("/domain/blocks/{name}")))
+                            .and_then(|v| v.as_f64())
+                            .filter(|v| v.is_finite())
+                    };
+                    summary.mesh_reg_epistemic = block_scalar("epistemic");
+                    summary.mesh_reg_conflict = block_scalar("conflict");
+                    summary.mesh_reg_fatigue = block_scalar("operational_fatigue");
+                    if let (Some(ep), Some(cf), Some(ft)) = (
+                        summary.mesh_reg_epistemic,
+                        summary.mesh_reg_conflict,
+                        summary.mesh_reg_fatigue,
+                    ) {
+                        engine.live_mesh_reg_blocks = Some((ep, cf, ft));
+                    }
+                }
                 "affect" => summary.affect_trytes_sum = Some(primary),
                 "ternary" => summary.ternary_tryte_sum = Some(primary),
                 "iit" => summary.iit_phi_star = Some(primary),

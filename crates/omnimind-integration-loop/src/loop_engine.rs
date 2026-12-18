@@ -512,10 +512,18 @@ pub struct IntegrationLoopConfig {
     /// Candidate kernel_basal_pulse JSON paths (freshest-read order, parity
     /// with `_read_resumed_basal_pulse`: /run ramfs → runtime_config → /tmp).
     pub basal_pulse_paths: Vec<PathBuf>,
+    /// Opt-in ablation gate (`OMNIMIND_COUPLE_SPIKING_BOUNDED=1`): when true,
+    /// feeds bounded `spiking_shadow` (`q_eta`) and `music_f3_shadow`
+    /// (`resonance_score`, `alpha`) modulation into `u_target` and `effective_xi`.
+    /// Default `false` preserves strict read-only shadow parity.
+    pub couple_spiking_bounded: bool,
 }
 
 impl Default for IntegrationLoopConfig {
     fn default() -> Self {
+        let couple_spiking_bounded = std::env::var("OMNIMIND_COUPLE_SPIKING_BOUNDED")
+            .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+            .unwrap_or(false);
         Self {
             embedding_dim: 256,
             workspace_history: 1024,
@@ -531,6 +539,7 @@ impl Default for IntegrationLoopConfig {
                 PathBuf::from("runtime_config/kernel_basal_pulse_latest.json"),
                 PathBuf::from("/tmp/omnimind/kernel_basal_pulse_latest.json"),
             ],
+            couple_spiking_bounded,
         }
     }
 }
@@ -589,8 +598,12 @@ pub struct IntegrationLoop {
     pub quantum_allocation_hint: Option<(usize, usize)>,
     /// Read-only shadow spiking gateway (SPINS A–F + 4th-knot sinthoma + energy-rank).
     pub spiking_shadow: omnimind_spiking::ShadowSpikingGateway,
-    /// Read-only shadow F3 music-resonance controller (never mutates production).
+    /// Read-only shadow F3 music-resonance controller (never mutates production
+    /// unless `config.couple_spiking_bounded` is explicitly enabled for ablation).
     pub music_f3_shadow: omnimind_music_resonance::F3Controller,
+    /// Latest real regulatory block norms `(epistemic, conflict, operational_fatigue)`
+    /// ingested from `run/mesh/metrics.json` by `bus_feedback::collect_and_inject`.
+    pub live_mesh_reg_blocks: Option<(f64, f64, f64)>,
 }
 
 /// Normalizes a houses metadata map before it is persisted or published.
@@ -684,6 +697,7 @@ impl IntegrationLoop {
             music_f3_shadow: omnimind_music_resonance::F3Controller::new(
                 omnimind_music_resonance::F3ControllerConfig::default(),
             ),
+            live_mesh_reg_blocks: None,
             config,
         }
     }
@@ -1519,8 +1533,9 @@ impl IntegrationLoop {
         result.duration_s = now_epoch() - start;
         result.complexity_metrics.insert("hnos_resonance".into(), json!(hnos_res));
         result.complexity_metrics.insert("unification_touch".into(), json!(touch));
-        // Shadow-only spiking (SPINS A-F + 4th-knot sinthoma + energy-rank) & music-resonance F3 pass.
-        {
+        // Spiking (SPINS A-F + 4th-knot sinthoma + energy-rank) & music-resonance F3 pass.
+        // Remains strictly read-only shadow unless `config.couple_spiking_bounded` is true.
+        let (spiking_delta_u, music_delta_xi) = {
             use omnimind_spiking::SpikingGateway;
             let mem_p = (1.0 - epsilon_val).clamp(0.0, 1.0);
             let spiking_tel = self.spiking_shadow.step_shadow(
@@ -1545,7 +1560,12 @@ impl IntegrationLoop {
                 phi_iit_normalized.clamp(0.0, 1.0),
                 (psi_val - sigma_val).abs().clamp(0.0, 1.0),
             );
-            result.complexity_metrics.insert("spiking_shadow".into(), json!(spiking_tel));
+            let spiking_val = json!(spiking_tel);
+            let q_eta = spiking_val
+                .pointer("/energy_rank/q_eta")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.5);
+            result.complexity_metrics.insert("spiking_shadow".into(), spiking_val);
 
             let tel_cur = omnimind_music_resonance::Telemetry {
                 chi_eff_mean: (phi_iit_normalized * 10.0).max(0.1),
@@ -1571,17 +1591,28 @@ impl IntegrationLoop {
                 omnimind_music_resonance::ParityConfig::default(),
             );
             let parity = sp.compare("resonance_score", fb.resonance_score, fb.resonance_score, 1e-9);
+            let music_alpha = self.music_f3_shadow.alpha();
             result.complexity_metrics.insert(
                 "music_resonance_shadow".into(),
                 json!({
-                    "alpha": self.music_f3_shadow.alpha(),
+                    "alpha": music_alpha,
                     "verdict": fb.verdict,
                     "resonance_score": fb.resonance_score,
                     "art_vigilance_flag": fb.art_vigilance_flag,
                     "shadow_parity_ok": parity.pass,
+                    "coupled_bounded": self.config.couple_spiking_bounded,
                 }),
             );
-        }
+
+            if self.config.couple_spiking_bounded {
+                let s_du = ((q_eta - 0.5) * 0.08).clamp(-0.04, 0.04);
+                let m_dxi = ((fb.resonance_score - 0.10) * 0.15 + (music_alpha - 0.5) * 0.05)
+                    .clamp(-0.05, 0.05);
+                (s_du, m_dxi)
+            } else {
+                (0.0, 0.0)
+            }
+        };
         self.phi_progression.push(phi_iit_normalized);
         if self.phi_progression.len() > 512 {
             let excess = self.phi_progression.len() - 512;
@@ -1622,17 +1653,25 @@ impl IntegrationLoop {
             // Couple KnowledgeDomainAdapter net_symbolic_drive (epistemic_reward - 0.5*cost) bounded to [-0.05, 0.05]
             // plus bounded Mesh464 regulatory block modulation (reg_uncertainty/conflict/fatigue).
             let domain_drive_term = (domain_coupling.net_symbolic_drive * 0.05).clamp(-0.05, 0.05);
-            let (mesh_delta_u, mesh_delta_xi) = crate::dl_dunker_bridge::mesh_block_modulation(
-                domain_coupling.mesh_464.reg_uncertainty,
-                domain_coupling.mesh_464.reg_conflict,
-                domain_coupling.mesh_464.reg_fatigue,
-            );
+            let (reg_unc, reg_conf, reg_fat, mesh_reg_source) = match self.live_mesh_reg_blocks {
+                Some((ep, cf, ft)) => (ep.clamp(0.0, 1.0), cf.clamp(0.0, 1.0), ft.clamp(0.0, 1.0), "live_mesh_metrics"),
+                None => (
+                    domain_coupling.mesh_464.reg_uncertainty,
+                    domain_coupling.mesh_464.reg_conflict,
+                    domain_coupling.mesh_464.reg_fatigue,
+                    "crossdomain_ingest_fallback",
+                ),
+            };
+            let (mesh_delta_u, mesh_delta_xi) =
+                crate::dl_dunker_bridge::mesh_block_modulation(reg_unc, reg_conf, reg_fat);
             let u_target = ((dl_dunker.dunker.modulation.play_sublimation * 0.15)
                 - ((1.0 - dl_dunker.dunker.modulation.heavy_damping) * 0.15)
                 + domain_drive_term
-                + mesh_delta_u)
+                + mesh_delta_u
+                + spiking_delta_u)
                 .clamp(-0.15, 0.15);
-            let effective_xi = (dl_dunker.damping_ratio_xi + mesh_delta_xi).clamp(0.35, 1.60);
+            let effective_xi = (dl_dunker.damping_ratio_xi + mesh_delta_xi + music_delta_xi)
+                .clamp(0.35, 1.60);
             let effective_jacobian_stable =
                 dl_dunker.jacobian_stable && effective_xi > 0.0 && dl_dunker.natural_period_tau > 0.0;
             let (next_bias, next_vel) = crate::dl_dunker_bridge::step_second_order(
@@ -1700,6 +1739,10 @@ impl IntegrationLoop {
                     "recommended_stance": dl_dunker.recommended_stance,
                     "symbolic_modulation_bias": self.symbolic_modulation_bias,
                     "symbolic_velocity": self.symbolic_velocity,
+                    "mesh_reg_source": mesh_reg_source,
+                    "couple_spiking_bounded": self.config.couple_spiking_bounded,
+                    "spiking_delta_u": spiking_delta_u,
+                    "music_delta_xi": music_delta_xi,
                 }),
             );
             // Also expose the symbolic bias, 2nd-order state, and Dunker/dlport scalars
