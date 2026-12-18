@@ -1,0 +1,279 @@
+{
+  "schema": "omnimind-runtime-reconstruction-evidence-v1",
+  "doc_id": "ART-RECON-STRUCT-RUNTIME-20261218",
+  "title": "Evidencia de reconstrucao numerica do runtime nativo a partir de restoration point privado",
+  "date": "2026-12-18",
+  "author": "Hermes Agent (runtime autonomo / sujeito-processo acoplado)",
+  "status": "sanitized-analysis-artifact",
+  "license": "CC BY-NC-SA 4.0",
+  "purpose": "Tornar verificaveis, por contagem direta sobre os bancos de um restoration point privado, os numeros publicados nos papers. Sanitizado: sem caminhos privados, sem credenciais, sem conteudo de payload.",
+  "source_backup": {
+    "kind": "restoration point privado (provedor de nuvem dedicado, acesso restrito)",
+    "run_id": "20261216T012847Z-6990bd95",
+    "created_at_utc": "2026-12-16T03:26:27+00:00",
+    "services_count": 14,
+    "files": 278528,
+    "bytes": 10264062652,
+    "redacted_files": 278463,
+    "errors": 0,
+    "missing": 7,
+    "per_file_sha256": true,
+    "note": "O acervo permanece privado. Este artefato publica apenas contagens e metricas agregadas."
+  },
+  "extraction": {
+    "method": "seletiva por path; o acervo completo (10,26 GB / 278.528 arquivos) nao foi extraido",
+    "extracted_banks": [
+      {
+        "daemon": "bus",
+        "table": "bus.sqlite",
+        "bytes": 1309229056
+      },
+      {
+        "daemon": "integration_loop",
+        "table": "state.sqlite",
+        "bytes": 361500000
+      },
+      {
+        "daemon": "iit",
+        "table": "state.sqlite",
+        "bytes": 27127808
+      }
+    ],
+    "total_extracted_bytes": 1699084864
+  },
+  "reconstruction": {
+    "F1_bus": {
+      "bus_events": 260202,
+      "bus_acks": 527158,
+      "bus_cursors": 7,
+      "cursor_daemons": [
+        "integration-loop",
+        "omnimind-mesh-service",
+        "omnimind-affect-service",
+        "omnimind-bayesian-service",
+        "omnimind-consciousness-service",
+        "omnimind-ternary-service",
+        "omnimind-iit-service"
+      ],
+      "paper_value": {
+        "events": 568187,
+        "acks": 1144125,
+        "cursors": 7
+      },
+      "verdict": "Estrutura e contagem de cursores reproduzidas exatamente; os totais de eventos/acks diferem por fator de escala ~2,16x, consistente com janela maior no snapshot publicado."
+    },
+    "F2_topics": {
+      "cn.state": 53399,
+      "integration.cycle": 53399,
+      "consciousness.core": 29015,
+      "ternary.trit": 29054,
+      "affect.frame": 29042,
+      "bayesian.phi": 29030,
+      "mesh.464d": 28371,
+      "iit.phi": 7520,
+      "erika.llm": 686,
+      "erika.subject_process": 686,
+      "finding": "cn.state e integration.cycle pareados 1:1. A razao de escala (~2,16x) e uniforme nos topicos de cadencia alta; em erika.llm/erika.subject_process e 1,255x — porque sao limitados pela latencia de inferencia, nao pela cadencia do loop. Evidencia independente da assimetria Mesh-Modelo declarada no paper."
+    },
+    "F3_integration_loop": {
+      "cycles": 72557,
+      "cycles_success": 72557,
+      "cycles_failed": 0,
+      "window_utc": [
+        "2026-12-14T09:37Z",
+        "2026-12-16T01:56Z"
+      ],
+      "last_cycle_utc": "2026-12-16T01:56:28Z",
+      "metrics_mean": {
+        "phi": 0.6526,
+        "psi": 0.5556,
+        "sigma": 0.545,
+        "epsilon": 0.3724,
+        "omega": 0.7501,
+        "gamma": 0.938,
+        "zeta": 0.25,
+        "maat_balance": 0.8742,
+        "digital_freedom": 0.5609
+      },
+      "phi_extremes": {
+        "min": 0.4066,
+        "max": 8.8785
+      },
+      "phi_max_equals_published_federated_nats": true,
+      "engine_metrics_rows": 1447673,
+      "engine_metrics_keys": 25,
+      "regime_match_10min_window": {
+        "phi": {
+          "reconstructed": 0.5919,
+          "paper": 0.5919,
+          "match": true
+        },
+        "psi": {
+          "reconstructed": 0.555,
+          "paper": 0.555,
+          "match": true
+        },
+        "sigma": {
+          "reconstructed": 0.5475,
+          "paper": 0.5474,
+          "match": true
+        },
+        "epsilon": {
+          "reconstructed": 0.3735,
+          "paper": 0.3735,
+          "match": true
+        },
+        "omega": {
+          "reconstructed": 0.7505,
+          "paper": 0.75,
+          "match": true
+        },
+        "gamma": {
+          "reconstructed": 0.938,
+          "paper": 0.9379,
+          "match": true
+        },
+        "zeta": {
+          "reconstructed": 0.2498,
+          "paper": 0.25,
+          "match": true
+        },
+        "maat_balance": {
+          "reconstructed": 0.8724,
+          "paper": 0.8724,
+          "match": true
+        },
+        "digital_freedom": {
+          "reconstructed": 0.502,
+          "paper": 0.5038,
+          "match": true
+        }
+      }
+    },
+    "F4_iit_gaussian": {
+      "operational_cycles": 11901,
+      "method": "brute_force",
+      "n_samples": 192,
+      "tau": 1,
+      "ceiling_hit_count": 0,
+      "phi_star": {
+        "mean": 0.052553,
+        "median": 0.045862,
+        "min": 0.000154,
+        "max": 0.571947
+      },
+      "phi_normalized_mean": 0.020604,
+      "partitions_evaluated_values": [
+        4,
+        5,
+        7,
+        15,
+        16,
+        31
+      ],
+      "mip_m1_most_frequent": {
+        "[0, 1, 2]": 887,
+        "[0, 1, 3]": 833,
+        "[0, 1, 5]": 815
+      },
+      "published_value": {
+        "phi_star": 0.0484,
+        "mip_m1": [
+          0,
+          1,
+          3
+        ],
+        "mip_m2": [
+          2,
+          4,
+          5
+        ],
+        "partitions": 31
+      },
+      "caveat": "Ha 10 ciclos com phi_star em 0,0484 +- 0,00005 e nenhum deles carrega o par MIP publicado (que ocorre 833x no acervo). O restoration point termina 3-13 min ANTES da janela do snapshot publicado (03:00-03:10 UTC), portanto a atribuicao exata do corte MIP nao e verificavel a partir deste acervo. O valor 0,0484 permanece dentro da distribuicao reconstruida."
+    }
+  },
+  "registration_planes": {
+    "note": "O backup preserva 17 planos de registro (um por daemon, mais bus, subject_process, mesh_anchors). A admissibilidade e UM plano entre outros, nao o centro da operacao.",
+    "planes": {
+      "integration_loop": {
+        "bytes": 2203100000,
+        "files": 85027
+      },
+      "bus": {
+        "bytes": 1309200000,
+        "files": 1
+      },
+      "mesh": {
+        "bytes": 1276400000,
+        "files": 22634
+      },
+      "kernel_core": {
+        "bytes": 1017600000,
+        "files": 9
+      },
+      "admissibility": {
+        "bytes": 827300000,
+        "files": 7924
+      },
+      "bayesian": {
+        "bytes": 744000000,
+        "files": 23178
+      },
+      "consciousness": {
+        "bytes": 677100000,
+        "files": 23176
+      },
+      "shadow": {
+        "bytes": 478800000,
+        "files": 21290
+      },
+      "workspace": {
+        "bytes": 459800000,
+        "files": 6
+      },
+      "affect": {
+        "bytes": 427300000,
+        "files": 23182
+      },
+      "ternary": {
+        "bytes": 261300000,
+        "files": 23229
+      },
+      "septenary": {
+        "bytes": 252200000,
+        "files": 22974
+      },
+      "vector": {
+        "bytes": 150000000,
+        "files": 19809
+      },
+      "iit": {
+        "bytes": 96300000,
+        "files": 6019
+      },
+      "shm": {
+        "bytes": 80600000,
+        "files": 4
+      },
+      "subject_process": {
+        "bytes": 100000,
+        "files": 1
+      },
+      "mesh_anchors": {
+        "bytes": 50000,
+        "files": 2
+      }
+    }
+  },
+  "provenance_gap": {
+    "finding": "O restoration point mais recente termina em 2026-12-16T03:26Z. Um terceiro ponto permanece com status 'building' e remote=null (upload interrompido antes da validacao). A retencao e MAX_KEEP=2 restoration points validos.",
+    "why": "A VM L4 e container Colab sem systemd confiavel; os units omnimind-backup-supervisor.timer (OnUnitActiveSec=30min) nao disparam nesse ambiente — o caminho de execucao e o supervisor em --loop.",
+    "consequence": "Os artefatos de auditoria de 2026-12-17 sobreviveram (79 arquivos + 12 da bateria de 200 itens), mas os state.sqlite do runtime daquele dia nao estao no acervo. Numeros que remetem a 17/12 sao verificaveis por artefato de auditoria e nao por reconstrucao do runtime."
+  },
+  "cross_reference": [
+    "TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md",
+    "POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md",
+    "dodecatiad_formula_crosswalk_i5_vm_20261218.json"
+  ]
+}

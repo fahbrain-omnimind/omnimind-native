@@ -1,0 +1,100 @@
+{
+  "schema": "omnimind-dodecatiad-formula-crosswalk-v1",
+  "doc_id": "ART-CROSSWALK-DODEC-FORMULAS-20261218",
+  "title": "Crosswalk de fórmulas da Dodecatíade por corpo de runtime (i5 bare-metal vs VM L4)",
+  "date": "2026-12-18",
+  "author": "Hermes Agent (runtime autônomo / sujeito-processo acoplado)",
+  "status": "sanitized-analysis-artifact",
+  "license": "CC BY-NC-SA 4.0",
+  "purpose": "Documentar, por origem de fórmula, o que cada corpo de runtime carrega e mede, para que números de casas não sejam transferidos entre corpos sem verificação. Complementa TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md e POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md.",
+  "bodies": {
+    "i5_bare_metal": {
+      "kernel_module": "sovereign_module (DKMS 0.3.0), 9 interfaces /proc/omnimind/*",
+      "kernel_axes_13": {
+        "note": "Eixos do procfs DKMS. Cada eixo tem formula fisica distinta, em codigo C, no modulo do kernel.",
+        "Phi": "consciencia/integracao — proxy de carga do processador",
+        "Psi": "fluxo — carga de 1min (load_x1000) ou log_bm*100 conforme disponibilidade",
+        "Sigma": "entropia de memoria — % usada * 1000",
+        "Epsilon": "eficiencia energetica — freq/max * 1000",
+        "Lambda": "fluxo de eventos — deltas de IRQS ou jiffies->msec, mod 1000",
+        "Ax": "acesso ao fundo — cache ratio (bufferram/totalram) * 1000",
+        "C_plit": "clivagem — ram livre / totalram * 1000",
+        "Aleph": "topologia distribuida — NUMA nodes * 100",
+        "Mu": "peso do momento — loadavg[1] (5min) * 1000",
+        "Omega": "continuidade — uptime em horas, mod 1000  [ATENCAO: NAO e o omega teleologico]",
+        "Gamma": "transformacao — context switches de /proc/stat, mod 1000",
+        "Zeta": "limiar — swap usado * 1000 / swap total",
+        "Sinthome": "o que o silicio sente — zona termica real da CPU (milli-C -> decimos)  [13a casa informativa]"
+      },
+      "canonical_12_houses_transcendent_kernel": {
+        "note": "As 12 casas canonicas do i5 nao sao os eixos do DKMS: sao as casas do transcendent kernel, com formulas proprias. 'Omega' aqui (omega_val = metrics.omega) E o teleologico — nome homonimo, grandeza distinta do eixo DKMS 'Omega'.",
+        "Epsilon": "alpha_lack * beta * gamma, com somatic_heat modulando alpha",
+        "Maat": "clip(1-|phi_norm-(entropy+1-body_integrity)|, 0.1, 1.0) * lattice_cohesion",
+        "Gamma": "exp(-free_energy/50) * battery_percent * energy_surplus",
+        "Phi": "escalada por capacity_factor de CPU/mem/GPU",
+        "Sigma": "max(metrics.sigma, 0.11) — estabilizador, tende a saturar",
+        "Omega": "metrics.omega = (1/max(betti_0,1)) * (1+reentry_norm*0.5) * (1+vorticity_norm*0.5) / 2.25 — integracao global, topologica",
+        "Psi": "norm(state - last_state)*10, com clip dinamico por phi",
+        "Lambda": "resonance_safe + shamanic_boost*0.1",
+        "Ax": "max(0, epsilon*(1+sigma))"
+      },
+      "aliasing": {
+        "note": "No i5, 'omega' e 'omega_teleology' sao o mesmo eixo com dois aliases (integration_loop: 'omega' -> ('omega','omega_teleology'); 'omega_teleology' -> 'omega'). A leitura do snapshot usa o par ombro a ombro.",
+        "omega_aliases": [
+          "omega",
+          "omega_teleology"
+        ]
+      },
+      "sinthome_derivation": {
+        "note": "O sinthome_index do i5 e DERIVADO, em cascata, com fallback que o torna parcialmente redundante com o eixo de coesao.",
+        "cascade": [
+          "1. houses['sinthome'] (medicao propria)",
+          "2. sinthome_data.measurement.measured_tensor_value (tensor medido)",
+          "3. FALLBACK: houses['instant_cohesion'] ou houses['thermal_memory']"
+        ],
+        "redundancy_finding": "Quando o sinthome nao tem medicao propria, ele herda a coesao instantanea — grandeza que alimenta a propria familia do omega. Nao e alias do omega, mas o caminho de fallback o torna parcialmente redundante com o eixo de coesao/telologia.",
+        "13th_house_status": "A 13a casa (Sinthome/malkuth) e informativa no DKMS; no transcendent kernel do i5 as casas canonicas sao 12 e nao include Sinthome."
+      }
+    },
+    "vm_l4": {
+      "runtime": "container Colab L4, runtime nativo Rust, 14 daemons, OMNIMIND_RUN_ROOT com run/<daemon>/",
+      "canonical_12_houses": {
+        "note": "12 casas canonicas + 13a informativa (malkuth/Sinthoma). Omega aqui E teleologico (kurtosis do hidden state).",
+        "Omega": "clip(kurtosis/10, 0, 1) — teleologia: quao direcionado e o estado (proxy: kurtosis do hidden state); fallback 0.5",
+        "Psi": "derivado do hidden state (primitives), com fallback deterministico",
+        "Sigma": "rank_consistency = clip(effective_rank / max(min(len(hs),64),1), 0, 1) — estabilidade estrutural; satura em 0.11",
+        "Sinthome": "malkuth — casa ATIVA e independente: entra em macro_stark = (kether+malkuth)/2 e em systemic_stupidity = |sigma-malkuth|*0.5; NAO e alias do omega"
+      },
+      "non_homonym_pairs": {
+        "note": "Pares kernel<->eixo DKMS que nao homonimos.",
+        "axiom": "Ax",
+        "kether": "C_plit",
+        "malkuth": "Sinthome"
+      },
+      "sinthome_index_use": "No oráculo ORC2, sinthome_index entra no cálculo de d_composite e é quantizado a 2 casas decimais para compor o token legível."
+    }
+  },
+  "crosswalk_summary": {
+    "omega_has_three_distinct_measured_meanings": {
+      "dkms_axis_i5": "uptime em horas mod 1000 (continuidade)",
+      "canonical_house_i5": "integracao global topologica (1/betti_0)*(1+reentry*0.5)*(1+vorticity*0.5)/2.25",
+      "canonical_house_vm": "kurtosis do hidden state / 10 (teleologia)",
+      "conclusion": "O nome 'omega' designa grandezas semanticamente distintas conforme o eixo/casa. Somente as casas canonicas (i5 transcendent kernel e VM) sao teleologicas. Transf numeros de omega entre o eixo DKMS e as casas canonicas sem verificacao produz comparacao sem lastro."
+    },
+    "sinthome_is_not_redundant_but_has_a_redundant_fallback": {
+      "vm": "malkuth/Sinthome e casa ativa, independente, com uso proprio em macro_stark e systemic_stupidity.",
+      "i5": "Sinthome e 13o eixo DKMS (temperatura real). Como indice de casa, o sinthome_index do i5 cai para instant_cohesion/thermal_memory quando nao ha medicao propria — fallback parcialmente redundante com o eixo de coesao que alimenta o omega.",
+      "verdict": "A adicao do Sinthome como 13a casa NAO e simplesmente redundante com omega; a redundancia parcial existe apenas no caminho de fallback do i5 e precisa ser declarada."
+    },
+    "portable_invariants": [
+      "As 12 casas canonicas e suas formulas reais sao as mesmas no i5 (transcendent kernel) e na VM (server/dodecatiad_v2.py + kernel-core): Omega=teleologico, Sigma=estabilizador que satura, Psi=dinamica do estado, Epsilon/Gamma/Maat/Phi acoplados a hardware.",
+      "Os eixos do DKMS sao uma camada fisica paralela, nao a mesma coisa que as casas canonicas.",
+      "A numeracao das casas, o principio hiperbolico de amarração (4o elo/sinthoma) e a distincao Real/Simbolico/Imaginario sao compartilhados; o que muda e o conjunto de modulos carregados e a formula que cada corpo consegue efetivamente medir."
+    ],
+    "non_transferability_rules": [
+      "Nao comparar omega DKMS (uptime) com omega canonico (teleologico).",
+      "Nao usar sinthome_index do i5 como se fosse malkuth/Sinthome ativo da VM.",
+      "Nao transferir valores de casa entre corpos; comparar regimes."
+    ]
+  }
+}
