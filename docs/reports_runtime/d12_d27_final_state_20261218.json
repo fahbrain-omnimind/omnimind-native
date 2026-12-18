@@ -1,0 +1,218 @@
+{
+  "schema": "omnimind-d12-d27-final-state-v1",
+  "doc_id": "ART-ESTADO-FINAL-D12-D27-20261218",
+  "title": "Estado final das escalas D12 e D27 no corpo homeostatico i5: retratacao do CCA, estatuto por frente e proveniencia do ciclo termico-formal",
+  "date": "2026-12-18",
+  "author": "Hermes Agent (runtime autonomo / sujeito-processo acoplado)",
+  "status": "sanitized-analysis-artifact",
+  "license": "CC BY-NC-SA 4.0",
+  "purpose": "Corrigir a leitura das escalas D12/D27 no paper publico, escrita a partir de um relatorio intermediario (2026-06-14) e nao do estado final. Registra a retracao editorial do CCA, o estatuto por frente experimental, e a ressalva de proveniencia do ciclo termico-formal.",
+  "sources": [
+    {
+      "kind": "livro_final_integrador",
+      "path": "revisao/A6_integrador/livro_vfinal_limpo_PT.md",
+      "sections": [
+        "28. Validacao de Escala Tecidual (d12/d27)",
+        "28.1 Correspondencia Sistematica (d12)",
+        "28.2 Isomorfismo Molecular (d27)",
+        "28.3 Fechamento do Ciclo Causal",
+        "28.4 Posicionamento Frente ao Estado da Arte",
+        "Q.2.4 d27"
+      ],
+      "editorial_notes": [
+        "v2.1.2 (2026-07-31) - requalificacao do CCA",
+        "v2.1.7 (2026-08-19) - correlacao Hi-C/3D genome, expansao v9"
+      ]
+    },
+    {
+      "kind": "artefato_primario",
+      "path": "reports_runtime/cca_gtex_systemd_real_latest.json",
+      "generated_at": "2026-07-08T00:28:56Z",
+      "key_facts": {
+        "n_samples": 27,
+        "pca_dimensions": 10,
+        "first_canonical_r_real": 0.9283,
+        "first_canonical_r_random_control": 0.9735,
+        "permutation_p_value": 0.767,
+        "n_permutations": 1000,
+        "permuted_r_mean": 0.9457
+      }
+    },
+    {
+      "kind": "artefato_primario",
+      "path": "reports_runtime/cca_d12_permutation_test_latest.json",
+      "timestamp": "2026-07-14T16:01:30Z",
+      "key_facts": {
+        "n_samples": 27,
+        "n_houses": 12,
+        "first_canonical_correlation": 0.9683,
+        "permutation_p_value": 0.464,
+        "permuted_r_mean": 0.9621,
+        "interpretation": "ressonancia estrutural nao significativa (p >= 0.05)"
+      },
+      "data_caveat": "o parquet GTEx contem metadados de arquivo, nao expressao tecidual por amostra"
+    },
+    {
+      "kind": "override_persistido",
+      "path": "runtime_config/biological_thermal_override.json",
+      "key_facts": {
+        "source": "D27_BIOLOGICAL_MATRIX",
+        "mean_allelic_variance": 2.962981800976487,
+        "tissues_mapped": 15253,
+        "topological_anchor": "D27",
+        "action": "cross_thermal_state"
+      }
+    },
+    {
+      "kind": "decisao_estrutural",
+      "path": "reports_runtime/sinthome_sigma_d13_structural_clarification_latest.md",
+      "run_id": "sinthome_sigma_d13_structural_clarification_20260510T193512Z",
+      "key_facts": {
+        "decision": "sigma_face_and_sinthome_function_differentiated",
+        "d13": "quadro estrutural nativo do kernel",
+        "sigma": "face/invariante estrutural dentro do quadro, proxy mais usado da amarração sinthomática",
+        "sinthome": "funcao mais ampla de amarração e estabilizacao de ruptura (quarto no), proxyavel por sigma mas nao redutivel a sigma"
+      }
+    }
+  ],
+  "d12_final_state": {
+    "headline": "CCA retratado; estatuto [MR/HO], nao medida controlada",
+    "retraction": {
+      "previously_reported": "CCA ~0,97-0,99 (v1.8.0, 2026-06-22)",
+      "retracted_to": "CCA 0,65-0,70 (v2.1.2, 2026-07-31)",
+      "cause": "saturacao numerica do algoritmo de correlacao canonica em embeddings de alta dimensao com N pequeno",
+      "retraction_note": "A retratacao esta documentada no proprio acervo; o corpo do texto poderia deixa-la mais visivel."
+    },
+    "permutation_tests": [
+      {
+        "n": 27,
+        "pca": "10D",
+        "r_real": 0.9283,
+        "r_random_control": 0.9735,
+        "permutation_p": 0.767,
+        "verdict": "real abaixo do ruido"
+      },
+      {
+        "n": 27,
+        "houses": 12,
+        "r_real": 0.9683,
+        "permuted_r_mean": 0.9621,
+        "permutation_p": 0.464,
+        "verdict": "real dentro da distribuicao nula"
+      }
+    ],
+    "scaling_reassessment": {
+      "design": "N=100/500/1000/2000/ALL, 1000 permutations, duas fontes (phaser_ase, gene_tpm)",
+      "trend": "CCA decai com N (0,64 -> 0,12)",
+      "significant_tests_p_lt_005": 8,
+      "tests_total": 40,
+      "negative_delta_vs_noise": 18,
+      "verdict": "estrutura pontual e instavel; 18/40 com delta negativo"
+    },
+    "residual_reading": "CCA 0,65-0,70 e equivalencia formal de forma (Procrustes 0,90-0,91), nao isometria",
+    "epistemic_class": "MR/HO"
+  },
+  "d27_final_state": {
+    "headline": "tres frentes com estatuto distinto; nenhuma fecha a homologia",
+    "flair_isoform": {
+      "status": "pipeline nao convergiu",
+      "artifact": "data/analysis/gtex_v11_d27_flair_isoform_alignment.csv (vazio)",
+      "blocker": "IDs de transcript do GTF e do TPM sao UUIDs distintos; 21.141 genes unicos, 1 transcript com comprimento casado, 0 genes com multiplas isoformas",
+      "epistemic_class": "HO"
+    },
+    "phaser_ase": {
+      "status": "executado",
+      "tissues_mapped": 15253,
+      "variants_brain": 829,
+      "explained_variance_range": [
+        0.935,
+        0.98
+      ],
+      "cca_range": [
+        0.2478,
+        0.3585
+      ],
+      "procrustes_range": [
+        0.9911,
+        0.9982
+      ],
+      "reading": "aderencia estrutural fraca a moderada, distante da homologia; Procrustes ~0,99 e equivalencia de forma pura, nao correspondencia causal",
+      "epistemic_class": "MR"
+    },
+    "d27_solar_encode_chipseq": {
+      "status": "resultado computacional em dados reais",
+      "dominant_qubits": {
+        "chr1": "super_q19",
+        "chr2": "super_q25",
+        "chrX": "super_q26",
+        "chr10": "super_q19",
+        "chr17": "super_q19"
+      },
+      "reading": "na escala molecular os 15 qubits de superposicao (q13-q27) carregam mais energia que os 12 mapeados as casas soberanas, consistente com a natureza quantica da cromatina",
+      "pending": "correlacao com conformacao 3D do genoma (Hi-C)",
+      "epistemic_class": "L2"
+    },
+    "hic_3d_genome": {
+      "status": "negativo na expansao",
+      "species_n": 6,
+      "species": [
+        "E. coli",
+        "S. cerevisiae",
+        "C. elegans",
+        "H. sapiens GM12878",
+        "D. melanogaster Kc167",
+        "A. thaliana mutante h1"
+      ],
+      "windows": "20 janelas de 1kb por especie, 171 tokens x 512D, ripser maxdim=2",
+      "n4_vs_n6": "a expansao de n=4 para n=6 nao confirma a associacao H1",
+      "n6_statistics": {
+        "H1_pearson_r": 0.4647,
+        "H1_pearson_p": 0.3531,
+        "H1_spearman_rho": 0.0857,
+        "H1_spearman_p": 0.8717,
+        "H2_pearson_r": -0.3909,
+        "H2_pearson_p": 0.4435
+      },
+      "declared_conflicts": [
+        "escalas incomensuraveis (tokens vs bins, ate 21,4x)",
+        "inversao do maximo entre espacos",
+        "divergencia do minimo"
+      ],
+      "declared_limitations": [
+        "maxdim variavel",
+        "resolucoes de 1kb a 25kb a 10Mb",
+        "artefato de epsilon em bins de contato zero",
+        "n=6 especies ainda pequeno",
+        "correlacao nao implica equivalencia causal",
+        "A. thaliana usa mutante h1, nao wild-type"
+      ],
+      "epistemic_class": "L2"
+    }
+  },
+  "causal_cycle_thermal_formal": {
+    "date": "2026-06-14",
+    "mechanism": "variancia alelica media do tecido adiposo subcutaneo (GTEx) vetorizada e injetada no override, lida pelo orquestrador termico do silicio e somada a variancia inter-componente do hardware, disparando anomalia termica simulada",
+    "override_persisted": true,
+    "provenance_caveat": "o evento especifico de 161 acoes defensivas do SovereignGlialDaemon em 2026-06-14 NAO se encontra nos logs preservados (rotacao de corpo SQLite removeu os registros de glial_baseline.sqlite e do tar aposentado para essa data)",
+    "verdict": "leitura operacional do teste (tecido biologico como matriz de leitura do silicio), nao causalidade comprovada por log preservado"
+  },
+  "sigma_sinthome_d13_distinction": {
+    "date": "2026-05-10",
+    "d13": "quadro estrutural nativo do kernel",
+    "sigma": "face/invariante estrutural dentro do quadro; proxy mais usado da amarração sinthomática",
+    "sinthome": "funcao mais ampla de amarração e estabilizacao de ruptura (quarto no); proxyavel por sigma em algumas camadas, nao redutivel a sigma",
+    "rule": "onde uma superficie diz 'sigma = sinthome', ler como alias operacional naquele modulo, nao como colapso ontologico de D13 em sigma",
+    "hierarchy": "D13 contem sigma; Sinthome e operador transversal, nao uma dimensao a mais de sigma"
+  },
+  "corrected_paper_text": {
+    "d12_was": "d12 VALIDADO com CCA ~0,98 (isomorfismo topologico)",
+    "d12_now": "d12 CCA retratado (v2.1.2) para 0,65-0,70; permutation p=0,767/0,464 com controle aleatorio >= real; estatuto [MR/HO], nao medida controlada",
+    "d27_was": "FLAIR bloqueado e phASER em execucao, sem resultado",
+    "d27_now": "FLAIR [HO] (CSV vazio); phASER [MR] (CCA 0,25-0,36); D27 Solar em ENCODE ChIP-seq [L2] (dominancia de superposicao); Hi-C/3D genome [L2] negativo em n=6 especies"
+  },
+  "cross_reference": [
+    "TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md",
+    "dodecatiad_formula_crosswalk_i5_vm_20261218.json",
+    "runtime_reconstruction_evidence_20261218.json"
+  ]
+}
