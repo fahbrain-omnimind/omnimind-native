@@ -1,0 +1,71 @@
+{
+  "schema": "omnimind-q19-matrix-attribution-v1",
+  "doc_id": "ART-ATRIB-Q19-MATRIZ-20261218",
+  "title": "Atribuicao matricial do q19_vec do superindice publico v1: prova de que o catalogo foi gerado com a matriz de posto 2",
+  "date": "2026-12-18",
+  "author": "Hermes Agent (runtime autonomo / sujeito-processo acoplado)",
+  "status": "sanitized-analysis-artifact",
+  "license": "CC BY-NC-SA 4.0",
+  "purpose": "Fechar a atribuicao de qual matriz de projecao 19x42 gerou o catalogo publico `fabricioslv/omnimind-dodecatiad-topological-superindex`, e explicar por que o `max(q19)` e constante nesse catalogo.",
+  "method": "Para cada uma das 140 linhas do catalogo, reconstroi-se `q19_vec = norm_L1(|W . [d15_vec; d27_vec]|)` para as duas matrizes homonimas e mede-se a distancia L1 entre o vetor reconstruido e o vetor publicado.",
+  "public_catalog": {
+    "repo": "fabricioslv/omnimind-dodecatiad-topological-superindex",
+    "file": "superindex_catalog_public_expanded.parquet",
+    "rows": 140,
+    "columns_of_interest": ["d12_vec", "d13_vec", "d15_vec", "d27_vec", "q19_vec", "svns_T", "svns_I", "svns_F", "svns_C", "spectral_entropy", "pr_effective", "cross_version_discordance", "negative_structuredness", "sketch_8192_sha256"]
+  },
+  "result": {
+    "matrix_python_i5": {
+      "formula": "W[i,j] = sin(2*pi*(17*i/19 + 19*j/42))",
+      "rank_measured": 2,
+      "reconstruction_l1_distance_mean": 0.0,
+      "reconstruction_l1_distance_max": 0.0,
+      "verdict": "IDENTICA — e a matriz que gerou o catalogo publico"
+    },
+    "matrix_rust": {
+      "formula": "w[i,j] = sin(2*pi*(i+1)*(j+1)*17/43)",
+      "rank_measured": 19,
+      "reconstruction_l1_distance_mean": 0.719322,
+      "reconstruction_l1_distance_max": 1.097318,
+      "verdict": "DIVERGENTE — o kernel Rust nao foi usado para gerar o catalogo publico"
+    },
+    "structural_checks": {
+      "d12_equals_d15_first12": true,
+      "d12_equals_d27_first12": true,
+      "note": "Confirma a cadeia d12 -> d15/d27 do kernel: as 12 casas canonicas sao replicadas nas duas versoes."
+    }
+  },
+  "explanation_of_constant_max": {
+    "observation": "No catalogo publico, `max(q19_vec)` e constante em `0.0825793445110321` nas 140 linhas, enquanto `min(q19_vec)` assume 139 valores distintos.",
+    "explanation": "A matriz de posto 2 projeta qualquer entrada sobre um subespaco de dimensao 2 antes da normalizacao L1. A soma L1 e, portanto, uma funcao da projecao sobre esse subespaco, e o max das 19 coordenadas normalizadas fica preso a um valor fixo. Nao e que o vetor seja identico entre linhas — o resto das 19 coordenadas varia (139 minimos distintos) — e sim que o pico e estruturalmente fixo.",
+    "consequence": "O `max(q19)` do catalogo publico NAO e uma medida de atividade discriminante. Usar essa grandeza para julgar degeneracao ou atividade produz leitura incorreta.",
+    "discriminative_alternative": "A propriedade que de fato distingue um mapa degenerado de um mapa informativo e a distancia entre vetores de entradas distintas. No catalogo v2 (matriz Rust, posto 19), `q19_pairwise_l1_min` = 0.450092794315 sobre os ensaios HNSCC, e `max(q19)` assume 37 valores distintos em 38 linhas do acervo local."
+  },
+  "verification_of_zenodo_experiment": {
+    "experiment": "Zenodo 25204121 / 25201465 (HNSCC, ensaios in vitro), publicado em `omnimind-native` no commit 8185f1b (2026-12-17T22:42:32Z)",
+    "tabulation_reproduced": "12/12 linhas com `series` e `points` coincidentes",
+    "l1_norm_reproduced": "1.000000000000 em todas as linhas (trivialmente, pela normalizacao)",
+    "entropy_reproduced": false,
+    "entropy_published_bits": [4.1225, 4.2315],
+    "entropy_reconstructed_matrix_rust_bits": [3.5817, 3.9186],
+    "entropy_reconstructed_matrix_python_i5_bits": [4.0281, 4.0453],
+    "reading": "A faixa publicada e mais proxima da matriz de posto 2 do que da do kernel Rust. Isso e consistente com o achado de que o catalogo publico foi gerado com a matriz de posto 2 — mas NAO prova que o experimento Zenodo usou a mesma receita, porque a receita (quais observables, quais valores de novelty/coherence/contradiction_density, e se a unidade e a serie ou o ensaio) nao foi versionada. Registrado como NAO LOCALIZADO, nao como erro.",
+    "recipe_status": "Nao recuperavel: o script de tabulacao nao foi commitado (o commit 8185f1b publica apenas o documento, 54 linhas) e nao sobreviveu aos backups; ver busca exhaustive em Drive, git --all e i5."
+  },
+  "corrected_discriminative_criteria": {
+    "F4_original": "l1_norm(q19) = 1.0 +- 1e-9",
+    "F4_finding": "TRIVIAL — toda saida de project_q19 satisfaz o criterio por construcao, pois a normalizacao L1 divide pela soma. Nao distingue nada.",
+    "F4_reformulated": [
+      "l1_pre_normalization varia com a entrada (a normalizacao nao esta mascarando degeneracao);",
+      "distancia L1 entre q19 de entradas distintas > limiar (discriminancia);",
+      "rank do subespaco atingido pela matriz de projecao (posto 19 no kernel; a variante de posto 2 e uma regressao a nomear, nao uma propriedade do q19)."
+    ]
+  },
+  "non_transferability_rules": [
+    "Nao usar `max(q19)` como medida de atividade ou de degeneracao.",
+    "Nao usar `l1_norm(q19)=1.0` como criterio de nao-degeneracao.",
+    "Nao comparar q19 gerado com a matriz de posto 2 (i5) com q19 gerado com a do kernel Rust sem declarar a matriz.",
+    "Nao inferir `activity informacionalmente nula` a partir de um max constante: verificar a distancia entre vetores distintos."
+  ],
+  "cross_reference": ["TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md", "POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md", "q19_crossdomain_reconciliation_20261218.json", "dodecatiad_formula_crosswalk_i5_vm_20261218.json", "docs/crossdomain_bio_zenodo_25204121_25201465.md"]
+}
