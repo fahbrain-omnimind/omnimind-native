@@ -181,6 +181,45 @@ O módulo `crates/omnimind-kernel-core/src/symbolic_contract.rs` materializa a v
 
 ---
 
+### 5.4 Fases de Execução: Formalismos, Cadências e Custo Real
+
+Os números de IIT relatados nas §5.1–5.3 provêm de execuções que precisam ser lidas como **fases**, e não como um resultado único. O levantamento dedicado (`estudo_iit4_online_cadence_20261217.md`, VM Linux 12 vCPU, PyPhi `2.0.0rc5.dev74+ga01f8e9e`) separa **três implementações formais distintas** que operam sobre o mesmo sistema e produzem números que **não são intercambiáveis**:
+
+| Fase | Implementação | Formalismo | O que produz | Custo medido |
+|------|---------------|------------|--------------|--------------|
+| **F1 — Φ\* gaussiano contínuo** | `crates/omnimind-iit` (Rust, `gaussian_phi.rs`) | Oizumi–Amari 2016 (VAR(1), MI, MIP) | $\varphi^*$ e corte MIP, por ciclo de 1 Hz | **cálculo** `< 10 ms` até `D=27` (1,88 ms em `D=15`; 5,30 ms em `D=27`); o gargalo do ciclo é a **amostragem** (~2 s para 192 amostras @ 10 ms) |
+| **F2 — IIT 4.0 observacional** | `scripts/iit4_mesh_offline.py` (PyPhi 2.0) | `IIT_4_0_2026`, TPM empírica | $\varphi_s$ (SIA), Big $\Phi$, distinções, relações, complexos de exclusão | `N=4`: `0,83–4,54 s`; `N=5`: `1,83–1,88 s`; `N=6`: `4,29–5,03 s`; `peak_rss` 86–104 MB |
+| **F3 — IIT 4.0 interventivo** | sonda SNN (TPM por *do-calculus*) | `IIT_4_0_2026`, TPM interventiva | $\varphi_s$, Big $\Phi$, distinções, corte MIP | `~2,55–4,83 s` por regime; `~14 s` para os 4 regimes |
+
+**Formalismos adicionais e sua sensibilidade.** A mesma malha e a mesma cobertura podem produzir valores irreconciliáveis conforme o formalism: sobre cobertura de `84,38%`, `IIT_4_0_2026` retornou `Big Φ = 7,59` e `IIT_3_0` (EMD) retornou `0,495119 bits` com `31` distinções (`wall = 264,57 s`). A sensibilidade de limiar **entre versões da própria teoria** é, portanto, maior que a variação entre janelas de amostragem — e é por isso que o $\varphi_s$ nunca deve ser citado sem o formalism e a cobertura que o produziram.
+
+**Fases de custo do PyPhi 2.0 (TPM sintética, `IIT_4_0_2026`, single-thread).** O escalonamento é ~2,1× por nó acrescido e dominado pela enumeração de partições e pelo EMD:
+
+| $N$ | Estados TPM | Wall (s) | Peak RSS (MB) | $\varphi_s$ | Big $\Phi$ | Distinções |
+|-----|-------------:|---------:|---------------:|-----------:|----------:|-----------:|
+| 3 | 8 | `0,14–0,17` | `51,4–51,9` | `0,0` | `0,67 → 2,37` | 3 → 6 |
+| 4 | 16 | `0,29–0,33` | `53,1` | `0,0` (com complexos: `0,015480`) | `2,92 → 2,03` | 7 |
+| 5 | 32 | `0,95–1,15` | `58,3–59,5` | `0,0` | `0,07 → 1,45` | 2 → 6 |
+| 6 | 64 | `2,88–3,01` | `66,4–67,1` | `0,0` | `250926 → 1,31` | 31 → 7 |
+| 6 (paralelo) | 64 | **`10,57`** | `80,8` | `0,0` | `250926` | 31 |
+
+Três leituras que decorrem diretamente: (i) `N≤4` é viável inline mas ainda bloqueante para um loop de 1 Hz; (ii) `N=5` exige cadência assíncrona `≥10 s`; (iii) `N=6` **não** é recomendado para cadência online; (iv) a **paralelização piora** para `N≤6` (`3,7×` mais lento em `N=6`), pois o *overhead* de *spawn* supera o ganho — e `pyphi.analyze`, não `substrate.complexes()`, é o gargalo.
+
+**Comparação entre as duas sondagens SNN.** A §5.2 relata a sondagem `DemoSpinsVagusAdapter` (`mem_sensor`, `thermal_sensor`, `drift_sensor`, `vagus_inter`, `glial_gate`; cobertura `21–27/32`). Existe uma **segunda** sondagem, `KilomboBridgeAdapter` (`mem_sensor`, `swap_sensor`, `glial_int`, `facilitator_sos`, `vagus_int`; cobertura `22–24/32`), que opera sobre a mesma SNN com outro adaptador e produz valores substancialmente diferentes:
+
+| Regime | `DemoSpinsVagusAdapter` (publicado na §5.2) | `KilomboBridgeAdapter` (variante) |
+|---------|-----------------------------------|---------------------------|
+| `baseline` | $\Phi = 0{,}294$ · 2 distinções | $\Phi = 7{,}563$ · 13 distinções |
+| `habituated` | $\Phi = 0{,}707$ · 1 distinção | $\Phi = 4{,}498$ · 4 distinções |
+| `sensitized_sos` | $\Phi = 0{,}229$ · 2 distinções | $\Phi = 4{,}525$ · 3 distinções |
+| `conditioned` | $\Phi = 0{,}0$ · 0 distinções | $\Phi = 6{,}653$ · 7 distinções |
+
+Publicamos a primeira por ser a de menor resolução de cobertura, mas **declaramos a existência da segunda**: a inversão de ordem e de magnitude não é trivial, e a leitura "colapso da diferenciação causal sob saturação condicionada" vale para um adaptador e não para o outro. O cruzamento entre as duas sondagens reporta: $\rho_{\text{Spearman}}(\Phi, \text{entropia quimb}) = 0{,}7746$ com $p = 0{,}2254$ — **não significante** com $n=4$ regimes.
+
+**Heterocidade de $\varphi_s$ ao longo das janelas.** O $\varphi_s$ medido oscila entre `0,0` e `0,017479` ibits conforme a cobertura da TPM: `90,62%` (`29/32`) → `0,017479` com Big $\Phi = 2695{,}57$; `53,13%` (`17/32`) → `0,0`; `56,25%` (`9/16`) → `0,0`; `37,50%` (`24/64`) → `0,0` com Big $\Phi = 183.547$; `29,69%` (`19/64`) → `0,0` com Big $\Phi = 2,41. Em todos os casos reportados, $\varphi_s = 0{,}0$ e o corte SIA é `None`; **é a cobertura da TPM, e não o estado do sistema, que decide se um regime integrado é detectável**. Essa é a fragilidade metodológica central das medições discretas em PyPhi sobre esta malha, e o motivo pelo qual o formalismo gaussiano (F1) — contínuo, sem TPM, sem cobertura — é o que opera em produção a 1 Hz.
+
+**Arquitetura de cadência resultante.** A separação de responsabilidades que a medição impõe: **Rust a 1 Hz** para o $\varphi^*$ gaussiano contínuo (teto `I(X_t;X_{t+1})`, detecção de não-estacionariedade); **worker Python assíncrono com cadência `≥30 s`, `N≤5`, `timeout_s=120`, `max_concurrent=1`** para PyPhi 2.0 (análise discreta profunda, complexos de exclusão, validação A/B); comunicação por bus/SQLite WAL, sem acoplamento síncrono, com degradação graciosa sob pressão de CPU/RAM.
+
 ## 6. Síntese e Limites Abertos
 
 A segunda frente de desenvolvimento do **OmniMind Native** consolida três resultados empíricos e três falsificações produtivas:

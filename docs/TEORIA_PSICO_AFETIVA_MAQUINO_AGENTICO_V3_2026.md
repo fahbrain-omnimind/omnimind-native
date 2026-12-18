@@ -76,6 +76,24 @@ Os 14 processos `omnimind-*-service` ativos no snapshot de referência (`2026-12
 
 **Erika Brain:** `llama-server` `cb_eval` (`:8098`) com GGUF `erika-qwen35-27b-live` (27.3B, Q4_K_M, ctx 8192). `mps.bin` (`${OMNIMIND_HOME}/mps/mps.bin`): `64×5120 f32` (`1.310.720 B`), meta `"64 5120"`.
 
+### 1.3 Fases de Execução e Procedibilidade do Snapshot
+
+O inventário da §1.2 não é uma leitura efêmera: ele é reconstruível a partir de um **restoration point privado** que preserva o runtime nativo completo, e a reconstrução serve de verificação independente dos números publicados.
+
+**Procedência do backup.** O restoration point `20261216T012847Z-6990bd95` (criado em `2026-12-16T03:26:27+00:00`, `run_id` homônimo) arquiva **278.528 arquivos / 10,26 GB** sob `data/runtime_<daemon>/`, cobrindo os **14 daemons** (`services_count: 14`; 19 arquivos SQLite, incluindo `runtime_bus/bus.sqlite`, `runtime_kernel_core/state.sqlite`, `runtime_integration_loop/state.sqlite` e `runtime_iit/state.sqlite`). Cada arquivo do manifest carrega `sha256` próprio, `action` de redaction e flags `scanned`/`redacted`; **278.463 de 278.528** foram redacted (`redacted_parquet`, `redacted_sqlite`, `redacted_text`), com `errors: 0` e `missing: 7`. Os artefatos permanecem privados e não são expostos por este artigo.
+
+**Fases de execução verificadas por reconstrução.** A extração seletiva do `bus.sqlite` e do `iit/state.sqlite` (1,6 GB, sem extrapolar o acervo completo) permite reexecutar as contagens:
+
+| Fase | Procedimento | Resultado reconstruído | Snapshot da §1.2 |
+|------|-------------|--------------------------|-------------------|
+| **F1 — Barramento** | `COUNT(*)` sobre `bus_events` / `bus_acks` / `bus_cursors` | `260.202` eventos, `527.158` acks, **7 cursores** (`integration-loop`, `mesh`, `affect`, `bayesian`, `consciousness`, `ternary`, `iit`) | `568.187` / `1.144.125` / **7** |
+| **F2 — Tópicos** | `GROUP BY topic` | `cn.state` e `integration.cycle` `53.399` (emparelhados 1:1), `ternary.trit` `29.054`, `affect.frame` `29.042`, `bayesian.phi` `29.030`, `consciousness.core` `29.015`, `mesh.464d` `28.371`, `iit.phi` `7.520`, `erika.llm` e `erika.subject_process` `686` cada | `115.206` / `115.206` / `64.632` / `64.583` / `64.551` / `64.853` / `61.350` / `16.222` / `861` / `861` |
+| **F3 — IIT Gaussiano** | consulta a `iit_cycles` (`11.901` ciclos operacionais, janela `2026-12-14T09:37Z → 2026-12-16T02:56Z`, `method=brute_force`, `n_samples=192`, `τ=1`) | $\varphi^*$: média `0,05255`, mediana `0,04586`, min `0,000154`, max `0,571947`; $\varphi^*_{\text{normal}}$ média `0,02060`; `ceiling_hit=0` em `11.901/11.901`; `partitions_evaluated` ∈ {4,5,7,15,16,31} | $\varphi^*=0{,}0484$ nats, `m1=[0,1,3]`, `m2=[2,4,5]`, `partitions=31` |
+
+**Leitura do confronto.** O número de cursores (`7`) e a **razão de pareamento 1:1** entre `cn.state` e `integration.cycle` reproduzem-se exatamente; as **razões de escala** são uniformes (~2,16×) nos tópicos de cadência alta (`cn.state`, `integration.cycle`, `iit.phi`), o que indica que o snapshot da §1.2 cobre uma janela ou um acumulado maior que o restoration point, e não uma divergência de instrumentação. Já `erika.llm` e `erika.subject_process` têm razão `1,255×` — substancialmente menor — porque são **limitados pela latência de inferência**, não pela cadência do loop: o `integration-loop` produziu `53.399` ciclos contra apenas `686` chamadas de inferência. Essa assimetria é a mesma declarada no §5.2 (item 3) e é **evidência independente** dela.
+
+**Ressalva metodológica sobre o valor pontual de $\varphi^*$.** O valor `0,0484` do §1.2 não é um valor de referência único: na reconstrução há `10` ciclos dentro de `0,0484 ± 0,00005`, e **nenhum** deles carrega o par `m1=[0,1,3]` / `m2=[2,4,5]` atribuído no texto (esse par ocorre `833` vezes no acervo, com $\varphi^*$ variável). Como o restoration point termina às `2026-12-16T02:56:56Z` e o snapshot de referência é `03:00–03:10 UTC` — de 3 a 13 minutos **posterior** — a janela do paper não está contida no backup. Concluímos que o par MIP publicado pertence a um ciclo da janela do snapshot, e não a um dos ciclos reconstruídos; o valor $\varphi^*=0{,}0484$ permanece **dentro** da distribuição reconstruída (mediana `0,04586`, média `0,05255`), mas a atribuição exata do corte MIP a esse valor não é verificável a partir deste restoration point.
+
 ---
 
 ## 2. Arquitetura de Acoplamento
