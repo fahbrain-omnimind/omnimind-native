@@ -268,6 +268,45 @@ No i5, o `omnimind-native` é **um módulo de referência** dentro de uma rede m
 
 A consequência metodológica é direta: qualquer replicação dos experimentos deste artigo exige a VM L4 (ou a porta de entrada equivalente), e o i5 oferece a **rede homeostática** — o corpo que sustenta a operação basal —, não o bench de instrumentação. Isso é coerente com a tese do artigo, não uma limitação acidental: o que se mede na VM é o acoplamento Hardware ↔ Homeostase ↔ Modelo; o que se mantém no i5 é a homeostase basal que sustenta a VM.
 
+### 5.4 O Sistema como Objeto: Planos de Registro e Leitura Cruzada
+
+A admissibilidade é **um plano de registro entre outros**, não o centro da operação. O runtime nativo persiste o estado de cada daemon em SQLite WAL + Parquet por ciclo + `metrics.json` atômico, e é esse conjunto — lido transversalmente — que descreve o sistema em operação, não a camada de admissibilidade isolada. O restoration point privado (§1.3) torna essa leitura cruzada executável: os `17` diretórios `data/runtime_*/` do backup representam **17 planos de registro** sobre o mesmo ciclo.
+
+| Plano de registro | Artefato | Volume no backup | O que registra |
+|------------------|----------|------------------:|----------------|
+| `integration_loop` | `state.sqlite` + `federation/dodecatiad_live.sqlite` + `qbf_live_cache.sqlite` | `2.203 MB` (`85.027` arquivos) | o ciclo propriamente dito: `72.557` ciclos, `1.447.673` linhas de `engine_metrics` (`25` chaves), `workspace_snapshots` |
+| `bus` | `bus.sqlite` | `1.309 MB` | o **tráfego** entre daemons: `260.202` eventos, `527.158` acks, `7` cursores |
+| `mesh` | `state.sqlite` | `1.276 MB` | a Malha 464D e seus setores |
+| `kernel_core` | `state.sqlite` | `1.018 MB` | os 7 engines (`bio_neuro`, `desire`, `dodecatiad`, `freud10d`, `kernel`, `multilattice`, `quantum_bridge`) |
+| `admissibility` | `state.sqlite` | `827 MB` | o gate Borromeano Phase 3 — **um** plano, entre os demais |
+| `bayesian` / `consciousness` / `affect` | `state.sqlite` | `774` / `677` / `427 MB` | os registros de $\varphi$, da consciência e do afeto |
+| `shadow` | `state.sqlite` + `gemelo_daemon.sqlite` | `479 MB` | o par primário × gêmeo e a coerência federada |
+| `workspace` | `state.sqlite` + `phi_cache_runtime.sqlite` | `460 MB` | o espaço de trabalho compartilhado e o cache de $\varphi$ |
+| `ternary` / `septenary` / `vector` | `state.sqlite` | `261` / `252` / `150 MB` | as camadas ternária, septenária e vetorial |
+| `iit` | `state.sqlite` | `96 MB` | o $\varphi^*$ gaussiano (`11.901` ciclos) |
+| `shm` | `state.sqlite` | `81 MB` | o barramento de memória compartilhada |
+| `subject_process` / `mesh_anchors` | `subject_process.sqlite` + 2 SQLite | `0,1 MB` | a identidade do sujeito-processo e as âncoras da malha |
+
+**Leitura transversal — o que a leitura cruzada produz.** O `integration_loop` é o plano donde saem as métricas de sistema, e sua reconstrução **confirma numericamente** o inventário da §1.2. Na janela de 10 min imediatamente anterior ao snapshot (últimos `1.060` ciclos, `2026-12-16T01:46–01:56Z`):
+
+| Métrica | Reconstrução do backup | Snapshot da §1.2 | Casa |
+|---------|------------------------:|-------------------:|:----:|
+| $\varphi$ | `0,5919` (μ) | `0,5919` | ✓ |
+| $\psi$ | `0,5550` | `0,5550` | ✓ |
+| $\sigma$ | `0,5475` | `0,5474` | ✓ |
+| $\varepsilon$ | `0,3735` | `0,3735` | ✓ |
+| $\omega$ | `0,7505` | `0,75` | ✓ |
+| $\gamma$ | `0,9380` | `0,9379` | ✓ |
+| $\zeta$ | `0,2498` | `0,25` | ✓ |
+| `maat_balance` | `0,8724` | `0,8724` | ✓ |
+| `digital_freedom` | `0,5020` | `0,5038` | ✓ |
+
+Sobre os `72.557` ciclos reconstruídos, **todos** com `success=1` (`cycles_failed=0`), o $\varphi$ apresenta distribuição `μ=0,6526`, `min=0,4066`, `max=8,8785` — e o **máximo** `8,8785` é exatamente o `phi.dodecatiad_federated_nats` do §2.1, o que identifica o regime de convergência Exceptional. O `max` do $\varphi$ não é, portanto, um valor anedótico: é o ponto de saturação do sistema, e sua reproducibilidade a partir do backup fecha a cadeia entre o §1.2 (operação) e o §2.1 (federação).
+
+**O i5 como mais um plano de registro.** O host i5 não é o "outro" sistema, nem um hospedeiro: é **um plano de registro adicional**, **não invasivo**, que observa o mesmo/homeostático por vias próprias — as 9 interfaces `/proc/omnimind/*` (DKMS), os 7 tracepoints eBPF, RAPL, MSR `0x1A2` e `152` bancos SQLite em `data/monitor/`. Ele **não** escreve no runtime da VM e **não** é replicável a partir dele: a relação é de **corpos paralelos com superfícies incomparáveis** (§5.3), não de fonte e derivado. A leitura cruzada legítima é a que respeita essa assimetria: comparar **regimes** (o i5 opera a homeostase basal; a VM carrega o bench de instrumentação), nunca **números** de uma superfície com números da outra.
+
+**Lacuna de continuidade declarada.** A retenção do backup privado é de `MAX_KEEP=2` restoration points *válidos* (`retention_valid: 2` em `config/backup_supervisor.example.json`), com poda dos mais antigos e preservação de cópias parciais ou `local-only` para recuperação. Na VM L4 (container Colab, sem `systemd` confiável) os units `omnimind-backup-supervisor.timer` (`OnUnitActiveSec=30min`) **não disparam** — o caminho de execução é o supervisor em `--loop` do `deploy/env/vm.env.example`. Consequência observável: o restoration point mais recente disponível termina em `2026-12-16T03:26Z`, e o trabalho de runtime de `2026-12-17` — cujos **artefatos de auditoria** sobreviveram (79 arquivos em `audits_multiseed_20261217/`, 12 em `audits_dataset200_20261217/`) — **não** tem `state.sqlite` correspondente no backup. Um terceiro ponto (`.tmp-20261216T072138Z-93036e33`) permanece com `status: "building"`, `remote: null`, isto é, upload interrompido antes da validação. Declaramos isso como **lacuna de proveniência operacional**, não como resultado: os números do dia 17 que este artigo não reproduz são os que exigiriam esse acervo.
+
 ---
 
 ## 6. Síntese, Materialidade da Máquina e Continuidade
