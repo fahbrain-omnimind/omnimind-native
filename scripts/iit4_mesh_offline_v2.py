@@ -278,7 +278,7 @@ def _discretize_series(
     med = float(np.median(clean))
     mad = float(np.median(np.abs(clean - med)))
 
-    if unique_count < 8 or mad == 0.0:
+    if unique_count < 8 or math.isclose(mad, 0.0, abs_tol=1e-12):
         return None, {"unique_values": unique_count, "mad": mad, "coverage": coverage}, "constant_reference"
 
     if method == "level_percentil":
@@ -290,8 +290,7 @@ def _discretize_series(
         bits = (deltas > thr).astype(np.int8)
     else:  # delta_mad
         deltas = np.diff(clean, prepend=clean[0])
-        mad_d = float(np.median(np.abs(deltas - np.median(deltas))))
-        thr = 0.0 if mad_d == 0.0 else 0.0  # strict directional delta b_t = 1[delta > 0]
+        thr = 0.0  # strict directional delta b_t = 1[delta > 0]
         bits = (deltas > thr).astype(np.int8)
 
     ones_frac = float(np.mean(bits))

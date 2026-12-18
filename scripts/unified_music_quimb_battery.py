@@ -93,7 +93,7 @@ def main() -> int:
     if ".." in raw_out.parts:
         raise ValueError("Refusing path traversal ('..') in --out-jsonl")
     out_path = raw_out.resolve()
-    allowed_roots = [Path.home().resolve(), Path("/tmp").resolve(), Path.cwd().resolve()]
+    allowed_roots = [Path.home().resolve(), Path.cwd().resolve()]
     if not any(out_path.is_relative_to(root) for root in allowed_roots):
         raise ValueError(f"Refusing --out-jsonl outside allowed directories: {out_path}")
     out_path.parent.mkdir(parents=True, exist_ok=True)

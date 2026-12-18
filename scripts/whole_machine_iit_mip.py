@@ -665,6 +665,17 @@ def run_whole_machine(
     }
 
 
+def _safe_out_path(raw: Path) -> Path:
+    if ".." in raw.parts:
+        raise ValueError(f"Refusing path traversal ('..') in output path: {raw}")
+    resolved = raw.resolve()
+    allowed_roots = (Path.home().resolve(), Path.cwd().resolve())
+    if not any(resolved.is_relative_to(root) for root in allowed_roots):
+        raise ValueError(f"Refusing output path outside home/workspace: {resolved}")
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    return resolved
+
+
 def main() -> int:
     default_root = os.environ.get(
         "OMNIMIND_RUN_ROOT", str(Path.home() / ".local" / "share" / "omnimind" / "run")
@@ -681,6 +692,9 @@ def main() -> int:
     ap.add_argument("--out-md", type=Path, default=None)
     args = ap.parse_args()
 
+    out_json = _safe_out_path(args.out_json) if args.out_json else None
+    out_md = _safe_out_path(args.out_md) if args.out_md else None
+
     rep = run_whole_machine(
         run_root=args.run_root,
         window_sec=args.window_sec,
@@ -691,11 +705,11 @@ def main() -> int:
         surrogates=args.surrogates,
     )
     md = render_markdown(rep)
-    if args.out_json:
-        args.out_json.write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
-    if args.out_md:
-        args.out_md.write_text(md, encoding="utf-8")
-    if not args.out_json and not args.out_md:
+    if out_json:
+        out_json.write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
+    if out_md:
+        out_md.write_text(md, encoding="utf-8")
+    if not out_json and not out_md:
         print(md)
     return 0
 
