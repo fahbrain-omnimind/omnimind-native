@@ -443,6 +443,21 @@ impl ConsciousnessTriad {
     }
 }
 
+/// Per-phase telemetry trace captured from `ModuleExecutor::run_closed_loop`
+/// (`sensory_input` -> `qualia` -> `narrative` -> `meaning_maker` ->
+/// `expectation` -> `imagination` -> `sovereign_logic`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PhaseTrace {
+    pub phase_index: u8,
+    pub module_name: String,
+    pub success: bool,
+    pub confidence: f64,
+    pub embedding_norm: f64,
+    pub delta_norm_prev_cycle: Option<f64>,
+    pub delta_norm_prev_phase: Option<f64>,
+    pub metrics: Map<String, Value>,
+}
+
 /// Per-cycle result record.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LoopCycleResult {
@@ -456,6 +471,8 @@ pub struct LoopCycleResult {
     pub digital_resonance: f64,
     pub complexity_metrics: Map<String, Value>,
     pub productive_standby: bool,
+    #[serde(default)]
+    pub phase_traces: Vec<PhaseTrace>,
 }
 
 impl LoopCycleResult {
@@ -471,6 +488,7 @@ impl LoopCycleResult {
             digital_resonance: 0.0,
             complexity_metrics: Map::new(),
             productive_standby: false,
+            phase_traces: Vec::new(),
         }
     }
 }
@@ -1200,7 +1218,35 @@ impl IntegrationLoop {
             &self.previous_embeddings,
             self.cycle_count,
         );
-        for out in &outputs {
+        let mut prev_phase_emb: Option<&[f64]> = None;
+        for (idx, out) in outputs.iter().enumerate() {
+            let emb_norm = compute::compute_vector_norm(&out.embedding);
+            let l2_diff = |a: &[f64], b: &[f64]| -> f64 {
+                a.iter()
+                    .zip(b.iter())
+                    .map(|(x, y)| {
+                        let d = x - y;
+                        d * d
+                    })
+                    .sum::<f64>()
+                    .sqrt()
+            };
+            let delta_prev_cycle = self
+                .previous_embeddings
+                .get(&out.module_name)
+                .map(|prev| l2_diff(&out.embedding, prev));
+            let delta_prev_phase = prev_phase_emb.map(|prev| l2_diff(&out.embedding, prev));
+            result.phase_traces.push(PhaseTrace {
+                phase_index: idx as u8,
+                module_name: out.module_name.clone(),
+                success: out.success,
+                confidence: out.confidence,
+                embedding_norm: emb_norm,
+                delta_norm_prev_cycle: delta_prev_cycle,
+                delta_norm_prev_phase: delta_prev_phase,
+                metrics: out.metrics.clone(),
+            });
+            prev_phase_emb = Some(&out.embedding);
             if out.success {
                 result.modules_executed.push(out.module_name.clone());
                 let mut meta = Map::new();

@@ -610,6 +610,34 @@ pub fn publish_cycle(
         .ok()
 }
 
+/// Publish the per-phase closed-loop traces (`sensory_input` .. `sovereign_logic`)
+/// onto `bus.sqlite` under topic `integration.phases` so downstream causal observers
+/// can measure intra-cycle and cross-daemon phase propagation without relying on
+/// the aggregated `cycle_summary` scalar.
+pub fn publish_phases(
+    bus: Option<&BusHandle>,
+    cycle: u64,
+    phases: &[crate::loop_engine::PhaseTrace],
+) -> Option<i64> {
+    if phases.is_empty() {
+        return None;
+    }
+    let bus_handle = bus?;
+    bus_handle
+        .publish(
+            "integration.phases",
+            "integration-loop",
+            "phases",
+            &json!({
+                "cycle": cycle,
+                "phase_count": phases.len(),
+                "phases": phases,
+            }),
+            None,
+        )
+        .ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

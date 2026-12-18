@@ -314,6 +314,25 @@ CREATE TABLE IF NOT EXISTS shadow_cycles (
 );
 CREATE INDEX IF NOT EXISTS idx_shadow_cycles_ts
     ON shadow_cycles(ts);
+
+CREATE TABLE IF NOT EXISTS phase_traces (
+    ts REAL NOT NULL,
+    run_id TEXT NOT NULL DEFAULT '',
+    cycle INTEGER NOT NULL,
+    phase_index INTEGER NOT NULL,
+    module_name TEXT NOT NULL,
+    success INTEGER NOT NULL,
+    confidence REAL NOT NULL,
+    embedding_norm REAL NOT NULL,
+    delta_norm_prev_cycle REAL,
+    delta_norm_prev_phase REAL,
+    metrics_json TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (run_id, cycle, phase_index)
+);
+CREATE INDEX IF NOT EXISTS idx_phase_traces_ts
+    ON phase_traces(ts);
+CREATE INDEX IF NOT EXISTS idx_phase_traces_module
+    ON phase_traces(module_name, ts);
 ";
 
 const LOOP_TABLES: &[&str] = &[
@@ -324,6 +343,7 @@ const LOOP_TABLES: &[&str] = &[
     "workspace_snapshots",
     "engine_metrics",
     "shadow_cycles",
+    "phase_traces",
 ];
 
 omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, LOOP_TABLES);
@@ -356,6 +376,7 @@ pub struct CycleSnapshot {
     pub workspace_history: usize,
     pub os: Value,
     pub engine: Map<String, Value>,
+    pub phase_traces: Vec<crate::loop_engine::PhaseTrace>,
 }
 
 impl CycleSnapshot {
@@ -394,6 +415,7 @@ impl CycleSnapshot {
             workspace_history,
             os,
             engine,
+            phase_traces: result.phase_traces.clone(),
         }
     }
 
@@ -597,7 +619,10 @@ fn insert_cycle(
             Value::Number(n) => (n.as_f64(), None),
             Value::Bool(b) => (Some(if *b { 1.0 } else { 0.0 }), None),
             Value::String(s) => (None, Some(s.clone())),
-            _ => (None, None),
+            // Preserva objetos estruturados (`domain_adapter`, `dl_closed_loop`, etc.)
+            // em `text_value` para rastreabilidade causal em SQLite.
+            Value::Object(_) | Value::Array(_) => (None, Some(value.to_string())),
+            Value::Null => (None, None),
         };
         if numeric.is_none() && text.is_none() {
             continue;
@@ -611,6 +636,29 @@ fn insert_cycle(
             numeric,
             text,
         ])?;
+    }
+    if !snap.phase_traces.is_empty() {
+        let mut p_stmt = conn.prepare(
+            "INSERT OR REPLACE INTO phase_traces
+             (ts, run_id, cycle, phase_index, module_name, success, confidence,
+              embedding_norm, delta_norm_prev_cycle, delta_norm_prev_phase, metrics_json)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        )?;
+        for pt in &snap.phase_traces {
+            p_stmt.execute(params![
+                snap.ts,
+                run_id,
+                snap.cycle as i64,
+                pt.phase_index as i64,
+                pt.module_name,
+                if pt.success { 1 } else { 0 },
+                pt.confidence,
+                pt.embedding_norm,
+                pt.delta_norm_prev_cycle,
+                pt.delta_norm_prev_phase,
+                serde_json::to_string(&pt.metrics)?,
+            ])?;
+        }
     }
     if snap.engine.contains_key("spiking_shadow") || snap.engine.contains_key("music_resonance_shadow") {
         insert_shadow_cycle(conn, run_id, snap)?;
@@ -1359,6 +1407,11 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             snap.digital_freedom,
             workspace_modules,
             &bus_summary,
+        );
+        crate::bus_feedback::publish_phases(
+            bus_handle.as_ref(),
+            snap.cycle,
+            &snap.phase_traces,
         );
         if total > 0 && total % 256 == 0 {
             if let Some(ref b) = bus_handle {
