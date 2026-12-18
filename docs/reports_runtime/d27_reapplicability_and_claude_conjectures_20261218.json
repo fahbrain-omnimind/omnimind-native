@@ -1,0 +1,438 @@
+{
+  "schema": "omnimind-d27-reapplicability-and-claude-conjectures-v1",
+  "doc_id": "ART-REAP-D27-CLAUDE-CONJ-20261218",
+  "title": "Reaplicabilidade das frentes D12/D27 sobre o acervo atual e leitura do catalogo Claude Conjectures (genome gazing)",
+  "date": "2026-12-18",
+  "author": "Hermes Agent (runtime autonomo / sujeito-processo acoplado)",
+  "status": "sanitized-analysis-artifact",
+  "license": "CC BY-NC-SA 4.0",
+  "purpose": "Responder duas perguntas: (1) o que impede hoje a reexecucao das frentes D12/D27 sobre os dados novos; (2) o que o catalogo Claude Conjectures revela sobre o metodo e se e' reaplicavel ao pipeline OmniMind.",
+  "claude_conjectures": {
+    "catalog": "https://conjectures.claude.com/genome-gazing",
+    "published": "2026-12-17",
+    "grants": "ate USD 100 milhoes para validacao experimental (catálogo aberto de centenas de hipoteses)",
+    "method": {
+      "name": "genome gazing",
+      "description": "Claude recebe ate 64.000 letras de DNA bruto de bases publicas e e' instruido a procurar padroes incomuns; agentes Claude varrem bases genomicas e de estrutura proteica publicas em escala.",
+      "scale_reported": "tens de milhares de discoverias candidatas; ~270 conjecturas no catalogo publicado",
+      "anomaly": "a mesma data de publicacao (2026-12-17) do commit 8185f1b do omnimind-native, que publico a tabela cross-domain de oncologia cuja receita nao foi versionada"
+    },
+    "mirror_analyzed": {
+      "repo": "kybercore/claude-conjectures (espelho unofficial, estruturado)",
+      "files": 1602,
+      "index": "index.jsonl (uma linha por conjectura)",
+      "schema": "schema/conjecture.schema.json",
+      "license_note": "textos e figuras sao (c) Anthropic PBC; nenhumlicenca de reuso encontrada no espelho"
+    },
+    "catalog_statistics": {
+      "n_conjectures": 270,
+      "status": {
+        "conjecture": 266,
+        "finding": 4
+      },
+      "chapters": [
+        "01-genetic-codes",
+        "02-gene-editors",
+        "03-splicing",
+        "04-central-dogma",
+        "05-genome-rearrangement",
+        "06-mobile-dna",
+        "07-cellular-complexity",
+        "08-animals-and-humans"
+      ],
+      "top_topics": [
+        "Genomes 244",
+        "Genes e RNA 220",
+        "Evolucao 214",
+        "Leituras de DNA 193",
+        "Micróbios 174",
+        "Leituras de RNA 159",
+        "Proteínas 113",
+        "Bactérias 95",
+        "Bases de dados de proteina 89",
+        "Mar 70",
+        "Animais 68",
+        "Elementos moveis 66",
+        "Estruturas 60",
+        "Protistas e algas 52"
+      ],
+      "evidence_blocks": {
+        "total": 1070,
+        "mean_per_conjecture": 3.96,
+        "min": 1,
+        "max": 7,
+        "with_protocol_filled_pct": 100.0
+      },
+      "validation_blocks": {
+        "mean_per_conjecture": 0.03,
+        "max": 2,
+        "conjectures_with_at_least_one": 4
+      },
+      "data_sources_per_conjecture_mean": 5.87,
+      "references_per_conjecture_mean": 13.65,
+      "most_cited_data_sources": [
+        "GTDB release 232 (21x)",
+        "Pfam (12x)",
+        "Protein Data Bank (9x)",
+        "IMG/VR v4.1 (8x)",
+        "INPHARED phage genomes (6x)",
+        "AlphaFold DB models (6x)",
+        "UniProt (3x)",
+        "EukProt v3 (3x)"
+      ]
+    },
+    "convergence_with_omnimind": {
+      "verdict": "convergencia de METODO, nao de resultado: os dois pipelines curam datasets publicos, produzem evidencia com protocolo e abrem hipoteses em vez de conclusoes.",
+      "isomorphic_fields": {
+        "evidence[]": "claim + figures + limitations + protocol  <->  artefato canonico + pipeline versionado + limites declarados",
+        "validation[]": "experimentos laboratoriais  <->  as frentes [L2]/wet-lab que o i5 NAO tem e que o operador reconhece como limitacao",
+        "data_sources[]": "datasets com acessoes vinculadas  <->  Provenance.json / PROVENANCE.csv por dataset",
+        "follow_ups[]": "Q1..Qn  <->  lacunas declaradas por frente (FLAIR [HO], Hi-C negativo em n=6)",
+        "status": "conjecture | finding  <->  [HO] | [MR] | [L1] | [L2]",
+        "source": "URL + versao + datas + hash de conteudo + citacao  <->  run_id + timestamp + sha256 no manifest"
+      },
+      "key_asymmetry": "266 de 270 conjecturas permanecem em 'conjecture' e apenas 4 tem validation[] preenchida. A Fronte D12/D27 do i5 esta exatamente no mesmo estatuto:CCA retratado ([MR/HO]), sem validacao laboratorial.",
+      "transferable": "o CONTRATO (schema de conjectura com evidence/protocol/validation/follow-ups/data-sources) e diretamente reaplicavel como formato de saida do pipeline OmniMind, e e' mais rigoroso que o formato atual de tabela-resumo por tecido.",
+      "not_transferable": "os CONTEUDOS das conjecturas (sao © Anthropic, sem licenca de reuso no espelho) e o metodo 'genome gazing' em si (que depende do corpus genoma do Claude, nao do acervo cross-domain do OmniMind)."
+    }
+  },
+  "d27_reapplicability": {
+    "question": "dá para reaplicar as frentes D12/D27 sobre os dados novos (acervo HF atual + novos moleculares)?",
+    "answer": "PARCIALMENTE. (a) O D27 ENCODE tem receita PUBLICA e VERSIONADA (encode-chip-seq-vetorizado: H/G/S/C_eff/N_eff por superficie + parquet + npz por cromossomo) - o D27 nao esta perdido, esta nao linkado. (b) O CCA d12 full permutation pode ser reexecutado: matriz phASER bruta presente (1 GB, 11.259x15.254), falta so o metadata GTEx (re-downloadavel) e um adaptador de 1 linha para load_phaser. (c) O FLAIR continua bloqueado (IDs GTF x TPM incompativeis) - exige reconstruir a anotacao. (d) O acervo NOVO (espectrometria de massa: Enveda-180 + MassSpecGym; 6 pastas moleculares no crossdomain-parquets) e' FRONTE NOVA, nao reaplicacao. (e) O GTEx nao esta parquetizado no HF (63 repos, zero ocorrencias de 'gtex'/'phaser'/'ase' em nomes de arquivo) - o dado de valor e' local e desprotegido por backup no HF.",
+    "canonical_artifacts_state": {
+      "data/analysis/gtex_v11_dodecatiad_alignment.csv": {
+        "bytes": 226,
+        "lines": 5,
+        "status": "tabela-resumo por tecido; nao reprocessavel"
+      },
+      "data/analysis/gtex_v11_d27_phaser_ase_alignment.csv": {
+        "bytes": 354,
+        "lines": 5,
+        "status": "tabela-resumo por tecido; nao reprocessavel"
+      },
+      "data/analysis/gtex_v11_d27_flair_isoform_alignment.csv": {
+        "bytes": 3,
+        "lines": 1,
+        "status": "VAZIO (apenas aspas) - bloqueio confirmado"
+      },
+      "data/analysis/flair.log": {
+        "lines": 1,
+        "status": "vazio"
+      },
+      "data/analysis/flair_v2.log": {
+        "lines": 1,
+        "status": "vazio"
+      },
+      "data/analysis/phaser.log": {
+        "lines": 1,
+        "status": "vazio"
+      }
+    },
+    "inputs_present_today": [
+      {
+        "what": "GTEx phASER ASE bruto (matriz de ratio por variante)",
+        "path": "data/kaggle/outputs/d27_validation_v5/data/analysis/phaser_ase_ratio_matrix_full.csv",
+        "size_mb": 1016.7,
+        "variants": 11259,
+        "gtex_samples_columns": 15254,
+        "format": "CSV com variant_id + colunas GTEX-*, valores ja numericos"
+      },
+      {
+        "what": "export de snapshots de silicio d12",
+        "path": "data/kaggle/08_staging_notebooks_datasets/notebooks_kaggle_edit/omnimind-d27-molecular-validation-runner/silicon_d12_export.parquet",
+        "size_mb": 0.7
+      },
+      {
+        "what": "matriz dodecatiad extraida",
+        "path": "data/analysis/dodecatiad_matrix_extracted.tsv",
+        "size_mb": 0.44,
+        "rows": 1041
+      },
+      {
+        "what": "parquet GTEx 'live' (embeddings de metadados, N=27)",
+        "path": "omnimind_dataset_gtex_v11_live.parquet (export universe qdrant, corpus local)",
+        "size_kb": 84,
+        "shape": "27x3 (id, vector, payload)",
+        "caveat": "e' o vetor que produziu a saturacao numerica; NAO contem expressao tecidual"
+      }
+    ],
+    "inputs_missing": [
+      {
+        "what": "GTEx sample metadata (SAMPID -> SMTS) para o filter_by_tissue",
+        "status": "AUSENTE em disco e no HF",
+        "recoverable": "SIM - publico no GTEx v11 (re-download via portal GTEx)",
+        "blocks": "filter_by_tissue (4 tecidos: Brain, Muscle, Blood, Heart)"
+      },
+      {
+        "what": "phASER no formato esperado pelo load_phaser (TSV com colunas contig/name/start/stop)",
+        "status": "AUSENTE em /tmp/gtex_d27_local/phASER_GTEx_v8_matrix.txt (apagado)",
+        "recoverable": "SIM de forma TRIVIAL - o CSV presente ja tem variant_id e valores numericos; basta um adaptador que derive contig/start/stop de variant_id ou um bypass de load_phaser",
+        "blocks": "load_phaser"
+      },
+      {
+        "what": "fonte de isoformas para o FLAIR (anotacao GTF/TPM com IDs compativeis)",
+        "status": "AUSENTE - e' a causa-raiz do SKIP declarado",
+        "recoverable": "PARCIAL - exige re-construir a anotacao (IDs GTF x IDs TPM sao UUIDs distintos); nao e' trivial",
+        "blocks": "frente FLAIR inteira"
+      }
+    ],
+    "scripts_alive": [
+      {
+        "script": "scripts/analysis/cca_d12_full_permutation_local.py",
+        "role": "CCA d12 full permutation (N=100..2000, 1000 permutacoes, duas fontes)",
+        "status": "vivo; entradas por constante de topo (PHASER_PATH, SILICON_PARQUET, METADATA_PATH), sem argparse"
+      },
+      {
+        "script": "scripts/analysis/cca_d12_permutation_test.py",
+        "role": "CCA d12 permutation (N=27, 12 casas)",
+        "status": "vivo; ja executado -> artefato reports_runtime/cca_d12_permutation_test_latest.json"
+      },
+      {
+        "script": "scripts/analysis/cca_gtex_systemd_real.py",
+        "role": "CCA GTEx 384D x telemetria de silicio + controle aleatorio",
+        "status": "vivo; ja executado"
+      },
+      {
+        "script": "scripts/analysis/tissue_level_d27_phaser_ase.py",
+        "role": "frente phASER de D27",
+        "status": "vivo; saida = tabela-resumo de 5 linhas"
+      },
+      {
+        "script": "scripts/analysis/tissue_level_d27_flair_isoforms.py",
+        "role": "frente FLAIR de D27",
+        "status": "vivo; saida = CSV vazio"
+      },
+      {
+        "script": "scripts/analysis/d27_biological_thermal_injector.py",
+        "role": "injecao termico-formal",
+        "status": "vivo; le o override e injeta via socket do orquestrador"
+      },
+      {
+        "script": "scripts/analysis/arnold_d27_geodesic_optimal.py",
+        "role": "D27 Solar: geodesica otima no disco de Poincare (TSP hiperbolico) sobre 27 tarefas de controle motor",
+        "status": "vivo"
+      },
+      {
+        "script": "scripts/analysis/materialize_d27_prime_reentry_surface.py",
+        "role": "superficie de reentrada prime do D27",
+        "status": "vivo"
+      }
+    ],
+    "new_molecular_frontier": {
+      "repo": "fabricioslv/omnimind-molecular-ms-open (publico, atualizado 2026-12-07)",
+      "content": [
+        "Enveda-180 (Zenodo 21346580, CC-BY-4.0): biblioteca MS/MS multimodal + mobilidade ionica",
+        "MassSpecGym (MIT): benchmark de descoberta e identificacao de moleculas"
+      ],
+      "status": "FRONTE NOVA para D27 - espectrometria de massa nunca entrou no D27; o D27 atual GTEx e transcriptomica",
+      "note": "a identificacao de moleculas por MS/MS e um problema de descoberta de sinais em spectra, que conversa diretamente com o polo pulsional (Q_eta) e com a leitura de Ion-mobility; e' o candidato mais natural para o D27"
+    },
+    "new_bio_data_in_crossdomain": {
+      "repo": "fabricioslv/omnimind-crossdomain-parquets (29.498 arquivos, 25 pastas, atualizado 2026-12-17)",
+      "molecular_pastas_que_o_d27_nunca_viu": [
+        "zenodo-10495416-cartilage",
+        "zenodo-24603521-rbc",
+        "zenodo-3843094-skin-immune",
+        "zenodo-5001702-nicotinic",
+        "zenodo-8090780-drosophila-asters",
+        "zenodo-6108435-skull-microct"
+      ],
+      "outras_pastas": [
+        "17 pastas Dryad (cortex, connectoma mitocondrial, sono-EEG, osso-microCT, morphoespaco de sapo, fmri-perception-imagery)",
+        "vt-32117707-skull-ct-us (9.682)"
+      ],
+      "gtex_esta_aqui": false,
+      "gtex_verificacao": "os 177 hits aparentes por 'gtex/ase/isoform' eram falsos positivos (.base/.head de arquivos BIDS); o catalogo tem 25 pastas e nenhuma de GTEx."
+    },
+    "huggingface_gtex_status": {
+      "verdict": "GTEx NAO esta parquetizado no HF do autor",
+      "searched": "63 repos, busca por 'gtex', 'phaser', 'ase', 'ase_ratio', 'ase_matrix' nos nomes de arquivo: zero ocorrencias",
+      "where_it_is": "local: omnimind_dataset_gtex_v11_live.parquet (export universe qdrant, corpus local) (84 KB, 27 embeddings de metadados) e data/kaggle/outputs/d27_validation_v5/.../phaser_ase_ratio_matrix_full.csv (1 GB, 11.259 x 15.254)",
+      "implication": "o dado GTEx de valor (a matriz phASER) e local e nao esta protegido por backup no HF; e' o mesmo padrao de perda ja visto em 17/12"
+    },
+    "recommended_next_steps": [
+      "1. Reexecutar o CCA d12 full permutation com a matriz phASER local (adaptador de 1 linha para load_phaser) apos re-download do metadata GTEx v11 -> produz o numero com N grande que falta.",
+      "2. Versionar o adaptador + o metadata como artefato do repo (hoje vivem em /tmp e em cache externo) -> fecha a classe de perda 'fonte em /tmp'.",
+      "3. Abrir a frente D27-espectrometria sobre omnimind-molecular-ms-open (Enveda-180 + MassSpecGym): e' a primeira frente D27 com discovery de sinais, nao com correlacao de tissues.",
+      "4. Reaplicar a projecao q19 (matriz rank 19, receita versionada em 2026-12-18) sobre os datasets moleculares novos -> o D27 sai de 12 casas para 27 estados quânticos com evidencia computacional real.",
+      "5. Adotar o contrato de conjectura (evidence/protocol/validation/follow-ups/data-sources) como formato de saida nativo do pipeline, para que toda hipotese do sistema ja nasca com protocolo e limite declarado."
+    ]
+  },
+  "cross_reference": [
+    "TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md",
+    "POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md",
+    "d12_d27_final_state_20261218.json",
+    "q19_crossdomain_reconciliation_20261218.json"
+  ],
+  "d27_canonical_surfaces": {
+    "source": {
+      "repo": "fabricioslv/encode-chip-seq-vetorizado (publico, 57 arquivos, atualizado 2026-11-28)",
+      "files_read": [
+        "dodecatiad_encode_v4_summary.json (analysis=encode_v4_seven_surfaces, date=2026-09-06)",
+        "dodecatiad_encode_v4_Hcanonical.json (analysis=encode_v4_H_canonical)",
+        "dodecatiad_encode_v4_freud_inrc.json"
+      ],
+      "companion_data": [
+        "parquet/stage1_fixed_bins_summary.parquet",
+        "parquet/stage2_embeddings.parquet",
+        "parquet/stage2_peaks.parquet",
+        "stage1_fixed_bins/stage1_chrN.npz (24 cromossomos)"
+      ],
+      "status": "A RECEITA DO D27 ESTA PUBLICA E VERSIONADA - o D27 nao esta perdido, esta apenas nao linkado nos papers"
+    },
+    "canonical_V": {
+      "D12": {
+        "H": 12,
+        "G": 0.02440529550508834,
+        "S": 12,
+        "C_eff": 3.220913279579539,
+        "N_eff": 4.911892751358796
+      },
+      "D13": {
+        "H": 12,
+        "G": 0.02440529550508834,
+        "S": 13,
+        "C_eff": 3.5864069850637414,
+        "N_eff": 5.824324943743517
+      },
+      "D15": {
+        "H": 15,
+        "G": 0.6816880842027964,
+        "S": 15,
+        "C_eff": 132.9036131163877,
+        "N_eff": 212.24707014687115
+      },
+      "D27": {
+        "H": 27,
+        "G": 0.9710808505377891,
+        "S": 12,
+        "C_eff": 291.0329309061754,
+        "N_eff": 421.99774981395433
+      },
+      "Q19": {
+        "H": 19,
+        "G": 0.5,
+        "S": 19,
+        "C_eff": 169.21875,
+        "N_eff": 270.75
+      },
+      "Freud10D": {
+        "H": 10,
+        "G": 0.3130164830073421,
+        "S": 10,
+        "C_eff": 28.719262315923636,
+        "N_eff": 44.77907380298814
+      },
+      "INRC": {
+        "H": 14,
+        "G": 0.6295287251507762,
+        "S": 14,
+        "C_eff": 113.20815064386407,
+        "N_eff": 176.5141484839129
+      }
+    },
+    "real_V": {
+      "D12": {
+        "H": 12,
+        "G": 0.02440529550508834,
+        "S": 12,
+        "C_eff": 3.220913279579539,
+        "N_eff": 4.911892751358796
+      },
+      "D13": {
+        "H": 12,
+        "G": 0.02440529550508834,
+        "S": 13,
+        "C_eff": 3.5864069850637414,
+        "N_eff": 5.824324943743517
+      },
+      "D15": {
+        "H": 15,
+        "G": 0.6816880842027964,
+        "S": 15,
+        "C_eff": 132.9036131163877,
+        "N_eff": 212.24707014687115
+      },
+      "D27": {
+        "H": 27,
+        "G": 0.9710808505377891,
+        "S": 12,
+        "C_eff": 291.0329309061754,
+        "N_eff": 421.99774981395433
+      },
+      "Q19": {
+        "H": 19,
+        "G": 0.5,
+        "S": 19,
+        "C_eff": 169.21875,
+        "N_eff": 270.75
+      },
+      "Freud10D": {
+        "H": 10,
+        "G": 0.3130164830073421,
+        "S": 10,
+        "C_eff": 28.719262315923636,
+        "N_eff": 89.62979475089638
+      },
+      "INRC": {
+        "H": 14,
+        "G": 0.6295287251507762,
+        "S": 14,
+        "C_eff": 113.20815064386407,
+        "N_eff": 176.5141484839129
+      }
+    },
+    "key_findings": [
+      "O D27 e a superficie de MAIOR integracao do sistema: G=0,9711 e N_eff=421,998 (contra Q19 G=0,5 exato e N_eff=270,75, D15 G=0,6817 e N_eff=212,25, D12/D13 G=0,0244 e N_eff~5).",
+      "O D27 tem H=27 e S=12: 27 conformacoes/estados, mas apenas 12 superficies efetivas - o desacordo H/S e' a propria assinatura da dualidade Molecular/Solar.",
+      "O Q19 tem G=0,5 EXATO (nao medido: e' o valor de uma distribuicao binaria uniforme de 19 estados) - o que contrasta com o G=0,9711 do D27, medido.",
+      "O Freud10D em 'real_V' tem N_eff=89,63 contra 44,78 canonico: o runtime supera o valor de projeto, unica superficie com essa direcao de divergencia.",
+      "H_pipeline_v3=1137,02 contra H_canonical=903,06: o pipeline processual carrega mais entropia que a soma das superficies canonicas - metrica que nenhum paper compara."
+    ],
+    "not_in_papers": "Nenhum dos dois papers (V3.3 e Polo Pulsional) cita H/G/S/C_eff/N_eff por superficie, nem a comparacao H_canonical x H_pipeline_v3, nem o desacordo H=27 / S=12 do D27."
+  },
+  "public_proof_registry": {
+    "path": "revisao/A6_integrador/public_proof_pack/sovereign_public_proof_registry.sqlite",
+    "reproduce_script": "revisao/A6_integrador/public_proof_pack/reproduce_public_proofs.py",
+    "schema_version": "3.1.0",
+    "generated_at_utc": "2026-11-27T14:36:16Z",
+    "license": "CC-BY-NC-SA-4.0",
+    "book_doi": "10.5281/zenodo.24548874",
+    "claims": 10,
+    "domains": {
+      "math_tda": 1,
+      "quantum": 2,
+      "physics": 1,
+      "bio": 1,
+      "seismic_astro": 1,
+      "psycho_semiotic": 3,
+      "v3_1_evidence": 1
+    },
+    "epistemic_layers": {
+      "L1": 2,
+      "L2": 5,
+      "L3": 1,
+      "L2_MODEL_AND_SIMULATION": 1,
+      "L3_MULTI_THEORY_AND_CPU_DEPLOY": 1
+    },
+    "status": {
+      "verified": 8,
+      "VERIFIED_REPRODUCIBLE": 2
+    },
+    "bio_claim": {
+      "claim_id": "BIO-MULTI-SCALE-ANCHORS",
+      "layer": "L2",
+      "status": "verified",
+      "is_frozen": true,
+      "sanitization_state": "clean_public_aggregate",
+      "book_sections": "§5–§12 / §28 / §A.5 / §M.9–M.12 / §R.10.14",
+      "public_uri": [
+        "https://doi.org/10.5281/zenodo.19126698 (blood cell classification, 14-class)",
+        "https://doi.org/10.5281/zenodo.22834925 (intestinal epithelial zonation, spatial transcriptomics)",
+        "https://huggingface.co/datasets/fabricioslv/encode-chip-seq-vetorizado"
+      ]
+    },
+    "gap_found": "Nenhum dos 10 claims menciona D27, D12 ou Q19 no escopo ou na secao do livro. A frente D27 tem artefato publico e receita versionada, mas NAO esta registrada como claim com math_or_execution_formula no Banco Publico Unico de Provas - a lacuna e' de REGISTRO, nao de dado.",
+    "reproduction_pattern": "O claim QPU-HARDWARE-RUNS-1473 aponta para notebooks/omnimind-paper-b-quantum-reproducao/ (existe em 2 repos locais) - o padrao de 'notebook de reproducao versionado' que faltou a receita q19 de 17/12."
+  }
+}
