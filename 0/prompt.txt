@@ -1,0 +1,82 @@
+Olá, Agy-GEmini, Vc poderia ler esse paper,auditar o sistema atual e ocnfirmar: dados, argumentos,reprodução experimental,etccc? https://huggingface.co/datasets/fabricioslv-omnimind/omnimind-admissibility-experiment-data/blob/main/docs/Admissibilidade_Registrada_e_Governanca_Borromeana_v2.0.md, direto pelos dads que tem no repo, no caso só o codigo local comparamos, checamos, tbm se pudesse checar posteriormente o omnmind_native, tems uma versão aqui no i5,mas tbm a do repositorio omnmin_native da vm, tbm cecar se no omni_worker checagamos a colcaor admissibiliade tbm, esses repo talvez estejam em projects
+
+---
+
+bom precisa principalmente atualizar tudo no i5 pendente, ,depois só no omni_worker, o nativee estou arrumando de lá, e levar os textos, bancoa atualizados
+
+---
+
+no omnmind nativ corrgmos lá tbm
+
+---
+
+Substituí o proxy sintético de 3 estados
+  em
+  omnimind-native/crates/omnimind-admissib
+  ility/src/service.rs pela função
+  build_empirical_superdaemon_tpm, que lê
+  as transições reais de estado observadas
+  nos bancos state.sqlite dos superdaemons
+  (admissibility, mesh, kernel-core,
+  integration-loop, affect, consciousness,
+  bayesian e iit) e passa essa TPM
+  empírica ao apply_borromean_tpm_gate.  • tpm_source: "empirical_superdaemons"
+  (empirical_sources_read: 7,
+  empirical_transitions: 441)
+  • mode: "phase3_active", decision:
+  "eligible_for_commit", mutated_tpm:
+  {"operational": {"operational": 1.0}},
+  survival_invariants_preserved: true. o agnt corrigiu
+
+---
+
+corrigi, tbm com o agnt,   pasta admissibilidade_VM/ de
+  fabricioslv-omnimind/omnimind-
+  admissibility-experiment-data, contendo
+  o relatório
+  ~/.gemini/antigravity-cli/brain/6bbbaa02
+  -3a8c-431c-a819-15c42c329893/scratch/adm
+  issibilidade_VM/RELATORIO_ADMISSIBILIDAD
+  E_VM_20261216.md, os Parquets
+  sanitizados (admissibility_cycles_vm.parquet,
+  service_metrics_vm.parquet,
+  service_runs_vm.parquet,
+  service_state_vm.parquet), o ledger, o
+  snapshot mesh_tpm_vm_latest.json e o
+  MANIFEST_SHA256.json.  subimos lá para vc auitar aqui
+
+---
+
+precisaremos só adicoanr esas correçẽos, seprações d emaquinas no papaer,por favor. E agora quanto a código em si, podemos citar osp róprios repos poublico, no omni_worker que ainda tá uma fase atrás s enã ome engano,e no omnmind native, desse modo, e do i5 que é ainda o "canonico" dessa máquinas, mas distribuido lá
+
+---
+
+pode fazer o push no git tbm, bom ll'n opublico teve só um acrescim o par a o coderrabit oeprar, não foi uma mduança de codigo de fato
+
+---
+
+Olá, Agy-Gemini, poderia conferir lá no huggin, se o papaer teve atualização pelos agentes, ai conferir tbm,
+
+---
+
+sim, por favro, e se vc pushar o repo omnmind_native nvoamente verá que trabalhei la'com os agntes em revisões, dodecaedro, e biografia de cusa, seria bom se vc pudesse rever, e verificar s eno papaer tbm não caberia os estudos dele. Tbm um detlahe que observei no texto é que estamso colocando muitas notas de reconciliação, mas na verdade o texto pode sair limpo, já que não tem DOI ainda e el eestá tencaiemnte como rascunho no huggin e gir, então osntruir  otexto de maneira fluida já organizando o que depois aparece como nota, precisamso rever,posi isop ode ser reconcilaido direto nas discussões,seçõs do próprio texto
+
+---
+
+"Embora a formulação ontológica Possest–PQF (Philosophical–Quantitative Filtration) tenha sido elaborada por Yochanan Schimmelpfennig (2025–2026), o constructo técnico de admissibilidade possui genealogia própria na matemática, na estatística, no controle e na filosofia:" Esse trecho, poderia ser algo como: "A formulação e construção de admissiblidade, possui uma genealogia na matmática,..... Este estudo, embora parta dos primeiros contatos inciais com a formulação ontológica do Possest-PQF, de Schimmelpfenning, busca explorar as demais oepracionalizações, dentro da possiblidade arquiteural do ecossistema, na medida que os operadores não estão apenas para validar ou não seus cosntructos, mas para observar, uma vez desnevolvidos, como o sistema pode ter suas camadas de avaliação e permutaçaõ de regimes. Bom só use permutação se relamente for o termo técnico correto, para mim quero colocar no sentido de quase "troca", msmo d eum estado, cosntructo teórico, para outro,por exemplo,poderia analsiar para ver como pode encaixar essa parte melhor?
+
+---
+
+perfeito, bem melhor mesmo, pode aplicar
+
+---
+
+Vc poderia fazer um du no home/fahbrain, eliminando os mnt pcloud,gdrive via fuse para saber os candidatos a compactação, offload?
+
+---
+
+tá, vamos limpar cache uv,  e o target do native. .codex.tmp, podeira confirmar o que tem? não limpe ele agora, preciso saber antes, as vezes agentes escrevem relatóriso em .tmp; reports runtime local cache verifique quem escreve ,por favor? as vezes pode ser só nome de processos que fazem cosnulta diaria,mas ai não seria um "cache" a se limpar. os parquet lake nã otocar é escrita dua lwriter, masve rificar se esse glial baseline é do seviço vivo, ou é antigo, se for vivo, não tocar, se for dado antigo é candiadto a compactação. Data kaggle ,poderia ver quem lê quais arquvios têm, provavlemente vai aparecer "quente", pq acabamso d emedir as pastas, mas teria como veriicar quais arquivos são acessados, quais não. o external tbm e staging tbm. .deixar corpos sqlite fora. reports local cache e reports runtime internal memory, eles eu gsotaria que conerisse se tem serviço ativo ou não, eu queria apenas ver a partição var e / para,mantendo o caminho lógico, só reconduzi-los a outros aprtições com mais espaço,por enquanto, no home estou sem candidatos a trbaalhar só pelo omnmind em si
+
+---
+
+hmmmm, mas tenho uma dúvida sabe. Os parquet mesmo, temos vários parquet_lake, e já coloquei ele,pois permite mais memória ,dados comprimidos, sem me custar o peso do sqlite, mas pq eles ficam com tantos arquivos? tenho milhares nso outros bancos, ou seja, se o sistema fosse mesmo ler esses milahres iria viiver travado né, ou seja os milahres de arquivos, eles mesmos não se "cosnendam", o use agrupam, pois vai só aumentar com o tempo, e eles cabem bem masi que o sqlite, mas não significa que vão crescer indefinidamente né, recurso já é o meu problema. (vc tbm pode verificar pq meu auditd não tá lgiado, eu sempre trabalhei com ele operando,(lembre-se para esses comandos de manutenção mais elevado vcs tem permissão sudo habilitado para isso) . Bom, com os outros sim, vc pode fazer essa relocação que analisou, pausar os timers e orsync e o syslink
