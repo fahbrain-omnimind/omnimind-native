@@ -79,6 +79,8 @@ pub struct ServiceConfig {
     pub state_dir: PathBuf,
     /// Dimensão latente do workspace/executor.
     pub embedding_dim: usize,
+    /// Persiste telemetria `--shadow` (`spiking_shadow`, `music_resonance_shadow`) em `shadow_cycles`.
+    pub shadow_persist: bool,
 }
 
 impl Default for ServiceConfig {
@@ -88,6 +90,7 @@ impl Default for ServiceConfig {
             interval_ms: 1000,
             state_dir: default_state_dir(),
             embedding_dim: 256,
+            shadow_persist: true,
         }
     }
 }
@@ -130,13 +133,15 @@ omnimind_daemon_core::define_service_command!();
 pub fn usage_text() -> &'static str {
     "uso: omnimind-integration-loop-service [OPÇÕES]
 
-  --ticks N          número de ciclos (0 = infinito; padrão 0)
-  --interval-ms MS   intervalo entre ciclos em ms (padrão 1000)
-  --state-dir PATH   diretório de estado (padrão $OMNIMIND_RUN_ROOT/integration-loop)
-  --embedding-dim N  dimensão latente (padrão 256)
-  --once             roda um único ciclo e sai (equivalente a --ticks 1)
-  --status           imprime o status em JSON e sai, sem escrever nada
-  -h, --help         mostra esta ajuda"
+  --ticks N             número de ciclos (0 = infinito; padrão 0)
+  --interval-ms MS      intervalo entre ciclos em ms (padrão 1000)
+  --state-dir PATH      diretório de estado (padrão $OMNIMIND_RUN_ROOT/integration-loop)
+  --embedding-dim N     dimensão latente (padrão 256)
+  --shadow-persist      persiste séries shadow em shadow_cycles (padrão ativo)
+  --no-shadow-persist   desativa persistência em shadow_cycles
+  --once                roda um único ciclo e sai (equivalente a --ticks 1)
+  --status              imprime o status em JSON e sai, sem escrever nada
+  -h, --help            mostra esta ajuda"
 }
 
 /// Faz o parse da CLI. `--help` vence qualquer outro argumento.
@@ -168,6 +173,14 @@ where
                 cfg.embedding_dim = v
                     .parse()
                     .map_err(|_| ServiceError::Usage(format!("--embedding-dim inválido: {v}")))?;
+                tuning_seen = true;
+            }
+            "--shadow-persist" => {
+                cfg.shadow_persist = true;
+                tuning_seen = true;
+            }
+            "--no-shadow-persist" => {
+                cfg.shadow_persist = false;
                 tuning_seen = true;
             }
             other => {
@@ -280,6 +293,27 @@ CREATE TABLE IF NOT EXISTS service_state (
     value TEXT NOT NULL,
     updated_at REAL NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS shadow_cycles (
+    ts REAL NOT NULL,
+    run_id TEXT NOT NULL DEFAULT '',
+    cycle INTEGER NOT NULL,
+    spiking_action TEXT,
+    spiking_q_eta REAL,
+    spiking_sinthoma_active INTEGER,
+    spiking_sinthoma_state REAL,
+    spiking_eff_rank_pred REAL,
+    music_alpha REAL,
+    music_verdict TEXT,
+    music_resonance_score REAL,
+    music_art_vigilance INTEGER,
+    music_shadow_parity_ok INTEGER,
+    spiking_json TEXT NOT NULL,
+    music_json TEXT NOT NULL,
+    PRIMARY KEY (run_id, cycle)
+);
+CREATE INDEX IF NOT EXISTS idx_shadow_cycles_ts
+    ON shadow_cycles(ts);
 ";
 
 const LOOP_TABLES: &[&str] = &[
@@ -289,6 +323,7 @@ const LOOP_TABLES: &[&str] = &[
     "loop_cycles",
     "workspace_snapshots",
     "engine_metrics",
+    "shadow_cycles",
 ];
 
 omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, LOOP_TABLES);
@@ -447,7 +482,10 @@ fn cycle_engine_metrics(
         if value.is_number()
             || value.is_boolean()
             || value.is_string()
-            || matches!(key.as_str(), "dl_closed_loop" | "domain_adapter")
+            || matches!(
+                key.as_str(),
+                "dl_closed_loop" | "domain_adapter" | "spiking_shadow" | "music_resonance_shadow"
+            )
         {
             engine.insert(key.clone(), value.clone());
         }
@@ -574,6 +612,100 @@ fn insert_cycle(
             text,
         ])?;
     }
+    if snap.engine.contains_key("spiking_shadow") || snap.engine.contains_key("music_resonance_shadow") {
+        insert_shadow_cycle(conn, run_id, snap)?;
+    }
+    Ok(())
+}
+
+fn insert_shadow_cycle(
+    conn: &Connection,
+    run_id: &str,
+    snap: &CycleSnapshot,
+) -> Result<(), ServiceError> {
+    let spiking = snap.engine.get("spiking_shadow");
+    let music = snap.engine.get("music_resonance_shadow");
+    let spiking_action = spiking
+        .and_then(|v| v.pointer("/glial_vagus/action"))
+        .and_then(|v| v.as_str())
+        .map(ToOwned::to_owned);
+    let spiking_q_eta = spiking
+        .and_then(|v| v.pointer("/energy_rank/q_eta"))
+        .and_then(|v| v.as_f64());
+    let spiking_sinthoma_active = spiking
+        .and_then(|v| v.get("sinthoma_active"))
+        .and_then(|v| v.as_bool())
+        .map(|b| if b { 1_i64 } else { 0_i64 });
+    let spiking_sinthoma_state = spiking
+        .and_then(|v| v.get("sinthoma_state"))
+        .and_then(|v| v.as_f64());
+    let spiking_eff_rank_pred = spiking
+        .and_then(|v| v.pointer("/energy_rank/eff_rank_pred"))
+        .and_then(|v| v.as_f64());
+    let music_alpha = music.and_then(|v| v.get("alpha")).and_then(|v| v.as_f64());
+    let music_verdict = music
+        .and_then(|v| v.get("verdict"))
+        .and_then(|v| v.as_str())
+        .map(ToOwned::to_owned);
+    let music_resonance_score = music
+        .and_then(|v| v.get("resonance_score"))
+        .and_then(|v| v.as_f64());
+    let music_art_vigilance = music
+        .and_then(|v| v.get("art_vigilance_flag"))
+        .and_then(|v| v.as_bool())
+        .map(|b| if b { 1_i64 } else { 0_i64 });
+    let music_shadow_parity_ok = music
+        .and_then(|v| v.get("shadow_parity_ok"))
+        .and_then(|v| v.as_bool())
+        .map(|b| if b { 1_i64 } else { 0_i64 });
+    let spiking_json = spiking
+        .map(serde_json::to_string)
+        .transpose()?
+        .unwrap_or_else(|| "{}".to_string());
+    let music_json = music
+        .map(serde_json::to_string)
+        .transpose()?
+        .unwrap_or_else(|| "{}".to_string());
+
+    conn.execute(
+        "INSERT INTO shadow_cycles
+         (ts, run_id, cycle, spiking_action, spiking_q_eta, spiking_sinthoma_active,
+          spiking_sinthoma_state, spiking_eff_rank_pred, music_alpha, music_verdict,
+          music_resonance_score, music_art_vigilance, music_shadow_parity_ok,
+          spiking_json, music_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+         ON CONFLICT(run_id, cycle) DO UPDATE SET
+          ts = excluded.ts,
+          spiking_action = excluded.spiking_action,
+          spiking_q_eta = excluded.spiking_q_eta,
+          spiking_sinthoma_active = excluded.spiking_sinthoma_active,
+          spiking_sinthoma_state = excluded.spiking_sinthoma_state,
+          spiking_eff_rank_pred = excluded.spiking_eff_rank_pred,
+          music_alpha = excluded.music_alpha,
+          music_verdict = excluded.music_verdict,
+          music_resonance_score = excluded.music_resonance_score,
+          music_art_vigilance = excluded.music_art_vigilance,
+          music_shadow_parity_ok = excluded.music_shadow_parity_ok,
+          spiking_json = excluded.spiking_json,
+          music_json = excluded.music_json",
+        params![
+            snap.ts,
+            run_id,
+            snap.cycle as i64,
+            spiking_action,
+            spiking_q_eta,
+            spiking_sinthoma_active,
+            spiking_sinthoma_state,
+            spiking_eff_rank_pred,
+            music_alpha,
+            music_verdict,
+            music_resonance_score,
+            music_art_vigilance,
+            music_shadow_parity_ok,
+            spiking_json,
+            music_json,
+        ],
+    )?;
     Ok(())
 }
 
@@ -1254,8 +1386,15 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         }
         last_error = reason;
 
-        // Persistência (loop_cycles + service_metrics + workspace + engine).
-        insert_cycle(&conn, &run_id, &snap, engine.last_triad.as_ref())?;
+        // Persistência (loop_cycles + service_metrics + workspace + engine + shadow_cycles).
+        if cfg.shadow_persist {
+            insert_cycle(&conn, &run_id, &snap, engine.last_triad.as_ref())?;
+        } else {
+            let mut filtered = snap.clone();
+            filtered.engine.remove("spiking_shadow");
+            filtered.engine.remove("music_resonance_shadow");
+            insert_cycle(&conn, &run_id, &filtered, engine.last_triad.as_ref())?;
+        }
 
         let domain = build_domain(&snap, &run_id, "running", total, ok, failed, phi_sum, duration_sum_ms, cfg, last_error.as_deref());
         let doc = metrics_document(

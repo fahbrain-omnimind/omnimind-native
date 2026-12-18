@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use omnimind_bus::{BusEvent, BusHandle};
 use omnimind_cn_bridge::{
@@ -25,6 +25,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::loop_engine::IntegrationLoop;
+
+static LAST_ERIKA_COUPLING: OnceLock<Mutex<Option<(Option<f64>, Option<f64>)>>> = OnceLock::new();
+
+fn last_erika_cache() -> &'static Mutex<Option<(Option<f64>, Option<f64>)>> {
+    LAST_ERIKA_COUPLING.get_or_init(|| Mutex::new(None))
+}
 
 const SIBLING_DAEMONS: &[(&str, &str)] = &[
     ("mesh", "loss.loss_total.value"),
@@ -359,6 +365,20 @@ pub fn collect_and_inject(
                 summary.last_bus_seq = max_seq;
                 let _ = bus_handle.save_cursor("integration-loop", max_seq);
             }
+        }
+    }
+    if summary.erika_chi_eff.is_some() || summary.erika_drift.is_some() {
+        if let Ok(mut guard) = last_erika_cache().lock() {
+            let prev = guard.unwrap_or((None, None));
+            *guard = Some((
+                summary.erika_chi_eff.or(prev.0),
+                summary.erika_drift.or(prev.1),
+            ));
+        }
+    } else if let Ok(guard) = last_erika_cache().lock() {
+        if let Some((chi, drift)) = *guard {
+            summary.erika_chi_eff = chi;
+            summary.erika_drift = drift;
         }
     }
 

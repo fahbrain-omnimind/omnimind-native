@@ -23,6 +23,7 @@ fn cfg(dir: &Path, ticks: u64) -> ServiceConfig {
         interval_ms: 5,
         state_dir: dir.to_path_buf(),
         embedding_dim: 64,
+        shadow_persist: true,
     }
 }
 
@@ -541,4 +542,32 @@ fn resume_after_completed_run_continues_cycle_counter() {
     assert_eq!(min_cycle, 3);
     assert_eq!(max_cycle, 4);
     assert_eq!(n, 2);
+}
+
+#[test]
+fn shadow_cycles_persists_per_tick_and_respects_no_shadow_persist_flag() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let dir_on = tmp.path().join("shadow_on");
+    service::run(&cfg(&dir_on, 3)).expect("run shadow on");
+    let conn_on = Connection::open(dir_on.join(service::DB_FILE)).expect("open db on");
+    let (n_on, non_null_q_eta, non_null_music): (i64, i64, i64) = conn_on
+        .query_row(
+            "SELECT COUNT(*), COUNT(spiking_q_eta), COUNT(music_resonance_score) FROM shadow_cycles",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .expect("query shadow_cycles");
+    assert_eq!(n_on, 3);
+    assert_eq!(non_null_q_eta, 3);
+    assert_eq!(non_null_music, 3);
+
+    let dir_off = tmp.path().join("shadow_off");
+    let mut cfg_off = cfg(&dir_off, 2);
+    cfg_off.shadow_persist = false;
+    service::run(&cfg_off).expect("run shadow off");
+    let conn_off = Connection::open(dir_off.join(service::DB_FILE)).expect("open db off");
+    let n_off: i64 = conn_off
+        .query_row("SELECT COUNT(*) FROM shadow_cycles", [], |row| row.get(0))
+        .expect("query shadow_cycles off");
+    assert_eq!(n_off, 0);
 }
