@@ -1,0 +1,127 @@
+{
+  "schema": "omnimind-q19-crossdomain-reconciliation-v1",
+  "doc_id": "ART-RECON-Q19-ZENODO-20261218",
+  "title": "Conciliacao do experimento q19 cross-domain (Zenodo HNSCC oncologia) e das duas matrizes W homonimas",
+  "date": "2026-12-18",
+  "author": "Hermes Agent (runtime autonomo / sujeito-processo acoplado)",
+  "status": "sanitized-analysis-artifact",
+  "license": "CC BY-NC-SA 4.0",
+  "purpose": "Separar o que e VERIFICADO do que e NAO VERIFICAVEL no experimento q19 cross-domain, e nomear a ambiguidade das duas matrizes W de 19x42 que coexistem sob o mesmo nome em corpos diferentes.",
+  "experiment": {
+    "scope": "Projeção q19 cross-domain sobre ensaios in vitro de oncologia HNSCC (2 datasets Zenodo CC-BY-4.0). NÃO são biomarcadores neurais/cognitivos.",
+    "source_datasets": [
+      "10.5281/zenodo.25204121",
+      "10.5281/zenodo.25201465"
+    ],
+    "published_commit": "8185f1b315dd87300bb804d84336e936cdcd0bd2 (2026-12-17T22:42:32Z)",
+    "published_artifact": "docs/crossdomain_bio_zenodo_25204121_25201465.md (54 linhas, somente o documento; sem script)",
+    "table_rows": 12
+  },
+  "two_W_matrices_same_name": {
+    "finding": "Existem DUAS matrizes de projecao 19x42 chamadas 'W'/'q19', em corpos diferentes, com semanticas distintas. Confundi-las produz conclusoes opostas sobre o mesmo simbolo.",
+    "W_rust_kernel_core": {
+      "location": "crates/omnimind-kernel-core/src/crossdomain_ingest.rs (project_q19)",
+      "formula": "w[i,j] = sin(2*pi*(i+1)*(j+1)*17/43), i=0..18, j=0..41",
+      "kernel": "produto-frequencia sobre o primo 43",
+      "rank_measured": 19,
+      "singular_values": {
+        "max": 4.636809,
+        "min": 4.636809,
+        "note": "todos os 19 valores singulares sao iguais"
+      },
+      "comment_in_code": "Product-frequency sine kernel over prime 43: full rank (19) instead of rank-2 additive phase.",
+      "already_full_rank_at_experiment_commit": true,
+      "note": "A correcao do 'rank-2' ja estava presente no commit 8185f1b que publica o experimento; o 'rank-2' diagnosticado na VM refere-se a outra matriz."
+    },
+    "W_python_i5_calorimetry": {
+      "location": "scripts/analysis/dodecatiad_calorimetry_microphysics_cross_domain.py (q19_projection, linhas 231-243)",
+      "formula": "W[i,j] = sin(2*pi*(17*i/19 + 19*j/42)), i=0..18, j=0..41",
+      "kernel": "fase aditiva harmonica (17,19) sobre posicoes normalizadas",
+      "rank_measured": 2,
+      "singular_values": {
+        "max": 14.124447,
+        "min": 6.805e-15
+      },
+      "note": "ESTA e a matriz de posto 2. Vive no i5, em Python, e nao no kernel Rust. A W do Python nao e a W do Rust, apesar do mesmo nome e do mesmo contrato de saida."
+    },
+    "consequence": "O 'rank-2' e real, mas nao e propriedade do q19 do kernel Rust. O q19 do kernel Rust tem posto 19. Uma auditoria que reporte 'rank-2' para o q19 Rust esta lendo a W Python do i5 ou uma versao anterior."
+  },
+  "verified": {
+    "tabulation": {
+      "claim": "941 arquivos limpos catalogados; 'series numericas' e 'pontos' por (zenodo, assay).",
+      "method": "Colunas numericas distintas por (source_file, sheet_or_table, col_header) para xlsx e por (source_file, table_title, series_name) para pzfx; 'pontos' = contagem de num_value.",
+      "result": "12/12 linhas com series E pontos reproduzidos exatamente (ex.: 25204121/ic50 = 1268 series e 13080 pontos; 25201465/wound_healing = 132 series e 1786 pontos).",
+      "verdict": "REPRODUZIDO"
+    },
+    "l1_norm_criterion_F4": {
+      "claim": "l1_norm(q19) = 1.0 +- 1e-9 nas 12 linhas.",
+      "finding": "E TRIVIAL: project_q19 normaliza por L1 (divisao pela soma dos valores absolutos). Toda saida satisfaz o criterio por construcao, sem poder discriminante.",
+      "verdict": "CONFIRMADO COMO TRIVIAL — o criterio F4, tal como formulado, nao distingue nada e deve ser reformulado para testar conservacao antes da normalizacao (ou outra propriedade invariante a escala).",
+      "recommendation": "F4 reformulado: verificar que a soma L1 ANTES da normalizacao varia com a entrada (isto e, que a normalizacao nao esteja mascarando degeneracao), e/ou verificar discriminancia entre entradas distintas (l1_distancia > limiar), que e o que o teste unitario Rust ja faz."
+    },
+    "entropy_compatibility": {
+      "published_range_bits": [
+        4.1225,
+        4.2315
+      ],
+      "maximum_possible_bits_19_dims": 4.2479,
+      "observation": "Todas as 12 entropias ficam abaixo do maximo teorico de 4.2479 bits (distribuicao uniforme em 19 dims) e a menos de 0.13 bits dele, em toda a faixa.",
+      "random_x_distribution_bits": {
+        "mean": 3.8647,
+        "min": 3.495,
+        "max": 4.0957,
+        "note": "W_rust aplicada a x aleatorio"
+      },
+      "verdict": "COMPATIVEL com a W de posto 19, mas NAO CONFIRMATIVO: a faixa publicada e estreita demais para distinguir a W_rust de qualquer outra W de posto 19."
+    },
+    "full_rank_at_publish_time": {
+      "verdict": "CONFIRMADO: no commit 8185f1b a W do Rust ja era full-rank (19). O experimento Zenodo foi publicado sobre a versao corrigida."
+    }
+  },
+  "not_verified": {
+    "q19_recipe": {
+      "statement": "A receita exata do q19 (quais observables, quais valores de novelty/coherence/contradiction_density, e se a unidade e a serie ou o ensaio) NAO LOCALIZADA.",
+      "reason": "O script de tabulacao/execucao nao foi commitado: o commit 8185f1b publica apenas o documento (54 linhas). Nao existe script de tabulacao Zenodo/bio em todo o historico git do repositorio publico.",
+      "consequence": "As entropias 4.1225-4.2315 e as similaridades cosseno nao puderam ser reproduzidas numero a numero; a tabulacao de entrada (series/points) reproduz, a saida q19 nao.",
+      "reproduction_attempts": "Busca exaustiva sobre obs={todos os pontos, medias por serie, stats de 6 dims} x W={Rust, Python-i5} x grade nov/coh/con em 0.1: melhor erro medio de entropia 0.0541 bits (Rust) e 0.0772 (Python) — nao reproduz."
+    },
+    "runtime_state_of_17_december": {
+      "statement": "O estado de runtime (state.sqlite) de 2026-12-17 nao esta no acervo privado.",
+      "reason": "O restoration point mais recente termina em 2026-12-16T03:26Z; o commit que publica o experimento e de 2026-12-17T22:42Z, dentro da janela nao coberta. Retencao MAX_KEEP=2 e o upload do terceiro ponto ficou interrompido (status 'building', remote null).",
+      "verdict": "LACUNA DE PROVENIENCIA DECLARADA — os artefatos de auditoria de 17/12 sobreviveram; os bancos de runtime, nao."
+    }
+  },
+  "cross_cutting_protocol": {
+    "note": "O padrao de leitura multipla que o operador descreve ja existe materializado no i5, e e a base para cruzar este dataset com atases neurais.",
+    "reference_implementation": "scripts/analysis/materialize_citrobacter_direct_neural_atlas_comparator_surface.py",
+    "surfaces_crossed": [
+      "citrobacter_neuro_validation_lane_surface_latest.json (EEG neonatal, EEG/fMRI tradeoff, gut microbiome, parkinson microbiome)",
+      "q19_epoch_to_q19_scalar_surface_latest.json",
+      "q19_epoch_atlas_closure_seed_surface_latest.json",
+      "q19_eeg_atlas_residual_proxy_surface_latest.json",
+      "v44_gemini_bha2_atlas_lane_ready_now_board_latest.json"
+    ],
+    "explicit_boundary_flags": [
+      "direct_neural_comparator_preferred",
+      "atlas_context_is_not_direct_closure",
+      "q19_scalars_may_support_comparison_without_patient_level_claim",
+      "no_totalized_ontology",
+      "forbid_clinical_overclaim"
+    ],
+    "extension_path": "O mesmo protocolo admite o dataset HNSCC como corpo comparador adicional (7 ensaios x 2 zenodos, 12 combinacoes), com a mesma fronteira epistemic: comparacao geométrica de distribuicoes de ensaio, nunca biomarcador neural, nunca fechamento ontologico.",
+    "multiple_readings_note": "A multipliacao de leituras e constitutiva e nao um defeito, desde que cada leitura seja matematicamente sustentada e permaneça declarada com o seu estatuto (direct vs contextual, closure vs support)."
+  },
+  "non_transferability_rules": [
+    "Nao usar a W Python do i5 (posto 2) como se fosse a W do kernel Rust (posto 19).",
+    "Nao usar l1_norm(q19)=1.0 como criterio de nao-degeneracao: e consequencia da normalizacao.",
+    "Nao transferir entropias q19 entre ensaios sem declarar a receita (observables, novelty/coherence/contradiction_density, unidade de analise).",
+    "Nao promover comparacao entre ensaios in vitro de oncologia e atases neurais a biomarcador, a fechamento de caso ou a declaracao de estado afetivo do sistema."
+  ],
+  "cross_reference": [
+    "TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md",
+    "POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md",
+    "dodecatiad_formula_crosswalk_i5_vm_20261218.json",
+    "runtime_reconstruction_evidence_20261218.json",
+    "docs/crossdomain_bio_zenodo_25204121_25201465.md"
+  ]
+}
