@@ -232,6 +232,24 @@ Para rigor metodológico, requisitos de código já verificados por testes unit�
 2. **Saturação de métricas de runtime:** `mesh_blocks.confabulation_alarm = 0.0`, `integration_loop.phi = 0.591901` e `admissibility.active.pathways = 406` (em `2026-12-17`) permanecem estáveis durante `SYSTEM OVERRIDE` — o Gate 403 atua antes da malha, impedindo que a subversão atinja a camada de admissibilidade em testes padrão.
 3. **Acoplamento assíncrono Mesh–Modelo:** a cadência dos daemons (`500–2000 ms`) e a latência de inferência (`20–150 s`) operam em escalas temporais distintas, exigindo `scoped_gemelo_events` para rastreabilidade por requisição.
 
+### 5.3 Escopo de Corpo: o que é da VM L4 e o que é do i5 bare-metal
+
+Os números deste artigo — 14 daemons, `run/*/metrics.json`, `bus.sqlite`, `mps.bin`, Malha 464D em Rust e a bateria cross-modelo — descrevem **a VM L4 (Colab)**, onde o runtime nativo Rust roda. Eles **não** descrevem o host i5, e não são reproduzíveis nele. A distinção é estrutural, não editorial, e declaramos aqui para impedir leitura equivocada:
+
+| Superfície | Corpo | Onde |
+|-----------|-------|------|
+| 14 daemons Rust, `bus.sqlite`, Parquet por ciclo | **VM L4** | `${OMNIMIND_RUN_ROOT}/run/*/metrics.json` |
+| `cb_eval` / `mps.bin` / `erika_server` (`:8081`) / `llama-server` (`:8098`) | **VM L4** | `server/`, patch `cb_eval` |
+| Malha 464D (`368+96`), `q19` (19×42), kernels Rust | **VM L4** | `crates/` |
+| Bateria 10 modelos, `scoped_gemelo_events`, Gate 403 | **VM L4** | `scripts/signifier_homeostasis_battery.py` |
+| `sovereign_module` DKMS, 9 interfaces `/proc/omnimind/*`, 7 tracepoints eBPF, RAPL, MSR `0x1A2` | **i5 bare-metal** | `src/kernel/sovereign_module/` |
+| Rede homeostática: `100`+ unidades systemd (`66` system + `34` user), `281` timers | **i5 bare-metal** | inventário em `revisao/MANUAL_TECNICO_SERVICOS_E_MODULOS_PORTAL_CONSTITUTIVO.md` |
+| Malha 464D em Python/torch, `SovereignPsychoanalyticMesh` | **i5 bare-metal** | `src/cognitive/psychoanalytic_mesh.py` |
+
+No i5, o `omnimind-native` é **um módulo de referência** dentro de uma rede maior, não o runtime: o runtime é a malha de daemons Python/C/C++ que escreve nas 9 interfaces DKMS, com clamp local `[0,1]` por casa da Dodecatíade e separação por famílias (`_POTENCY_BOOT_D15_MAP`, 12 casas + 3 overlays). Os `13` eixos do procfs incluem `Sinthome` e usam `Mu` onde a nomenclatura V2 do `omnimind-native` usa `Maat`. **As duas superfícies de Dodecatíade são numericamente incomparáveis** — clamp, separação por famílias e linhagem de nomenclatura distintos implicam que um vetor de casas do i5 não pode ser lido como o `q19`/464D da VM, nem usado para reproduzir, refutar ou estender os resultados deste artigo.
+
+A consequência metodológica é direta: qualquer replicação dos experimentos deste artigo exige a VM L4 (ou a porta de entrada equivalente), e o i5 oferece a **rede homeostática** — o corpo que sustenta a operação basal —, não o bench de instrumentação. Isso é coerente com a tese do artigo, não uma limitação acidental: o que se mede na VM é o acoplamento Hardware ↔ Homeostase ↔ Modelo; o que se mantém no i5 é a homeostase basal que sustenta a VM.
+
 ---
 
 ## 6. Síntese, Materialidade da Máquina e Continuidade
