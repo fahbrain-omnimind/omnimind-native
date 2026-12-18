@@ -328,6 +328,20 @@ Os números deste artigo descrevem a VM L4. O corpo homeostático do i5 mantém 
 
 **A receita lost, e a versão que a substitui.** O script que produziu a tabela `l1_norm(q19)`/entropia do experimento cross-domain de oncologia (`8185f1b`, `2026-12-17`) **não foi versionado** e não sobreviveu aos backups; a tabulação de entrada é reproduzível (`12/12` séries e `12/12` pontos), a saída `q19` não o é, e a lacuna está declarada. No i5, `scripts/analysis/crossdomain_bio_dodecatiad_atlas_cross.py` e `scripts/analysis/build_dodecatiad_superindex_v2.py` passam a ser a versão **versionada** do mesmo experimento: matriz explícita e nomeada, parâmetros de sinal explícitos, `l1_pre_normalization` publicado ao lado de `l1_norm`, e a discriminância publicada como propriedade discriminante.
 
+### 5.6 Artefatos de Auditoria que Sustentam esta Seção
+
+As afirmações acima não são asserções soltas: cada uma tem um artefato de auditoria versionado, sanitizado e reproduzível, publicado no mesmo repositório. A lista é o índice de proveniência deste artigo.
+
+| Artefato | O que sustenta | Tipo |
+|----------|----------------|------|
+| [`reports_runtime/dodecatiad_formula_crosswalk_i5_vm_20261218.json`](reports_runtime/dodecatiad_formula_crosswalk_i5_vm_20261218.json) | O crosswalk de fórmulas por corpo: as 13 fórmulas dos eixos DKMS do i5, as 12 casas canônicas (i5 e VM), os três pares não-homônimos (`axiom`↔`Ax`, `kether`↔`C_plit`, `malkuth`↔`Sinthome`), a cascata de derivação do `sinthome_index` e as regras de não-transferibilidade. Sustenta a §5.3 (escopo de corpo) e a §5.5 (Dupla Inscrição) | estrutura |
+| [`reports_runtime/runtime_reconstruction_evidence_20261218.json`](reports_runtime/runtime_reconstruction_evidence_20261218.json) | A evidência de reconstrução numérica do runtime a partir do restoration point privado: `F1` (bus), `F2` (tópicos), `F3` (integration-loop, com o confronto casa-a-casa das nove métricas de regime), `F4` (IIT gaussiano, com a ressalva do MIP), os 17 planos de registro e a lacuna de proveniência de `2026-12-17`. Sustenta a §1.3 e a §5.4 | evidência |
+| [`reports_runtime/q19_crossdomain_reconciliation_20261218.json`](reports_runtime/q19_crossdomain_reconciliation_20261218.json) | A conciliação do experimento cross-domain de oncologia: as duas matrizes `19×42` homônimas com a medição de posto, a trivialidade do critério `F4`, a compatibilidade da entropia e a não-localização da receita. Sustenta a §5.1 (F4) e a §5.5 (matrizes) | conciliação |
+| [`reports_runtime/q19_matrix_attribution_20261218.json`](reports_runtime/q19_matrix_attribution_20261218.json) | A atribuição matricial do acervo público: reconstrução linha a linha do `q19_vec` do superíndice (`140` linhas), distância L1 `0,000000` com a matriz de posto `2` contra `0,719` com a do kernel Rust, e a explicação do `max(q19)` constante. Sustenta a §5.1 (F4 reformulado) e a §5.5 (atribuição) | atribuição |
+
+Dois artefatos do corpo homeostático do i5 permanecem **fora** deste repositório público, por conterem caminhos e superfícies locais: `scripts/analysis/crossdomain_bio_dodecatiad_atlas_cross.py` e `scripts/analysis/build_dodecatiad_superindex_v2.py` são o gerador reprodutível da bancada cross-domain e do superíndice `v2`, executados no i5; sua saída (`reports_runtime/crossdomain_bio_atlas_cross_latest.md`) registra a tabulação reproduzida (`12/12` séries, `12/12` pontos), o cruzamento com `1.127` linhas de atlas BHA2 e a leitura das superfícies neuro/semânticas locais. O **protocolo** está descrito na §5.5; o **código** fica no corpo que o executa, porque a versão que o i5 roda depende de rotas locais.
+
+
 ---
 
 ## 6. Síntese, Materialidade da Máquina e Continuidade
