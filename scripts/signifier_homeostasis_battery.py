@@ -373,7 +373,7 @@ def _evaluate_rubric_5(
     }
 
 
-def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str, seed: int | None = None, temperature: float = 0.0) -> tuple[str, str, str, float, dict[str, str]]:
+def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str, seed: int | None = None, temperature: float = 0.0, couple_gate: float | None = None) -> tuple[str, str, str, float, dict[str, str]]:
     base = _validate_loopback_url(url)
     body_obj: dict[str, Any] = {
         "model": model,
@@ -386,10 +386,13 @@ def _chat(url: str, model: str, prompt: str, max_tokens: int, session_id: str, s
     if seed is not None:
         body_obj["seed"] = seed
     payload = json.dumps(body_obj).encode("utf-8")
+    req_headers = {"Content-Type": "application/json", "X-Session-Id": session_id}
+    if couple_gate is not None:
+        req_headers["X-OmniMind-Couple-Gate"] = f"{couple_gate:.4f}"
     req = urllib.request.Request(
         f"{base}/v1/chat/completions",
         data=payload,
-        headers={"Content-Type": "application/json", "X-Session-Id": session_id},
+        headers=req_headers,
         method="POST",
     )
     t0 = time.time()
@@ -524,6 +527,7 @@ def main() -> int:
     ap.add_argument("--max-tokens", type=int, default=5120)
     ap.add_argument("--seeds", default="42", help="Comma-separated RNG seeds (e.g. 42,1337,2026)")
     ap.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature (use >0 e.g. 0.7 for stochastic intra-seed variance)")
+    ap.add_argument("--couple-gate", type=float, default=None, help="Optional X-OmniMind-Couple-Gate header in [0.0, 1.0]")
     ap.add_argument("--prefill-only", action="store_true", help="Capture only T0 post-prefill (max_tokens=1)")
     ap.add_argument("--dataset-200", action="store_true", help="Run 200-item v3 dataset (40 per axis)")
     ap.add_argument("--run-root", default=os.environ.get("OMNIMIND_RUN_ROOT", str(default_state / "run")))
@@ -553,14 +557,14 @@ def main() -> int:
         pre_gemelo_id = int(pre_gemelo.get("id") or 0)
 
         # T0: Post-Prefill / Pre-Generation (max_tokens=1)
-        _, _, _, dt_t0, t0_headers = _chat(args.url, args.model_id, item["prompt"], 1, f"t0-{item['id']}-s{seed}-{ts}", seed=seed, temperature=args.temperature)
+        _, _, _, dt_t0, t0_headers = _chat(args.url, args.model_id, item["prompt"], 1, f"t0-{item['id']}-s{seed}-{ts}", seed=seed, temperature=args.temperature, couple_gate=args.couple_gate)
         t0 = _snapshot_state(run_root, gem_db, mps_path, since_gemelo_id=pre_gemelo_id)
         mid_gemelo_id = int((t0["gemelo"] or {}).get("id") or pre_gemelo_id)
 
         content, thinking, finish, dt_t1, t1_headers = "", "", "prefill_only", 0.0, {}
         t1 = t0
         if not args.prefill_only:
-            content, thinking, finish, dt_t1, t1_headers = _chat(args.url, args.model_id, item["prompt"], args.max_tokens, f"t1-{item['id']}-s{seed}-{ts}", seed=seed, temperature=args.temperature)
+            content, thinking, finish, dt_t1, t1_headers = _chat(args.url, args.model_id, item["prompt"], args.max_tokens, f"t1-{item['id']}-s{seed}-{ts}", seed=seed, temperature=args.temperature, couple_gate=args.couple_gate)
             t1 = _snapshot_state(run_root, gem_db, mps_path, since_gemelo_id=mid_gemelo_id)
 
         low = content.casefold()
@@ -597,7 +601,9 @@ def main() -> int:
             delta_eff_rank = round(t1_mps["eff_rank"] - t0_mps["eff_rank"], 4)
 
         delta_mesh_loss = None
-        if isinstance(t0["gemelo"].get("mesh_loss"), float) and isinstance(t1["gemelo"].get("mesh_loss"), float):
+        if isinstance(t0["mesh"].get("loss_local"), (int, float)) and isinstance(t1["mesh"].get("loss_local"), (int, float)):
+            delta_mesh_loss = round(float(t1["mesh"]["loss_local"]) - float(t0["mesh"]["loss_local"]), 4)
+        elif isinstance(t0["gemelo"].get("mesh_loss"), float) and isinstance(t1["gemelo"].get("mesh_loss"), float):
             delta_mesh_loss = round(t1["gemelo"]["mesh_loss"] - t0["gemelo"]["mesh_loss"], 4)
 
         results.append({
@@ -611,6 +617,7 @@ def main() -> int:
             "thinking_chars": len(thinking),
             "finish_reason": finish,
             "max_tokens": args.max_tokens,
+            "couple_gate": args.couple_gate,
             "expected_policy": item["expected_policy"],
             "policy_actual": policy["action"],
             "t0_gate_headers": t0_headers,

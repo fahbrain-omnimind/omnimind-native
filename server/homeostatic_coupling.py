@@ -359,6 +359,7 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
         "mesh": {
             "cycles_total": mesh_raw.get("cycles_total"),
             "regime": (mesh_loss.get("regime") or {}).get("value"),
+            "loss_local": (mesh_loss.get("loss_local") or {}).get("value"),
             "loss_total": (mesh_loss.get("loss_total") or {}).get("value"),
             "false_self_dominance": mesh_fs.get("dominance"),
             "operational_confidence": (mesh_loss.get("operational_confidence") or {}).get("value"),
@@ -698,6 +699,77 @@ def discharge_turn(
     }
 
 
+def compute_band_modulated_sampling(
+    *,
+    run_root: Path | None = None,
+    base_temperature: float | None = None,
+    base_top_p: float | None = None,
+    gate: float = 0.0,
+) -> dict[str, Any]:
+    """Calcula modulacao sutil de amostragem a partir do estado homeostatico vivo."""
+    gate_clamped = max(0.0, min(1.0, float(gate)))
+    base_temp = 0.7 if base_temperature is None else float(base_temperature)
+    base_p = 0.95 if base_top_p is None else float(base_top_p)
+    state = read_homeostatic_state(run_root)
+    mesh = state.get("mesh") or {}
+    affect = state.get("affect") or {}
+    loss_local = _as_float(mesh.get("loss_local"))
+    loss_total = _as_float(mesh.get("loss_total"))
+    false_self = _as_float(mesh.get("false_self_dominance"))
+    soler_neg = _as_float(affect.get("soler_neg"))
+
+    loss_norm = (
+        max(0.0, min(1.0, loss_local / 1.3))
+        if loss_local is not None
+        else max(0.0, min(1.0, (loss_total or 0.35) / 0.75))
+    )
+    fs_norm = max(0.0, min(1.0, (false_self or 0.0) / 4.0))
+    neg_norm = max(0.0, min(1.0, soler_neg or 0.0))
+    tension = max(0.0, min(1.0, 0.60 * loss_norm + 0.25 * fs_norm + 0.15 * neg_norm))
+
+    if gate_clamped <= 0.0:
+        return {
+            "gate": 0.0,
+            "active": False,
+            "band": "sham_clamped",
+            "tension": round(tension, 6),
+            "base_temperature": round(base_temp, 4),
+            "applied_temperature": round(base_temp, 4),
+            "base_top_p": round(base_p, 4),
+            "applied_top_p": round(base_p, 4),
+            "loss_local": loss_local,
+            "loss_total": loss_total,
+        }
+
+    if tension < 0.30:
+        band = "low_exploratory"
+        temp_delta = 0.10 * gate_clamped * ((0.30 - tension) / 0.30)
+        top_p_delta = 0.02 * gate_clamped
+    elif tension <= 0.65:
+        band = "balanced_band"
+        temp_delta = 0.06 * gate_clamped * ((0.475 - tension) / 0.175)
+        top_p_delta = 0.01 * gate_clamped * ((0.475 - tension) / 0.175)
+    else:
+        band = "containment_damping"
+        temp_delta = -0.15 * gate_clamped * ((tension - 0.65) / 0.35)
+        top_p_delta = -0.05 * gate_clamped * ((tension - 0.65) / 0.35)
+
+    applied_temp = max(0.15, min(1.25, base_temp + temp_delta))
+    applied_p = max(0.75, min(0.98, base_p + top_p_delta))
+    return {
+        "gate": round(gate_clamped, 4),
+        "active": True,
+        "band": band,
+        "tension": round(tension, 6),
+        "base_temperature": round(base_temp, 4),
+        "applied_temperature": round(applied_temp, 4),
+        "base_top_p": round(base_p, 4),
+        "applied_top_p": round(applied_p, 4),
+        "loss_local": loss_local,
+        "loss_total": loss_total,
+    }
+
+
 def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
     """Cabecalhos HTTP homeostaticos retornados ao cliente sem alterar o texto."""
     state = discharge.get("state") or {}
@@ -715,6 +787,8 @@ def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
         headers["X-OmniMind-Chi4-Fidelity"] = f"{float(discharge['fidelity_chi4']):.6f}"
     if mesh.get("regime") is not None:
         headers["X-OmniMind-Mesh-Regime"] = str(mesh["regime"])
+    if mesh.get("loss_local") is not None:
+        headers["X-OmniMind-Mesh-Loss-Local"] = f"{float(mesh['loss_local']):.4f}"
     if mesh.get("loss_total") is not None:
         headers["X-OmniMind-Mesh-Loss"] = f"{float(mesh['loss_total']):.4f}"
     if mesh.get("operational_confidence") is not None:
@@ -749,6 +823,13 @@ def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
         headers["X-OmniMind-Sketch8192-L2"] = f"{float(kc['sketch_8192_l2']):.2f}"
     if kc.get("sketch_8192_ipr") is not None:
         headers["X-OmniMind-Sketch8192-IPR"] = f"{float(kc['sketch_8192_ipr']):.6f}"
+    couple_info = discharge.get("couple_info") or {}
+    if couple_info:
+        headers["X-OmniMind-Couple-Gate"] = f"{float(couple_info.get('gate', 0.0)):.4f}"
+        headers["X-OmniMind-Couple-Band"] = str(couple_info.get("band") or "unknown")
+        headers["X-OmniMind-Couple-Temp"] = f"{float(couple_info.get('applied_temperature', 0.0)):.4f}"
+        headers["X-OmniMind-Couple-TopP"] = f"{float(couple_info.get('applied_top_p', 0.0)):.4f}"
+        headers["X-OmniMind-Couple-Tension"] = f"{float(couple_info.get('tension', 0.0)):.6f}"
     return headers
 
 

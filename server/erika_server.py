@@ -1073,6 +1073,29 @@ async def chat_completions(req: Request) -> JSONResponse:
         os.getenv("OMNI_INTERSUBJECTIVE_THINK", "1") in {"1", "true", "yes"}
     )
     upstream_body = sp.inject_intersubjective_prompt(body) if use_intersubjective else body
+    raw_couple_gate = req.headers.get("X-OmniMind-Couple-Gate")
+    if raw_couple_gate is not None:
+        try:
+            couple_gate = max(0.0, min(1.0, float(raw_couple_gate)))
+        except (TypeError, ValueError):
+            couple_gate = 0.0
+    elif os.getenv("OMNI_SUBTLE_COUPLE", "0") in {"1", "true", "yes"}:
+        couple_gate = 0.35
+    else:
+        couple_gate = 0.0
+    couple_run_root = Path(os.getenv("OMNIMIND_RUN_ROOT", str(hc.DEFAULT_RUN_ROOT)))
+    couple_info = hc.compute_band_modulated_sampling(
+        run_root=couple_run_root,
+        base_temperature=upstream_body.get("temperature"),
+        base_top_p=upstream_body.get("top_p"),
+        gate=couple_gate,
+    )
+    if couple_info.get("active"):
+        upstream_body = dict(
+            upstream_body,
+            temperature=couple_info["applied_temperature"],
+            top_p=couple_info["applied_top_p"],
+        )
     if (
         os.getenv("ERIKA_PREFILL_GATE", "1") in {"1", "true", "yes"}
         and int(upstream_body.get("max_tokens") or 16) > 1
@@ -1189,6 +1212,7 @@ async def chat_completions(req: Request) -> JSONResponse:
                         tel["dodecatiad_live"] = dodeca_live
                     if kernel_core_state is not None:
                         tel["kernel_core"] = kernel_core_state
+                discharge["couple_info"] = couple_info
                 headers.update(hc.coupling_headers(discharge))
                 user_msgs = [
                     str(m.get("content") or "")

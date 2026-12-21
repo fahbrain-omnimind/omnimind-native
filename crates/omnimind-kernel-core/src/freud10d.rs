@@ -108,6 +108,17 @@ pub struct Freud10DApparatus {
     pub pleasure_history: Vec<f32>,
 }
 
+/// White-box per-turn attribution trace for `Freud10DApparatus`.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct Freud10DTrace {
+    pub perception_mean: f32,
+    pub dimension_deltas: [f32; N_DIMS],
+    pub dimension_contributions: [f32; N_DIMS],
+    pub omega_delta: f32,
+    pub tension: f32,
+    pub neutrosophic_f: [f64; N_DIMS],
+}
+
 impl Freud10DApparatus {
     pub fn new(n_neurons: usize) -> Self {
         Self {
@@ -163,6 +174,47 @@ impl Freud10DApparatus {
             self.pleasure_history.push(-(tension - prev));
         }
         (state[DIM_OMEGA], state)
+    }
+
+    /// Blend a structured 10D descriptor into `self.state` with bounded gate `[0.0, 1.0]`.
+    pub fn inject_prefill_descriptor(&mut self, descriptor: &[f32; N_DIMS], gate: f32) {
+        let g = gate.clamp(0.0, 1.0);
+        if g <= 0.0 {
+            return;
+        }
+        for i in 0..N_DIMS {
+            self.state[i] = (1.0 - g) * self.state[i] + g * descriptor[i].clamp(-1.0, 1.0);
+        }
+    }
+
+    /// Forward pass returning `(omega, state, Freud10DTrace)` for white-box turn attribution.
+    pub fn forward_with_trace(&mut self, perception: &[f32]) -> (f32, [f32; N_DIMS], Freud10DTrace) {
+        let prev = self.state;
+        let (omega, state) = self.forward(perception);
+        let tif = self.neutrosophic();
+        let mut deltas = [0.0f32; N_DIMS];
+        let mut contribs = [0.0f32; N_DIMS];
+        let mut neut_f = [0.0f64; N_DIMS];
+        for i in 0..N_DIMS {
+            deltas[i] = state[i] - prev[i];
+            let denom = prev[i].abs().max(state[i].abs()) + 1e-8;
+            contribs[i] = deltas[i].abs() / denom;
+            neut_f[i] = tif[i].f;
+        }
+        let perception_mean = if perception.is_empty() {
+            0.0
+        } else {
+            perception.iter().copied().sum::<f32>() / (perception.len() as f32)
+        };
+        let trace = Freud10DTrace {
+            perception_mean,
+            dimension_deltas: deltas,
+            dimension_contributions: contribs,
+            omega_delta: state[DIM_OMEGA] - prev[DIM_OMEGA],
+            tension: state.iter().map(|x| x.abs()).sum(),
+            neutrosophic_f: neut_f,
+        };
+        (omega, state, trace)
     }
 
     /// Neutrosophic `(T, I, F)` reading per dimension — corrected convention.
@@ -349,6 +401,18 @@ mod tests {
         assert!(omega.is_finite() && omega != 0.0);
         let proc_str = format_proc_payload(&state);
         assert!(proc_str.contains("omega="));
+    }
+
+    #[test]
+    fn test_freud10d_whitebox_trace_and_inject() {
+        let mut app = Freud10DApparatus::new(N_NEURONS_DEFAULT);
+        let desc = [0.4f32; N_DIMS];
+        app.inject_prefill_descriptor(&desc, 0.25);
+        assert!((app.state[0] - 0.1).abs() < 1e-5);
+        let p = vec![0.5f32; 8];
+        let (_omega, _st, tr) = app.forward_with_trace(&p);
+        assert!((tr.perception_mean - 0.5).abs() < 1e-5);
+        assert!(tr.tension > 0.0);
     }
 
     #[test]

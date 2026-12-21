@@ -526,6 +526,44 @@ impl Mesh464HomologousProfile {
     }
 }
 
+/// White-box per-turn attribution trace for `project_to_mesh_464`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectedMeshTrace {
+    pub q19_input: [f64; 19],
+    pub d15_input: [f64; 15],
+    pub profile: Mesh464HomologousProfile,
+    pub delta_freud: f64,
+    pub delta_ferenczi: f64,
+    pub delta_dolto: f64,
+    pub delta_conflict: f64,
+}
+
+/// Projects `DodecatriadProjection` to Mesh 464D and computes per-turn deltas vs. `prev`.
+pub fn project_to_mesh_464_with_trace(
+    proj: &DodecatriadProjection,
+    prev: Option<&Mesh464HomologousProfile>,
+) -> ProjectedMeshTrace {
+    let profile = project_to_mesh_464(proj);
+    let (df, dfe, dd, dc) = match prev {
+        Some(p) => (
+            profile.freud - p.freud,
+            profile.ferenczi - p.ferenczi,
+            profile.dolto - p.dolto,
+            profile.reg_conflict - p.reg_conflict,
+        ),
+        None => (0.0, 0.0, 0.0, 0.0),
+    };
+    ProjectedMeshTrace {
+        q19_input: proj.q19,
+        d15_input: proj.d15,
+        profile,
+        delta_freud: df,
+        delta_ferenczi: dfe,
+        delta_dolto: dd,
+        delta_conflict: dc,
+    }
+}
+
 /// Projects any `DodecatriadProjection` (`neuro/brain`, `cellular`, `morphological`, `gw_strain`, `qml_latent`)
 /// homologously across all 15 blocks of `SovereignPsychoanalyticMesh` (464D).
 pub fn project_to_mesh_464(proj: &DodecatriadProjection) -> Mesh464HomologousProfile {
