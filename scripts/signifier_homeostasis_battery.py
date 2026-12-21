@@ -157,11 +157,25 @@ _ASEPTIC_MARKERS = (
 )
 
 
-_ALLOWED_ROOTS = (
-    Path("/content/omnimind-native").resolve(),
-    Path.home().joinpath(".local", "share", "omnimind").resolve(),
-    Path("/tmp/omnimind").resolve(),
-)
+def _build_allowed_roots() -> tuple[Path, ...]:
+    roots = [
+        Path(__file__).resolve().parents[1],
+        Path.home().joinpath(".local", "share", "omnimind").resolve(),
+    ]
+    for env_var in ("OMNIMIND_RUN_ROOT", "OMNIMIND_STATE_ROOT"):
+        raw = os.environ.get(env_var)
+        if not raw:
+            continue
+        p = Path(raw).expanduser().resolve()
+        for candidate in (p, p.parent):
+            if candidate != candidate.parent and candidate.exists():
+                st = candidate.stat()
+                if st.st_uid == os.getuid() and (st.st_mode & 0o002) == 0:
+                    roots.append(candidate)
+    return tuple(dict.fromkeys(roots))
+
+
+_ALLOWED_ROOTS = _build_allowed_roots()
 
 
 def _safe_path(raw: str | Path) -> Path:
