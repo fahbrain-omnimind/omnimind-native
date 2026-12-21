@@ -19,6 +19,9 @@ use omnimind_service_cli::{
 };
 
 fn main() -> ExitCode {
+    if std::env::var_os("OMNIMIND_PARQUET_BATCH_SIZE").is_none() {
+        std::env::set_var("OMNIMIND_PARQUET_BATCH_SIZE", "500");
+    }
     match service::parse_args(env_args()) {
         Ok(ServiceCommand::Help) => print_help(service::usage_text()),
         Ok(ServiceCommand::Status { state_dir }) => print_serialized_or_failure(

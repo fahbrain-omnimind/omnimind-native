@@ -36,8 +36,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use arrow::array::{
     Array, ArrayRef, BooleanArray, FixedSizeListArray, Float32Array, Float64Array, Int64Array,
@@ -700,55 +700,117 @@ impl FederationParquetRow {
     }
 
     fn to_record_batch(&self) -> Result<RecordBatch, FederationParquetError> {
-        if self.vector.len() != FEDERATION_PARQUET_VECTOR_DIM {
+        rows_to_record_batch(std::slice::from_ref(self))
+    }
+}
+
+fn rows_to_record_batch(rows: &[FederationParquetRow]) -> Result<RecordBatch, FederationParquetError> {
+    if rows.is_empty() {
+        return Err(FederationParquetError::Config(
+            "batch Parquet vazio".to_string(),
+        ));
+    }
+    for row in rows {
+        if row.vector.len() != FEDERATION_PARQUET_VECTOR_DIM {
             return Err(FederationParquetError::Config(format!(
                 "vector da federação deve ter {} dims, recebeu {}",
                 FEDERATION_PARQUET_VECTOR_DIM,
-                self.vector.len()
+                row.vector.len()
             )));
         }
-        let schema = Arc::new(federation_parquet_schema());
-        let item_field = Arc::new(Field::new("element", DataType::Float32, false));
-        let vector = Arc::new(FixedSizeListArray::try_new(
-            item_field.clone(),
-            FEDERATION_PARQUET_VECTOR_DIM as i32,
-            Arc::new(Float32Array::from(self.vector.clone())) as ArrayRef,
-            None,
-        )?);
-
-        let columns: Vec<ArrayRef> = vec![
-            Arc::new(StringArray::from(vec![self.schema_version.as_str()])),
-            Arc::new(Int64Array::from(vec![self.cycle as i64])),
-            Arc::new(StringArray::from(vec![self.ts.as_str()])),
-            Arc::new(Float64Array::from(vec![self.ts_epoch])),
-            Arc::new(StringArray::from(vec![self.houses_json.as_str()])),
-            Arc::new(Int64Array::from(vec![self.houses_count as i64])),
-            Arc::new(Float64Array::from(vec![self.phi])),
-            Arc::new(Float64Array::from(vec![self.psi])),
-            Arc::new(Float64Array::from(vec![self.sigma])),
-            Arc::new(Float64Array::from(vec![self.epsilon])),
-            Arc::new(Float64Array::from(vec![self.phi_operational_support])),
-            Arc::new(StringArray::from(vec![self.writer_id.as_str()])),
-            Arc::new(StringArray::from(vec![self.writer_role.as_str()])),
-            Arc::new(StringArray::from(vec![self.canonical_source.as_str()])),
-            Arc::new(BooleanArray::from(vec![self.canonical])),
-            Arc::new(Int64Array::from(vec![self.writer_count as i64])),
-            Arc::new(StringArray::from(vec![self.status.as_str()])),
-            Arc::new(StringArray::from(vec![self.build.as_str()])),
-            Arc::new(StringArray::from(vec![self.machine_id.as_str()])),
-            Arc::new(StringArray::from(vec![self.provenance.as_str()])),
-            Arc::new(StringArray::from(vec![self.id().as_str()])),
-            vector,
-            Arc::new(StringArray::from(vec![
-                serde_json::to_string(&self.payload())?.as_str(),
-            ])),
-            Arc::new(StringArray::from(vec!["dodecatiad"])),
-            Arc::new(StringArray::from(vec![FEDERATION_PARQUET_COLLECTION])),
-            Arc::new(StringArray::from(vec![None::<&str>])),
-        ];
-
-        RecordBatch::try_new(schema, columns).map_err(FederationParquetError::Arrow)
     }
+    let schema = Arc::new(federation_parquet_schema());
+    let item_field = Arc::new(Field::new("element", DataType::Float32, false));
+    let flat_vectors: Vec<f32> = rows.iter().flat_map(|r| r.vector.iter().copied()).collect();
+    let vector = Arc::new(FixedSizeListArray::try_new(
+        item_field,
+        FEDERATION_PARQUET_VECTOR_DIM as i32,
+        Arc::new(Float32Array::from(flat_vectors)) as ArrayRef,
+        None,
+    )?);
+
+    let ids: Vec<String> = rows.iter().map(|r| r.id()).collect();
+    let payloads: Vec<String> = rows
+        .iter()
+        .map(|r| serde_json::to_string(&r.payload()))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let columns: Vec<ArrayRef> = vec![
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.schema_version.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(Int64Array::from(
+            rows.iter().map(|r| r.cycle as i64).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.ts.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(Float64Array::from(
+            rows.iter().map(|r| r.ts_epoch).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.houses_json.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(Int64Array::from(
+            rows.iter().map(|r| r.houses_count as i64).collect::<Vec<_>>(),
+        )),
+        Arc::new(Float64Array::from(
+            rows.iter().map(|r| r.phi).collect::<Vec<_>>(),
+        )),
+        Arc::new(Float64Array::from(
+            rows.iter().map(|r| r.psi).collect::<Vec<_>>(),
+        )),
+        Arc::new(Float64Array::from(
+            rows.iter().map(|r| r.sigma).collect::<Vec<_>>(),
+        )),
+        Arc::new(Float64Array::from(
+            rows.iter().map(|r| r.epsilon).collect::<Vec<_>>(),
+        )),
+        Arc::new(Float64Array::from(
+            rows.iter()
+                .map(|r| r.phi_operational_support)
+                .collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.writer_id.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.writer_role.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.canonical_source.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(BooleanArray::from(
+            rows.iter().map(|r| r.canonical).collect::<Vec<_>>(),
+        )),
+        Arc::new(Int64Array::from(
+            rows.iter().map(|r| r.writer_count as i64).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.status.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.build.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.machine_id.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            rows.iter().map(|r| r.provenance.as_str()).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(
+            ids.iter().map(String::as_str).collect::<Vec<_>>(),
+        )),
+        vector,
+        Arc::new(StringArray::from(
+            payloads.iter().map(String::as_str).collect::<Vec<_>>(),
+        )),
+        Arc::new(StringArray::from(vec!["dodecatiad"; rows.len()])),
+        Arc::new(StringArray::from(vec![FEDERATION_PARQUET_COLLECTION; rows.len()])),
+        Arc::new(StringArray::from(vec![None::<&str>; rows.len()])),
+    ];
+
+    RecordBatch::try_new(schema, columns).map_err(FederationParquetError::Arrow)
 }
 
 /// Schema estável e versionado das parts da federação Dodecatíade.
@@ -813,14 +875,14 @@ fn federation_house_vector(houses: &Map<String, Value>) -> Vec<f32> {
         .collect()
 }
 
-/// Escreve uma partição Parquet (um ciclo) em
+/// Escreve um lote de linhas Parquet em
 /// `<dir>/dt=YYYY-MM-DD/part-<epoch_ms>-<pid>-<seq>.parquet`, de forma atômica
 /// (arquivo irmão `.tmp` + `rename`), ZSTD. Retorna o caminho final.
-pub fn write_federation_parquet_part(
+pub fn write_federation_parquet_batch(
     dir: &Path,
-    row: &FederationParquetRow,
+    rows: &[FederationParquetRow],
 ) -> Result<PathBuf, FederationParquetError> {
-    let batch = row.to_record_batch()?;
+    let batch = rows_to_record_batch(rows)?;
     let now = chrono::Utc::now();
     let part_dir = dir.join(format!("dt={}", now.format("%Y-%m-%d")));
     fs::create_dir_all(&part_dir)?;
@@ -846,6 +908,14 @@ pub fn write_federation_parquet_part(
 
     fs::rename(&tmp_path, &final_path)?;
     Ok(final_path)
+}
+
+/// Escreve uma partição Parquet (um ciclo) delegando para `write_federation_parquet_batch`.
+pub fn write_federation_parquet_part(
+    dir: &Path,
+    row: &FederationParquetRow,
+) -> Result<PathBuf, FederationParquetError> {
+    write_federation_parquet_batch(dir, std::slice::from_ref(row))
 }
 
 /// Lista as parts Parquet da federação sob `dir` (recursivo, ordenado).
@@ -1103,6 +1173,14 @@ pub struct FederatedSnapshotStore {
     /// Identidade estável desta máquina, resolvida no `new` e persistida em
     /// `<federation_state_dir>/machine_id`.
     pub machine: MachineIdentity,
+    parquet_buffer: Mutex<Vec<FederationParquetRow>>,
+    last_parquet_flush: Mutex<Instant>,
+}
+
+impl Drop for FederatedSnapshotStore {
+    fn drop(&mut self) {
+        let _ = self.flush_parquet_buffer();
+    }
 }
 
 impl FederatedSnapshotStore {
@@ -1114,7 +1192,69 @@ impl FederatedSnapshotStore {
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("."));
         let machine = resolve_machine_identity(&state_dir);
-        Self { config, machine }
+        Self {
+            config,
+            machine,
+            parquet_buffer: Mutex::new(Vec::new()),
+            last_parquet_flush: Mutex::new(Instant::now()),
+        }
+    }
+
+    fn parquet_batch_size() -> usize {
+        std::env::var("OMNIMIND_PARQUET_BATCH_SIZE")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .filter(|&v| v >= 1)
+            .unwrap_or(1)
+    }
+
+    fn parquet_flush_secs() -> u64 {
+        std::env::var("OMNIMIND_PARQUET_FLUSH_SECS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|&v| v >= 1)
+            .unwrap_or(60)
+    }
+
+    /// Descarrega o buffer de linhas Parquet em um único arquivo ZSTD.
+    pub fn flush_parquet_buffer(&self) -> Result<Option<(PathBuf, usize)>, FederationParquetError> {
+        let rows = {
+            let mut buf = self.parquet_buffer.lock().unwrap_or_else(|e| e.into_inner());
+            if buf.is_empty() {
+                return Ok(None);
+            }
+            std::mem::take(&mut *buf)
+        };
+        let count = rows.len();
+        let path = write_federation_parquet_batch(&self.config.parquet_dir, &rows)?;
+        if let Ok(mut ts) = self.last_parquet_flush.lock() {
+            *ts = Instant::now();
+        }
+        Ok(Some((path, count)))
+    }
+
+    fn enqueue_live_parquet_row(
+        &self,
+        row: FederationParquetRow,
+    ) -> Result<(Option<PathBuf>, usize, usize), FederationParquetError> {
+        let batch_size = Self::parquet_batch_size();
+        let flush_secs = Self::parquet_flush_secs();
+        let (should_flush, buffered_len) = {
+            let mut buf = self.parquet_buffer.lock().unwrap_or_else(|e| e.into_inner());
+            buf.push(row);
+            let elapsed = self
+                .last_parquet_flush
+                .lock()
+                .map(|t| t.elapsed().as_secs())
+                .unwrap_or(0);
+            (buf.len() >= batch_size || elapsed >= flush_secs, buf.len())
+        };
+        if should_flush {
+            if let Some((path, written)) = self.flush_parquet_buffer()? {
+                return Ok((Some(path), written, 0));
+            }
+        }
+        Ok((None, 0, buffered_len))
     }
 
     /// Identidade estável desta máquina (nunca hostname-only).
@@ -1339,15 +1479,26 @@ impl FederatedSnapshotStore {
             Some(op_sup),
             &self.machine.id,
         );
-        let parquet_doc = match self.write_live_parquet_part(&parquet_row) {
-            Ok(path) => json!({
+        let parquet_doc = match self.enqueue_live_parquet_row(parquet_row) {
+            Ok((Some(path), written, _)) => json!({
                 "status": "ok",
                 "cycle": cycle,
                 "collection": FEDERATION_PARQUET_COLLECTION,
                 "provenance": FEDERATION_PARQUET_PROVENANCE,
                 "schema_version": FEDERATION_PARQUET_SCHEMA_VERSION,
-                "rows_written": 1,
+                "rows_written": written,
                 "path": path.display().to_string(),
+                "lake_dir": self.config.parquet_dir.display().to_string(),
+                "qdrant_required": false,
+            }),
+            Ok((None, _, buffered)) => json!({
+                "status": "buffered",
+                "cycle": cycle,
+                "collection": FEDERATION_PARQUET_COLLECTION,
+                "provenance": FEDERATION_PARQUET_PROVENANCE,
+                "schema_version": FEDERATION_PARQUET_SCHEMA_VERSION,
+                "rows_written": 0,
+                "buffered_rows": buffered,
                 "lake_dir": self.config.parquet_dir.display().to_string(),
                 "qdrant_required": false,
             }),

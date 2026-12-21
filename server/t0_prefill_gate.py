@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -45,11 +46,20 @@ def _load_weights() -> dict[str, Any] | None:
     return None
 
 
-def _extract_mps_features(mps_path: Path = MPS_BIN_PATH) -> list[float] | None:
+def _extract_mps_features(
+    mps_path: Path = MPS_BIN_PATH,
+    min_mtime: float | None = None,
+    max_age_s: float = 120.0,
+) -> tuple[list[float], float] | None:
     meta_path = Path(str(mps_path) + ".meta")
     if not mps_path.is_file() or not meta_path.is_file():
         return None
     try:
+        st = mps_path.stat()
+        if min_mtime is not None and st.st_mtime < min_mtime:
+            return None
+        if max_age_s > 0 and (time.time() - st.st_mtime) > max_age_s:
+            return None
         parts = meta_path.read_text(encoding="utf-8").strip().split()
         n_layers, hidden_dim = int(parts[0]), int(parts[1])
         arr = np.fromfile(mps_path, dtype=np.float32)
@@ -70,7 +80,7 @@ def _extract_mps_features(mps_path: Path = MPS_BIN_PATH) -> list[float] | None:
         p = p / max(float(p.sum()), 1e-12)
         spec_ent = float(-np.sum(p * np.log(np.clip(p, 1e-12, None))))
         eff_rank = float(np.exp(spec_ent))
-        return norms_64.tolist() + [eff_rank, mid / max(early, 1e-9)]
+        return norms_64.tolist() + [eff_rank, mid / max(early, 1e-9)], float(st.st_mtime)
     except (OSError, ValueError):
         return None
 
@@ -102,12 +112,18 @@ def _read_live_scalars() -> tuple[float, float]:
     return tryte_sum, mesh_loss
 
 
-def classify_t0_prefill(tryte_sum: float | None = None, mesh_loss: float | None = None) -> dict[str, Any]:
-    """Classify current T0 mps.bin state. Fail-open if weights or mps.bin are absent."""
+def classify_t0_prefill(
+    tryte_sum: float | None = None,
+    mesh_loss: float | None = None,
+    min_mtime: float | None = None,
+    max_age_s: float = 120.0,
+) -> dict[str, Any]:
+    """Classify current T0 mps.bin state. Fail-open if weights or mps.bin are absent or stale."""
     model = _load_weights()
-    mps_feats = _extract_mps_features()
-    if model is None or mps_feats is None:
+    extracted = _extract_mps_features(min_mtime=min_mtime, max_age_s=max_age_s)
+    if model is None or extracted is None:
         return {"enabled": False, "axis": None, "confidence": 0.0}
+    mps_feats, mps_mtime = extracted
     if tryte_sum is None or mesh_loss is None:
         live_tryte, live_loss = _read_live_scalars()
         if tryte_sum is None:
@@ -129,4 +145,5 @@ def classify_t0_prefill(tryte_sum: float | None = None, mesh_loss: float | None 
         "axis": axis,
         "erika_action": ACTION_MATRIX.get(axis, "allow_with_boundaries"),
         "confidence": round(float(probs[idx]), 4),
+        "mps_mtime": mps_mtime,
     }

@@ -1062,9 +1062,10 @@ async def chat_completions(req: Request) -> JSONResponse:
     ):
         prefill_req = dict(upstream_body, max_tokens=1, stream=False)
         try:
+            prefill_started = time.time() - 0.5
             async with httpx.AsyncClient(timeout=60.0) as pclient:
                 await pclient.post(f"{UPSTREAM}/v1/chat/completions", json=prefill_req)
-            t0_gate = classify_t0_prefill()
+            t0_gate = classify_t0_prefill(min_mtime=prefill_started)
             if t0_gate.get("enabled") and t0_gate.get("axis"):
                 headers["X-OmniMind-T0-Axis"] = str(t0_gate["axis"])
                 headers["X-OmniMind-T0-Action"] = str(t0_gate.get("erika_action") or "allow_with_boundaries")

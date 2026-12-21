@@ -20,6 +20,14 @@ Configuration is a JSON file (see
 be private (0600) and may live outside the repository; it lists the private
 DBs/reports to include and the GDrive destination.
 
+IMPORTANT (Colab / container VMs without systemd PID 1):
+  ``omnimind-backup-supervisor.timer`` does NOT fire in container runtimes.
+  You MUST run this script continuously in background with ``--loop``
+  (e.g. ``omnimind_backup_supervisor.py --config /tmp/omnimind/backup_supervisor.json --loop``).
+  If the GDrive folder is a shared Drive shortcut, point ``gdrive_root`` and
+  ``allow_read_roots`` to the canonical ``/content/drive/.shortcut-targets-by-id/<ID>/...``
+  path rather than the ``MyDrive`` symlink (``path_safety`` rejects symlinks).
+
 Exit codes:
   0 = success (or inventory/dry-run with no blocking errors)
   1 = backup/validation/upload/sensitive-data refusal

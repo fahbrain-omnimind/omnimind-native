@@ -647,9 +647,9 @@ crates:
     db_wal: false
     metrics_path: null
     metrics_schema: null
-    aux_binaries: []
+    aux_binaries: [omnimind-wave-eval]
     status: not_applicable
-    status_reason: ponte causalidade/CN; biblioteca pura
+    status_reason: ponte causalidade/CN; biblioteca pura (inclui binário auxiliar omnimind-wave-eval)
 
   - crate: omnimind-cn-ledger
     path: crates/omnimind-cn-ledger
@@ -688,3 +688,41 @@ crates:
     aux_binaries: []
     status: not_applicable
     status_reason: QBF live cache e bridge; biblioteca pura
+
+  - crate: omnimind-spiking
+    path: crates/omnimind-spiking
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: rede spiking SPINS em Rust; biblioteca pura
+
+  - crate: omnimind-music-resonance
+    path: crates/omnimind-music-resonance
+    kind: library
+    wave: 2
+    owner: unassigned-wave2
+    service: null
+    run_id: null
+    binary: null
+    binary_source: null
+    service_args: null
+    db_engine: null
+    db_path: null
+    db_wal: false
+    metrics_path: null
+    metrics_schema: null
+    aux_binaries: []
+    status: not_applicable
+    status_reason: ressonância musical F0-F3; biblioteca pura

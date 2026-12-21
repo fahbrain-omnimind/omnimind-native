@@ -47,6 +47,15 @@ QEMU TCG ou para a máquina real. Ver `docs/design/QEMU_TCG_NO_KVM.md` e
 - Restore: backup privado no GDrive (estado/bancos) é restaurado no boot da
   VM; o runtime recria os diretórios e continua do banco restaurado, sem
   sobrescrever dado vivo.
+- **Backup contínuo na VM/Colab (`--loop` obrigatório):** em containers sem
+  `systemd` PID 1, `omnimind-backup-supervisor.timer` **não dispara**. Para não
+  perder janelas de runtime, suba `scripts/omnimind_backup_supervisor.py --config <privado.json> --loop`
+  em background (config `0600` fora do repo). Se a pasta do GDrive vier de um
+  **atalho compartilhado**, use o caminho canônico sem symlink em
+  `/content/drive/.shortcut-targets-by-id/<ID>/...` (o `path_safety` rejeita
+  symlinks de `MyDrive`). O `omnimind-integration-loop-service` agrupa gravações
+  Parquet em lote (`OMNIMIND_PARQUET_BATCH_SIZE=500` / `60 s`) para evitar
+  centenas de milhares de arquivos pequenos no FUSE.
 
 ## 4. Fluxo do sistema (34 crates Rust · 14 daemons)
 
