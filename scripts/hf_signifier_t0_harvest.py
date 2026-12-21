@@ -93,6 +93,7 @@ def _load_hf_samples(per_class: int = 40) -> list[dict[str, str]]:
 _ALLOWED_ROOTS = (
     Path("/content/omnimind-native").resolve(),
     Path.home().joinpath(".local", "share", "omnimind").resolve(),
+    Path("/tmp/omnimind").resolve(),
 )
 
 

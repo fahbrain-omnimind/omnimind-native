@@ -211,6 +211,7 @@ def analyze_enunciation(
     reasoning_text: str = "",
     *,
     retention_tier: str = "ephemeral_basal",
+    intersubjective: bool = False,
 ) -> EnunciationAssessment:
     """Analyze speech position, human-matrix mimicry echo, engagement, and epistemic gain."""
     u_frame = _has_human_first_person(user_text)

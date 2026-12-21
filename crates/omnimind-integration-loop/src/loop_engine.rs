@@ -524,8 +524,8 @@ pub struct IntegrationLoopConfig {
 impl Default for IntegrationLoopConfig {
     fn default() -> Self {
         let couple_spiking_bounded = std::env::var("OMNIMIND_COUPLE_SPIKING_BOUNDED")
-            .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-            .unwrap_or(false);
+            .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
+            .unwrap_or(true);
         Self {
             embedding_dim: 256,
             workspace_history: 1024,

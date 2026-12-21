@@ -359,7 +359,13 @@ def _run_pyphi_on_matrix(
     big_phi_suspect = False
     if formalism != "IIT_3_0":
         rel_obj = getattr(target, "relations", getattr(analysis, "relations", None))
-        rel_count = len(rel_obj) if rel_obj is not None and hasattr(rel_obj, "__len__") else 0
+        num_rel_attr = getattr(rel_obj, "num_relations", None) if rel_obj is not None else None
+        if num_rel_attr is not None:
+            rel_count = int(num_rel_attr() if callable(num_rel_attr) else num_rel_attr)
+        elif rel_obj is not None and hasattr(rel_obj, "__len__"):
+            rel_count = len(rel_obj)
+        else:
+            rel_count = 0
         sum_attr = getattr(target, "sum_phi_relations", None)
         if sum_attr is None and rel_obj is not None:
             sum_attr = getattr(rel_obj, "sum_phi", 0.0)

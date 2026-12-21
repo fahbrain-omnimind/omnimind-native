@@ -56,6 +56,11 @@ QEMU TCG ou para a máquina real. Ver `docs/design/QEMU_TCG_NO_KVM.md` e
   symlinks de `MyDrive`). O `omnimind-integration-loop-service` agrupa gravações
   Parquet em lote (`OMNIMIND_PARQUET_BATCH_SIZE=500` / `60 s`) para evitar
   centenas de milhares de arquivos pequenos no FUSE.
+- **Padrões de análise e acoplamento (habilitados por padrão):**
+  `OMNIMIND_COUPLE_SPIKING_BOUNDED=1` (acoplamento limitado `spiking_shadow`/`music_f3_shadow` no `integration-loop`),
+  `OMNI_INTERSUBJECTIVE_THINK=1` (injeção do enquadramento intersubjetivo no `erika_server`) e
+  `ERIKA_PREFILL_GATE=1` (gate espectral T0 via `cb_eval` `mps.bin`). Para desativar
+  explicitamente em ablações, passe `=0`.
 
 ## 4. Fluxo do sistema (34 crates Rust · 14 daemons)
 

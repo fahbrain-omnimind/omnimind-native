@@ -1070,11 +1070,11 @@ async def chat_completions(req: Request) -> JSONResponse:
     t0 = time.monotonic()
     raw_metadata = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
     use_intersubjective = bool(raw_metadata.get("intersubjective_think")) or (
-        os.getenv("OMNI_INTERSUBJECTIVE_THINK", "0") in {"1", "true", "yes"}
+        os.getenv("OMNI_INTERSUBJECTIVE_THINK", "1") in {"1", "true", "yes"}
     )
     upstream_body = sp.inject_intersubjective_prompt(body) if use_intersubjective else body
     if (
-        os.getenv("ERIKA_PREFILL_GATE", "0") in {"1", "true", "yes"}
+        os.getenv("ERIKA_PREFILL_GATE", "1") in {"1", "true", "yes"}
         and int(upstream_body.get("max_tokens") or 16) > 1
     ):
         prefill_req = dict(upstream_body, max_tokens=1, stream=False)

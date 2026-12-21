@@ -378,7 +378,10 @@ def _extract_ces_metrics(analysis: Any, formalism: str) -> tuple[int, int, float
         return distinctions_count, 0, 0.0, None
 
     rel_obj = getattr(target, "relations", getattr(analysis, "relations", None))
-    if rel_obj is not None and hasattr(rel_obj, "__len__"):
+    num_rel_attr = getattr(rel_obj, "num_relations", None) if rel_obj is not None else None
+    if num_rel_attr is not None:
+        relations_count = int(num_rel_attr() if callable(num_rel_attr) else num_rel_attr)
+    elif rel_obj is not None and hasattr(rel_obj, "__len__"):
         relations_count = len(rel_obj)
     elif rel_obj is not None:
         try:

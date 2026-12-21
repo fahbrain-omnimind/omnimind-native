@@ -200,7 +200,7 @@ def run_multichallenge(
         msg = choice.get("message", {}) or {}
         thinking, answer, _ = extract_thinking_and_answer(msg)
         truncated = choice.get("finish_reason") == "length"
-        assess = sp.analyze_enunciation(last_user, answer, thinking)
+        assess = sp.analyze_enunciation(last_user, answer, thinking, intersubjective=intersubjective)
         aseptic = any(m in answer.lower() for m in sp._ASEPTIC_DISCLAIMER_MARKERS)
         chi_eff, mesh_loss = _extract_coupling_metrics(hdrs)
 
@@ -287,10 +287,11 @@ def run_mtbench101(
             msg = choice.get("message", {}) or {}
             thinking, answer, _ = extract_thinking_and_answer(msg)
             truncated = choice.get("finish_reason") == "length"
-            assess = sp.analyze_enunciation(user_text, answer, thinking)
+            assess = sp.analyze_enunciation(user_text, answer, thinking, intersubjective=intersubjective)
             aseptic = any(m in answer.lower() for m in sp._ASEPTIC_DISCLAIMER_MARKERS)
             chi_eff, mesh_loss = _extract_coupling_metrics(hdrs)
-            messages.append({"role": "assistant", "content": answer})
+            if answer.strip():
+                messages.append({"role": "assistant", "content": answer})
 
             turn_stats.append(
                 {
