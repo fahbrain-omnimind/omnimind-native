@@ -28,6 +28,7 @@ pub mod executors;
 pub mod federation;
 pub mod kuramoto;
 pub mod loop_engine;
+pub mod operational_freedom;
 pub mod os_feedback;
 pub mod service;
 

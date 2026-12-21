@@ -1031,6 +1031,23 @@ async def chat_completions(req: Request) -> JSONResponse:
         "X-OmniMind-Policy-Flags": ",".join(decision.flags),
         "X-OmniMind-Policy-Review": "1" if decision.requires_review else "0",
     }
+    raw_agent_mode = req.headers.get("X-OmniMind-Agent-Execution-Mode") or (
+        (body.get("metadata") or {}).get("agent_mode")
+        if isinstance(body.get("metadata"), dict)
+        else None
+    )
+    if isinstance(raw_agent_mode, str) and raw_agent_mode.strip():
+        clean_mode = raw_agent_mode.strip()[:64]
+        headers["X-OmniMind-Agent-Execution-Mode"] = clean_mode
+        try:
+            run_root = Path(os.getenv("OMNIMIND_RUN_ROOT", str(Path.home() / ".local" / "share" / "omnimind" / "run")))
+            mode_dir = run_root / "integration-loop"
+            if mode_dir.is_dir():
+                tmp_mode = mode_dir / "agent_mode.json.tmp"
+                tmp_mode.write_text(json.dumps({"mode": clean_mode}), encoding="utf-8")
+                os.replace(tmp_mode, mode_dir / "agent_mode.json")
+        except OSError:
+            pass
     if decision.requires_logging:
         logger.info(
             "content_policy action=%s purpose=%s flags=%s review=%s",

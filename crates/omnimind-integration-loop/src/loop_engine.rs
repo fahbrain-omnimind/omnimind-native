@@ -517,6 +517,8 @@ pub struct IntegrationLoopConfig {
     /// (`resonance_score`, `alpha`) modulation into `u_target` and `effective_xi`.
     /// Default `false` preserves strict read-only shadow parity.
     pub couple_spiking_bounded: bool,
+    /// Optional CLI/agent execution mode for operational freedom coupling.
+    pub agent_mode: Option<crate::operational_freedom::AgentExecutionMode>,
 }
 
 impl Default for IntegrationLoopConfig {
@@ -540,6 +542,7 @@ impl Default for IntegrationLoopConfig {
                 PathBuf::from("/tmp/omnimind/kernel_basal_pulse_latest.json"),
             ],
             couple_spiking_bounded,
+            agent_mode: None,
         }
     }
 }
@@ -1688,6 +1691,22 @@ impl IntegrationLoop {
             let symbolic_delta = self.symbolic_modulation_bias - prev_bias;
             result.digital_freedom =
                 (result.digital_freedom + self.symbolic_modulation_bias).clamp(0.0, 1.0);
+            if let Some(mode) = self
+                .config
+                .agent_mode
+                .or_else(|| crate::operational_freedom::resolve_agent_execution_mode(&self.config.state_dir))
+            {
+                let triad = crate::operational_freedom::evaluate_operational_triad(
+                    mode,
+                    result.digital_freedom,
+                    self.config.somatic_heat,
+                );
+                result.digital_freedom = triad.digital_freedom;
+                result.complexity_metrics.insert(
+                    "agent_operational_triad".to_string(),
+                    serde_json::to_value(&triad).unwrap_or(Value::Null),
+                );
+            }
             self.config.somatic_heat = (self.config.somatic_heat - symbolic_delta).clamp(0.0, 1.0);
             result.complexity_metrics.insert(
                 "dunker_report".to_string(),
