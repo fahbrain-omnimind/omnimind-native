@@ -413,6 +413,7 @@ def main() -> int:
         "model_id": args.model_id,
         "intersubjective": intersubjective,
         "max_per_category": args.max_per_category,
+        "max_tokens": args.max_tokens,
     }
 
     if args.suite in ("both", "multichallenge"):
@@ -435,7 +436,7 @@ def main() -> int:
         )
 
     json_path, md_path = _write_reports(report)
-    summary = {k: v for k, v in report.items() if k in ("timestamp_utc", "model_id", "intersubjective")}
+    summary = {k: v for k, v in report.items() if k in ("timestamp_utc", "model_id", "intersubjective", "max_tokens")}
     for k in ("multichallenge", "mtbench101"):
         if k in report:
             summary[k] = {sk: sv for sk, sv in report[k].items() if sk != "rows"}
