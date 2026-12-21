@@ -8,6 +8,7 @@
 pub mod constants;
 pub mod state;
 pub mod bio_neuro;
+pub mod bio_datasets;
 pub mod crossdomain_ingest;
 pub mod dendritic_scan;
 pub mod lack_graph;

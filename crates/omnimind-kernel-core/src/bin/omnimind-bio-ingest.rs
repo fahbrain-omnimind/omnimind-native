@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Pure-Rust Parquet cross-domain bio ingestion and Q19 / Mesh-464D projection CLI.
+//! Pure-Rust multi-domain bio ingestion & analysis CLI (Parquet, ENCODE T1, Hi-C text/HDF5, MassSpecGym, GTEx+GENCODE).
 
 use std::collections::BTreeSet;
 use std::env;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
-use arrow::array::{Array, Float32Array, Float64Array, Int32Array, Int64Array};
-use arrow::datatypes::DataType;
+use omnimind_kernel_core::bio_datasets::{
+    extract_row_observables, run_encode_t1, run_gtex_gencode, run_hic_ecoli, run_hic_hdf5,
+    run_massspec_tsv,
+};
 use omnimind_kernel_core::crossdomain_ingest::{
     ingest_knowledge_domain, KnowledgeDomainKind, KnowledgeDomainSignal,
 };
@@ -42,50 +44,7 @@ fn collect_parquet_files(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
-fn extract_row_observables(batch: &arrow::record_batch::RecordBatch, row: usize) -> Vec<f64> {
-    let mut obs = Vec::new();
-    for (col_idx, field) in batch.schema().fields().iter().enumerate() {
-        let arr = batch.column(col_idx);
-        if arr.is_null(row) {
-            continue;
-        }
-        let val = match field.data_type() {
-            DataType::Float64 => arr
-                .as_any()
-                .downcast_ref::<Float64Array>()
-                .map(|a| a.value(row)),
-            DataType::Float32 => arr
-                .as_any()
-                .downcast_ref::<Float32Array>()
-                .map(|a| f64::from(a.value(row))),
-            DataType::Int64 => arr
-                .as_any()
-                .downcast_ref::<Int64Array>()
-                .map(|a| a.value(row) as f64),
-            DataType::Int32 => arr
-                .as_any()
-                .downcast_ref::<Int32Array>()
-                .map(|a| f64::from(a.value(row))),
-            _ => None,
-        };
-        if let Some(v) = val {
-            if v.is_finite() {
-                obs.push(v.abs());
-            }
-        }
-    }
-    obs
-}
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let dir_arg = env::args()
-        .nth(1)
-        .unwrap_or_else(|| "/content/bio_data/encode-chip-seq-vetorizado/parquet".to_string());
-    let max_rows: usize = env::args()
-        .nth(2)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(500);
-
+fn run_parquet_dir(dir_arg: String, max_rows: usize) -> Result<(), Box<dyn std::error::Error>> {
     let files = collect_parquet_files(Path::new(&dir_arg));
     let mut q19_vecs: Vec<[f64; 19]> = Vec::new();
     let mut max_q19_keys: BTreeSet<u64> = BTreeSet::new();
@@ -163,5 +122,55 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         mesh_conflict_mean: conflict_sum / n,
     };
     println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let arg1 = env::args()
+        .nth(1)
+        .unwrap_or_else(|| "/content/bio_data/encode-chip-seq-vetorizado/parquet".to_string());
+    match arg1.as_str() {
+        "encode-t1" => {
+            let dir = env::args()
+                .nth(2)
+                .unwrap_or_else(|| "/content/bio_data/encode-chip-seq-vetorizado".to_string());
+            let max_rows: usize = env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(500);
+            println!("{}", serde_json::to_string_pretty(&run_encode_t1(Path::new(&dir), max_rows)?)?);
+        }
+        "hic-ecoli" => {
+            let dir = env::args()
+                .nth(2)
+                .unwrap_or_else(|| "/content/bio_data/omnimind-hic-multispecies/ecoli".to_string());
+            println!("{}", serde_json::to_string_pretty(&run_hic_ecoli(Path::new(&dir))?)?);
+        }
+        "hic-hdf5" => {
+            let target = env::args()
+                .nth(2)
+                .unwrap_or_else(|| "/content/bio_data/omnimind-hic-multispecies".to_string());
+            let bins: usize = env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(128);
+            println!("{}", serde_json::to_string_pretty(&run_hic_hdf5(Path::new(&target), bins)?)?);
+        }
+        "massspec" => {
+            let path = env::args()
+                .nth(2)
+                .unwrap_or_else(|| "/content/bio_data/public_bio/massspecgym/data/MassSpecGym.tsv".to_string());
+            let max_rows: usize = env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(2000);
+            println!("{}", serde_json::to_string_pretty(&run_massspec_tsv(Path::new(&path), max_rows)?)?);
+        }
+        "gtex-gencode" => {
+            let gtex = env::args()
+                .nth(2)
+                .unwrap_or_else(|| "/content/bio_data/public_bio/GTEx_v8_gene_median_tpm.gct.gz".to_string());
+            let gencode = env::args()
+                .nth(3)
+                .unwrap_or_else(|| "/content/bio_data/public_bio/gencode.v47.basic.annotation.gtf.gz".to_string());
+            let max_genes: usize = env::args().nth(4).and_then(|s| s.parse().ok()).unwrap_or(5000);
+            println!("{}", serde_json::to_string_pretty(&run_gtex_gencode(Path::new(&gtex), Path::new(&gencode), max_genes)?)?);
+        }
+        _ => {
+            let max_rows: usize = env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(500);
+            run_parquet_dir(arg1, max_rows)?;
+        }
+    }
     Ok(())
 }
