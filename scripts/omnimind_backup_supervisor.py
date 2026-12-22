@@ -45,6 +45,7 @@ import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import time
 from collections.abc import Iterable, Sequence
@@ -281,7 +282,7 @@ def _config_from(data: dict[str, Any], config_path: Path) -> dict[str, Any]:
         "allow_unredacted_binary": allow_unredacted_binary,
         "allow_missing_sources": allow_missing_sources,
         "allow_parquet_copy_without_pyarrow": allow_parquet_copy_without_pyarrow,
-        "tar_bundle": bool(data.get("tar_bundle", True)),
+        "tar_bundle": bool(data.get("tar_bundle", False)),
         "max_file_bytes": max_file_bytes,
         "config_path": config_path,
         "config_sha256": _sha256_file(config_path),
@@ -1712,7 +1713,7 @@ def execute(config: dict[str, Any], *, dry_run: bool = False, upload_override: b
                         manifest_sha256=manifest_digest,
                         note="upload pending",
                     )
-                    if config.get("tar_bundle", True):
+                    if config.get("tar_bundle", False):
                         _pack_run_tar_bundle(run_dir, run_id)
                     remote_name = _upload_run(
                         run_dir, gdrive_root, run_id, manifest_digest

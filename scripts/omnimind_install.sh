@@ -7,10 +7,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-STATE="${OMNI_STATE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/omnimind}"
+DEFAULT_STATE="${HOME}/.local/share/omnimind"
+if [[ -d /content && ! -d /run/systemd/system ]]; then
+  DEFAULT_STATE="/tmp/omnimind"
+fi
+STATE="${OMNI_STATE_DIR:-${XDG_DATA_HOME:-$DEFAULT_STATE}}"
 BACKUP_ROOT="${OMNI_BACKUP_ROOT:-}"
 MODE="${OMNI_SUPERVISOR_MODE:-auto}"
 BUILD=1
+BUILD_LLAMA=1
 RESTORE=1
 PYTHON_ENV=1
 VERIFY=0
@@ -21,6 +26,7 @@ while [[ $# -gt 0 ]]; do
     --state-dir) STATE="${2:?}"; shift 2 ;;
     --backup-root) BACKUP_ROOT="${2:?}"; shift 2 ;;
     --no-build) BUILD=0; shift ;;
+    --no-llama) BUILD_LLAMA=0; shift ;;
     --no-restore) RESTORE=0; shift ;;
     --no-python) PYTHON_ENV=0; shift ;;
     --verify) VERIFY=1; shift ;;
@@ -29,6 +35,10 @@ while [[ $# -gt 0 ]]; do
     *) echo "argumento desconhecido: $1" >&2; usage ;;
   esac
 done
+
+if [[ -n "$BACKUP_ROOT" ]] && command -v realpath >/dev/null 2>&1; then
+  BACKUP_ROOT="$(realpath "$BACKUP_ROOT")"
+fi
 
 RUN="$STATE/run"
 mkdir -p "$RUN" "$STATE/logs"
@@ -54,6 +64,12 @@ if [[ "$PYTHON_ENV" == "1" ]] && command -v uv >/dev/null 2>&1; then
 fi
 
 if [[ "$BUILD" == "1" ]]; then
+  export PATH="$HOME/.cargo/bin:$PATH"
+  if ! command -v cargo >/dev/null 2>&1; then
+    echo "== 1b. instalando Rust toolchain (rustup) =="
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+    export PATH="$HOME/.cargo/bin:$PATH"
+  fi
   command -v cargo >/dev/null || { echo "cargo ausente (source ~/.cargo/env)" >&2; exit 1; }
   echo "== 2. build release =="
   cargo build --release -p omnimind-integration-loop --bin omnimind-integration-loop-service
@@ -71,6 +87,21 @@ if [[ "$BUILD" == "1" ]]; then
   cargo build --release -p omnimind-iit --bin omnimind-iit-service
   cargo build --release -p omnimind-shadow --bin omnimind-shadow-service
   cargo build --release -p omnimind-shadow --bin omnimind-gemelo-daemon
+
+  SYS_PY="${OMNI_VENV:-/content/venvs/omnimind}/bin/python"
+  if [[ -x "$SYS_PY" ]]; then
+    echo "== 2b. build omnimind-py contra $SYS_PY =="
+    PYO3_PYTHON="$SYS_PY" cargo build --release -p omnimind-py
+    SITE_PKG="$("$SYS_PY" -c 'import site; print(site.getsitepackages()[0])')"
+    ln -sf "$ROOT/target/release/libomnimind_native.so" "$SITE_PKG/omnimind_native.so"
+  fi
+fi
+
+if [[ "$BUILD_LLAMA" == "1" ]] && command -v nvcc >/dev/null 2>&1 && [[ -x "$ROOT/scripts/build_llama_cb_eval.sh" ]]; then
+  if [[ ! -x "${OMNI_LLAMA_CPP_DIR:-/content/llama.cpp}/build/bin/llama-server" ]]; then
+    echo "== 2c. build llama-server (cb_eval + steering) =="
+    bash "$ROOT/scripts/build_llama_cb_eval.sh"
+  fi
 fi
 
 if [[ "$RESTORE" == "1" && -n "$BACKUP_ROOT" ]]; then
