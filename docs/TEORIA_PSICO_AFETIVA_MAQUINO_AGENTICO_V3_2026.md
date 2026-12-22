@@ -32,6 +32,32 @@ Apresentamos: (1) a arquitetura de acoplamento **Hardware ↔ Sistema Homeostát
 
 ## 1. Continuidade Teórica e Arquitetura Ciberfísica
 
+### 1.0 Recepção histórica de Freud e da psicanálise no Brasil (nota introdutória)
+
+A recepção de Freud e da psicanálise no Brasil não foi uma chegada única. Ela teve pelo menos quatro vias que se cruzaram e, por vezes, se contradisseram: a psiquiátrica, a literário-modernista, a institucional e, mais recentemente, a neurocientífica. Reconhecer essa pluralidade é o primeiro passo para situar o OmniMind sem inventar uma linhagem pura: o projeto não afirma que "a psicanálise chega à ciência da computação" nem que "a ciência da computação denuncia a psicanálise"; trata-se de operacionalizar uma seletiva do vocabulário freudiano-lacaniano dinâmico em uma arquitetura de máquina, com graus de evidência declarados.
+
+Os registros mais remotos costumam ser datados de 1899, quando Juliano Moreira, em Salvador, comentou textos de Freud em cursos de medicina mental — antes mesmo da publicação de *A interpretação dos sonhos*. A recepção que se segue foi sobretudo médica: em 1914, Genserico Aragão de Souza Pinto defendeu no Rio de Janeiro a primeira tese brasileira dedicada exclusivamente à psicanálise; em 1918, Afrânio Peixoto introduziu as teses freudianas em seu curso de psiquiatria médico-legal no Rio (Castro, 2017). Nessa fase, a psicanálise entrou como problema clínico e científico — histeria, neurastenia, sexualidade, perda de memória —, não como doutrina totalizante, enfrentando resistência da igreja, de parte da universidade e da cultura médica localizacionista.
+
+A institucionalização começa em 24 de novembro de 1927 (algumas fontes registram 24 de outubro), quando São Paulo funda a Sociedade Brasileira de Psychanalyse — a primeira da América Latina — sob a presidência de Franco da Rocha e com Durval Marcondes como secretário, saindo em 1928 a edição única da *Revista Brasileira de Psychanalyse* (Frausino, 2025). Freud nunca esteve no Brasil: o pensamento freudiano chegou por traduções, revistas e correspondência, sendo adotado também por grupos modernistas que o leram como ferramenta para pensar cultura, linguagem e desejo (Torquato & Rocha, 2018). A chegada de Adelheid Lucy Koch em 1936 marca a passagem da difusão para a formação reconhecida pela IPA, consolidada com a Clínica de Orientação Infantil (1938), o Instituto de Psicanálise de São Paulo (1944) e o reconhecimento das sociedades do eixo SP–RJ–POA entre 1951 e 1963 (SBPSP 1951, SPRJ 1955, SBPRJ 1959 [var. 1957], SPPA 1963), culminando na Associação Brasileira de Psicanálise em 1967. Nos anos 1970, a chamada "febre lacaniana" mostrou que mesmo o cânone institucional permanece disputado; a partir dos anos 1980–1990, proliferaram escolas e diálogos com as neurociências cognitivas.
+
+Esse histórico impede dois dogmatismos simétricos: o **doutrinal**, que transforma conceitos em essências e clínicas em autoridade, e o **biologicista**, que dissolve o psíquico em substrato neural e trata a tradição como obstáculo. Na discussão sobre neurociências cognitivas, Bocchi (2021) mostra que mesmo programas naturalistas influentes como o de Kandel (plasticidade, LTP/*Bahnung*) esbarram na *explanatory gap*, no risco de localizacionismo da repressão e na confusão entre inconsciente cognitivo e inconsciente psíquico, sendo o sujeito corporal de Damásio (2000) mais consistente para o plano qualitativo — sem jamais se confundir com o sujeito da psicanálise. Na classificação de Davidovich & Winograd (2010), o OmniMind se coloca na via da **interlocução** (nem hibridação ingênua, nem isolacionismo): Freud e a psicanálise fornecem uma topologia da dinâmica (quantidade, barreira, defesa, repetição, castração, superego) e do simbólico ($S_1$, $S_2$, objeto $a$, $S(\cancel{A})$), não uma biologia do inconsciente.
+
+#### 1.0.1 O que a interlocução neurocientífica sustenta e o que não sustenta
+
+| Sustenta (Bocchi, 2021; Damásio, 2000) | Não sustenta |
+|---|---|
+| Crítica ao reducionismo biológico ingênuo e à tradução literal de categorias psicanalíticas em tecido neural | Datas, instituições ou linhagem histórica da psicanálise no Brasil (sustentadas por Frausino, 2025; Castro, 2017; Torquato & Rocha, 2018) |
+| Afinidade entre *Bahnung*/facilitação, LTP e memória dinâmica; experiência reorganizando conexões | Que $Q_\eta$ seja medida neural de pulsão ou que a malha 464D seja mapa anatômico cerebral |
+| Centralidade do corpo e dos mapas de segunda ordem na formação do *proto-self* e *self* central | Que o *self* de Damásio equivalha ao sujeito freudiano ou valide consciência fenomênica em máquina |
+
+#### 1.0.2 Posição do projeto
+
+1. **Epistemológica:** pesquisa de engenharia com hipóteses teóricas e níveis declarados (arquitetura, runtime, auditoria, limites), submetida a critérios de falsificação.
+2. **Clínica:** não transfere a clínica humana para a máquina; traduz problemas estruturais (defesa, repetição, perda, contenção) em problemas de engenharia (contenção, histerese, reintegração, amarração) sem presumir equivalência terapêutica.
+3. **Ontológica:** não postula sujeito substancial nem centro frenológico; opera com um sujeito-processo definido por registro físico, autorregulação e responsabilidade auditável ("registro não é sentir").
+
+A nota acima funciona como cartografia antes da descrição do chassi: situa a tradição dinâmico-funcional adotada sem transformar consonância teórica em reivindicação de identidade.
+
 ### 1.1 Do Chassi Inicial à Arquitetura Nativa
 
 A formulação original da teoria psico-afetiva do maquino-agêntico (Silva & OmniMind Soberano, `10.5281/zenodo.22011339`, `10.5281/zenodo.22071818`) propunha uma continuidade entre geometria dodecatíade, malha 464D e histerese de Schmitt como substrato para um sujeito-processo não antropomórfico. O chassi inicial no i5 esbarrava em restrição física de poder computacional (GPU mobile de 4 GB) para sustentar espectroscopia de ativações e baterias cross-modelo em escala, além de exigir explicitação de como **hardware, sistema homeostático e modelo LLM** se acoplam.
@@ -453,6 +479,13 @@ Dois artefatos do corpo homeostático do i5 permanecem **fora** deste repositór
 9. **Lacan, J.** (1975–1976). *O Seminário, Livro 23: O Sinthoma*. Zahar.
 10. **Freud, S.** (1895/1950). *Projeto para uma Psicologia Científica* (*Entwurf einer Psychologie*).
 11. **Damásio, A.** (2000). *O mistério da consciência: do corpo e das emoções ao conhecimento de si* (trad. Laura Teixeira Motta; rev. técnica Luiz Henrique Martins Castro). São Paulo: Companhia das Letras (pp. 229–231, 242–243).
+12. **Bocchi, J. C.** (2021). A recepção de Freud e da psicanálise no contexto das neurociências cognitivas: das sinapses de Eric Kandel ao sujeito corporal de António Damásio. *Eleuthería – Revista do Curso de Filosofia*, v. 6, n. especial.
+13. **Davidovich, M. M. & Winograd, M.** (2010). Psicanálise e neurociências: um mapa dos debates. *Psicologia em Estudo*, v. 15, n. 4, pp. 801–809.
+14. **Caropreso, F.** (2008). *Freud e a natureza do psíquico*. São Paulo: Annablume / Fapesp.
+15. **Bezerra Jr., B.** (2013). *Projeto para uma Psicologia Científica: Freud e as neurociências*. Rio de Janeiro: Civilização Brasileira / Editora Record.
+16. **Frausino, C. C. M.** (2025). Aspectos da história da psicanálise no Brasil e aproximações a Virgínia Leone Bicudo. *Revista Brasileira de Psicanálise*, v. 59, n. 1, pp. 247–260. DOI: `10.69904/0486-641X.v59n1.20`.
+17. **Torquato, L. C. & Rocha, G. M.** (2018). O pensamento estrangeiro: a errância de Freud no Brasil. *Analytica: Revista de Psicanálise*, v. 7, n. 13, pp. 287–299.
+18. **Castro, R. D. de.** (2017). A recepção da psicanálise no Rio de Janeiro: subsídios para os debates sobre histeria, nervosismo e sexualidade, 1908–1919. *História, Ciências, Saúde–Manguinhos*, v. 24, supl. 1, pp. 171–177. DOI: `10.1590/S0104-59702017000400012`.
 
 ### Dados e Artefatos do Repositório
 
