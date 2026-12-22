@@ -23,7 +23,7 @@ BIN_DIR="${REPO_ROOT}/target/release"
 
 mkdir -p "$OMNIMIND_RUN_ROOT" "$LOG_DIR"
 
-for svc in workspace affect kernel-core mesh admissibility consciousness iit bayesian shadow integration-loop; do
+for svc in shm vector ternary septenary workspace affect kernel-core mesh admissibility consciousness iit bayesian shadow integration-loop; do
   exe="${BIN_DIR}/omnimind-${svc}-service"
   if [[ -x "$exe" ]] && ! pgrep -f "${exe}" >/dev/null; then
     setsid nohup "$exe" --interval-ms 2000 </dev/null >"${LOG_DIR}/${svc}.log" 2>&1 &
