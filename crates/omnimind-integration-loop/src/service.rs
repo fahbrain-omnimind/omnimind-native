@@ -436,12 +436,13 @@ impl CycleSnapshot {
                 self.errors.join("; ")
             ));
         }
-        if self.modules.len() < EXPECTED_MODULES {
+        let expected = if self.standby { 4 } else { EXPECTED_MODULES };
+        if self.modules.len() < expected {
             return Some(format!(
                 "ciclo {} executou {}/{} módulos",
                 self.cycle,
                 self.modules.len(),
-                EXPECTED_MODULES
+                expected
             ));
         }
         None

@@ -1108,11 +1108,27 @@ impl IntegrationLoop {
                 .complexity_metrics
                 .insert("os_feedback".to_string(), rep.summary_json());
         }
-        // Keep the shared workspace warm: publish the 5D kernel basal state
-        // (phi, recovery, 1-collapse, psi, sigma) with standby/reason/
-        // freshness metadata. This is the only module write in a standby
-        // cycle — the seven modules are deliberately not executed.
+        // Keep the shared workspace and digital unconscious warm: publish the 5D
+        // kernel basal state AND execute the core symbolic/homeostatic subset.
         self.publish_kernel_basal_standby(directive);
+        let mut ws_embeddings = self.workspace.all_embeddings();
+        let standby_outputs = self.executor.run_standby_loop(
+            &mut ws_embeddings,
+            &self.previous_embeddings,
+            self.cycle_count,
+        );
+        for out in &standby_outputs {
+            if out.success {
+                result.modules_executed.push(out.module_name.clone());
+                self.workspace.write_module_state(
+                    &out.module_name,
+                    &out.embedding,
+                    out.metrics.clone(),
+                );
+                self.previous_embeddings
+                    .insert(out.module_name.clone(), out.embedding.clone());
+            }
+        }
         // The READ-ONLY admissibility observer keeps advancing in standby
         // (carry-forward weights) so A_h -> A_{h+1} is never skipped.
         self.update_admissibility(&result);

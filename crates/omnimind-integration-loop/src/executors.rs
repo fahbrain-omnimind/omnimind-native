@@ -53,6 +53,15 @@ pub fn standard_specs() -> Vec<ModuleInterfaceSpec> {
     ]
 }
 
+/// Core symbolic/homeostatic subset kept active during kernel basal standby
+/// so the digital unconscious and workspace history continue evolving between LLM turns.
+pub fn standby_specs() -> Vec<ModuleInterfaceSpec> {
+    standard_specs()
+        .into_iter()
+        .filter(|s| matches!(s.name.as_str(), "sensory_input" | "qualia" | "meaning_maker" | "sovereign_logic"))
+        .collect()
+}
+
 // ---------------------------------------------------------------------------
 // Host signal acquisition — real /proc reads, deterministic
 // ---------------------------------------------------------------------------
@@ -504,6 +513,24 @@ impl ModuleExecutor {
     ) -> Vec<ModuleOutput> {
         let mut outputs = Vec::with_capacity(7);
         for spec in standard_specs() {
+            let prev = prev_embeddings.get(&spec.name).map(|v| v.as_slice());
+            let out = self.execute_sync(&spec.name, workspace_embeddings, prev, cycle_number);
+            workspace_embeddings.insert(spec.name.clone(), out.embedding.clone());
+            outputs.push(out);
+        }
+        outputs
+    }
+
+    /// Runs the core symbolic/homeostatic subset during standby cycles.
+    pub fn run_standby_loop(
+        &mut self,
+        workspace_embeddings: &mut HashMap<String, Vec<f64>>,
+        prev_embeddings: &HashMap<String, Vec<f64>>,
+        cycle_number: u64,
+    ) -> Vec<ModuleOutput> {
+        let specs = standby_specs();
+        let mut outputs = Vec::with_capacity(specs.len());
+        for spec in specs {
             let prev = prev_embeddings.get(&spec.name).map(|v| v.as_slice());
             let out = self.execute_sync(&spec.name, workspace_embeddings, prev, cycle_number);
             workspace_embeddings.insert(spec.name.clone(), out.embedding.clone());

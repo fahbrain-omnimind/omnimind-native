@@ -17,6 +17,7 @@ pub mod process_flow;
 pub mod bit_physics;
 pub mod vector_bridge;
 pub mod desire;
+pub mod matass;
 pub mod metabolic;
 pub mod homeostasis;
 pub mod sovereign;

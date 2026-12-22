@@ -32,9 +32,13 @@ pub fn compute_epsilon_desire(
     novelty: f64,
     somatic_heat: f64,
 ) -> f64 {
-    let alpha = (lack + somatic_heat * 0.3).clamp(0.0, 1.0);
-    let beta = potential.clamp(0.0, 1.0);
-    let gamma = novelty.clamp(0.0, 1.0);
+    let l = if lack.is_finite() { lack } else { 0.0 };
+    let h = if somatic_heat.is_finite() { somatic_heat.max(0.0) } else { 0.0 };
+    let p = if potential.is_finite() { potential } else { 0.0 };
+    let n = if novelty.is_finite() { novelty } else { 0.0 };
+    let alpha = (l + h * 0.3).clamp(0.0, 1.0);
+    let beta = p.clamp(0.0, 1.0);
+    let gamma = n.clamp(0.0, 1.0);
     alpha * beta * gamma
 }
 
@@ -136,7 +140,11 @@ impl DesireEngine {
         novelty: Option<f64>,
     ) -> f64 {
         let beta = potential.unwrap_or_else(|| {
-            (1.0 - current_phi / self.max_phi_theoretical.max(1e-9)).clamp(0.0, 1.0)
+            if !current_phi.is_finite() || !self.max_phi_theoretical.is_finite() || self.max_phi_theoretical <= 1e-12 {
+                0.0
+            } else {
+                (1.0 - current_phi / self.max_phi_theoretical).clamp(0.0, 1.0)
+            }
         });
         let gamma = novelty.unwrap_or_else(|| {
             let total = total_possible_states.max(1) as f64;
