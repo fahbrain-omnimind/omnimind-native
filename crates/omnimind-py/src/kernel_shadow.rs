@@ -170,6 +170,9 @@ pub struct PyNativeSharedWorkspace {
 impl PyNativeSharedWorkspace {
     #[new]
     fn new(path_str: &str, size_bytes: usize) -> PyResult<Self> {
+        if size_bytes == 0 {
+            return Err(pyo3::exceptions::PyValueError::new_err("size_bytes must be > 0"));
+        }
         let file = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -177,8 +180,14 @@ impl PyNativeSharedWorkspace {
             .truncate(false)
             .open(path_str)
             .map_err(|e| pyo3::exceptions::PyIOError::new_err(format!("open error: {e}")))?;
-        file.set_len(size_bytes as u64)
-            .map_err(|e| pyo3::exceptions::PyIOError::new_err(format!("set_len error: {e}")))?;
+        let current_len = file
+            .metadata()
+            .map_err(|e| pyo3::exceptions::PyIOError::new_err(format!("metadata error: {e}")))?
+            .len();
+        if current_len < size_bytes as u64 {
+            file.set_len(size_bytes as u64)
+                .map_err(|e| pyo3::exceptions::PyIOError::new_err(format!("set_len error: {e}")))?;
+        }
         Ok(Self { file, size_bytes })
     }
 

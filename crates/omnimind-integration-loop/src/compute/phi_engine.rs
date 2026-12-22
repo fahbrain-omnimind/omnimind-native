@@ -36,5 +36,6 @@
 
 
 
-    local_phi * quantum_phi_adjustment
+    let res = local_phi * quantum_phi_adjustment;
+    if res.is_finite() { res } else { 0.0 }
 }

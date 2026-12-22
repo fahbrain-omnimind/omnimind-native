@@ -141,7 +141,8 @@ impl SystemSensorsSnapshot {
     /// `/proc/meminfo` → (total, available, used_pct, swap_total, swap_used, swap_gb).
     fn read_meminfo() -> (u64, u64, f64, u64, u64, f64) {
         let content = fs::read_to_string("/proc/meminfo").unwrap_or_default();
-        let (mut total, mut avail, mut swap_tot, mut swap_free) = (0u64, 0u64, 0u64, 0u64);
+        let (mut total, mut avail, mut swap_tot, mut swap_free, mut swap_cached) =
+            (0u64, 0u64, 0u64, 0u64, 0u64);
         for line in content.lines() {
             let mut parts = line.split_whitespace();
             let key = parts.next().unwrap_or("");
@@ -151,6 +152,7 @@ impl SystemSensorsSnapshot {
                 "MemAvailable:" => avail = val,
                 "SwapTotal:" => swap_tot = val,
                 "SwapFree:" => swap_free = val,
+                "SwapCached:" => swap_cached = val,
                 _ => {}
             }
         }
@@ -160,14 +162,42 @@ impl SystemSensorsSnapshot {
         } else {
             0.0
         };
-        let swap_used = swap_tot.saturating_sub(swap_free);
+        let swap_used = swap_tot.saturating_sub(swap_free).saturating_sub(swap_cached);
         let swap_gb = (swap_used as f64) / (1024.0 * 1024.0);
         (total, avail, mem_pct, swap_tot, swap_used, swap_gb)
     }
 
-    /// `/sys/class/thermal/thermal_zone*/temp` → max zone temp in °C.
+    /// `/sys/class/hwmon` (CPU sensors) with fallback to `/sys/class/thermal/thermal_zone*/temp` → max °C.
     fn read_max_cpu_temp() -> f64 {
         let mut max_temp = 0.0f64;
+        if let Ok(entries) = fs::read_dir("/sys/class/hwmon") {
+            for entry in entries.flatten() {
+                let name = fs::read_to_string(entry.path().join("name"))
+                    .unwrap_or_default()
+                    .trim()
+                    .to_ascii_lowercase();
+                if matches!(name.as_str(), "coretemp" | "k10temp" | "zenpower" | "cpu_thermal") {
+                    if let Ok(hw_entries) = fs::read_dir(entry.path()) {
+                        for hw in hw_entries.flatten() {
+                            let fname = hw.file_name().to_string_lossy().into_owned();
+                            if fname.starts_with("temp") && fname.ends_with("_input") {
+                                if let Ok(raw) = fs::read_to_string(hw.path()) {
+                                    if let Ok(milli_c) = raw.trim().parse::<f64>() {
+                                        let temp_c = milli_c / 1000.0;
+                                        if temp_c.is_finite() && temp_c > max_temp && temp_c < 150.0 {
+                                            max_temp = temp_c;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if max_temp > 0.0 {
+            return max_temp;
+        }
         if let Ok(entries) = fs::read_dir("/sys/class/thermal") {
             for entry in entries.flatten() {
                 if !entry.file_name().to_string_lossy().starts_with("thermal_zone") {
@@ -176,7 +206,7 @@ impl SystemSensorsSnapshot {
                 if let Ok(raw) = fs::read_to_string(entry.path().join("temp")) {
                     if let Ok(milli_c) = raw.trim().parse::<f64>() {
                         let temp_c = milli_c / 1000.0;
-                        if temp_c > max_temp && temp_c < 150.0 {
+                        if temp_c.is_finite() && temp_c > max_temp && temp_c < 150.0 {
                             max_temp = temp_c;
                         }
                     }
@@ -193,7 +223,7 @@ impl SystemSensorsSnapshot {
             if line.starts_with("some") {
                 for token in line.split_whitespace() {
                     if let Some(v) = token.strip_prefix("avg10=") {
-                        return v.parse().unwrap_or(0.0);
+                        return v.parse::<f64>().ok().filter(|x| x.is_finite()).unwrap_or(0.0);
                     }
                 }
             }

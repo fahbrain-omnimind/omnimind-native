@@ -96,7 +96,8 @@ impl DesireEngine {
         somatic_heat: f64,
     ) -> f64 {
         // alpha — Falta atual com agitação somática (febre existencial)
-        let alpha = (self.lack_of_being + (somatic_heat * 0.3)).min(1.0);
+        let heat = if somatic_heat.is_finite() { somatic_heat.max(0.0) } else { 0.0 };
+        let alpha = (self.lack_of_being + (heat * 0.3)).clamp(0.0, 1.0);
 
         // beta — Potencial não-realizado (clip [0, 1])
         let beta_raw = if !current_phi.is_finite()
