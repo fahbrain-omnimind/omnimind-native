@@ -14,6 +14,7 @@
 use core::f64::consts::TAU;
 use statrs::function::beta::beta_reg;
 
+pub mod vbkf;
 pub mod causality;
 pub mod gpucb;
 pub mod pca;
@@ -30,6 +31,10 @@ pub use causality::{
     compute_cross_prediction_pair, CrossPredictionPairResult,
 };
 pub use pca::{PcaProjector};
+pub use vbkf::{
+    ConformalBound, DesireVector, FreeEnergyState, GaussianInfo, LacanianDesire, LinearOperator,
+    RollingCalibration, Vbkf, AttachReport, DEFAULT_ALPHA, MESH_DIM, MIN_CALIBRATION, PROJ_DIM,
+};
 pub use blas_ffi::{
     linalg_gemm, linalg_lstsq, linalg_lstsq_multi,
 };

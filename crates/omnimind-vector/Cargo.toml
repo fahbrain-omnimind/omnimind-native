@@ -10,6 +10,7 @@ description = "Parquet-first + Dual Qdrant + SQLite + JSONL + Postgres vector st
 omnimind-service-cli = { path = "../omnimind-service-cli" }
 omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-ternary = { path = "../omnimind-ternary" }
+omnimind-mesh = { path = "../omnimind-mesh" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }
 arrow = "53"
 parquet = { version = "53", features = ["arrow", "snap", "zstd"] }

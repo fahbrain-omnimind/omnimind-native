@@ -10,6 +10,7 @@
 use omnimind_ternary::Trit;
 use std::collections::{HashMap, VecDeque};
 
+pub mod s_meta;
 pub mod service;
 pub mod snapshot;
 pub mod snapshot_impl;
@@ -1035,6 +1036,14 @@ impl RunningNormalizer {
         sigmoid_f64(z)
     }
 }
+
+pub use s_meta::{
+    coords_key, AttractorDeformation, ConformalCoefficient, LyapunovBudget, LyapunovTerm,
+    MeshCoupling, MemoryTrace, MemoryTraceConfig, MemoryTraceMetrics, MemoryTraceSummary,
+    SMeta, SMetaConfig as SConfig, SMetaError, StabilityClass, TopologicalMarker, DEFAULT_ALPHA,
+    DEFAULT_DECAY_FACTOR, DEFAULT_DEFORMATION_THRESHOLD, DEFAULT_LYAPUNOV_GAMMA, MAX_ATTACHMENTS,
+    MAX_TERMS,
+};
 
 #[cfg(test)]
 mod tests {

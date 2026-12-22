@@ -3,6 +3,7 @@
 //! and search primitives for Qdrant sync and neuro/genetic/acervo embeddings
 //! (BICAN, BHA2, 384D/16D corpus), supporting both `f32` cosine similarity and ternary-quantized search.
 
+pub mod sdm2048;
 pub mod dual_store;
 pub mod parquet_store;
 pub mod persistence;
@@ -17,6 +18,9 @@ pub use dual_store::{
     QdrantHttpClient, QdrantReconcileReport, SearchProvenance,
 };
 pub use parquet_store::{ParquetLoadStats, ParquetVectorStore, SearchHit, VectorRecord};
+pub use sdm2048::{
+    AssocBinding, AssocCue, AssocDecodeReport, AssocEncoding, AssocMemory, SDMConfig, SDM_DIM,
+};
 pub use persistence::{
     CollectionMeta, JsonlAppendLog, JsonlEnvelope, MetricCacheRow, PostgresBridgeConfig,
     SearchTelemetry, SqliteMetaStore, VectorManifestEntry,
