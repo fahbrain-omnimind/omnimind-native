@@ -1076,7 +1076,7 @@ async def chat_completions(req: Request) -> JSONResponse:
     raw_couple_gate = req.headers.get("X-OmniMind-Couple-Gate")
     if raw_couple_gate is not None:
         try:
-            couple_gate = max(0.0, min(1.0, float(raw_couple_gate)))
+            couple_gate = max(-1.0, min(1.0, float(raw_couple_gate)))
         except (TypeError, ValueError):
             couple_gate = 0.0
     elif os.getenv("OMNI_SUBTLE_COUPLE", "0") in {"1", "true", "yes"}:

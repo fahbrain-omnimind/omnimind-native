@@ -24,3 +24,17 @@ def test_encrypted_unconscious_ckks_roundtrip_no_mock() -> None:
     assert st["stored_ciphertexts"] == 1
     assert st["audit_events"] == 1
     assert layer.audit_log[0]["accessible_to_ego"] is False
+
+
+def test_calibrated_bands_and_inverted_polarity(tmp_path) -> None:
+    from server import homeostatic_coupling as hc
+
+    pos = hc.compute_band_modulated_sampling(run_root=tmp_path, base_temperature=0.7, base_top_p=0.95, gate=0.5)
+    sham = hc.compute_band_modulated_sampling(run_root=tmp_path, base_temperature=0.7, base_top_p=0.95, gate=0.0)
+    neg = hc.compute_band_modulated_sampling(run_root=tmp_path, base_temperature=0.7, base_top_p=0.95, gate=-0.5)
+
+    assert sham["band"] == "sham_clamped"
+    assert sham["applied_temperature"] == 0.7
+    assert pos["active"] is True
+    assert neg["band"].startswith("inverted_")
+    assert round(pos["applied_temperature"] - 0.7, 4) == round(0.7 - neg["applied_temperature"], 4)

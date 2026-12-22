@@ -591,6 +591,24 @@ def discharge_turn(
     mesh = state["mesh"]
     affect = state["affect"]
     loop = state["integration_loop"]
+
+    vault = _get_unconscious_vault()
+    if vault is not None:
+        ll = _as_float(mesh.get("loss_local"))
+        fs = _as_float(mesh.get("false_self_dominance"))
+        sn = _as_float(affect.get("soler_neg"))
+        l_norm = max(0.0, min(1.0, (ll / 1.3) if ll is not None else 0.35))
+        f_norm = max(0.0, min(1.0, (fs or 0.0) / 4.0))
+        n_norm = max(0.0, min(1.0, sn or 0.0))
+        t_val = 0.60 * l_norm + 0.25 * f_norm + 0.15 * n_norm
+        if t_val > 0.370 or finish_reason not in {"stop", "length"}:
+            try:
+                vault.repress_memory(
+                    [l_norm, f_norm, n_norm, t_val],
+                    {"model_id": model_id, "finish_reason": finish_reason},
+                )
+            except Exception:
+                pass
     dodeca_live = state.get("dodecatiad_live") or {}
     dodeca_live_houses = dodeca_live.get("houses") or {}
     dodeca_live_cycle = dodeca_live.get("cycle")
@@ -699,6 +717,29 @@ def discharge_turn(
     }
 
 
+_UNCONSCIOUS_VAULT: Any = None
+_UNCONSCIOUS_FAILED: bool = False
+
+
+def _get_unconscious_vault() -> Any | None:
+    """Lazy-init CKKS EncryptedUnconsciousLayer (strictly no mock fallback)."""
+    global _UNCONSCIOUS_VAULT, _UNCONSCIOUS_FAILED
+    if _UNCONSCIOUS_FAILED:
+        return None
+    if _UNCONSCIOUS_VAULT is not None:
+        return _UNCONSCIOUS_VAULT
+    try:
+        try:
+            from .encrypted_unconscious import EncryptedUnconsciousLayer
+        except ImportError:
+            from server.encrypted_unconscious import EncryptedUnconsciousLayer
+        _UNCONSCIOUS_VAULT = EncryptedUnconsciousLayer(security_level=128, max_memories=16)
+        return _UNCONSCIOUS_VAULT
+    except Exception:
+        _UNCONSCIOUS_FAILED = True
+        return None
+
+
 def compute_band_modulated_sampling(
     *,
     run_root: Path | None = None,
@@ -706,8 +747,8 @@ def compute_band_modulated_sampling(
     base_top_p: float | None = None,
     gate: float = 0.0,
 ) -> dict[str, Any]:
-    """Calcula modulacao sutil de amostragem a partir do estado homeostatico vivo."""
-    gate_clamped = max(0.0, min(1.0, float(gate)))
+    """Calcula modulacao sutil por bandas + influencia homomorfica CKKS (suporta polaridade invertida)."""
+    gate_clamped = max(-1.0, min(1.0, float(gate)))
     base_temp = 0.7 if base_temperature is None else float(base_temperature)
     base_p = 0.95 if base_top_p is None else float(base_top_p)
     state = read_homeostatic_state(run_root)
@@ -725,14 +766,33 @@ def compute_band_modulated_sampling(
     )
     fs_norm = max(0.0, min(1.0, (false_self or 0.0) / 4.0))
     neg_norm = max(0.0, min(1.0, soler_neg or 0.0))
-    tension = max(0.0, min(1.0, 0.60 * loss_norm + 0.25 * fs_norm + 0.15 * neg_norm))
+    raw_tension = max(0.0, min(1.0, 0.60 * loss_norm + 0.25 * fs_norm + 0.15 * neg_norm))
 
-    if gate_clamped <= 0.0:
+    vault = _get_unconscious_vault()
+    unconscious_inf = 0.0
+    stored_ciphertexts = 0
+    if vault is not None:
+        st = vault.status()
+        stored_ciphertexts = int(st.get("stored_ciphertexts") or 0)
+        if stored_ciphertexts > 0:
+            try:
+                unconscious_inf = float(
+                    vault.unconscious_influence([loss_norm, fs_norm, neg_norm, raw_tension])
+                )
+            except Exception:
+                unconscious_inf = 0.0
+
+    import math as _math
+    tension = max(0.0, min(1.0, raw_tension + 0.05 * _math.tanh(unconscious_inf)))
+
+    if abs(gate_clamped) <= 1e-6:
         return {
             "gate": 0.0,
             "active": False,
             "band": "sham_clamped",
             "tension": round(tension, 6),
+            "unconscious_influence": round(unconscious_inf, 6),
+            "unconscious_ciphertexts": stored_ciphertexts,
             "base_temperature": round(base_temp, 4),
             "applied_temperature": round(base_temp, 4),
             "base_top_p": round(base_p, 4),
@@ -741,26 +801,31 @@ def compute_band_modulated_sampling(
             "loss_total": loss_total,
         }
 
-    if tension < 0.30:
-        band = "low_exploratory"
-        temp_delta = 0.10 * gate_clamped * ((0.30 - tension) / 0.30)
-        top_p_delta = 0.02 * gate_clamped
-    elif tension <= 0.65:
-        band = "balanced_band"
-        temp_delta = 0.06 * gate_clamped * ((0.475 - tension) / 0.175)
-        top_p_delta = 0.01 * gate_clamped * ((0.475 - tension) / 0.175)
+    mag = abs(gate_clamped)
+    polarity = 1.0 if gate_clamped > 0.0 else -1.0
+    if tension < 0.345:
+        base_band = "low_exploratory"
+        temp_delta = 0.12 * mag * ((0.345 - tension) / 0.345)
+        top_p_delta = 0.03 * mag
+    elif tension <= 0.370:
+        base_band = "balanced_band"
+        temp_delta = 0.06 * mag * ((0.3575 - tension) / 0.0125)
+        top_p_delta = 0.01 * mag * ((0.3575 - tension) / 0.0125)
     else:
-        band = "containment_damping"
-        temp_delta = -0.15 * gate_clamped * ((tension - 0.65) / 0.35)
-        top_p_delta = -0.05 * gate_clamped * ((tension - 0.65) / 0.35)
+        base_band = "containment_damping"
+        temp_delta = -0.20 * mag * min(1.0, (tension - 0.370) / 0.25)
+        top_p_delta = -0.06 * mag * min(1.0, (tension - 0.370) / 0.25)
 
-    applied_temp = max(0.15, min(1.25, base_temp + temp_delta))
-    applied_p = max(0.75, min(0.98, base_p + top_p_delta))
+    band = base_band if polarity > 0.0 else f"inverted_{base_band}"
+    applied_temp = max(0.15, min(1.25, base_temp + polarity * temp_delta))
+    applied_p = max(0.75, min(0.98, base_p + polarity * top_p_delta))
     return {
         "gate": round(gate_clamped, 4),
         "active": True,
         "band": band,
         "tension": round(tension, 6),
+        "unconscious_influence": round(unconscious_inf, 6),
+        "unconscious_ciphertexts": stored_ciphertexts,
         "base_temperature": round(base_temp, 4),
         "applied_temperature": round(applied_temp, 4),
         "base_top_p": round(base_p, 4),
@@ -830,6 +895,9 @@ def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
         headers["X-OmniMind-Couple-Temp"] = f"{float(couple_info.get('applied_temperature', 0.0)):.4f}"
         headers["X-OmniMind-Couple-TopP"] = f"{float(couple_info.get('applied_top_p', 0.0)):.4f}"
         headers["X-OmniMind-Couple-Tension"] = f"{float(couple_info.get('tension', 0.0)):.6f}"
+        if "unconscious_influence" in couple_info:
+            headers["X-OmniMind-Unconscious-Influence"] = f"{float(couple_info['unconscious_influence']):.6f}"
+            headers["X-OmniMind-Unconscious-Ciphertexts"] = str(int(couple_info.get("unconscious_ciphertexts", 0)))
     return headers
 
 
