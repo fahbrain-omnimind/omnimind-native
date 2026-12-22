@@ -7,6 +7,17 @@ released under [Apache-2.0](LICENSE).
 ## [Unreleased]
 
 ### Added
+- Native Rust crates `omnimind-spiking` (`EnergyVector::q_eta`, `FourthKnotRegister`, SNN SPINS) and `omnimind-music-resonance` (F0–F3 + `quimb` MPS battery), bringing the workspace to **36 crates** (`29` in `crates/` + `7` in `dlport/crates/`).
+- Live `ORC2` state-compression token emission & JSONL persistence (`oracle_emissions.jsonl`) wired into `omnimind-integration-loop` (closed loop + productive standby).
+- Reproducible `v2` reconstruction scripts and JSON artifacts for N=50 ablation (`scripts/pulsional_body_ablation_v2.py`), SNN+IIT 4.0 interventional probe (`scripts/snn_iit4_interventional_probe_v2.py`), and oracle null tests (`scripts/oracle_falsification_v2.py`).
+- CLI-agnostic standalone launcher `scripts/start_standalone_stack.sh` and `DEPLOYMENT.md` Mode 3 (direct `:8081` chat & Ollama upstream).
+- Cross-model `7680`/`5120` batteries (`erika-qwen38-27b`, `ternary-bonsai-27b`, `gemma-4-26b-a4b`), sanitized summaries (`abc_7680_summary_20261222.json`), SHA-256 manifest (`MANIFEST_SHA256.csv`), and three 2026 manuscripts (`TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md`, `POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md`, `ELUCUBRATIONS_OF_THE_OPERATOR_2026.md`).
+
+### Fixed
+- Post-battery Rust & DB hardening (`C1`–`C10`, `C16`): canonical `epsilon` + `DESIRE_HISTORY_CAP=1024`, `PhiScale` in `MetabolicGovernor`, `TopologyPhiProxy`, `DlDunkerCycleSummary` provenance, `dominant_panksepp` separation + idempotent SQLite migration, `C10` CKKS fail-open alert, `--mps-bin` env fallback, and `over_refusal` citation filter.
+- Sanitized `/home/fahbrain/` paths in `docs/LEGAL_PRECEDENCE_EVIDENCE_2025_2026.md` and `docs/TOOL_EXPERIMENTS_EVIDENCE_2025_2026.md`, plus path-traversal validation in `v2` scripts.
+
+### Earlier [Unreleased] Notes
 - Bilingual documentation index: `docs/README.md` (public guides plus an explicit
   archival section for `docs/studies/` and `AUDIT_*` notes).
 - Language switchers: `README.md` → `README.en.md` and

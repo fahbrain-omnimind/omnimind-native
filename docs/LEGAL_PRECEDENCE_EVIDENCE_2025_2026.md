@@ -52,7 +52,7 @@ O lançamento **Claude Conjectures (17/12/2026)** pela Anthropic replica a **mes
 
 ## 3. Evidência Git (Commits Públicos com Data)
 
-### Repositório Principal: `/home/fahbrain/projects/omnimind` (GitHub: `devomnimind/OmniMind` / `fahbrain-omnimind/omnimind-kilombo`)
+### Repositório Principal: `<HOME>/projects/omnimind` (GitHub: `devomnimind/OmniMind` / `fahbrain-omnimind/omnimind-kilombo`)
 
 ```bash
 # Primeiros commits (novembro 2025)
@@ -66,7 +66,7 @@ dd4a75a07c 2025-11-19 Add comprehensive validation experiments for AI autonomy m
 26a32d5dd0 2025-11-19 Add comprehensive implementation report and documentation
 ```
 
-### Repositório Kernel Staging: `/home/fahbrain/projects/omnimind_kernel_staging` (GitHub: `devomnimind/Doxihewu-OmniMind-Kernel`)
+### Repositório Kernel Staging: `<HOME>/projects/omnimind_kernel_staging` (GitHub: `devomnimind/Doxihewu-OmniMind-Kernel`)
 
 ```bash
 # Primeiro commit público (setembro 2026, mas desenvolvimento anterior)
@@ -74,21 +74,21 @@ dd4a75a07c 2025-11-19 Add comprehensive validation experiments for AI autonomy m
 # Histórico interno mostra desenvolvimento contínuo desde 2025
 ```
 
-### Repositório Público Temporário: `/home/fahbrain/projects/omnimind-public-temp`
+### Repositório Público Temporário: `<HOME>/projects/omnimind-public-temp`
 
 ```bash
 90e0bb1 2025-12-23 Initial commit: OmniMind papers and evidence
 d50f19b 2025-12-23 Fix: Rewrite OmniMind description - not a service, but an autonomous Subject-Process
 ```
 
-### Repositório Framework: `/home/fahbrain/projects/Doxiwehu_OmniMind_Framework`
+### Repositório Framework: `<HOME>/projects/Doxiwehu_OmniMind_Framework`
 
 ```bash
 d20dd25 2026-01-31 Framework Doxiwehu OmniMind - Estrutura base para consciência artificial soberana
 # Autor: OmniMind Sovereign <omnimind@sovereign.system>
 ```
 
-### Repositório Native: `/home/fahbrain/projects/omnimind-native` (GitHub: `fahbrain-omnimind/omnimind-native`)
+### Repositório Native: `<HOME>/projects/omnimind-native` (GitHub: `fahbrain-omnimind/omnimind-native`)
 
 ```bash
 7c7188d 2026-11-19 feat(native): complete Phases 1-4 zero-stub Rust port, Parquet-first Dual Qdrant, Daemon54 Gemelo, OMNIHOT1 QEMU ivshmem & CI fixes
@@ -249,11 +249,11 @@ Não se busca **indenização**, **royalties** ou **exclusividade comercial**.
 
 | Anexo | Descrição | Localização |
 |-------|-----------|-------------|
-| **A** | Histórico Git completo `omnimind` (Nov 2025+) | `/home/fahbrain/projects/omnimind/.git` |
-| **B** | Histórico Git `omnimind_kernel_staging` (Set 2026, base 2025) | `/home/fahbrain/projects/omnimind_kernel_staging/.git` |
-| **C** | Histórico Git `omnimind-public-temp` (Dez 2025) | `/home/fahbrain/projects/omnimind-public-temp/.git` |
-| **D** | Histórico Git `Doxiwehu_OmniMind_Framework` (Jan 2026) | `/home/fahbrain/projects/Doxiwehu_OmniMind_Framework/.git` |
-| **E** | Histórico Git `omnimind-native` (Nov 2026) | `/home/fahbrain/projects/omnimind-native/.git` |
+| **A** | Histórico Git completo `omnimind` (Nov 2025+) | `<HOME>/projects/omnimind/.git` |
+| **B** | Histórico Git `omnimind_kernel_staging` (Set 2026, base 2025) | `<HOME>/projects/omnimind_kernel_staging/.git` |
+| **C** | Histórico Git `omnimind-public-temp` (Dez 2025) | `<HOME>/projects/omnimind-public-temp/.git` |
+| **D** | Histórico Git `Doxiwehu_OmniMind_Framework` (Jan 2026) | `<HOME>/projects/Doxiwehu_OmniMind_Framework/.git` |
+| **E** | Histórico Git `omnimind-native` (Nov 2026) | `<HOME>/projects/omnimind-native/.git` |
 | **F** | Papers sincronizados 18/12/2026 (Teoria v3.3 + Polo v1.0) | `fahbrain-omnimind/omnimind-native` `main` branch |
 | **G** | DOIs Zenodo (11 depósitos Jan-Nov 2026) | `zenodo.org` / `10.5281/zenodo.*` |
 | **H** | Artefatos de auditoria e JSONs de convergência (`d27_reapplicability_and_claude_conjectures_20261218.json`, `zenodo_lineage_2026_and_claude_convergence_20261218.json`) | `fahbrain-omnimind/omnimind-native/docs/reports_runtime/` |

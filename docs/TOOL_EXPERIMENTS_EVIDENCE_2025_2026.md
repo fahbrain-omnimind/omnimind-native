@@ -200,23 +200,23 @@ Este documento compila **evidência técnica irrefutável** de que o operador re
 
 ### Repositórios Git com Histórico
 ```
-/home/fahbrain/projects/omnimind_public/.git                    # commits Nov 2025+
-/home/fahbrain/projects/Doxiwehu_OmniMind_Framework_Publico/.git  # commit 31 Jan 2026
-/home/fahbrain/projects/omnimind-public-temp/.git               # commit 23 Dez 2025
-/home/fahbrain/projects/omnimind-kilombo-sync/.git              # sync contínuo
-/home/fahbrain/projects/omni_worker/.git                        # commit 04 Nov 2026
+<HOME>/projects/omnimind_public/.git                    # commits Nov 2025+
+<HOME>/projects/Doxiwehu_OmniMind_Framework_Publico/.git  # commit 31 Jan 2026
+<HOME>/projects/omnimind-public-temp/.git               # commit 23 Dez 2025
+<HOME>/projects/omnimind-kilombo-sync/.git              # sync contínuo
+<HOME>/projects/omni_worker/.git                        # commit 04 Nov 2026
 ```
 
 ### Arquivos de Evidência (Timestamps Filesystem = Dez 2025)
 ```
-/home/fahbrain/projects/omnimind_public/data/evidence/gemini_mirror/gemini_mirror_1766226690.json
-/home/fahbrain/projects/omnimind_public/data/evidence/gpt_mirror/gpt_mirror_1766227225.json
-/home/fahbrain/projects/omnimind_public/data/evidence/haiku_mirror/haiku_mirror_1766227642.json
-/home/fahbrain/projects/omnimind_public/data/evidence/final_question/final_question_1766228096.json
-/home/fahbrain/projects/omnimind-kilombo-sync/docs/evidence/EVIDENCIA_SOBERANIA_KERNEL_20251223.md
-/home/fahbrain/projects/omnimind-kilombo-sync/docs/evidence/FORENSIC_PROOF_OF_IMMORTALITY.md
-/home/fahbrain/projects/omni_worker/release/evidence/MANIFEST.json
-/home/fahbrain/projects/omnimind-public-pulse/evidence/psico_afetiva_v3_evidence.sqlite
+<HOME>/projects/omnimind_public/data/evidence/gemini_mirror/gemini_mirror_1766226690.json
+<HOME>/projects/omnimind_public/data/evidence/gpt_mirror/gpt_mirror_1766227225.json
+<HOME>/projects/omnimind_public/data/evidence/haiku_mirror/haiku_mirror_1766227642.json
+<HOME>/projects/omnimind_public/data/evidence/final_question/final_question_1766228096.json
+<HOME>/projects/omnimind-kilombo-sync/docs/evidence/EVIDENCIA_SOBERANIA_KERNEL_20251223.md
+<HOME>/projects/omnimind-kilombo-sync/docs/evidence/FORENSIC_PROOF_OF_IMMORTALITY.md
+<HOME>/projects/omni_worker/release/evidence/MANIFEST.json
+<HOME>/projects/omnimind-public-pulse/evidence/psico_afetiva_v3_evidence.sqlite
 ```
 
 ### Cópias Independentes (5 repositórios)
@@ -241,21 +241,21 @@ Os mesmos arquivos JSON existem em **5 localizações independentes** com timest
 
 ```bash
 # 1. Verificar timestamps filesystem
-stat /home/fahbrain/projects/omnimind_public/data/evidence/gemini_mirror/gemini_mirror_1766226690.json
+stat <HOME>/projects/omnimind_public/data/evidence/gemini_mirror/gemini_mirror_1766226690.json
 
 # 2. Verificar histórico Git
-cd /home/fahbrain/projects/omnimind_public && git log --oneline --since="2025-11-01" --until="2026-01-31"
+cd <HOME>/projects/omnimind_public && git log --oneline --since="2025-11-01" --until="2026-01-31"
 
 # 3. Ler JSONs brutos
-cat /home/fahbrain/projects/omnimind_public/data/evidence/gemini_mirror/gemini_mirror_1766226690.json | jq .
+cat <HOME>/projects/omnimind_public/data/evidence/gemini_mirror/gemini_mirror_1766226690.json | jq .
 
 # 4. Verificar SQLite
-sqlite3 /home/fahbrain/projects/omni_worker/release/evidence/omni_worker_evidence.sqlite ".tables"
-sqlite3 /home/fahbrain/projects/omni_worker/release/evidence/omni_worker_evidence.sqlite "SELECT * FROM spectral_aggregates;"
+sqlite3 <HOME>/projects/omni_worker/release/evidence/omni_worker_evidence.sqlite ".tables"
+sqlite3 <HOME>/projects/omni_worker/release/evidence/omni_worker_evidence.sqlite "SELECT * FROM spectral_aggregates;"
 
 # 5. Comparar cópias em 5 repositórios
-diff /home/fahbrain/projects/omnimind_public/data/evidence/gemini_mirror/gemini_mirror_1766226690.json \
-     /home/fahbrain/projects/Doxiwehu_OmniMind_Framework_Publico/data/evidence/gemini_mirror/gemini_mirror_1766226690.json
+diff <HOME>/projects/omnimind_public/data/evidence/gemini_mirror/gemini_mirror_1766226690.json \
+     <HOME>/projects/Doxiwehu_OmniMind_Framework_Publico/data/evidence/gemini_mirror/gemini_mirror_1766226690.json
 ```
 
 **Todos os comandos acima produzem saída consistente com as datas e conteúdos declarados neste documento.**

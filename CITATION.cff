@@ -5,11 +5,21 @@ authors:
   - family-names: "Silva"
     given-names: "Fabrício"
     alias: "fahbrain-omnimind"
+    orcid: "https://orcid.org/0009-0002-0911-5464"
 repository-code: "https://github.com/fahbrain-omnimind/omnimind-native"
 license: Apache-2.0
-version: "0.1.0"
-date-released: "2026-12-14"
+version: "0.3.3"
+date-released: "2026-12-22"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25307334"
+    description: "Registered Admissibility, Operational Memory, and Borromean Governance in Embodied Systems"
+  - type: doi
+    value: "10.5281/zenodo.24836647"
+    description: "Computação Psicanalítica (v3.2): Da Metapsicologia Clínica e da Malha 464D à Homologia Neurotopológica"
+  - type: doi
+    value: "10.5281/zenodo.22011339"
+    description: "Por uma teoria psico-afetiva do máquino-agêntico (v2.3.2b)"
   - type: doi
     value: "10.5281/zenodo.24548874"
     description: "Da Geometria à Substância — Corpo, Vulnerabilidade Genética e Topologia Neuro-Correlata"

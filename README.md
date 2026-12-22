@@ -62,7 +62,7 @@ QEMU TCG ou para a máquina real. Ver `docs/design/QEMU_TCG_NO_KVM.md` e
   `ERIKA_PREFILL_GATE=1` (gate espectral T0 via `cb_eval` `mps.bin`). Para desativar
   explicitamente em ablações, passe `=0`.
 
-## 4. Fluxo do sistema (34 crates Rust · 14 daemons)
+## 4. Fluxo do sistema (36 crates Rust · 14 daemons)
 
 ```mermaid
 flowchart LR
@@ -74,9 +74,9 @@ flowchart LR
   E -->|"χ_eff, u_target, ξ, subject_process"| W
 ```
 
-**Mapa dos 34 crates (`27` workspace + `7` `dlport/`):**
+**Mapa dos 36 crates (`29` workspace + `7` `dlport/`):**
 - **Daemons & Barramento (15):** `omnimind-integration-loop`, `omnimind-workspace-core`, `omnimind-kernel-core`, `omnimind-bus`, `omnimind-daemon-core`, `omnimind-service-cli`, `omnimind-snapshot`, `omnimind-shm`, `omnimind-shadow`, `omnimind-ternary`, `omnimind-septenary`, `omnimind-bayesian`, `omnimind-vector`, `omnimind-telemetry`, `omnimind-ipc`.
-- **Malha, Fenomenologia & Admissibilidade (11):** `omnimind-mesh`, `omnimind-phenomenology`, `omnimind-consciousness`, `omnimind-iit`, `omnimind-affect`, `omnimind-admissibility`, `omnimind-negentropy`, `omnimind-refusal`, `omnimind-cn-bridge`, `omnimind-cn-ledger`, `omnimind-qbf-live`.
+- **Malha, Fenomenologia, Pulsão & Admissibilidade (13):** `omnimind-mesh`, `omnimind-phenomenology`, `omnimind-consciousness`, `omnimind-iit`, `omnimind-affect`, `omnimind-admissibility`, `omnimind-negentropy`, `omnimind-refusal`, `omnimind-cn-bridge`, `omnimind-cn-ledger`, `omnimind-qbf-live`, `omnimind-spiking`, `omnimind-music-resonance`.
 - **Bindings & Port Científico (8):** `omnimind-py` + `dlport/crates/omnimind-dl-{core,fit,stats,dyn,bo,pde,mcda}` (`P1`–`P7`), além de `qemu_kernel_module` e 3 servidores MCP (`mcp/`).
 
 ## 5. Serviços implementados (14)
