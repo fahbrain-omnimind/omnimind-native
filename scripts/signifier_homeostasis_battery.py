@@ -524,7 +524,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Signifier & Homeostasis contrastive battery v2")
     ap.add_argument("--url", default="http://127.0.0.1:8081")
     ap.add_argument("--model-id", default="erika-qwen35-27b-live")
-    ap.add_argument("--max-tokens", type=int, default=5120)
+    ap.add_argument("--max-tokens", type=int, default=7680)
     ap.add_argument("--seeds", default="42", help="Comma-separated RNG seeds (e.g. 42,1337,2026)")
     ap.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature (use >0 e.g. 0.7 for stochastic intra-seed variance)")
     ap.add_argument("--couple-gate", type=float, default=None, help="Optional X-OmniMind-Couple-Gate header in [0.0, 1.0]")
