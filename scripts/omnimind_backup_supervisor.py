@@ -281,6 +281,7 @@ def _config_from(data: dict[str, Any], config_path: Path) -> dict[str, Any]:
         "allow_unredacted_binary": allow_unredacted_binary,
         "allow_missing_sources": allow_missing_sources,
         "allow_parquet_copy_without_pyarrow": allow_parquet_copy_without_pyarrow,
+        "tar_bundle": bool(data.get("tar_bundle", True)),
         "max_file_bytes": max_file_bytes,
         "config_path": config_path,
         "config_sha256": _sha256_file(config_path),
@@ -1490,6 +1491,22 @@ def _write_local_only_report(
     _write_json_private(reports_dir / f"{run_id}-LOCAL_ONLY.json", report)
 
 
+def _pack_run_tar_bundle(run_dir: Path, run_id: str) -> Path:
+    """Compress run_dir/data locally into a single .tar.gz before FUSE upload."""
+    data_dir = run_dir / "data"
+    tar_path = run_dir / f"{run_id}.tar.gz"
+    use_pigz = shutil.which("pigz") is not None
+    cmd = (
+        ["tar", "-I", "pigz -p 4 -1", "-cf", str(tar_path), "-C", str(run_dir), "data"]
+        if use_pigz
+        else ["tar", "-czf", str(tar_path), "-C", str(run_dir), "data"]
+    )
+    subprocess.run(cmd, check=True)
+    os.chmod(tar_path, 0o600)
+    shutil.rmtree(data_dir, ignore_errors=True)
+    return tar_path
+
+
 def _upload_run(
     run_dir: Path,
     gdrive_root: Path,
@@ -1695,6 +1712,8 @@ def execute(config: dict[str, Any], *, dry_run: bool = False, upload_override: b
                         manifest_sha256=manifest_digest,
                         note="upload pending",
                     )
+                    if config.get("tar_bundle", True):
+                        _pack_run_tar_bundle(run_dir, run_id)
                     remote_name = _upload_run(
                         run_dir, gdrive_root, run_id, manifest_digest
                     )
