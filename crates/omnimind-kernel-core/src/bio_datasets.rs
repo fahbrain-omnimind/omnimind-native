@@ -476,6 +476,7 @@ pub fn run_hic_ecoli(dir: &Path) -> Result<HicSuiteReport, Box<dyn std::error::E
     })
 }
 
+#[cfg(feature = "bio-hdf5")]
 fn read_cooler_hdf5(
     h5_path: &Path,
     display_name: String,
@@ -524,6 +525,15 @@ fn read_cooler_hdf5(
         }
     }
     Ok(analyze_dense_hic_matrix(display_name, res_label, &mat, nz))
+}
+
+#[cfg(not(feature = "bio-hdf5"))]
+fn read_cooler_hdf5(
+    _h5_path: &Path,
+    _display_name: String,
+    _coarse_bins: usize,
+) -> Result<HicMatrixMetrics, Box<dyn std::error::Error>> {
+    Err("omnimind-kernel-core built without bio-hdf5 feature (requires libhdf5-dev)".into())
 }
 
 pub fn run_hic_hdf5(target: &Path, coarse_bins: usize) -> Result<HicSuiteReport, Box<dyn std::error::Error>> {

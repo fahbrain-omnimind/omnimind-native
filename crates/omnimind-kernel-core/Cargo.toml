@@ -21,7 +21,11 @@ arrow = { version = "53.4", default-features = false, features = ["ipc"] }
 parquet = { version = "53.4", default-features = false, features = ["arrow", "snap", "zstd", "flate2", "lz4"] }
 flate2 = "1.0"
 sha2 = "0.10"
-hdf5-metno = "0.10"
+hdf5-metno = { version = "0.10", optional = true }
+
+[features]
+default = []
+bio-hdf5 = ["dep:hdf5-metno"]
 
 [dev-dependencies]
 proptest = "1.0"
