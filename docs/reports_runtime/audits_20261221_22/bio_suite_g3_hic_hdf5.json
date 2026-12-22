@@ -1,0 +1,127 @@
+{
+  "group": "Grupo3_HiC_HDF5_Cool_Mcool",
+  "files": [
+    {
+      "file": "GSM5982739_N2_3_2000.cool.gz",
+      "resolution": null,
+      "matrix_dim": 128,
+      "nonzero_entries": 77251923,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.05022089735590779,
+      "row_marginal_shannon_entropy": 4.8134002206709425,
+      "q19_argmax": 14,
+      "mesh_freud": 0.3580194583259173,
+      "mesh_dolto": 0.31594674329546546,
+      "mesh_klein": 0.22484797556599187
+    },
+    {
+      "file": "GSM5982750_828_2_2000.cool.gz",
+      "resolution": null,
+      "matrix_dim": 128,
+      "nonzero_entries": 58241403,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.059514464638891075,
+      "row_marginal_shannon_entropy": 4.819321118032187,
+      "q19_argmax": 14,
+      "mesh_freud": 0.3636715540740074,
+      "mesh_dolto": 0.3773281379183332,
+      "mesh_klein": 0.232094080502147
+    },
+    {
+      "file": "GSE318239_GM12878_Direct_CAD-C_S_M_merged_igdiag1.mcool",
+      "resolution": "10000000",
+      "matrix_dim": 128,
+      "nonzero_entries": 71767,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.017665855717624978,
+      "row_marginal_shannon_entropy": 4.396068667764019,
+      "q19_argmax": 15,
+      "mesh_freud": 0.29687729196021995,
+      "mesh_dolto": 0.5387329956037891,
+      "mesh_klein": 0.06276338159252848
+    },
+    {
+      "file": "GSE278899_AD490_S288c_DSB_chr3_rDNA_parasplit_q20_v324_1kb.cool.gz",
+      "resolution": null,
+      "matrix_dim": 128,
+      "nonzero_entries": 3149964,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.03276680557586547,
+      "row_marginal_shannon_entropy": 4.356738810588849,
+      "q19_argmax": 2,
+      "mesh_freud": 0.2663488655581093,
+      "mesh_dolto": 0.10941270656604554,
+      "mesh_klein": 0.22719365088619767
+    },
+    {
+      "file": "GSE278899_AP57_S288c_DSB_chr3_rDNA_normal_q20_v312_1kb.cool.gz",
+      "resolution": null,
+      "matrix_dim": 128,
+      "nonzero_entries": 8156981,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.05749635522200441,
+      "row_marginal_shannon_entropy": 4.7374750571292745,
+      "q19_argmax": 15,
+      "mesh_freud": 0.5395062964636377,
+      "mesh_dolto": 0.6498851879982226,
+      "mesh_klein": 0.09493635637091381
+    }
+  ],
+  "replicate_correlations": [
+    {
+      "file_a": "GSM5982739_N2_3_2000.cool.gz",
+      "file_b": "GSM5982750_828_2_2000.cool.gz",
+      "pc1_spearman_abs": 0.9955536989562351
+    },
+    {
+      "file_a": "GSM5982739_N2_3_2000.cool.gz",
+      "file_b": "GSE318239_GM12878_Direct_CAD-C_S_M_merged_igdiag1.mcool",
+      "pc1_spearman_abs": 0.012091420985167552
+    },
+    {
+      "file_a": "GSM5982739_N2_3_2000.cool.gz",
+      "file_b": "GSE278899_AD490_S288c_DSB_chr3_rDNA_parasplit_q20_v324_1kb.cool.gz",
+      "pc1_spearman_abs": 0.06890908258560703
+    },
+    {
+      "file_a": "GSM5982739_N2_3_2000.cool.gz",
+      "file_b": "GSE278899_AP57_S288c_DSB_chr3_rDNA_normal_q20_v312_1kb.cool.gz",
+      "pc1_spearman_abs": 0.11756088628456327
+    },
+    {
+      "file_a": "GSM5982750_828_2_2000.cool.gz",
+      "file_b": "GSE318239_GM12878_Direct_CAD-C_S_M_merged_igdiag1.mcool",
+      "pc1_spearman_abs": 0.0347006042849295
+    },
+    {
+      "file_a": "GSM5982750_828_2_2000.cool.gz",
+      "file_b": "GSE278899_AD490_S288c_DSB_chr3_rDNA_parasplit_q20_v324_1kb.cool.gz",
+      "pc1_spearman_abs": 0.06167597509613624
+    },
+    {
+      "file_a": "GSM5982750_828_2_2000.cool.gz",
+      "file_b": "GSE278899_AP57_S288c_DSB_chr3_rDNA_normal_q20_v312_1kb.cool.gz",
+      "pc1_spearman_abs": 0.11179843435268266
+    },
+    {
+      "file_a": "GSE318239_GM12878_Direct_CAD-C_S_M_merged_igdiag1.mcool",
+      "file_b": "GSE278899_AD490_S288c_DSB_chr3_rDNA_parasplit_q20_v324_1kb.cool.gz",
+      "pc1_spearman_abs": 0.18609801318439848
+    },
+    {
+      "file_a": "GSE318239_GM12878_Direct_CAD-C_S_M_merged_igdiag1.mcool",
+      "file_b": "GSE278899_AP57_S288c_DSB_chr3_rDNA_normal_q20_v312_1kb.cool.gz",
+      "pc1_spearman_abs": 0.08149262955502655
+    },
+    {
+      "file_a": "GSE278899_AD490_S288c_DSB_chr3_rDNA_parasplit_q20_v324_1kb.cool.gz",
+      "file_b": "GSE278899_AP57_S288c_DSB_chr3_rDNA_normal_q20_v312_1kb.cool.gz",
+      "pc1_spearman_abs": 0.6945786028199963
+    }
+  ]
+}

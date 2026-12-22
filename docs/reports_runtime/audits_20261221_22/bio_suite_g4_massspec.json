@@ -1,0 +1,12 @@
+{
+  "group": "Grupo4_MassSpecGym",
+  "path": "/content/bio_data/public_bio/massspecgym/data/MassSpecGym.tsv",
+  "spectra_processed": 5000,
+  "bins": 64,
+  "q19_l1_norm_mean": 1.0,
+  "q19_max_distinct_count": 4725,
+  "mesh_freud_mean": 0.31988736432077125,
+  "mesh_dolto_mean": 0.4509872309843399,
+  "mesh_klein_mean": 0.1376790863717182,
+  "mesh_conflict_mean": 0.3258395015974109
+}

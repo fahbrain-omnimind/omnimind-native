@@ -1,0 +1,31 @@
+{
+  "group": "Grupo1_ENCODE_ChIP",
+  "dir": "/content/bio_data/encode-chip-seq-vetorizado",
+  "parquets": [
+    {
+      "file": "stage1_fixed_bins_summary.parquet",
+      "sha256": "ba79e6573788bb8ae7d1d838402c7183573f8459814b2f726c06e5ba4b638670",
+      "bytes": 5936,
+      "rows": 66
+    },
+    {
+      "file": "stage2_embeddings.parquet",
+      "sha256": "c1e1b3fd608a0a8da5d52f1580926c1cbc077017fe19125356f1c4f2bb0f5e4a",
+      "bytes": 12667351,
+      "rows": 499402
+    },
+    {
+      "file": "stage2_peaks.parquet",
+      "sha256": "41e806db54c8869e0e572618fe4c5b3d273fed6d468e4ff7a9ae8ef950fe0e40",
+      "bytes": 7991566,
+      "rows": 499402
+    }
+  ],
+  "tsv_rows": 499402,
+  "deterministic_sample_rows": 1000,
+  "q19_l1_norm_mean": 1.0,
+  "q19_max_distinct_count": 999,
+  "mesh_freud_mean": 0.37362551158822266,
+  "mesh_dolto_mean": 0.3252598739814932,
+  "mesh_klein_mean": 0.11487548396654666
+}

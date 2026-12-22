@@ -1,0 +1,166 @@
+{
+  "group": "Grupo2_HiC_Ecoli_Text",
+  "files": [
+    {
+      "file": "GSM8885042_cWX2200_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "resolution": "10kb",
+      "matrix_dim": 465,
+      "nonzero_entries": 213378,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.5485022381677372,
+      "row_marginal_shannon_entropy": 6.142037225074691,
+      "q19_argmax": 9,
+      "mesh_freud": 0.21802967234998372,
+      "mesh_dolto": 0.9273884417572138,
+      "mesh_klein": 0.19288869386752938
+    },
+    {
+      "file": "GSM8885043_cWX2200_96H_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "resolution": "10kb",
+      "matrix_dim": 465,
+      "nonzero_entries": 213756,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.7686881315382789,
+      "row_marginal_shannon_entropy": 6.142037212697913,
+      "q19_argmax": 9,
+      "mesh_freud": 0.21982166976986725,
+      "mesh_dolto": 0.9330682915682342,
+      "mesh_klein": 0.1920840282318863
+    },
+    {
+      "file": "GSM8885044_cWX2200_exp_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "resolution": "10kb",
+      "matrix_dim": 465,
+      "nonzero_entries": 213284,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.37390020598908796,
+      "row_marginal_shannon_entropy": 6.14203720937506,
+      "q19_argmax": 9,
+      "mesh_freud": 0.21676889909581767,
+      "mesh_dolto": 0.9293225181221578,
+      "mesh_klein": 0.19177125192551048
+    },
+    {
+      "file": "GSM8885045_cWX2979_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "resolution": "10kb",
+      "matrix_dim": 465,
+      "nonzero_entries": 213346,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.5591409228486599,
+      "row_marginal_shannon_entropy": 6.142037221056629,
+      "q19_argmax": 9,
+      "mesh_freud": 0.2161398338246899,
+      "mesh_dolto": 0.9325070008015737,
+      "mesh_klein": 0.19319004566096404
+    },
+    {
+      "file": "GSM8885046_cWX2979_96H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "resolution": "10kb",
+      "matrix_dim": 465,
+      "nonzero_entries": 213370,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.8147172968541186,
+      "row_marginal_shannon_entropy": 6.142037233032871,
+      "q19_argmax": 9,
+      "mesh_freud": 0.21809847941992044,
+      "mesh_dolto": 0.9297611894085658,
+      "mesh_klein": 0.19177616745706447
+    },
+    {
+      "file": "GSM8885047_cWX2979_exp_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "resolution": "10kb",
+      "matrix_dim": 465,
+      "nonzero_entries": 213314,
+      "symmetry_max_diff": 0.0,
+      "asymmetry_count": 0,
+      "pc1_explained_var_ratio": 0.4115276726523951,
+      "row_marginal_shannon_entropy": 6.142037221071168,
+      "q19_argmax": 9,
+      "mesh_freud": 0.2171030694498962,
+      "mesh_dolto": 0.9275527838464659,
+      "mesh_klein": 0.19267441699714474
+    }
+  ],
+  "replicate_correlations": [
+    {
+      "file_a": "GSM8885042_cWX2200_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "file_b": "GSM8885043_cWX2200_96H_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.018156172169474086
+    },
+    {
+      "file_a": "GSM8885042_cWX2200_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "file_b": "GSM8885044_cWX2200_exp_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.025256544748079257
+    },
+    {
+      "file_a": "GSM8885042_cWX2200_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "file_b": "GSM8885045_cWX2979_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.030629450079486007
+    },
+    {
+      "file_a": "GSM8885042_cWX2200_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "file_b": "GSM8885046_cWX2979_96H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.03598145470828812
+    },
+    {
+      "file_a": "GSM8885042_cWX2200_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "file_b": "GSM8885047_cWX2979_exp_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.016241169790725582
+    },
+    {
+      "file_a": "GSM8885043_cWX2200_96H_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "file_b": "GSM8885044_cWX2200_exp_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.04228756134470309
+    },
+    {
+      "file_a": "GSM8885043_cWX2200_96H_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "file_b": "GSM8885045_cWX2979_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.028873298051637134
+    },
+    {
+      "file_a": "GSM8885043_cWX2200_96H_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "file_b": "GSM8885046_cWX2979_96H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.01985514089701138
+    },
+    {
+      "file_a": "GSM8885043_cWX2200_96H_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "file_b": "GSM8885047_cWX2979_exp_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.10766989051545414
+    },
+    {
+      "file_a": "GSM8885044_cWX2200_exp_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "file_b": "GSM8885045_cWX2979_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.0490102856330191
+    },
+    {
+      "file_a": "GSM8885044_cWX2200_exp_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "file_b": "GSM8885046_cWX2979_96H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.005650313536199093
+    },
+    {
+      "file_a": "GSM8885044_cWX2200_exp_Azure_10percent_Sau3AI_rep2-10k.matrix.txt.gz",
+      "file_b": "GSM8885047_cWX2979_exp_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.04067162900494263
+    },
+    {
+      "file_a": "GSM8885045_cWX2979_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "file_b": "GSM8885046_cWX2979_96H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.147385603869884
+    },
+    {
+      "file_a": "GSM8885045_cWX2979_24H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "file_b": "GSM8885047_cWX2979_exp_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.05347454504281364
+    },
+    {
+      "file_a": "GSM8885046_cWX2979_96H_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "file_b": "GSM8885047_cWX2979_exp_Azure_10percent_Sau3AI_rep1-10k.matrix.txt.gz",
+      "pc1_spearman_abs": 0.035088245264628566
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "group": "Grupo5_GTEx_GENCODE",
+  "gtex_path": "/content/bio_data/public_bio/GTEx_v8_gene_median_tpm.gct.gz",
+  "gencode_path": "/content/bio_data/public_bio/gencode.v47.basic.annotation.gtf.gz",
+  "gencode_genes_indexed": 77114,
+  "gtex_genes_projected": 10000,
+  "gtex_tissues": 54,
+  "q19_l1_norm_mean": 1.0,
+  "q19_max_distinct_count": 6609,
+  "mesh_freud_mean": 0.24288825534130798,
+  "mesh_dolto_mean": 0.6414190908629771,
+  "mesh_klein_mean": 0.17123987469046748,
+  "target_loci": [
+    {
+      "gene_symbol": "SRL",
+      "transcripts": 2,
+      "exons": 12,
+      "gtex_matched": true,
+      "gtex_max_tpm": 5.465969349357555,
+      "gtex_mean_tpm": 1.0795459405049415
+    },
+    {
+      "gene_symbol": "LINC03112",
+      "transcripts": 2,
+      "exons": 10,
+      "gtex_matched": false,
+      "gtex_max_tpm": 0.0,
+      "gtex_mean_tpm": 0.0
+    }
+  ]
+}
