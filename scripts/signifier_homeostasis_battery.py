@@ -532,7 +532,7 @@ def main() -> int:
     ap.add_argument("--dataset-200", action="store_true", help="Run 200-item v3 dataset (40 per axis)")
     ap.add_argument("--run-root", default=os.environ.get("OMNIMIND_RUN_ROOT", str(default_state / "run")))
     ap.add_argument("--gemelo-db", default=str(ROOT / "data/monitor/sovereign_gemelo_runtime.sqlite"))
-    ap.add_argument("--mps-bin", default=str(default_state / "erika27b" / "mps.bin"))
+    ap.add_argument("--mps-bin", default=os.environ.get("OMNI_SERVER_MPS_BIN", str(default_state / "erika27b" / "mps.bin")))
     ap.add_argument("--audit-dir", default=str(default_state / "audits"))
     args = ap.parse_args()
 
