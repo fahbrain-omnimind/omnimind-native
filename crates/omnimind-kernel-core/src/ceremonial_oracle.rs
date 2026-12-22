@@ -361,6 +361,20 @@ pub fn read_federation_from_run_root(run_root: &Path) -> FederationSnapshot {
     }
 }
 
+/// Append a `CeremonialOracleRecord` as a single JSON line to `<state_dir>/oracle_emissions.jsonl`.
+pub fn append_oracle_record_jsonl(state_dir: &Path, rec: &CeremonialOracleRecord) -> std::io::Result<()> {
+    use std::io::Write;
+    std::fs::create_dir_all(state_dir)?;
+    let path = state_dir.join("oracle_emissions.jsonl");
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
+    let line = serde_json::to_string(rec)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    writeln!(file, "{line}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

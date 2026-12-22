@@ -1084,6 +1084,36 @@ impl IntegrationLoop {
         let _ = hook.cycle(&weights);
     }
 
+    /// Emit and persist an `ORC2` symbolic state-compression token in `--shadow` / JSONL.
+    fn emit_orc2_shadow(&self, result: &mut LoopCycleResult, context: &str) {
+        let run_root = self
+            .config
+            .state_dir
+            .parent()
+            .unwrap_or(&self.config.state_dir);
+        let mut fed = omnimind_kernel_core::ceremonial_oracle::read_federation_from_run_root(run_root);
+        if fed.writers_active == 0 && result.success {
+            fed.cn_status = omnimind_kernel_core::ceremonial_oracle::CnStatus::CnAmbiguous;
+            fed.phi_norm = result.phi_estimate.clamp(0.0, 1.0);
+            fed.writers_active = 1;
+        }
+        if let Some(rec) =
+            omnimind_kernel_core::ceremonial_oracle::emit_ceremonial_oracle(&fed, context)
+        {
+            let _ = omnimind_kernel_core::ceremonial_oracle::append_oracle_record_jsonl(
+                &self.config.state_dir,
+                &rec,
+            );
+            result
+                .complexity_metrics
+                .insert("orc2_token".into(), json!(rec.token));
+            result.complexity_metrics.insert(
+                "orc2_record".into(),
+                serde_json::to_value(&rec).unwrap_or(Value::Null),
+            );
+        }
+    }
+
     /// Productive standby path: light-weight cycle that keeps history warm
     /// without full module execution (parity with `_productive_standby_cycle`).
     fn productive_standby_cycle(&mut self, directive: &KernelBasalStandbyDirective) -> LoopCycleResult {
@@ -1132,6 +1162,7 @@ impl IntegrationLoop {
         // The READ-ONLY admissibility observer keeps advancing in standby
         // (carry-forward weights) so A_h -> A_{h+1} is never skipped.
         self.update_admissibility(&result);
+        self.emit_orc2_shadow(&mut result, "productive_standby");
         self.push_history(result.clone());
         self.consecutive_standby += 1;
         result
@@ -1823,6 +1854,7 @@ impl IntegrationLoop {
                 "dunker_witness_boost".into(),
                 json!(dl_dunker.dunker.modulation.witness_boost),
             );
+            self.emit_orc2_shadow(&mut result, "closed_loop");
             result.complexity_metrics.insert(
                 "dl_regime_decision".into(),
                 json!(dl_dunker.regime_decision),

@@ -740,12 +740,15 @@ def discharge_turn(
 
 _UNCONSCIOUS_VAULT: Any = None
 _UNCONSCIOUS_FAILED: bool = False
+_UNCONSCIOUS_FAILURE_REASON: str | None = None
+_UNCONSCIOUS_FAIL_OPEN_COUNT: int = 0
 
 
 def _get_unconscious_vault() -> Any | None:
     """Lazy-init CKKS EncryptedUnconsciousLayer (strictly no mock fallback)."""
-    global _UNCONSCIOUS_VAULT, _UNCONSCIOUS_FAILED
+    global _UNCONSCIOUS_VAULT, _UNCONSCIOUS_FAILED, _UNCONSCIOUS_FAILURE_REASON, _UNCONSCIOUS_FAIL_OPEN_COUNT
     if _UNCONSCIOUS_FAILED:
+        _UNCONSCIOUS_FAIL_OPEN_COUNT += 1
         return None
     if _UNCONSCIOUS_VAULT is not None:
         return _UNCONSCIOUS_VAULT
@@ -756,8 +759,15 @@ def _get_unconscious_vault() -> Any | None:
             from server.encrypted_unconscious import EncryptedUnconsciousLayer
         _UNCONSCIOUS_VAULT = EncryptedUnconsciousLayer(security_level=128, max_memories=16)
         return _UNCONSCIOUS_VAULT
-    except Exception:
+    except Exception as exc:
+        import logging
         _UNCONSCIOUS_FAILED = True
+        _UNCONSCIOUS_FAILURE_REASON = f"{type(exc).__name__}: {exc}"
+        _UNCONSCIOUS_FAIL_OPEN_COUNT += 1
+        logging.getLogger("homeostatic_coupling").warning(
+            "EncryptedUnconsciousLayer fail-open (_UNCONSCIOUS_FAILED=True): %s",
+            _UNCONSCIOUS_FAILURE_REASON,
+        )
         return None
 
 
@@ -814,6 +824,9 @@ def compute_band_modulated_sampling(
             "tension": round(tension, 6),
             "unconscious_influence": round(unconscious_inf, 6),
             "unconscious_ciphertexts": stored_ciphertexts,
+            "unconscious_fail_open": _UNCONSCIOUS_FAILED,
+            "unconscious_fail_open_count": _UNCONSCIOUS_FAIL_OPEN_COUNT,
+            "unconscious_failure_reason": _UNCONSCIOUS_FAILURE_REASON,
             "base_temperature": round(base_temp, 4),
             "applied_temperature": round(base_temp, 4),
             "base_top_p": round(base_p, 4),
@@ -847,6 +860,9 @@ def compute_band_modulated_sampling(
         "tension": round(tension, 6),
         "unconscious_influence": round(unconscious_inf, 6),
         "unconscious_ciphertexts": stored_ciphertexts,
+        "unconscious_fail_open": _UNCONSCIOUS_FAILED,
+        "unconscious_fail_open_count": _UNCONSCIOUS_FAIL_OPEN_COUNT,
+        "unconscious_failure_reason": _UNCONSCIOUS_FAILURE_REASON,
         "base_temperature": round(base_temp, 4),
         "applied_temperature": round(applied_temp, 4),
         "base_top_p": round(base_p, 4),
