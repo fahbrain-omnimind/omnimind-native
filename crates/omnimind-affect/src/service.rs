@@ -370,6 +370,9 @@ CREATE TABLE IF NOT EXISTS affect_cycles (
     panksepp_syndrome INTEGER NOT NULL,
     dominant_panksepp TEXT,
     dominant_source TEXT,
+    latent_panksepp TEXT,
+    latent_z_max REAL,
+    polyphonic_axis TEXT,
     faulty_systems INTEGER NOT NULL,
     frame28_norm REAL NOT NULL,
     frame28_entropy REAL NOT NULL,
@@ -561,6 +564,12 @@ pub struct CycleOutcome {
     pub dominant_panksepp: String,
     /// Origem da seleção do sistema Panksepp dominante (`"max_intensity"`).
     pub dominant_source: String,
+    /// Sistema Panksepp latente/reativo por maior desvio `|z|` frente ao baseline.
+    pub latent_panksepp: String,
+    /// Maior `|z|` observado entre os sistemas Panksepp.
+    pub latent_z_max: f64,
+    /// Eixo polifônico ordenado por intensidade decrescente (`SISTEMA:intensidade@z`).
+    pub polyphonic_axis: String,
     /// Sistema localizado pelo Hamming `[7,4,3]` (0-based).
     pub faulty_system: Option<usize>,
     /// `AffectFrame28` normalizado.
@@ -587,6 +596,17 @@ pub struct CycleOutcome {
     pub baseline_warmup: usize,
 }
 
+/// Leitura polifônica dos 7 sistemas de Panksepp: separa o afeto manifesto
+/// (`argmax` de intensidade) do afeto latente/reativo (`argmax` de `|z|`) e
+/// preserva o eixo polifônico completo.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PolyphonicAffect {
+    pub manifest: String,
+    pub latent: String,
+    pub latent_z_max: f64,
+    pub polyphonic_axis: String,
+}
+
 /// Classifica o sistema Panksepp dominante por maior intensidade medida,
 /// separado de `panksepp_syndrome` (código de falha Hamming `[7,4,3]`).
 pub fn classify_panksepp(panksepp: &[(String, Option<f64>, f64, bool)]) -> (String, &'static str) {
@@ -604,6 +624,41 @@ pub fn classify_panksepp(panksepp: &[(String, Option<f64>, f64, bool)]) -> (Stri
     }
 }
 
+/// Extrai manifesto (`max_intensity`), latente (`max_z_abs`) e eixo polifônico ordenado.
+pub fn classify_panksepp_polyphonic(
+    panksepp: &[(String, Option<f64>, f64, bool)],
+) -> PolyphonicAffect {
+    let (manifest, _) = classify_panksepp(panksepp);
+    let best_latent = panksepp
+        .iter()
+        .filter(|(_, _, z, _)| z.is_finite())
+        .max_by(|a, b| a.2.total_cmp(&b.2));
+    let (latent, latent_z_max) = match best_latent {
+        Some((name, _, z, _)) => (name.clone(), *z),
+        None => ("NONE".to_string(), 0.0),
+    };
+    let mut active: Vec<(&str, f64, f64)> = panksepp
+        .iter()
+        .filter_map(|(name, intensity, z, _)| {
+            intensity
+                .filter(|v| v.is_finite())
+                .map(|v| (name.as_str(), v, if z.is_finite() { *z } else { 0.0 }))
+        })
+        .collect();
+    active.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let polyphonic_axis = active
+        .into_iter()
+        .map(|(name, inten, z)| format!("{name}:{inten:.3}@{z:.2}"))
+        .collect::<Vec<_>>()
+        .join("|");
+    PolyphonicAffect {
+        manifest,
+        latent,
+        latent_z_max,
+        polyphonic_axis,
+    }
+}
+
 fn ensure_dominant_panksepp_columns(conn: &Connection) -> Result<(), ServiceError> {
     let mut stmt = conn.prepare("PRAGMA table_info(affect_cycles)")?;
     let cols: Vec<String> = stmt
@@ -614,6 +669,15 @@ fn ensure_dominant_panksepp_columns(conn: &Connection) -> Result<(), ServiceErro
     }
     if !cols.iter().any(|c| c == "dominant_source") {
         conn.execute("ALTER TABLE affect_cycles ADD COLUMN dominant_source TEXT", [])?;
+    }
+    if !cols.iter().any(|c| c == "latent_panksepp") {
+        conn.execute("ALTER TABLE affect_cycles ADD COLUMN latent_panksepp TEXT", [])?;
+    }
+    if !cols.iter().any(|c| c == "latent_z_max") {
+        conn.execute("ALTER TABLE affect_cycles ADD COLUMN latent_z_max REAL", [])?;
+    }
+    if !cols.iter().any(|c| c == "polyphonic_axis") {
+        conn.execute("ALTER TABLE affect_cycles ADD COLUMN polyphonic_axis TEXT", [])?;
     }
     Ok(())
 }
@@ -762,6 +826,7 @@ fn run_cycle_with_bus_phi(
     }
     let (panksepp_syndrome, faulty_system) = diagnose_panksepp_7(&faults);
     let (dominant_panksepp, dominant_source) = classify_panksepp(&panksepp);
+    let polyphonic = classify_panksepp_polyphonic(&panksepp);
     let faulty_systems = faults.iter().filter(|&&f| f).count();
     let ecc_selfcheck_ok = diagnose_panksepp_7(&[false; PANKSEPP_COUNT]).0 == 0;
 
@@ -981,6 +1046,9 @@ fn run_cycle_with_bus_phi(
         panksepp,
         dominant_panksepp,
         dominant_source: dominant_source.to_string(),
+        latent_panksepp: polyphonic.latent,
+        latent_z_max: polyphonic.latent_z_max,
+        polyphonic_axis: polyphonic.polyphonic_axis,
         faulty_system,
         frame28,
         membrane_norm,
@@ -1001,11 +1069,12 @@ fn store_cycle(conn: &Connection, outcome: &CycleOutcome, ts: f64) -> Result<(),
         "INSERT INTO affect_cycles (
             run_id, cycle, ts, status, channels_seen, basal_neg, basal_zero, basal_pos,
             soler_neg, soler_zero, soler_pos, panksepp_syndrome, dominant_panksepp, dominant_source,
+            latent_panksepp, latent_z_max, polyphonic_axis,
             faulty_systems, frame28_norm, frame28_entropy, membrane_norm, roundtrip_fidelity, kleene_ok,
             tryte_sum, basal_trits, soler_trits, header_trits, frame28_json, panksepp_json,
             duration_ms, parquet_path, reason
          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                   ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29)",
+                   ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32)",
         rusqlite::params![
             s.run_id,
             s.cycle as i64,
@@ -1021,6 +1090,9 @@ fn store_cycle(conn: &Connection, outcome: &CycleOutcome, ts: f64) -> Result<(),
             s.panksepp_syndrome as i64,
             outcome.dominant_panksepp,
             outcome.dominant_source,
+            outcome.latent_panksepp,
+            outcome.latent_z_max,
+            outcome.polyphonic_axis,
             s.faulty_systems as i64,
             s.frame28_norm,
             s.frame28_entropy,
@@ -1253,6 +1325,9 @@ fn domain_doc(
             "syndrome": syndrome,
             "dominant_panksepp": outcome.map(|o| o.dominant_panksepp.as_str()),
             "dominant_source": outcome.map(|o| o.dominant_source.as_str()),
+            "latent_panksepp": outcome.map(|o| o.latent_panksepp.as_str()),
+            "latent_z_max": outcome.map(|o| o.latent_z_max),
+            "polyphonic_axis": outcome.map(|o| o.polyphonic_axis.as_str()),
             "faulty_system": outcome.and_then(|o| o.faulty_system),
             "faulty_systems": faulty,
             "fault_sigma": cfg.fault_sigma,
@@ -1916,5 +1991,20 @@ mod tests {
         .unwrap();
         ensure_dominant_panksepp_columns(&conn).unwrap();
         ensure_dominant_panksepp_columns(&conn).unwrap();
+    }
+
+    #[test]
+    fn polyphonic_affect_separates_manifest_and_latent_z() {
+        let systems = vec![
+            ("CARE".to_string(), Some(0.743), 0.0005, false),
+            ("LUST".to_string(), Some(0.595), 0.71, false),
+            ("RAGE".to_string(), Some(0.015), 2.12, false),
+            ("FEAR".to_string(), Some(0.001), 1.51, false),
+        ];
+        let poly = classify_panksepp_polyphonic(&systems);
+        assert_eq!(poly.manifest, "CARE");
+        assert_eq!(poly.latent, "RAGE");
+        assert!((poly.latent_z_max - 2.12).abs() < 1e-9);
+        assert!(poly.polyphonic_axis.starts_with("CARE:0.743@0.00|LUST:0.595@0.71|"));
     }
 }
