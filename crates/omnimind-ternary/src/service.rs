@@ -24,7 +24,6 @@
 //! A baseline é a média/variância exponencial de cada canal **nesta** máquina.
 //! Canal sem fonte nesta máquina vira `null` + motivo; nunca zero inventado.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -301,45 +300,21 @@ omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, TABLES)
 
 pub type Baseline = omnimind_daemon_core::EmaBaseline;
 
+fn channel_names() -> [&'static str; CHANNEL_COUNT] {
+    std::array::from_fn(|i| CHANNELS[i].name)
+}
+
 fn load_baselines(conn: &Connection) -> Result<[Baseline; CHANNEL_COUNT], ServiceError> {
-    let mut out = [Baseline::default(); CHANNEL_COUNT];
-    let mut stmt =
-        conn.prepare("SELECT channel, ema, var, samples FROM channel_baseline")?;
-    let rows = stmt.query_map([], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            r.get::<_, f64>(1)?,
-            r.get::<_, f64>(2)?,
-            r.get::<_, i64>(3)?,
-        ))
-    })?;
-    for row in rows {
-        let (name, ema, var, samples) = row?;
-        if let Some(idx) = CHANNELS.iter().position(|c| c.name == name) {
-            out[idx] = Baseline {
-                ema,
-                var,
-                samples: samples.max(0) as u64,
-            };
-        }
-    }
-    Ok(out)
+    let names = channel_names();
+    let vec = omnimind_daemon_core::load_ema_baselines(conn, "channel_baseline", "channel", &names)?;
+    Ok(vec
+        .try_into()
+        .expect("load_ema_baselines retorna exatamente CHANNEL_COUNT itens"))
 }
 
 fn save_baselines(conn: &Connection, baselines: &[Baseline], ts: f64) -> Result<(), ServiceError> {
-    let mut stmt = conn.prepare(
-        "INSERT INTO channel_baseline (channel, ema, var, samples, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-         ON CONFLICT(channel) DO UPDATE SET ema = excluded.ema, var = excluded.var, samples = excluded.samples, updated_at = excluded.updated_at",
-    )?;
-    for (spec, b) in CHANNELS.iter().zip(baselines.iter()) {
-        stmt.execute(rusqlite::params![
-            spec.name,
-            b.ema,
-            b.var,
-            b.samples as i64,
-            ts
-        ])?;
-    }
+    let names = channel_names();
+    omnimind_daemon_core::save_ema_baselines(conn, "channel_baseline", "channel", &names, baselines, ts)?;
     Ok(())
 }
 
@@ -371,34 +346,7 @@ pub struct ChannelRow {
     pub samples: u64,
 }
 
-/// Leitura da máquina publicada no domínio (valores brutos do ciclo).
-#[derive(Debug, Clone, Default)]
-pub struct MachineView {
-    /// Núcleos lógicos.
-    pub cores: usize,
-    /// Fração de CPU ocupada.
-    pub cpu_busy: Option<f64>,
-    /// Fração de RAM usada.
-    pub ram_used_fraction: Option<f64>,
-    /// RAM total (MB).
-    pub ram_total_mb: Option<f64>,
-    /// Carga de 1 min.
-    pub load1: Option<f64>,
-    /// Carga de 5 min.
-    pub load5: Option<f64>,
-    /// PSI de CPU.
-    pub pressure_cpu: Option<f64>,
-    /// PSI de memória.
-    pub pressure_mem: Option<f64>,
-    /// Utilização de GPU (%).
-    pub gpu_util_pct: Option<f64>,
-    /// Fração de VRAM usada.
-    pub gpu_mem_fraction: Option<f64>,
-    /// Temperatura da GPU (°C).
-    pub gpu_temp_c: Option<f64>,
-    /// Motivo da ausência de GPU.
-    pub gpu_error: Option<String>,
-}
+pub use omnimind_daemon_core::MachineView;
 
 /// Resultado de um ciclo do substrato.
 #[derive(Debug, Clone)]
@@ -955,380 +903,183 @@ fn domain_doc(
             "sum": metric(json!(tryte_sum), "balanced_ternary_value", "Σ Tryte::to_i16()"),
             "source": "omnimind_ternary::tryte::Tryte",
         },
-        "machine": {
-            "cores": outcome.map(|o| o.machine.cores),
-            "cpu_busy_fraction": metric_or_null(
-                outcome.and_then(|o| o.machine.cpu_busy),
-                "fraction_0_1",
-                "/proc/stat (delta busy/total)",
-                Some("sem /proc/stat ou janela sem jiffies"),
-            ),
-            "ram_used_fraction": metric_or_null(
-                outcome.and_then(|o| o.machine.ram_used_fraction),
-                "fraction_0_1",
-                "/proc/meminfo ((MemTotal-MemAvailable)/MemTotal)",
-                Some("sem /proc/meminfo"),
-            ),
-            "ram_total_mb": metric_or_null(
-                outcome.and_then(|o| o.machine.ram_total_mb),
-                "mb",
-                "/proc/meminfo:MemTotal",
-                Some("sem /proc/meminfo"),
-            ),
-            "load1": metric_or_null(
-                outcome.and_then(|o| o.machine.load1),
-                "load",
-                "/proc/loadavg (1 min)",
-                Some("sem /proc/loadavg"),
-            ),
-            "pressure_cpu_some": metric_or_null(
-                outcome.and_then(|o| o.machine.pressure_cpu),
-                "fraction_0_1",
-                "/proc/pressure/cpu some avg10/100",
-                Some("PSI de CPU indisponível neste kernel"),
-            ),
-            "pressure_mem_some": metric_or_null(
-                outcome.and_then(|o| o.machine.pressure_mem),
-                "fraction_0_1",
-                "/proc/pressure/memory some avg10/100",
-                Some("PSI de memória indisponível neste kernel"),
-            ),
-            "gpu_utilization_pct": metric_or_null(
-                outcome.and_then(|o| o.machine.gpu_util_pct),
-                "percent_0_100",
-                "nvidia-smi utilization.gpu",
-                Some("GPU ausente (nvidia-smi indisponível)"),
-            ),
-            "gpu_memory_fraction": metric_or_null(
-                outcome.and_then(|o| o.machine.gpu_mem_fraction),
-                "fraction_0_1",
-                "nvidia-smi memory.used/memory.total",
-                Some("GPU ausente (nvidia-smi indisponível)"),
-            ),
-            "gpu_temperature_c": metric_or_null(
-                outcome.and_then(|o| o.machine.gpu_temp_c),
-                "celsius",
-                "nvidia-smi temperature.gpu",
-                Some("GPU ausente (nvidia-smi indisponível)"),
-            ),
-            "gpu_error": outcome.and_then(|o| o.machine.gpu_error.clone()),
-            "gpu_required": false,
-            "gpu_note": "GPU é opcional para o substrato ternário; ausência não degrada o ciclo",
-            "baseline_warmup_channels": outcome.map(|o| o.baseline_warmup_channels),
-            "source": "omnimind_ternary::telemetry::collect",
-        },
-        "parquet": {
-            "root": lake.root.display().to_string(),
-            "partitions": lake.partitions,
-            "rows_total": lake.rows,
-            "last_file": lake.last_file.as_ref().map(|p| p.display().to_string()),
-            "verified_roundtrip": outcome.map(|o| o.parquet_verified),
-            "schema_version": snapshot::SCHEMA_VERSION,
-            "source": "snapshot::write_cycle_partition + read_rows",
-        },
+        "machine": omnimind_daemon_core::machine_doc(
+            outcome.map(|o| &o.machine),
+            outcome.map(|o| o.baseline_warmup_channels),
+            "GPU é opcional para o substrato ternário; ausência não degrada o ciclo",
+            "omnimind_ternary::telemetry::collect",
+        ),
+        "parquet": omnimind_daemon_core::parquet_doc(
+            &omnimind_daemon_core::LakeInfo {
+                root: &lake.root,
+                partitions: lake.partitions,
+                rows: lake.rows,
+                last_file: lake.last_file.as_deref(),
+            },
+            outcome.map(|o| o.parquet_verified),
+            snapshot::SCHEMA_VERSION,
+            "snapshot::write_cycle_partition + read_rows",
+        ),
         "degraded_reasons": degraded_reasons,
         "run": run,
         "reason": reason,
     })
 }
 
-/// Resumo da execução (retornado por [`run`]).
-#[derive(Debug, Clone)]
-pub struct RunSummary {
-    /// Run lógico.
-    pub run_id: String,
-    /// Ciclos executados.
-    pub cycles_total: u64,
-    /// Ciclos operacionais.
-    pub cycles_ok: u64,
-    /// Ciclos degradados/falhos.
-    pub cycles_failed: u64,
-    /// Parada por sinal.
-    pub stopped_by_signal: bool,
-    /// Status final do run no DB.
-    pub run_status: String,
-    /// Status publicado no `metrics.json`.
-    pub status: String,
-    /// Último erro.
-    pub last_error: Option<String>,
-    /// DB.
-    pub db_path: PathBuf,
-    /// Métricas.
-    pub metrics_path: PathBuf,
-    /// Lake Parquet.
-    pub parquet: LakeSummary,
+pub type RunSummary = omnimind_daemon_core::RunSummary<LakeSummary>;
+
+struct TernaryState {
+    baselines: [Baseline; CHANNEL_COUNT],
+    meter: CpuMeter,
+    bus: omnimind_bus::SpecialistBusTracker,
+}
+
+struct TernaryRuntime;
+
+impl omnimind_daemon_core::SpecialistRuntime for TernaryRuntime {
+    type Config = ServiceConfig;
+    type State = TernaryState;
+    type Outcome = CycleOutcome;
+    type Lake = LakeSummary;
+    type Error = ServiceError;
+
+    const SERVICE_NAME: &'static str = SERVICE_NAME;
+    const RUN_PREFIX: &'static str = "ternary";
+    const METRICS_SCHEMA: &'static str = METRICS_SCHEMA;
+    const SCHEMA_SQL: &'static str = SCHEMA_SQL;
+
+    fn validate(cfg: &Self::Config) -> Result<(), Self::Error> {
+        cfg.validate()
+    }
+
+    fn common_cfg(cfg: &Self::Config) -> (u64, u64, &Path) {
+        (cfg.ticks, cfg.interval_ms, &cfg.state_dir)
+    }
+
+    fn init_state(
+        &mut self,
+        conn: &Connection,
+        cfg: &Self::Config,
+    ) -> Result<(Self::State, Self::Lake), Self::Error> {
+        let baselines = load_baselines(conn)?;
+        let lake = snapshot::scan(&cfg.state_dir);
+        let mut meter = CpuMeter::default();
+        let _ = meter.sample();
+        std::thread::sleep(Duration::from_millis(20));
+        let (init_phi, init_acked) = load_bus_trace(conn);
+        let bus = omnimind_bus::SpecialistBusTracker::open(
+            &cfg.state_dir,
+            SERVICE_NAME,
+            "ternary.trit",
+            init_phi,
+            init_acked,
+        );
+        Ok((TernaryState { baselines, meter, bus }, lake))
+    }
+
+    fn log_startup(&self, pid: u32, run_id: &str, build: &str, cfg: &Self::Config) {
+        println!(
+            "[{SERVICE_NAME}] pid={pid} run={run_id} build={build} state_dir={} channels={CHANNEL_COUNT} deadzone={} fault_sigma={} membrane_dim={} alpha={} ticks={} interval_ms={}",
+            cfg.state_dir.display(),
+            cfg.deadzone,
+            cfg.fault_sigma,
+            cfg.membrane_dim,
+            cfg.ema_alpha,
+            if cfg.ticks == 0 { "inf".to_string() } else { cfg.ticks.to_string() },
+            cfg.interval_ms
+        );
+    }
+
+    fn run_cycle(
+        &mut self,
+        cfg: &Self::Config,
+        state: &mut Self::State,
+        run_id: &str,
+        cycle: u32,
+    ) -> Result<Self::Outcome, Self::Error> {
+        run_cycle(cfg, &mut state.meter, &mut state.baselines, run_id, cycle, &cfg.state_dir)
+    }
+
+    fn outcome_meta<'a>(&self, o: &'a Self::Outcome) -> omnimind_daemon_core::CycleMeta<'a> {
+        omnimind_daemon_core::CycleMeta {
+            cycle: u64::from(o.snap.cycle),
+            status: &o.status,
+            reason: o.reason.as_deref(),
+        }
+    }
+
+    fn store_cycle(&self, conn: &Connection, o: &Self::Outcome, ts: f64) -> Result<(), Self::Error> {
+        store_cycle(conn, o, ts)
+    }
+
+    fn after_store_ok(
+        &self,
+        conn: &Connection,
+        state: &Self::State,
+        o: &Self::Outcome,
+        lake: &mut Self::Lake,
+        ts: f64,
+    ) {
+        lake.partitions += u64::from(o.parquet_path.is_some());
+        lake.rows += 1;
+        if let Some(p) = &o.parquet_path {
+            lake.last_file = Some(p.clone());
+        }
+        if let Err(err) = save_baselines(conn, &state.baselines, ts) {
+            println!("[{SERVICE_NAME}] baseline não persistida: {err}");
+        }
+    }
+
+    fn domain_doc(
+        &self,
+        outcome: Option<&Self::Outcome>,
+        lake: &Self::Lake,
+        run: Value,
+        reason: Option<&str>,
+        cfg: &Self::Config,
+    ) -> Value {
+        domain_doc(outcome, lake, run, reason, cfg)
+    }
+
+    fn run_map(&self, run_id: &str, status: &str, cfg: &Self::Config, cycles: u64) -> Value {
+        run_map(run_id, status, cfg, cycles)
+    }
+
+    fn log_cycle(&self, o: &Self::Outcome) {
+        println!(
+            "[{SERVICE_NAME}] cycle={} status={} channels={} trits={} tmu={:.3} H={:.4} ECC7={} ECC15={} fidelity={:.3} parquet_ok={} dur_ms={:.3}",
+            o.snap.cycle, o.snap.status, o.snap.channels_seen, o.snap.trits,
+            o.snap.tmu_ratio, o.snap.entropy_bits, o.snap.syndrome7, o.snap.syndrome15,
+            o.snap.roundtrip_fidelity, o.parquet_verified, o.snap.duration_ms
+        );
+    }
+
+    fn log_shutdown(
+        &self,
+        run_id: &str,
+        final_status: &str,
+        st: &omnimind_daemon_core::RunLoopState,
+        lake: &Self::Lake,
+    ) {
+        println!(
+            "[{SERVICE_NAME}] run={run_id} encerrado status={final_status} ciclos={} ok={} falhas={} sinal={} parquet_partitions={} parquet_rows={}",
+            st.total, st.ok, st.failed, st.stopped_by_signal, lake.partitions, lake.rows
+        );
+    }
+
+    fn sync_bus(&mut self, state: &mut Self::State, doc: &mut Value) -> (Option<f64>, u64) {
+        state.bus.sync_and_enrich(doc);
+        (state.bus.last_phi, state.bus.acked_total as u64)
+    }
+
+    fn enrich_final_bus(&self, state: &Self::State, doc: &mut Value) {
+        enrich_bus_trace(doc, state.bus.last_phi, state.bus.acked_total, state.bus.cursor());
+    }
 }
 
 /// Roda o serviço até `ticks` ciclos, parada por sinal ou erro fatal.
 pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
-    cfg.validate()?;
-    clear_shutdown();
-    install_signal_handlers()?;
-
-    fs::create_dir_all(&cfg.state_dir)?;
-    let db_path = cfg.db_path();
-    let metrics_path = cfg.metrics_path();
-    let conn = init_db(&db_path)?;
-    let mut baselines = load_baselines(&conn)?;
-    let journal = journal_mode(&conn).unwrap_or_else(|| "unknown".into());
-    let mut lake = snapshot::scan(&cfg.state_dir);
-
-    let run_id = format!(
-        "ternary-{:x}-{:x}",
-        (now_epoch() * 1e9) as u64,
-        std::process::id()
-    );
-    let mut st = omnimind_daemon_core::RunLoopState::new();
-    let started_at = st.started_at;
-    let pid = st.pid;
-    let mut last_outcome: Option<CycleOutcome> = None;
-
-    start_run(&conn, &run_id, started_at, build_id())?;
-    state_put(&conn, "run_id", &run_id, started_at)?;
-    state_put(&conn, "pid", &pid.to_string(), started_at)?;
-    state_put(&conn, "journal_mode", &journal, started_at)?;
-
-    println!(
-        "[{SERVICE_NAME}] pid={pid} run={run_id} build={} state_dir={} channels={CHANNEL_COUNT} deadzone={} fault_sigma={} membrane_dim={} alpha={} ticks={} interval_ms={}",
-        build_id(),
-        cfg.state_dir.display(),
-        cfg.deadzone,
-        cfg.fault_sigma,
-        cfg.membrane_dim,
-        cfg.ema_alpha,
-        if cfg.ticks == 0 {
-            "inf".to_string()
-        } else {
-            cfg.ticks.to_string()
-        },
-        cfg.interval_ms
-    );
-
-    // Envelope do `metrics.json`: o modelo vem de
-    // `omnimind_daemon_core::metrics_document`; aqui só resolvemos uma vez o
-    // estado desta execução (build/state_dir/db_path) em vez de reimplementar
-    // o montador em cada site. O caminho é clonado porque `MetricsMeta`
-    // empresta `&Path` e o `db_path` original é movido para o `RunSummary`.
-    let meta_db = db_path.clone();
-    let meta = omnimind_daemon_core::MetricsMeta {
-        service_name: SERVICE_NAME,
-        schema_version: METRICS_SCHEMA,
-        build: build_id(),
-        state_dir: &cfg.state_dir,
-        db_path: &meta_db,
-    };
-    let metrics_document = |status: &str,
-                           total: u64,
-                           ok: u64,
-                           failed: u64,
-                           last_cycle: u64,
-                           last_success: bool,
-                           last_error: Option<&str>,
-                           domain: Value|
-     -> Value {
-        omnimind_daemon_core::metrics_document(
-            &meta,
-            pid,
-            started_at,
-            now_epoch(),
-            status,
-            total,
-            ok,
-            failed,
-            last_cycle,
-            last_success,
-            last_error,
-            domain,
-        )
-    };
-
-    {
-        let doc = metrics_document(
-            "degraded",
-            0,
-            0,
-            0,
-            0,
-            false,
-            Some("starting: nenhum ciclo executado ainda"),
-            domain_doc(
-                None,
-                &lake,
-                run_map(&run_id, "running", cfg, 0),
-                Some("nenhum ciclo executado ainda"),
-                cfg,
-            ),
-        );
-        write_metrics(&metrics_path, &doc)?;
-    }
-
-    let mut meter = CpuMeter::default();
-    // Aquece a janela de CPU para o 1º ciclo já ter delta real.
-    let _ = meter.sample();
-    std::thread::sleep(Duration::from_millis(20));
-    let (init_bus_phi, init_bus_acked) = load_bus_trace(&conn);
-    let mut bus = omnimind_bus::SpecialistBusTracker::open(
-        &cfg.state_dir,
-        SERVICE_NAME,
-        "ternary.trit",
-        init_bus_phi,
-        init_bus_acked,
-    );
-
-    loop {
-        if shutdown_requested() {
-            st.stopped_by_signal = true;
-            break;
-        }
-        let outcome = match run_cycle(
-            cfg,
-            &mut meter,
-            &mut baselines,
-            &run_id,
-            (st.total + 1) as u32,
-            &cfg.state_dir,
-        ) {
-            Ok(o) => o,
-            Err(err) => {
-                if st.handle_cycle_err(SERVICE_NAME, &err, cfg.ticks, cfg.interval_ms) {
-                    break;
-                }
-                continue;
-            }
-        };
-
-        let cycle_ok = outcome.status == "operational";
-        let store_res = store_cycle(&conn, &outcome, now_epoch());
-        if st.record_cycle_and_store(
-            SERVICE_NAME,
-            u64::from(outcome.snap.cycle),
-            &outcome.status,
-            outcome.reason.clone(),
-            store_res.as_ref().err().map(|e| e as &dyn std::fmt::Display),
-        ) {
-            lake.partitions += u64::from(outcome.parquet_path.is_some());
-            lake.rows += 1;
-            if let Some(p) = &outcome.parquet_path {
-                lake.last_file = Some(p.clone());
-            }
-        }
-        if let Err(err) = save_baselines(&conn, &baselines, now_epoch()) {
-            println!("[{SERVICE_NAME}] baseline não persistida: {err}");
-        }
-
-        let domain = domain_doc(
-            Some(&outcome),
-            &lake,
-            run_map(&run_id, "running", cfg, st.total),
-            outcome.reason.as_deref(),
-            cfg,
-        );
-        let mut doc = metrics_document(
-            st.status,
-            st.total,
-            st.ok,
-            st.failed,
-            u64::from(outcome.snap.cycle),
-            cycle_ok,
-            st.last_error.as_deref(),
-            domain,
-        );
-        // P1-1: keep the inbound integration-bus trace instead of discarding it.
-        bus.sync_and_enrich(&mut doc);
-        write_metrics(&metrics_path, &doc)?;
-
-        let ts = now_epoch();
-        omnimind_daemon_core::record_cycle_state(
-            &conn,
-            bus.last_phi,
-            bus.acked_total,
-            st.total,
-            st.status,
-            outcome.snap.cycle as u64,
-            ts,
-        )?;
-
-        println!(
-            "[{SERVICE_NAME}] cycle={} status={} channels={} trits={} tmu={:.3} H={:.4} ECC7={} ECC15={} fidelity={:.3} parquet_ok={} dur_ms={:.3}",
-            outcome.snap.cycle,
-            outcome.snap.status,
-            outcome.snap.channels_seen,
-            outcome.snap.trits,
-            outcome.snap.tmu_ratio,
-            outcome.snap.entropy_bits,
-            outcome.snap.syndrome7,
-            outcome.snap.syndrome15,
-            outcome.snap.roundtrip_fidelity,
-            outcome.parquet_verified,
-            outcome.snap.duration_ms
-        );
-
-        last_outcome = Some(outcome);
-
-        if st.should_break_after_tick(cfg.ticks, cfg.interval_ms) {
-            break;
-        }
-    }
-
-    let ended_at = now_epoch();
-    let final_status = omnimind_daemon_core::finalize_run_metadata(
-        &conn,
-        &run_id,
-        ended_at,
-        st.failed,
-        st.stopped_by_signal,
-    )?;
-
-    let mut run = run_map(&run_id, final_status, cfg, st.total);
-    if let Value::Object(map) = &mut run {
-        map.insert("stopped_by_signal".into(), json!(st.stopped_by_signal));
-        map.insert("ended_at".into(), json!(ended_at));
-    }
-    let domain = domain_doc(
-        last_outcome.as_ref(),
-        &lake,
-        run,
-        st.last_error.as_deref(),
-        cfg,
-    );
-    let last_cycle = last_outcome
-        .as_ref()
-        .map(|o| u64::from(o.snap.cycle))
-        .unwrap_or(0);
-    let mut doc = metrics_document(
-        st.status,
-        st.total,
-        st.ok,
-        st.failed,
-        last_cycle,
-        last_outcome
-            .as_ref()
-            .map(|o| o.status == "operational")
-            .unwrap_or(false),
-        st.last_error.as_deref(),
-        domain,
-    );
-    enrich_bus_trace(&mut doc, bus.last_phi, bus.acked_total, bus.cursor());
-    write_metrics(&metrics_path, &doc)?;
-
-    println!(
-        "[{SERVICE_NAME}] run={} encerrado status={} ciclos={} ok={} falhas={} sinal={} parquet_partitions={} parquet_rows={}",
-        run_id, final_status, st.total, st.ok, st.failed, st.stopped_by_signal, lake.partitions, lake.rows
-    );
-
-    Ok(RunSummary {
-        run_id,
-        cycles_total: st.total,
-        cycles_ok: st.ok,
-        cycles_failed: st.failed,
-        stopped_by_signal: st.stopped_by_signal,
-        run_status: final_status.to_string(),
-        status: st.status.to_string(),
-        last_error: st.last_error,
-        db_path,
-        metrics_path,
-        parquet: lake,
-    })
+    omnimind_daemon_core::run_specialist_loop(&mut TernaryRuntime, cfg, build_id())
 }
 
 // ---------------------------------------------------------------------------
@@ -1385,6 +1136,7 @@ pub fn read_status(state_dir: &Path) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use crate::trit::Trit as _Trit;
 
     #[test]

@@ -17,12 +17,11 @@
 //! somente-leitura (proveniência), nunca escrito.
 
 use std::collections::BTreeMap;
-use std::fs::{self, File};
-use std::io::Write;
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 
+use omnimind_service_cli::{ArgScanner, CommonArgs};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -42,79 +41,29 @@ pub const DEFAULT_WORKSPACE_SHM_PATH: &str = "/dev/shm/omnimind_workspace.bin";
 /// Região do canal do workspace (8 MiB, igual ao mailbox do workspace).
 pub const DEFAULT_WORKSPACE_MAX_BYTES: usize = 8 * 1024 * 1024;
 
-/// Erros do serviço.
-#[derive(Debug, thiserror::Error)]
-pub enum ServiceError {
-    #[error("io: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("sqlite: {0}")]
-    Sqlite(#[from] rusqlite::Error),
-    #[error("json: {0}")]
-    Json(#[from] serde_json::Error),
-    #[error("omniht1: {0}")]
-    Shm(#[from] crate::ShmReadError),
-    #[error("store: {0}")]
-    Store(#[from] StoreError),
-    #[error("uso: {0}")]
-    Usage(String),
-}
+omnimind_daemon_core::define_service_error!(Shm, "shm: {0}");
 
-// ---------------------------------------------------------------------------
-// Sinais
-// ---------------------------------------------------------------------------
+pub use omnimind_daemon_core::{
+    clear_shutdown, journal_mode, now_epoch, pid_alive, request_shutdown, shutdown_requested,
+    sleep_interruptible, state_get,
+};
 
-mod signals {
-    use std::sync::atomic::{AtomicBool, Ordering};
-
-    static STOP: AtomicBool = AtomicBool::new(false);
-
-    const SIGINT: i32 = 2;
-    const SIGTERM: i32 = 15;
-    type SignalHandler = usize;
-
-    extern "C" {
-        fn signal(signum: i32, handler: SignalHandler) -> SignalHandler;
-    }
-
-    extern "C" fn on_signal(_signum: i32) {
-        STOP.store(true, Ordering::SeqCst);
-    }
-
-    pub fn install() {
-        let handler = on_signal as extern "C" fn(i32) as usize;
-        unsafe {
-            signal(SIGTERM, handler);
-            signal(SIGINT, handler);
-        }
-    }
-
-    pub fn stop_requested() -> bool {
-        STOP.load(Ordering::SeqCst)
-    }
-}
-
-/// Instala handlers de SIGTERM/SIGINT (idempotente).
-pub fn install_signal_handlers() {
-    signals::install();
-}
-
-/// `true` quando SIGTERM/SIGINT pediu parada.
+/// Alias de compatibilidade para chamadores antigos.
 pub fn stop_requested() -> bool {
-    signals::stop_requested()
+    shutdown_requested()
 }
 
-/// Dorme `ms` em fatias curtas; retorna `false` assim que a parada é pedida.
-pub fn sleep_interruptible(ms: u64) -> bool {
-    let deadline = Instant::now() + Duration::from_millis(ms);
-    loop {
-        if signals::stop_requested() {
-            return false;
-        }
-        let now = Instant::now();
-        if now >= deadline {
-            return true;
-        }
-        std::thread::sleep((deadline - now).min(Duration::from_millis(10)));
+const TABLES: &[&str] = &[
+    "service_runs",
+    "service_metrics",
+    "service_state",
+    "shm_frames",
+];
+omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, TABLES);
+
+impl From<crate::ShmReadError> for ServiceError {
+    fn from(err: crate::ShmReadError) -> Self {
+        Self::Shm(err.to_string())
     }
 }
 
@@ -125,6 +74,8 @@ pub fn sleep_interruptible(ms: u64) -> bool {
 /// Configuração de execução do serviço de shm.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ServiceConfig {
+    pub ticks: u64,
+    pub interval_ms: u64,
     pub state_dir: PathBuf,
     /// Canal próprio `OMNIHOT1` (nunca o do workspace).
     pub shm_path: PathBuf,
@@ -139,6 +90,8 @@ pub struct ServiceConfig {
 impl Default for ServiceConfig {
     fn default() -> Self {
         Self {
+            ticks: 0,
+            interval_ms: 1000,
             state_dir: PathBuf::from(DEFAULT_STATE_DIR),
             shm_path: PathBuf::from(DEFAULT_SHM_PATH),
             shm_offset: 0,
@@ -196,56 +149,6 @@ impl ServiceConfig {
 // ---------------------------------------------------------------------------
 // Utilidades
 // ---------------------------------------------------------------------------
-
-fn now_epoch() -> f64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-}
-
-/// `git rev-parse --short` do crate, senão a versão do pacote.
-pub fn build_id() -> String {
-    static CACHE: OnceLock<String> = OnceLock::new();
-    CACHE
-        .get_or_init(|| {
-            let out = std::process::Command::new("git")
-                .args(["rev-parse", "--short=12", "HEAD"])
-                .current_dir(env!("CARGO_MANIFEST_DIR"))
-                .output();
-            match out {
-                Ok(o) if o.status.success() => {
-                    let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
-                    if !s.is_empty() {
-                        return s;
-                    }
-                    format!("v{}", env!("CARGO_PKG_VERSION"))
-                }
-                _ => format!("v{}", env!("CARGO_PKG_VERSION")),
-            }
-        })
-        .clone()
-}
-
-/// Escrita atômica (`.tmp` + fsync + rename + fsync do diretório).
-pub fn atomic_write(path: &Path, body: &[u8]) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let tmp = PathBuf::from(format!("{}.tmp", path.display()));
-    {
-        let mut f = File::create(&tmp)?;
-        f.write_all(body)?;
-        f.sync_all()?;
-    }
-    fs::rename(&tmp, path)?;
-    if let Some(dir) = path.parent() {
-        if let Ok(d) = File::open(dir) {
-            let _ = d.sync_all();
-        }
-    }
-    Ok(())
-}
 
 fn fin(v: f64) -> Value {
     if v.is_finite() {
@@ -496,33 +399,7 @@ impl ShmFrame {
     }
 }
 
-#[derive(Debug, thiserror::Error)]
-pub enum StoreError {
-    #[error("io: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("sqlite: {0}")]
-    Sqlite(#[from] rusqlite::Error),
-}
-
 const SCHEMA_SQL: &str = "
-CREATE TABLE IF NOT EXISTS service_runs (
-    run_id TEXT PRIMARY KEY,
-    started_at REAL NOT NULL,
-    ended_at REAL,
-    status TEXT NOT NULL,
-    build TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS service_metrics (
-    ts REAL NOT NULL,
-    cycle INTEGER NOT NULL,
-    key TEXT NOT NULL,
-    value REAL,
-    text_value TEXT,
-    run_id TEXT NOT NULL DEFAULT ''
-);
-CREATE INDEX IF NOT EXISTS idx_shm_service_metrics_run_cycle
-    ON service_metrics(run_id, cycle);
-CREATE INDEX IF NOT EXISTS idx_shm_service_metrics_ts ON service_metrics(ts);
 CREATE TABLE IF NOT EXISTS shm_frames (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id TEXT NOT NULL DEFAULT '',
@@ -549,60 +426,9 @@ CREATE TABLE IF NOT EXISTS shm_frames (
 );
 CREATE INDEX IF NOT EXISTS idx_shm_frames_ts ON shm_frames(ts);
 CREATE INDEX IF NOT EXISTS idx_shm_frames_run ON shm_frames(run_id, cycle);
-CREATE TABLE IF NOT EXISTS service_state (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL,
-    updated_at REAL NOT NULL
-);
 ";
 
-fn init_db(path: &Path) -> Result<Connection, StoreError> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let conn = Connection::open(path)?;
-    conn.busy_timeout(Duration::from_secs(5))?;
-    conn.pragma_update(None, "journal_mode", "WAL")?;
-    conn.pragma_update(None, "synchronous", "NORMAL")?;
-    conn.execute_batch(SCHEMA_SQL)?;
-    Ok(conn)
-}
-
-fn open_read_only(path: &Path) -> Result<Connection, StoreError> {
-    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY
-        | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX
-        | rusqlite::OpenFlags::SQLITE_OPEN_URI;
-    let mut wal = path.as_os_str().to_os_string();
-    wal.push("-wal");
-    let wal_len = fs::metadata(PathBuf::from(&wal)).map(|m| m.len()).unwrap_or(0);
-    let uri = if wal_len == 0 {
-        format!("file:{}?mode=ro&immutable=1", path.display())
-    } else {
-        format!("file:{}?mode=ro", path.display())
-    };
-    let conn = Connection::open_with_flags(uri, flags)?;
-    let _ = conn.pragma_update(None, "query_only", true);
-    Ok(conn)
-}
-
-fn start_run(conn: &Connection, run_id: &str, started_at: f64, build: &str) -> Result<(), StoreError> {
-    conn.execute(
-        "INSERT INTO service_runs (run_id, started_at, ended_at, status, build)
-         VALUES (?1, ?2, NULL, 'running', ?3)",
-        params![run_id, started_at, build],
-    )?;
-    Ok(())
-}
-
-fn finish_run(conn: &Connection, run_id: &str, ended_at: f64, status: &str) -> Result<(), StoreError> {
-    conn.execute(
-        "UPDATE service_runs SET ended_at = ?1, status = ?2 WHERE run_id = ?3",
-        params![ended_at, status, run_id],
-    )?;
-    Ok(())
-}
-
-fn insert_frame(conn: &Connection, rec: &ShmFrame) -> Result<(), StoreError> {
+fn insert_frame(conn: &Connection, rec: &ShmFrame) -> Result<(), ServiceError> {
     let tx = conn.unchecked_transaction()?;
     tx.execute(
         "INSERT INTO shm_frames (
@@ -646,41 +472,6 @@ fn insert_frame(conn: &Connection, rec: &ShmFrame) -> Result<(), StoreError> {
     }
     tx.commit()?;
     Ok(())
-}
-
-fn state_put(conn: &Connection, key: &str, value: &str, now: f64) -> Result<(), StoreError> {
-    conn.execute(
-        "INSERT INTO service_state (key, value, updated_at) VALUES (?1, ?2, ?3)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-        params![key, value, now],
-    )?;
-    Ok(())
-}
-
-fn state_get(conn: &Connection, key: &str) -> Result<Option<String>, StoreError> {
-    Ok(conn
-        .query_row(
-            "SELECT value FROM service_state WHERE key = ?1",
-            [key],
-            |row| row.get::<_, String>(0),
-        )
-        .optional()?)
-}
-
-fn journal_mode(conn: &Connection) -> Option<String> {
-    conn.query_row("PRAGMA journal_mode", [], |r| r.get::<_, String>(0))
-        .ok()
-}
-
-/// Contagens por tabela (ordem estável).
-pub fn table_counts(path: &Path) -> Result<Vec<(String, i64)>, StoreError> {
-    let conn = open_read_only(path)?;
-    let mut out = Vec::new();
-    for table in ["service_runs", "service_metrics", "shm_frames", "service_state"] {
-        let n: i64 = conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))?;
-        out.push((table.to_string(), n));
-    }
-    Ok(out)
 }
 
 // ---------------------------------------------------------------------------
@@ -858,11 +649,11 @@ impl Service {
         cfg.validate()?;
         fs::create_dir_all(&cfg.state_dir)?;
         let conn = init_db(&cfg.db_path())?;
-        let build = build_id();
+        let build = build_id().to_string();
         let started_at = now_epoch();
         let run_id = format!("shm-{:x}-{:x}", (started_at * 1e9) as u64, std::process::id());
-        start_run(&conn, &run_id, started_at, &build)?;
-        let _ = state_put(
+        omnimind_daemon_core::start_run(&conn, &run_id, started_at, &build)?;
+        let _ = omnimind_daemon_core::state_put(
             &conn,
             "journal_mode",
             &journal_mode(&conn).unwrap_or_else(|| "unknown".to_string()),
@@ -906,10 +697,7 @@ impl Service {
             "workspace_shm_path": svc.cfg.workspace_shm_path.display().to_string(),
             "workspace_read_only": true,
         });
-        atomic_write(
-            &svc.cfg.service_json_path(),
-            serde_json::to_string_pretty(&service_json)?.as_bytes(),
-        )?;
+        omnimind_daemon_core::write_metrics(&svc.cfg.service_json_path(), &service_json)?;
         let metrics = svc.metrics_json();
         svc.write_metrics(&metrics)?;
         Ok(svc)
@@ -1007,16 +795,19 @@ impl Service {
         if let Err(e) = self.write_metrics(&metrics) {
             self.last_error = Some(format!("metrics: {e}"));
         }
-        let _ = state_put(&self.conn, "cycles_total", &self.cycles_total.to_string(), now_epoch());
-        let _ = state_put(&self.conn, "last_status", &self.status, now_epoch());
+        let _ = omnimind_daemon_core::state_put(&self.conn, "cycles_total", &self.cycles_total.to_string(), now_epoch());
+        let _ = omnimind_daemon_core::state_put(&self.conn, "last_status", &self.status, now_epoch());
         record
     }
 
     /// Finaliza o run e publica as métricas finais.
     pub fn finish(&mut self, final_status: &str) -> Result<(), ServiceError> {
         let ended_at = now_epoch();
-        finish_run(&self.conn, &self.run_id, ended_at, final_status)?;
-        let _ = state_put(&self.conn, "run_status", final_status, ended_at);
+        self.conn.execute(
+            "UPDATE service_runs SET ended_at = ?1, status = ?2 WHERE run_id = ?3",
+            params![ended_at, final_status, self.run_id],
+        )?;
+        let _ = omnimind_daemon_core::state_put(&self.conn, "run_status", final_status, ended_at);
         let mut metrics = self.metrics_json();
         if let Value::Object(map) = &mut metrics {
             map.insert(
@@ -1034,10 +825,7 @@ impl Service {
     }
 
     fn write_metrics(&self, body: &Value) -> Result<(), ServiceError> {
-        atomic_write(
-            &self.cfg.metrics_path(),
-            serde_json::to_string_pretty(body)?.as_bytes(),
-        )?;
+        omnimind_daemon_core::write_metrics(&self.cfg.metrics_path(), body)?;
         Ok(())
     }
 
@@ -1157,7 +945,7 @@ fn enrich_status_from_db(conn: &Connection, doc: &mut Value) {
             "db".into(),
             json!({
                 "path": Value::Null,
-                "journal_mode": state_get(conn, "journal_mode").ok().flatten().or_else(|| journal_mode(conn)),
+                "journal_mode": state_get(conn, "journal_mode").or_else(|| journal_mode(conn)),
                 "tables": {
                     "service_runs": count("service_runs"),
                     "service_metrics": count("service_metrics"),
@@ -1299,7 +1087,119 @@ pub fn status_report(cfg: &ServiceConfig) -> Value {
 
 /// Contagens por tabela (evidência/testes).
 pub fn db_table_counts(path: &Path) -> Result<Vec<(String, i64)>, ServiceError> {
-    Ok(table_counts(path)?)
+    Ok(table_counts(path)?.into_iter().collect())
+}
+
+#[derive(Debug, Clone)]
+pub enum ServiceCommand {
+    Help,
+    Status(ServiceConfig),
+    Run(ServiceConfig),
+}
+
+pub fn parse_args<I, S>(args: I) -> Result<ServiceCommand, ServiceError>
+where
+    I: IntoIterator<Item = S>,
+    S: Into<String>,
+{
+    let mut scanner = ArgScanner::new(args);
+    if scanner.is_help_requested() {
+        return Ok(ServiceCommand::Help);
+    }
+    let mut cfg = ServiceConfig::default();
+    let mut common = CommonArgs::with_defaults(DEFAULT_STATE_DIR);
+
+    while let Some(arg) = scanner.next_arg() {
+        if common.handle(&arg, &mut scanner).map_err(ServiceError::Usage)? {
+            continue;
+        }
+        match arg.as_str() {
+            "--shm-path" => cfg.shm_path = PathBuf::from(scanner.take_value("--shm-path").map_err(ServiceError::Usage)?),
+            "--shm-offset" => cfg.shm_offset = scanner.take_parsed("--shm-offset").map_err(ServiceError::Usage)?,
+            "--shm-max-bytes" => cfg.shm_max_bytes = scanner.take_parsed("--shm-max-bytes").map_err(ServiceError::Usage)?,
+            "--workspace-shm-path" => cfg.workspace_shm_path = PathBuf::from(scanner.take_value("--workspace-shm-path").map_err(ServiceError::Usage)?),
+            "--workspace-max-bytes" => cfg.workspace_max_bytes = scanner.take_parsed("--workspace-max-bytes").map_err(ServiceError::Usage)?,
+            other => return Err(ServiceError::Usage(ArgScanner::unknown_argument(other))),
+        }
+    }
+
+    cfg.state_dir = common.state_dir().to_path_buf();
+    if common.status_mode() {
+        common.check_status_exclusivity(false).map_err(ServiceError::Usage)?;
+        return Ok(ServiceCommand::Status(cfg));
+    }
+    common.resolve_once().map_err(ServiceError::Usage)?;
+    cfg.ticks = common.ticks();
+    cfg.interval_ms = common.interval_ms();
+    cfg.validate()?;
+    Ok(ServiceCommand::Run(cfg))
+}
+
+pub type RunSummary = omnimind_daemon_core::RunSummary<()>;
+
+pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
+    cfg.validate()?;
+    clear_shutdown();
+    omnimind_daemon_core::install_signal_handlers()?;
+    let ticks = cfg.ticks;
+    let interval_ms = cfg.interval_ms;
+
+    let mut svc = Service::start(cfg.clone())?;
+    println!(
+        "[{SERVICE_NAME}] pid={} run={} build={} state_dir={} own_channel={} workspace_channel={} ticks={} interval_ms={}",
+        std::process::id(),
+        svc.run_id,
+        svc.build,
+        svc.cfg.state_dir.display(),
+        svc.cfg.shm_path.display(),
+        svc.cfg.workspace_shm_path.display(),
+        if ticks == 0 { "inf".to_string() } else { ticks.to_string() },
+        interval_ms
+    );
+
+    let mut ran: u64 = 0;
+    loop {
+        let rec = svc.tick();
+        ran += 1;
+        println!(
+            "[{SERVICE_NAME}] cycle={} status={} frame_cycle={} modules={} bytes={} sha256={} verified={} workspace={} dur_ms={:.3}",
+            rec.cycle, rec.status, rec.frame_cycle, rec.module_count,
+            rec.frame_bytes, rec.sha256, rec.verified,
+            rec.workspace_cycle.map(|c| c.to_string()).unwrap_or_else(|| "null".into()),
+            rec.duration_ms
+        );
+        if ticks != 0 && ran >= ticks {
+            break;
+        }
+        if sleep_interruptible(interval_ms) {
+            println!("[{SERVICE_NAME}] sinal recebido: parando após {ran} ciclo(s)");
+            break;
+        }
+    }
+
+    let stopped = shutdown_requested();
+    let final_status = if stopped {
+        "terminated"
+    } else if svc.cycles_failed > 0 {
+        "failed"
+    } else {
+        "completed"
+    };
+    svc.finish(final_status)?;
+
+    Ok(RunSummary {
+        run_id: svc.run_id.clone(),
+        cycles_total: svc.cycles_total,
+        cycles_ok: svc.cycles_ok,
+        cycles_failed: svc.cycles_failed,
+        stopped_by_signal: stopped,
+        run_status: final_status.to_string(),
+        status: if svc.cycles_failed == 0 { "operational" } else { "degraded" }.to_string(),
+        last_error: None,
+        db_path: svc.cfg.db_path(),
+        metrics_path: svc.cfg.metrics_path(),
+        parquet: (),
+    })
 }
 
 /// Ajuda do binário.

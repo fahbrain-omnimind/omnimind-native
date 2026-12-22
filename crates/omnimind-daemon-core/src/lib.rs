@@ -1154,6 +1154,490 @@ pub fn load_signal_window<const N: usize>(
     Ok(complete)
 }
 
+// ---------------------------------------------------------------------------
+// Telemetria compartilhada (MachineView + Parquet JSON)
+// ---------------------------------------------------------------------------
+
+/// Leitura da máquina publicada no domínio (valores brutos do ciclo).
+#[derive(Debug, Clone, Default)]
+pub struct MachineView {
+    pub cores: usize,
+    pub cpu_busy: Option<f64>,
+    pub ram_used_fraction: Option<f64>,
+    pub ram_total_mb: Option<f64>,
+    pub load1: Option<f64>,
+    pub load5: Option<f64>,
+    pub pressure_cpu: Option<f64>,
+    pub pressure_mem: Option<f64>,
+    pub gpu_util_pct: Option<f64>,
+    pub gpu_mem_fraction: Option<f64>,
+    pub gpu_temp_c: Option<f64>,
+    pub gpu_error: Option<String>,
+}
+
+/// Serializa o bloco `"machine"` padrão do `domain_doc` (com suporte a `None` antes do 1º ciclo).
+pub fn machine_doc(
+    view: Option<&MachineView>,
+    warmup_channels: Option<usize>,
+    gpu_note: &str,
+    source: &str,
+) -> Value {
+    json!({
+        "cores": view.map(|m| m.cores),
+        "cpu_busy_fraction": metric_or_null(
+            view.and_then(|m| m.cpu_busy),
+            "fraction_0_1",
+            "/proc/stat (delta busy/total)",
+            Some("sem /proc/stat ou janela sem jiffies"),
+        ),
+        "ram_used_fraction": metric_or_null(
+            view.and_then(|m| m.ram_used_fraction),
+            "fraction_0_1",
+            "/proc/meminfo ((MemTotal-MemAvailable)/MemTotal)",
+            Some("sem /proc/meminfo"),
+        ),
+        "ram_total_mb": metric_or_null(
+            view.and_then(|m| m.ram_total_mb),
+            "mb",
+            "/proc/meminfo:MemTotal",
+            Some("sem /proc/meminfo"),
+        ),
+        "load1": metric_or_null(
+            view.and_then(|m| m.load1),
+            "load",
+            "/proc/loadavg (1 min)",
+            Some("sem /proc/loadavg"),
+        ),
+        "pressure_cpu_some": metric_or_null(
+            view.and_then(|m| m.pressure_cpu),
+            "fraction_0_1",
+            "/proc/pressure/cpu some avg10/100",
+            Some("PSI de CPU indisponível neste kernel"),
+        ),
+        "pressure_mem_some": metric_or_null(
+            view.and_then(|m| m.pressure_mem),
+            "fraction_0_1",
+            "/proc/pressure/memory some avg10/100",
+            Some("PSI de memória indisponível neste kernel"),
+        ),
+        "gpu_utilization_pct": metric_or_null(
+            view.and_then(|m| m.gpu_util_pct),
+            "percent_0_100",
+            "nvidia-smi utilization.gpu",
+            Some("GPU ausente (nvidia-smi indisponível)"),
+        ),
+        "gpu_memory_fraction": metric_or_null(
+            view.and_then(|m| m.gpu_mem_fraction),
+            "fraction_0_1",
+            "nvidia-smi memory.used/memory.total",
+            Some("GPU ausente (nvidia-smi indisponível)"),
+        ),
+        "gpu_temperature_c": metric_or_null(
+            view.and_then(|m| m.gpu_temp_c),
+            "celsius",
+            "nvidia-smi temperature.gpu",
+            Some("GPU ausente (nvidia-smi indisponível)"),
+        ),
+        "gpu_error": view.and_then(|m| m.gpu_error.clone()),
+        "gpu_required": false,
+        "gpu_note": gpu_note,
+        "baseline_warmup_channels": warmup_channels,
+        "source": source,
+    })
+}
+
+/// Serializa o bloco `"parquet"` padrão do `domain_doc`.
+pub fn parquet_doc(
+    lake: &LakeInfo<'_>,
+    verified_roundtrip: Option<bool>,
+    schema_version: &str,
+    source: &str,
+) -> Value {
+    json!({
+        "root": lake.root.display().to_string(),
+        "partitions": lake.partitions,
+        "rows_total": lake.rows,
+        "last_file": lake.last_file.map(|p| p.display().to_string()),
+        "verified_roundtrip": verified_roundtrip,
+        "schema_version": schema_version,
+        "source": source,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Baselines EMA em SQLite (ternary, affect, septenary, vector)
+// ---------------------------------------------------------------------------
+
+fn validate_sql_ident(ident: &str) -> Result<(), DaemonError> {
+    if ident.is_empty() || !ident.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return Err(DaemonError::Usage(format!("identificador SQL inválido: {ident}")));
+    }
+    Ok(())
+}
+
+/// Carrega baselines EMA nomeadas de uma tabela `(key_col, ema, var, samples)`.
+pub fn load_ema_baselines(
+    conn: &Connection,
+    table: &str,
+    key_col: &str,
+    names: &[&str],
+) -> Result<Vec<EmaBaseline>, DaemonError> {
+    validate_sql_ident(table)?;
+    validate_sql_ident(key_col)?;
+    let mut out = vec![EmaBaseline::default(); names.len()];
+    let sql = format!("SELECT {key_col}, ema, var, samples FROM {table}");
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, f64>(1)?,
+            r.get::<_, f64>(2)?,
+            r.get::<_, i64>(3)?,
+        ))
+    })?;
+    for row in rows {
+        let (name, ema, var, samples) = row?;
+        if let Some(idx) = names.iter().position(|&n| n == name) {
+            out[idx] = EmaBaseline {
+                ema,
+                var,
+                samples: samples.max(0) as u64,
+            };
+        }
+    }
+    Ok(out)
+}
+
+/// Persiste baselines EMA nomeadas dentro de uma transação.
+pub fn save_ema_baselines(
+    conn: &Connection,
+    table: &str,
+    key_col: &str,
+    names: &[&str],
+    baselines: &[EmaBaseline],
+    ts: f64,
+) -> Result<(), DaemonError> {
+    validate_sql_ident(table)?;
+    validate_sql_ident(key_col)?;
+    let sql = format!(
+        "INSERT INTO {table} ({key_col}, ema, var, samples, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT({key_col}) DO UPDATE SET ema = excluded.ema, var = excluded.var, samples = excluded.samples, updated_at = excluded.updated_at"
+    );
+    let tx = conn.unchecked_transaction()?;
+    {
+        let mut stmt = tx.prepare(&sql)?;
+        for (name, b) in names.iter().zip(baselines.iter()) {
+            stmt.execute(rusqlite::params![name, b.ema, b.var, b.samples as i64, ts])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Runner genérico dos serviços especialistas
+// ---------------------------------------------------------------------------
+
+/// Resumo padrão de execução (genérico sobre o tipo de `LakeSummary` do serviço).
+#[derive(Debug, Clone)]
+pub struct RunSummary<L> {
+    pub run_id: String,
+    pub cycles_total: u64,
+    pub cycles_ok: u64,
+    pub cycles_failed: u64,
+    pub stopped_by_signal: bool,
+    pub run_status: String,
+    pub status: String,
+    pub last_error: Option<String>,
+    pub db_path: PathBuf,
+    pub metrics_path: PathBuf,
+    pub parquet: L,
+}
+
+/// Metadados mínimos que o loop precisa ler de cada `Outcome`.
+pub struct CycleMeta<'a> {
+    pub cycle: u64,
+    pub status: &'a str,
+    pub reason: Option<&'a str>,
+}
+
+/// Contrato implementado por cada serviço especialista (`ternary`, `affect`, `bayesian`, `consciousness`, `septenary`).
+pub trait SpecialistRuntime {
+    type Config;
+    type State;
+    type Outcome;
+    type Lake;
+    type Error: From<DaemonError> + From<std::io::Error> + std::fmt::Display;
+
+    const SERVICE_NAME: &'static str;
+    const RUN_PREFIX: &'static str;
+    const METRICS_SCHEMA: &'static str;
+    const SCHEMA_SQL: &'static str;
+
+    fn validate(cfg: &Self::Config) -> Result<(), Self::Error>;
+    fn common_cfg(cfg: &Self::Config) -> (u64, u64, &Path);
+    fn init_state(
+        &mut self,
+        conn: &Connection,
+        cfg: &Self::Config,
+    ) -> Result<(Self::State, Self::Lake), Self::Error>;
+    fn log_startup(&self, pid: u32, run_id: &str, build: &str, cfg: &Self::Config);
+    fn run_cycle(
+        &mut self,
+        cfg: &Self::Config,
+        state: &mut Self::State,
+        run_id: &str,
+        cycle: u32,
+    ) -> Result<Self::Outcome, Self::Error>;
+    fn outcome_meta<'a>(&self, outcome: &'a Self::Outcome) -> CycleMeta<'a>;
+    fn store_cycle(
+        &self,
+        conn: &Connection,
+        outcome: &Self::Outcome,
+        ts: f64,
+    ) -> Result<(), Self::Error>;
+    fn after_store_ok(
+        &self,
+        _conn: &Connection,
+        _state: &Self::State,
+        _outcome: &Self::Outcome,
+        _lake: &mut Self::Lake,
+        _ts: f64,
+    ) {
+    }
+    fn domain_doc(
+        &self,
+        outcome: Option<&Self::Outcome>,
+        lake: &Self::Lake,
+        run: Value,
+        reason: Option<&str>,
+        cfg: &Self::Config,
+    ) -> Value;
+    fn run_map(&self, run_id: &str, status: &str, cfg: &Self::Config, cycles: u64) -> Value;
+    fn log_cycle(&self, outcome: &Self::Outcome);
+    fn log_shutdown(&self, run_id: &str, final_status: &str, st: &RunLoopState, lake: &Self::Lake);
+
+    /// Hooks opcionais de integração com `omnimind-bus` (mantém `daemon-core` desacoplado do bus).
+    fn sync_bus(&mut self, _state: &mut Self::State, _doc: &mut Value) -> (Option<f64>, u64) {
+        (None, 0)
+    }
+    fn enrich_final_bus(&self, _state: &Self::State, _doc: &mut Value) {}
+}
+
+/// Executa o ciclo de vida completo de um serviço especialista.
+pub fn run_specialist_loop<R: SpecialistRuntime>(
+    rt: &mut R,
+    cfg: &R::Config,
+    build: &'static str,
+) -> Result<RunSummary<R::Lake>, R::Error> {
+    R::validate(cfg)?;
+    clear_shutdown();
+    install_signal_handlers()?;
+
+    let (ticks, interval_ms, state_dir_ref) = R::common_cfg(cfg);
+    let state_dir = state_dir_ref.to_path_buf();
+    std::fs::create_dir_all(&state_dir)?;
+    let db_path = state_dir.join("state.sqlite");
+    let metrics_path = state_dir.join("metrics.json");
+
+    let conn = init_service_db(&db_path, R::SCHEMA_SQL)?;
+    let (mut state, mut lake) = rt.init_state(&conn, cfg)?;
+    let journal = journal_mode(&conn).unwrap_or_else(|| "unknown".into());
+
+    let run_id = format!(
+        "{}-{:x}-{:x}",
+        R::RUN_PREFIX,
+        (now_epoch() * 1e9) as u64,
+        std::process::id()
+    );
+    let mut st = RunLoopState::new();
+    let started_at = st.started_at;
+    let pid = st.pid;
+    let mut last_outcome: Option<R::Outcome> = None;
+
+    start_run(&conn, &run_id, started_at, build)?;
+    state_put(&conn, "run_id", &run_id, started_at)?;
+    state_put(&conn, "pid", &pid.to_string(), started_at)?;
+    state_put(&conn, "journal_mode", &journal, started_at)?;
+    rt.log_startup(pid, &run_id, build, cfg);
+
+    let meta_db = db_path.clone();
+    let meta = MetricsMeta {
+        service_name: R::SERVICE_NAME,
+        schema_version: R::METRICS_SCHEMA,
+        build,
+        state_dir: &state_dir,
+        db_path: &meta_db,
+    };
+    let build_doc = |status: &str,
+                     total: u64,
+                     ok: u64,
+                     failed: u64,
+                     last_cycle: u64,
+                     last_success: bool,
+                     last_error: Option<&str>,
+                     domain: Value| {
+        metrics_document(
+            &meta,
+            pid,
+            started_at,
+            now_epoch(),
+            status,
+            total,
+            ok,
+            failed,
+            last_cycle,
+            last_success,
+            last_error,
+            domain,
+        )
+    };
+
+    let init_doc = build_doc(
+        "degraded",
+        0,
+        0,
+        0,
+        0,
+        false,
+        Some("starting: nenhum ciclo executado ainda"),
+        rt.domain_doc(
+            None,
+            &lake,
+            rt.run_map(&run_id, "running", cfg, 0),
+            Some("nenhum ciclo executado ainda"),
+            cfg,
+        ),
+    );
+    write_metrics(&metrics_path, &init_doc)?;
+
+    loop {
+        if shutdown_requested() {
+            st.stopped_by_signal = true;
+            break;
+        }
+        let outcome = match rt.run_cycle(cfg, &mut state, &run_id, (st.total + 1) as u32) {
+            Ok(o) => o,
+            Err(err) => {
+                if st.handle_cycle_err(R::SERVICE_NAME, &err, ticks, interval_ms) {
+                    break;
+                }
+                continue;
+            }
+        };
+
+        let m = rt.outcome_meta(&outcome);
+        let cycle_ok = m.status == "operational";
+        let cycle_num = m.cycle;
+        let reason_owned = m.reason.map(str::to_string);
+        let ts = now_epoch();
+        let store_res = rt.store_cycle(&conn, &outcome, ts);
+        let stored = st.record_cycle_and_store(
+            R::SERVICE_NAME,
+            cycle_num,
+            m.status,
+            reason_owned,
+            store_res.as_ref().err().map(|e| e as &dyn std::fmt::Display),
+        );
+        if stored {
+            rt.after_store_ok(&conn, &state, &outcome, &mut lake, ts);
+        }
+
+        let domain = rt.domain_doc(
+            Some(&outcome),
+            &lake,
+            rt.run_map(&run_id, "running", cfg, st.total),
+            rt.outcome_meta(&outcome).reason,
+            cfg,
+        );
+        let mut doc = build_doc(
+            st.status,
+            st.total,
+            st.ok,
+            st.failed,
+            cycle_num,
+            cycle_ok,
+            st.last_error.as_deref(),
+            domain,
+        );
+        let (bus_phi, bus_acked) = rt.sync_bus(&mut state, &mut doc);
+        write_metrics(&metrics_path, &doc)?;
+
+        record_cycle_state(
+            &conn,
+            bus_phi,
+            bus_acked as usize,
+            st.total,
+            st.status,
+            cycle_num,
+            now_epoch(),
+        )?;
+
+        rt.log_cycle(&outcome);
+        last_outcome = Some(outcome);
+
+        if st.should_break_after_tick(ticks, interval_ms) {
+            break;
+        }
+    }
+
+    let ended_at = now_epoch();
+    let final_status = finalize_run_metadata(
+        &conn,
+        &run_id,
+        ended_at,
+        st.failed,
+        st.stopped_by_signal,
+    )?;
+
+    let mut run_val = rt.run_map(&run_id, final_status, cfg, st.total);
+    if let Value::Object(map) = &mut run_val {
+        map.insert("stopped_by_signal".into(), json!(st.stopped_by_signal));
+        map.insert("ended_at".into(), json!(ended_at));
+    }
+    let domain = rt.domain_doc(
+        last_outcome.as_ref(),
+        &lake,
+        run_val,
+        st.last_error.as_deref(),
+        cfg,
+    );
+    let (last_cycle, last_ok) = last_outcome
+        .as_ref()
+        .map(|o| {
+            let m = rt.outcome_meta(o);
+            (m.cycle, m.status == "operational")
+        })
+        .unwrap_or((0, false));
+    let mut doc = build_doc(
+        st.status,
+        st.total,
+        st.ok,
+        st.failed,
+        last_cycle,
+        last_ok,
+        st.last_error.as_deref(),
+        domain,
+    );
+    rt.enrich_final_bus(&state, &mut doc);
+    write_metrics(&metrics_path, &doc)?;
+    rt.log_shutdown(&run_id, final_status, &st, &lake);
+
+    Ok(RunSummary {
+        run_id,
+        cycles_total: st.total,
+        cycles_ok: st.ok,
+        cycles_failed: st.failed,
+        stopped_by_signal: st.stopped_by_signal,
+        run_status: final_status.to_string(),
+        status: st.status.to_string(),
+        last_error: st.last_error,
+        db_path,
+        metrics_path,
+        parquet: lake,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
