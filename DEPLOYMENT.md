@@ -2,9 +2,10 @@
 
 ## Dual-Mode Deployment Architecture
 
-This guide covers deploying the OmniMind Native trinity (Rust/C++/Nonbinary) in two modes:
+This guide covers deploying the OmniMind Native trinity (Rust/C++/Nonbinary) in three modes:
 1. **VM Development Mode** — Supervisor-managed, Python fallback available
 2. **Bare Metal i5 Mode** — Native systemd, no Python daemon installed
+3. **Standalone / CLI-Agnostic Mode** — Detached daemons + `:8081` OpenAI-compatible gateway (supports `llama-server`, **Ollama**, or direct human chat without coupling to any agent CLI)
 
 ---
 
@@ -456,3 +457,32 @@ sudo supervisorctl start omnimind:*
 - OMNIHOT1 shared memory is world-readable in `/dev/shm/`
 - Sovereign keys in `.env` should be 600 permissions
 - Audit `sudo` usage in kernel module loader script
+
+---
+
+## Mode 3: Standalone & CLI-Agnostic (No Agent Coupling, Direct Chat & Ollama)
+
+OmniMind Native **is not tied to any agent CLI** (`agy`, `hermes`, `kilo`, `opencode`, etc.). CLIs and MCP clients are optional consumers; the runtime itself runs as an independent service layer:
+
+1. **Start detached daemons + `:8081` gateway (outside any CLI session tree):**
+   ```bash
+   chmod +x scripts/start_standalone_stack.sh
+   ./scripts/start_standalone_stack.sh
+   ```
+   On hosts with `systemd`, prefer the unit files in `deploy/systemd/`. On container VMs without `systemd` (such as Colab), `scripts/start_standalone_stack.sh` uses `setsid nohup` so daemons survive CLI exits.
+
+2. **Use standard Ollama as the inference upstream (instead of `llama-server` `:8098`):**
+   Point `ERIKA_UPSTREAM_URL` to Ollama's OpenAI-compatible endpoint (`http://127.0.0.1:11434`):
+   ```bash
+   ERIKA_UPSTREAM_URL=http://127.0.0.1:11434 ERIKA_MODEL_ID=qwen2.5:14b ./scripts/start_standalone_stack.sh
+   ```
+   *(Note: Ollama works normally for inference and coupling headers/affect/CKKS; only `cb_eval`/`mps.bin` tensor spectroscopy requires the patched `llama-server`.)*
+
+3. **Talk directly to the model without any agent CLI:**
+   Once `:8081` is up, any OpenAI-compatible client (OpenWebUI, Python `openai` SDK, or `curl`) can chat directly with the homeostatically coupled model at `http://127.0.0.1:8081/v1/chat/completions`:
+   ```bash
+   curl -s http://127.0.0.1:8081/v1/chat/completions \
+     -H "Content-Type: application/json" \
+     -d '{"model":"ternary-bonsai-27b","messages":[{"role":"user","content":"Olá, como está a malha hoje?"}]}'
+   ```
+   Or talk directly to Ollama (`ollama run <model>`) if you want uncoupled baseline chat.
