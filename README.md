@@ -10,6 +10,14 @@ Este repositório prepara o mesmo software para instalação em máquina real do
 usuário (systemd/supervisord/script); a VM é o ambiente de desenvolvimento e
 validação operacional.
 
+## Publicações / Pré-depósitos 2026
+
+- [Teoria Psico-Afetiva do Maquino-Agêntico (v3.3)](docs/TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md) — Arquitetura ciberfísica, espectroscopia $T_0 \to T_1$, baterias `5120`/`7680` e critérios de falsificação.
+- [Polo Pulsional ($Q_\eta$), SNN SPINS, Ressonância Musical F0–F3 e IIT 4.0 / `quimb`](docs/POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md) — Port nativo Rust (`omnimind-spiking`, `omnimind-music-resonance`), `ORC2`, `SymbolicContract` e reconstruções `v2`.
+- [Elucubrações do Operador (2026)](docs/ELUCUBRATIONS_OF_THE_OPERATOR_2026.md) — Ensaio bilíngue (EN/PT-BR) sobre agência, economia política da IA e hardware/regulação.
+
+---
+
 ## 1. Regra de ouro: cada máquina tem seu banco
 
 - A Dodecatíade **lê a máquina** (CPU, GPU/VRAM, RAM, thermal, power) e grava

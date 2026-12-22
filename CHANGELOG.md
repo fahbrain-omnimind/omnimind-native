@@ -15,7 +15,7 @@ released under [Apache-2.0](LICENSE).
 
 ### Fixed
 - Post-battery Rust & DB hardening (`C1`–`C10`, `C16`): canonical `epsilon` + `DESIRE_HISTORY_CAP=1024`, `PhiScale` in `MetabolicGovernor`, `TopologyPhiProxy`, `DlDunkerCycleSummary` provenance, `dominant_panksepp` separation + idempotent SQLite migration, `C10` CKKS fail-open alert, `--mps-bin` env fallback, and `over_refusal` citation filter.
-- Sanitized `/home/fahbrain/` paths in `docs/LEGAL_PRECEDENCE_EVIDENCE_2025_2026.md` and `docs/TOOL_EXPERIMENTS_EVIDENCE_2025_2026.md`, plus path-traversal validation in `v2` scripts.
+- Sanitized local home-directory paths in `docs/LEGAL_PRECEDENCE_EVIDENCE_2025_2026.md` and `docs/TOOL_EXPERIMENTS_EVIDENCE_2025_2026.md`, plus path-traversal validation in `v2` scripts.
 
 ### Earlier [Unreleased] Notes
 - Bilingual documentation index: `docs/README.md` (public guides plus an explicit
