@@ -25,6 +25,30 @@
 //! ```
 
 
+/// Limite máximo de histórico mantido em memória por `DesireEngine`.
+pub const DESIRE_HISTORY_CAP: usize = 1024;
+
+/// Operador canônico de desejo: `alpha = lack (+ somatic_heat*0.3)`,
+/// `beta = 1 - potential`, `gamma = 1 - explored_fraction`. Todos em `[0, 1]`; `floor > 0`.
+pub fn compute_epsilon_canonical(
+    lack: f64,
+    potential: f64,
+    explored_fraction: f64,
+    somatic_heat: f64,
+    floor: f64,
+) -> f64 {
+    let l = if lack.is_finite() { lack.clamp(0.0, 1.0) } else { 0.0 };
+    let h = if somatic_heat.is_finite() { somatic_heat.clamp(0.0, 1.0) } else { 0.0 };
+    let p = if potential.is_finite() { potential.clamp(0.0, 1.0) } else { 0.0 };
+    let e = if explored_fraction.is_finite() { explored_fraction.clamp(0.0, 1.0) } else { 0.0 };
+    let fl = if floor.is_finite() { floor.clamp(0.0, 1.0) } else { 0.01 };
+
+    let alpha = (l + h * 0.3).min(1.0);
+    let beta = (1.0 - p).clamp(0.0, 1.0);
+    let gamma = (1.0 - e).clamp(0.0, 1.0);
+    (alpha * beta * gamma).max(fl)
+}
+
 #[derive(Debug, Clone)]
 pub struct DesireHistoryEntry {
     pub alpha: f64,
@@ -87,11 +111,29 @@ impl DesireEngine {
 
         // gamma — Entropia de exploração (0..1)
         let total = total_possible_states.max(1) as f64;
-        let explored = explored_states as f64;
-        let gamma = 1.0 - (explored / total);
+        let explored = explored_states.max(0) as f64;
+        let explored_fraction = (explored / total).clamp(0.0, 1.0);
+        let gamma = (1.0 - explored_fraction).clamp(0.0, 1.0);
 
-        let epsilon = alpha * beta * gamma;
+        let potential = if !current_phi.is_finite()
+            || !self.max_phi.is_finite()
+            || self.max_phi <= 1e-12
+        {
+            1.0
+        } else {
+            (current_phi / self.max_phi).clamp(0.0, 1.0)
+        };
+        let epsilon = compute_epsilon_canonical(
+            self.lack_of_being,
+            potential,
+            explored_fraction,
+            somatic_heat,
+            0.01,
+        );
 
+        if self.history.len() >= DESIRE_HISTORY_CAP {
+            self.history.remove(0);
+        }
         self.history.push(DesireHistoryEntry {
             alpha,
             beta,
@@ -124,5 +166,29 @@ impl DesireEngine {
     pub fn reset(&mut self) {
         self.lack_of_being = 0.5;
         self.history.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn canonical_epsilon_respects_floor_and_clamping() {
+        let eps_floor = compute_epsilon_canonical(0.0, 0.0, 1.0, 0.0, 0.01);
+        assert!((eps_floor - 0.01).abs() < 1e-12);
+
+        let eps_nan = compute_epsilon_canonical(f64::NAN, 0.5, 0.2, 0.1, 0.01);
+        assert!(eps_nan.is_finite() && eps_nan >= 0.01);
+    }
+
+    #[test]
+    fn desire_engine_caps_history_at_1024() {
+        let mut engine = DesireEngine::new(1.0);
+        for _ in 0..(DESIRE_HISTORY_CAP + 50) {
+            let eps = engine.calculate_epsilon_desire(0.4, 3, 10, 0.2);
+            assert!(eps.is_finite() && eps >= 0.01);
+        }
+        assert_eq!(engine.history_len(), DESIRE_HISTORY_CAP);
     }
 }

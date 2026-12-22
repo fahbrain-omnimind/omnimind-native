@@ -31,6 +31,9 @@ pub struct DlDunkerCycleSummary {
     pub natural_period_tau: f64,
     pub regime_decision: String,
     pub recommended_stance: ClosedLoopStance,
+    pub stance_basis: String,
+    pub xi_source: String,
+    pub modulation_components: serde_json::Value,
 }
 
 /// Advances a canonical second-order system `tau^2 * y'' + 2*xi*tau * y' + y = u_target`
@@ -173,20 +176,27 @@ pub fn evaluate_closed_loop(
         weights: vec![0.4, 0.3, 0.3],
         bounds: vec![(0.0, 0.0); 3],
     };
-    let mut recommended_stance = matass_normalize(&dm)
+    let (mut recommended_stance, mut stance_basis) = matass_normalize(&dm)
         .and_then(|nm| matass_topsis(&nm))
-        .map(|top| match top.ranking.first().copied().unwrap_or(1) {
-            0 => ClosedLoopStance::ExplorePlay,
-            1 => ClosedLoopStance::WitnessAudit,
-            _ => ClosedLoopStance::ConsolidateDamp,
+        .map(|top| {
+            let stance = match top.ranking.first().copied().unwrap_or(1) {
+                0 => ClosedLoopStance::ExplorePlay,
+                1 => ClosedLoopStance::WitnessAudit,
+                _ => ClosedLoopStance::ConsolidateDamp,
+            };
+            (stance, "topsis_mcda".to_string())
         })
-        .unwrap_or(ClosedLoopStance::WitnessAudit);
+        .unwrap_or((
+            ClosedLoopStance::WitnessAudit,
+            "fallback_witness_audit".to_string(),
+        ));
 
     // Statistical gate: prevent ExplorePlay when DecisionGate explicitly rejects/blocks.
     if recommended_stance == ClosedLoopStance::ExplorePlay
         && (regime_decision == "Reject" || regime_decision == "Blocked")
     {
         recommended_stance = ClosedLoopStance::WitnessAudit;
+        stance_basis = "topsis_overridden_by_regime_gate".to_string();
     }
 
     // 4. Second-order damping ratio (xi) and natural period (tau) from Dunker + stance:
@@ -222,6 +232,14 @@ pub fn evaluate_closed_loop(
         Err(_) => (false, 0.0),
     };
 
+    let xi_source = "second_order_dunker_stance".to_string();
+    let modulation_components = serde_json::json!({
+        "play_sublimation": m.play_sublimation,
+        "heavy_damping": m.heavy_damping,
+        "curiosity_boost": m.curiosity_boost,
+        "witness_boost": m.witness_boost,
+    });
+
     DlDunkerCycleSummary {
         dunker,
         jacobian_stable,
@@ -230,6 +248,9 @@ pub fn evaluate_closed_loop(
         natural_period_tau,
         regime_decision,
         recommended_stance,
+        stance_basis,
+        xi_source,
+        modulation_components,
     }
 }
 
@@ -279,6 +300,16 @@ mod tests {
         assert!((-0.03..=0.03).contains(&du_low) && (-0.03..=0.03).contains(&du_high));
         assert!((-0.10..=0.10).contains(&dxi_low) && (-0.10..=0.10).contains(&dxi_high));
         assert!(du_low > du_high);
-        assert!(dxi_high > dxi_low);
+        assert!(dxi_low < dxi_high);
+    }
+
+    #[test]
+    fn closed_loop_populates_c6_provenance_fields() {
+        let hist = vec![0.50, 0.52, 0.51, 0.53, 0.65, 0.68, 0.70, 0.72];
+        let summary = evaluate_closed_loop(0.45, 0.72, 0.68, 0.80, 0, &hist);
+        assert!(!summary.stance_basis.is_empty());
+        assert_eq!(summary.xi_source, "second_order_dunker_stance");
+        assert!(summary.modulation_components.get("play_sublimation").is_some());
+        assert!(summary.modulation_components.get("heavy_damping").is_some());
     }
 }

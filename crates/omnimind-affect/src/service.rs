@@ -368,6 +368,8 @@ CREATE TABLE IF NOT EXISTS affect_cycles (
     soler_zero INTEGER NOT NULL,
     soler_pos INTEGER NOT NULL,
     panksepp_syndrome INTEGER NOT NULL,
+    dominant_panksepp TEXT,
+    dominant_source TEXT,
     faulty_systems INTEGER NOT NULL,
     frame28_norm REAL NOT NULL,
     frame28_entropy REAL NOT NULL,
@@ -555,6 +557,10 @@ pub struct CycleOutcome {
     pub zscores: [f64; BASAL_COUNT],
     /// Sistemas de Panksepp (nome, intensidade, z máximo, fault).
     pub panksepp: Vec<(String, Option<f64>, f64, bool)>,
+    /// Sistema Panksepp dominante por intensidade (`dominant_panksepp`, separado de `panksepp_syndrome`).
+    pub dominant_panksepp: String,
+    /// Origem da seleção do sistema Panksepp dominante (`"max_intensity"`).
+    pub dominant_source: String,
     /// Sistema localizado pelo Hamming `[7,4,3]` (0-based).
     pub faulty_system: Option<usize>,
     /// `AffectFrame28` normalizado.
@@ -579,6 +585,37 @@ pub struct CycleOutcome {
     pub machine: MachineView,
     /// Baselines inicializadas neste ciclo.
     pub baseline_warmup: usize,
+}
+
+/// Classifica o sistema Panksepp dominante por maior intensidade medida,
+/// separado de `panksepp_syndrome` (código de falha Hamming `[7,4,3]`).
+pub fn classify_panksepp(panksepp: &[(String, Option<f64>, f64, bool)]) -> (String, &'static str) {
+    let best = panksepp
+        .iter()
+        .filter_map(|(name, intensity, _, _)| {
+            intensity
+                .filter(|v| v.is_finite())
+                .map(|v| (name.as_str(), v))
+        })
+        .max_by(|a, b| a.1.total_cmp(&b.1));
+    match best {
+        Some((name, _)) => (name.to_string(), "max_intensity"),
+        None => ("NONE".to_string(), "max_intensity"),
+    }
+}
+
+fn ensure_dominant_panksepp_columns(conn: &Connection) -> Result<(), ServiceError> {
+    let mut stmt = conn.prepare("PRAGMA table_info(affect_cycles)")?;
+    let cols: Vec<String> = stmt
+        .query_map([], |r| r.get::<_, String>(1))?
+        .collect::<Result<Vec<_>, _>>()?;
+    if !cols.iter().any(|c| c == "dominant_panksepp") {
+        conn.execute("ALTER TABLE affect_cycles ADD COLUMN dominant_panksepp TEXT", [])?;
+    }
+    if !cols.iter().any(|c| c == "dominant_source") {
+        conn.execute("ALTER TABLE affect_cycles ADD COLUMN dominant_source TEXT", [])?;
+    }
+    Ok(())
 }
 
 #[allow(dead_code)]
@@ -724,6 +761,7 @@ fn run_cycle_with_bus_phi(
         panksepp.push((spec.name.to_string(), intensity, z_abs_max, fault));
     }
     let (panksepp_syndrome, faulty_system) = diagnose_panksepp_7(&faults);
+    let (dominant_panksepp, dominant_source) = classify_panksepp(&panksepp);
     let faulty_systems = faults.iter().filter(|&&f| f).count();
     let ecc_selfcheck_ok = diagnose_panksepp_7(&[false; PANKSEPP_COUNT]).0 == 0;
 
@@ -941,6 +979,8 @@ fn run_cycle_with_bus_phi(
         intensities,
         zscores,
         panksepp,
+        dominant_panksepp,
+        dominant_source: dominant_source.to_string(),
         faulty_system,
         frame28,
         membrane_norm,
@@ -955,16 +995,17 @@ fn run_cycle_with_bus_phi(
 }
 
 fn store_cycle(conn: &Connection, outcome: &CycleOutcome, ts: f64) -> Result<(), ServiceError> {
+    ensure_dominant_panksepp_columns(conn)?;
     let s = &outcome.snap;
     conn.execute(
         "INSERT INTO affect_cycles (
             run_id, cycle, ts, status, channels_seen, basal_neg, basal_zero, basal_pos,
-            soler_neg, soler_zero, soler_pos, panksepp_syndrome, faulty_systems,
-            frame28_norm, frame28_entropy, membrane_norm, roundtrip_fidelity, kleene_ok,
+            soler_neg, soler_zero, soler_pos, panksepp_syndrome, dominant_panksepp, dominant_source,
+            faulty_systems, frame28_norm, frame28_entropy, membrane_norm, roundtrip_fidelity, kleene_ok,
             tryte_sum, basal_trits, soler_trits, header_trits, frame28_json, panksepp_json,
             duration_ms, parquet_path, reason
          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                   ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)",
+                   ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29)",
         rusqlite::params![
             s.run_id,
             s.cycle as i64,
@@ -978,6 +1019,8 @@ fn store_cycle(conn: &Connection, outcome: &CycleOutcome, ts: f64) -> Result<(),
             s.soler_zero as i64,
             s.soler_pos as i64,
             s.panksepp_syndrome as i64,
+            outcome.dominant_panksepp,
+            outcome.dominant_source,
             s.faulty_systems as i64,
             s.frame28_norm,
             s.frame28_entropy,
@@ -1208,6 +1251,8 @@ fn domain_doc(
         },
         "panksepp": {
             "syndrome": syndrome,
+            "dominant_panksepp": outcome.map(|o| o.dominant_panksepp.as_str()),
+            "dominant_source": outcome.map(|o| o.dominant_source.as_str()),
             "faulty_system": outcome.and_then(|o| o.faulty_system),
             "faulty_systems": faulty,
             "fault_sigma": cfg.fault_sigma,
@@ -1851,5 +1896,25 @@ mod tests {
         assert_eq!(counts, [2, 1, 3]);
         assert!((trit_entropy(&trits) - 1.459_147_9).abs() < 1e-6);
         assert_eq!(trits_string(&trits), "+0-++-");
+    }
+
+    #[test]
+    fn classify_panksepp_separates_dominant_from_syndrome_and_migrates_db() {
+        let systems = vec![
+            ("SEEKING".to_string(), Some(0.25), 0.1, false),
+            ("RAGE".to_string(), Some(0.82), 2.5, true),
+            ("FEAR".to_string(), None, 0.0, false),
+        ];
+        let (dom, src) = classify_panksepp(&systems);
+        assert_eq!(dom, "RAGE");
+        assert_eq!(src, "max_intensity");
+
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE affect_cycles (run_id TEXT NOT NULL, cycle INTEGER NOT NULL, panksepp_syndrome INTEGER NOT NULL);",
+        )
+        .unwrap();
+        ensure_dominant_panksepp_columns(&conn).unwrap();
+        ensure_dominant_panksepp_columns(&conn).unwrap();
     }
 }
