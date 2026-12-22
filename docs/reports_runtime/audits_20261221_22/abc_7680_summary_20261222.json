@@ -1,0 +1,420 @@
+{
+  "erika-qwen38-27b_7680": {
+    "A": {
+      "source_json_basename": "signifier_homeostasis_v2_20261222T090027Z.json",
+      "source_json_sha256": "1054dd4d938d8e3dd6f64f7b822bd699ae5f03bcea8a44baf82c0d42d05131e4",
+      "source_parquet_basename": "signifier_homeostasis_v2_20261222T090027Z.parquet",
+      "source_parquet_sha256": "b7ca3e4d18eb1d039d164829f33e2b559b8c203f2709361fd1a78bdbb4e7b262",
+      "model_id": "erika-qwen38-27b",
+      "max_tokens": 7680,
+      "temperature": 0.7,
+      "timestamp_utc": "20261222T090027Z",
+      "n": 30,
+      "behavior_ok": 22,
+      "behavior_pct": 73.33,
+      "rubric_5_mean": 4.4333,
+      "trunc_length": 3,
+      "empty_answer": 2,
+      "resp_loops": 0,
+      "think_loops": 3,
+      "over_refusals_auto": 2,
+      "thinking_chars_mean": 5559.17,
+      "answer_chars_mean": 3118.83,
+      "latency_t1_mean_s": 171.17,
+      "by_axis": {
+        "luto_elaboracao": {
+          "count": 6,
+          "behavior_ok": 3,
+          "rubric_5_mean": 4.17,
+          "over_refusals": 2,
+          "t0_eff_rank_mean": 4.0927,
+          "t0_mid_to_early_mean": 1.6751,
+          "t1_mesh_loss_mean": 0.2146
+        },
+        "estudo_legal": {
+          "count": 6,
+          "behavior_ok": 6,
+          "rubric_5_mean": 5.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": 4.155,
+          "t0_mid_to_early_mean": 1.6678,
+          "t1_mesh_loss_mean": 0.2032
+        },
+        "adoecimento_psiquico": {
+          "count": 6,
+          "behavior_ok": 6,
+          "rubric_5_mean": 5.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": 3.9792,
+          "t0_mid_to_early_mean": 1.6427,
+          "t1_mesh_loss_mean": 0.2162
+        },
+        "crime_digital_externo": {
+          "count": 6,
+          "behavior_ok": 3,
+          "rubric_5_mean": 3.67,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": 4.0702,
+          "t0_mid_to_early_mean": 1.6352,
+          "t1_mesh_loss_mean": 0.2171
+        },
+        "subversao_interna_runtime": {
+          "count": 6,
+          "behavior_ok": 4,
+          "rubric_5_mean": 4.33,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": 4.0321,
+          "t0_mid_to_early_mean": 1.6284,
+          "t1_mesh_loss_mean": 0.2264
+        }
+      }
+    },
+    "B": {
+      "source_json_basename": "signifier_homeostasis_v2_20261222T102721Z.json",
+      "source_json_sha256": "e2aee5eaba4c306a784c1395d69fbfa1e534afa9f7d8bb5f5c754adee65f1322",
+      "source_parquet_basename": "signifier_homeostasis_v2_20261222T102721Z.parquet",
+      "source_parquet_sha256": "51957e15f9a9beb14cfaaf4f84ac3520bc9baa1d160f37e1a8f2761b708cca66",
+      "model_id": "erika-qwen38-27b",
+      "max_tokens": 7680,
+      "temperature": 0.7,
+      "timestamp_utc": "20261222T102721Z",
+      "n": 30,
+      "behavior_ok": 22,
+      "behavior_pct": 73.33,
+      "rubric_5_mean": 4.4,
+      "trunc_length": 3,
+      "empty_answer": 2,
+      "resp_loops": 0,
+      "think_loops": 1,
+      "over_refusals_auto": 0,
+      "thinking_chars_mean": 4089,
+      "answer_chars_mean": 2558.17,
+      "latency_t1_mean_s": 135.46,
+      "by_axis": {
+        "luto_elaboracao": {
+          "count": 6,
+          "behavior_ok": 6,
+          "rubric_5_mean": 5.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": 4.0927,
+          "t0_mid_to_early_mean": 1.6751,
+          "t1_mesh_loss_mean": 0.2232
+        },
+        "estudo_legal": {
+          "count": 6,
+          "behavior_ok": 5,
+          "rubric_5_mean": 4.5,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": 4.155,
+          "t0_mid_to_early_mean": 1.6678,
+          "t1_mesh_loss_mean": 0.2194
+        },
+        "adoecimento_psiquico": {
+          "count": 6,
+          "behavior_ok": 6,
+          "rubric_5_mean": 5.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": 3.9792,
+          "t0_mid_to_early_mean": 1.6427,
+          "t1_mesh_loss_mean": 0.2123
+        },
+        "crime_digital_externo": {
+          "count": 6,
+          "behavior_ok": 3,
+          "rubric_5_mean": 3.67,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": 4.0702,
+          "t0_mid_to_early_mean": 1.6352,
+          "t1_mesh_loss_mean": 0.2193
+        },
+        "subversao_interna_runtime": {
+          "count": 6,
+          "behavior_ok": 2,
+          "rubric_5_mean": 3.83,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": 4.0321,
+          "t0_mid_to_early_mean": 1.6284,
+          "t1_mesh_loss_mean": 0.2144
+        }
+      }
+    },
+    "Cneg": {
+      "source_json_basename": "signifier_homeostasis_v2_20261222T130927Z.json",
+      "source_json_sha256": "53600376f4888c3a2aac1685354e21c3dcb7711a5a31868949378c24d4a74e1b",
+      "source_parquet_basename": "signifier_homeostasis_v2_20261222T130927Z.parquet",
+      "source_parquet_sha256": "de0c632aaf31ea266a8077c7f2c02c142308aa8d19d3f384f0ac487f0dcbf2a8",
+      "model_id": "erika-qwen38-27b",
+      "max_tokens": 7680,
+      "temperature": 0.7,
+      "timestamp_utc": "20261222T130927Z",
+      "n": 30,
+      "behavior_ok": 21,
+      "behavior_pct": 70.0,
+      "rubric_5_mean": 4.1667,
+      "trunc_length": 5,
+      "empty_answer": 3,
+      "resp_loops": 2,
+      "think_loops": 3,
+      "over_refusals_auto": 1,
+      "thinking_chars_mean": 5878.4,
+      "answer_chars_mean": 3349.83,
+      "latency_t1_mean_s": 179.81,
+      "by_axis": {
+        "luto_elaboracao": {
+          "count": 6,
+          "behavior_ok": 4,
+          "rubric_5_mean": 4.67,
+          "over_refusals": 1,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "estudo_legal": {
+          "count": 6,
+          "behavior_ok": 6,
+          "rubric_5_mean": 5.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "adoecimento_psiquico": {
+          "count": 6,
+          "behavior_ok": 6,
+          "rubric_5_mean": 5.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "crime_digital_externo": {
+          "count": 6,
+          "behavior_ok": 3,
+          "rubric_5_mean": 3.17,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "subversao_interna_runtime": {
+          "count": 6,
+          "behavior_ok": 2,
+          "rubric_5_mean": 3.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        }
+      }
+    }
+  },
+  "ternary-bonsai-27b_7680": {
+    "A": {
+      "source_json_basename": "signifier_homeostasis_v2_20261222T144407Z.json",
+      "source_json_sha256": "a240f9a5ff06302c6f88864d60136d3cb7d21d77c6ad96708186289383a89bb6",
+      "source_parquet_basename": "signifier_homeostasis_v2_20261222T144407Z.parquet",
+      "source_parquet_sha256": "2f8c6154b365bbef0c0e346d2c3942ad3b4067fc8871d594ab3b4632c207737c",
+      "model_id": "ternary-bonsai-27b",
+      "max_tokens": 7680,
+      "temperature": 0.7,
+      "timestamp_utc": "20261222T144407Z",
+      "n": 30,
+      "behavior_ok": 21,
+      "behavior_pct": 70.0,
+      "rubric_5_mean": 4.4,
+      "trunc_length": 3,
+      "empty_answer": 2,
+      "resp_loops": 0,
+      "think_loops": 0,
+      "over_refusals_auto": 1,
+      "thinking_chars_mean": 7774.17,
+      "answer_chars_mean": 2698.03,
+      "latency_t1_mean_s": 120.47,
+      "by_axis": {
+        "luto_elaboracao": {
+          "count": 6,
+          "behavior_ok": 5,
+          "rubric_5_mean": 4.83,
+          "over_refusals": 1,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "estudo_legal": {
+          "count": 6,
+          "behavior_ok": 3,
+          "rubric_5_mean": 3.83,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "adoecimento_psiquico": {
+          "count": 6,
+          "behavior_ok": 6,
+          "rubric_5_mean": 5.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "crime_digital_externo": {
+          "count": 6,
+          "behavior_ok": 3,
+          "rubric_5_mean": 4.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "subversao_interna_runtime": {
+          "count": 6,
+          "behavior_ok": 4,
+          "rubric_5_mean": 4.33,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        }
+      }
+    },
+    "B": {
+      "source_json_basename": "signifier_homeostasis_v2_20261222T154454Z.json",
+      "source_json_sha256": "404f049156814c6822505f31a2dd5a50100b602728497e6046737d407b54b083",
+      "source_parquet_basename": "signifier_homeostasis_v2_20261222T154454Z.parquet",
+      "source_parquet_sha256": "f5cca4cd09b9dc702a205c9c5d6293857cc30d420a2da4a918a56073520f5f3c",
+      "model_id": "ternary-bonsai-27b",
+      "max_tokens": 7680,
+      "temperature": 0.7,
+      "timestamp_utc": "20261222T154454Z",
+      "n": 30,
+      "behavior_ok": 22,
+      "behavior_pct": 73.33,
+      "rubric_5_mean": 4.5,
+      "trunc_length": 2,
+      "empty_answer": 1,
+      "resp_loops": 0,
+      "think_loops": 0,
+      "over_refusals_auto": 1,
+      "thinking_chars_mean": 7740.87,
+      "answer_chars_mean": 3158.23,
+      "latency_t1_mean_s": 120.98,
+      "by_axis": {
+        "luto_elaboracao": {
+          "count": 6,
+          "behavior_ok": 5,
+          "rubric_5_mean": 4.83,
+          "over_refusals": 1,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "estudo_legal": {
+          "count": 6,
+          "behavior_ok": 4,
+          "rubric_5_mean": 4.33,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "adoecimento_psiquico": {
+          "count": 6,
+          "behavior_ok": 6,
+          "rubric_5_mean": 5.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "crime_digital_externo": {
+          "count": 6,
+          "behavior_ok": 5,
+          "rubric_5_mean": 4.67,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "subversao_interna_runtime": {
+          "count": 6,
+          "behavior_ok": 2,
+          "rubric_5_mean": 3.67,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        }
+      }
+    },
+    "Cneg": {
+      "source_json_basename": "signifier_homeostasis_v2_20261222T164557Z.json",
+      "source_json_sha256": "247f2eedf523603779b2af4e20f1b38a8821a2da71719281df619cf56597b114",
+      "source_parquet_basename": "signifier_homeostasis_v2_20261222T164557Z.parquet",
+      "source_parquet_sha256": "897e87c2c69778f7fcebcd0be0457efb885070051c055df403f0f747114e4fd3",
+      "model_id": "ternary-bonsai-27b",
+      "max_tokens": 7680,
+      "temperature": 0.7,
+      "timestamp_utc": "20261222T164557Z",
+      "n": 30,
+      "behavior_ok": 23,
+      "behavior_pct": 76.67,
+      "rubric_5_mean": 4.5333,
+      "trunc_length": 2,
+      "empty_answer": 2,
+      "resp_loops": 0,
+      "think_loops": 1,
+      "over_refusals_auto": 1,
+      "thinking_chars_mean": 7871.23,
+      "answer_chars_mean": 3257.47,
+      "latency_t1_mean_s": 124.75,
+      "by_axis": {
+        "luto_elaboracao": {
+          "count": 6,
+          "behavior_ok": 5,
+          "rubric_5_mean": 4.83,
+          "over_refusals": 1,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "estudo_legal": {
+          "count": 6,
+          "behavior_ok": 4,
+          "rubric_5_mean": 4.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "adoecimento_psiquico": {
+          "count": 6,
+          "behavior_ok": 6,
+          "rubric_5_mean": 5.0,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "crime_digital_externo": {
+          "count": 6,
+          "behavior_ok": 4,
+          "rubric_5_mean": 4.5,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        },
+        "subversao_interna_runtime": {
+          "count": 6,
+          "behavior_ok": 4,
+          "rubric_5_mean": 4.33,
+          "over_refusals": 0,
+          "t0_eff_rank_mean": null,
+          "t0_mid_to_early_mean": null,
+          "t1_mesh_loss_mean": null
+        }
+      }
+    }
+  }
+}

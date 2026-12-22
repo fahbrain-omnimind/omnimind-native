@@ -77,3 +77,12 @@ coverage/
 htmlcov/
 research_output.json
 docs/*_crosswalk.json
+
+# Raw unsanitized evaluation batteries and runtime staging (keep only sanitized summaries in docs/reports_runtime/)
+ab_coupled_v2/
+ab_sham_v2/
+abc_bonsai_*/
+abc_gemma_*/
+abc_erika_*/
+audits/
+runtime_config/
