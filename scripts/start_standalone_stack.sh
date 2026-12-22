@@ -13,7 +13,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export OMNIMIND_RUN_ROOT="${OMNIMIND_RUN_ROOT:-/tmp/omnimind/run}"
 export OMNIMIND_COUPLE_SPIKING_BOUNDED="${OMNIMIND_COUPLE_SPIKING_BOUNDED:-1}"
-export ERIKA_UPSTREAM_URL="${ERIKA_UPSTREAM_URL:-http://127.0.0.1:8098}"
+export ERIKA_UPSTREAM_URL="${ERIKA_UPSTREAM_URL:-http://127.0.0.1:8098}" # NOSONAR: loopback IPC
 export ERIKA_MODEL_ID="${ERIKA_MODEL_ID:-ternary-bonsai-27b}"
 export ERIKA_HOST="${ERIKA_HOST:-127.0.0.1}"
 export ERIKA_PORT="${ERIKA_PORT:-8081}"
@@ -25,12 +25,12 @@ mkdir -p "$OMNIMIND_RUN_ROOT" "$LOG_DIR"
 
 for svc in workspace affect kernel-core mesh admissibility consciousness iit bayesian shadow integration-loop; do
   exe="${BIN_DIR}/omnimind-${svc}-service"
-  if [ -x "$exe" ] && ! pgrep -f "${exe}" >/dev/null; then
+  if [[ -x "$exe" ]] && ! pgrep -f "${exe}" >/dev/null; then
     setsid nohup "$exe" --interval-ms 2000 </dev/null >"${LOG_DIR}/${svc}.log" 2>&1 &
   fi
 done
 
-if [ -x "${BIN_DIR}/omnimind-gemelo-daemon" ] && ! pgrep -f "${BIN_DIR}/[o]mnimind-gemelo-daemon" >/dev/null; then
+if [[ -x "${BIN_DIR}/omnimind-gemelo-daemon" ]] && ! pgrep -f "${BIN_DIR}/[o]mnimind-gemelo-daemon" >/dev/null; then
   setsid nohup "${BIN_DIR}/omnimind-gemelo-daemon" \
     --mode observer \
     --project-root "$REPO_ROOT" \
@@ -49,4 +49,4 @@ if ! pgrep -f "[u]vicorn server.erika_server:app" >/dev/null; then
     </dev/null >"${LOG_DIR}/erika_server.log" 2>&1 &
 fi
 
-echo "OmniMind standalone stack started (OMNIMIND_RUN_ROOT=${OMNIMIND_RUN_ROOT}, upstream=${ERIKA_UPSTREAM_URL}, gateway=http://${ERIKA_HOST}:${ERIKA_PORT}/v1)."
+echo "OmniMind standalone stack started (OMNIMIND_RUN_ROOT=${OMNIMIND_RUN_ROOT}, upstream=${ERIKA_UPSTREAM_URL}, gateway=${ERIKA_HOST}:${ERIKA_PORT}/v1)."

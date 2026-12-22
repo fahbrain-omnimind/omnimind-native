@@ -94,7 +94,17 @@ def main():
         "H0_granger": run_h0_granger(rng),
     }
 
-    out_path = Path(args.out)
+    def _safe_out_path(raw: str) -> Path:
+        candidate = Path(raw).resolve()
+        allowed_roots = (
+            (Path(__file__).resolve().parent.parent / "docs" / "reports_runtime").resolve(),
+            Path("/tmp").resolve(),
+        )
+        if not any(candidate.is_relative_to(root) for root in allowed_roots):
+            raise ValueError(f"Refusing output path outside allowed directories: {candidate}")
+        return candidate
+
+    out_path = _safe_out_path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
     sha = hashlib.sha256(out_path.read_bytes()).hexdigest()
