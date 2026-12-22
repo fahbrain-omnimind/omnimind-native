@@ -495,6 +495,7 @@ def health() -> dict[str, Any]:
         "upstream": UPSTREAM or None,
         "machine": mt.evaluate(),
         "machine_tier": mt.tier_for_vram((mt.read_gpu() or {}).get("vram_total_gb")),
+        "backup": hc.read_backup_alert(Path(os.getenv("OMNIMIND_RUN_ROOT", str(hc.DEFAULT_RUN_ROOT)))),
     }
 
 

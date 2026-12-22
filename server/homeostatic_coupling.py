@@ -216,6 +216,27 @@ _DODECA_LIVE_KEYS = (
 )
 
 
+def read_backup_alert(run_root: Path | None = None, max_age_s: float = 3600.0) -> dict[str, Any]:
+    """Le o status do ultimo backup e sinaliza falha ou atraso > max_age_s."""
+    root = run_root or DEFAULT_RUN_ROOT
+    data = _read_json(root / "backup_alert.json")
+    if not isinstance(data, dict):
+        return {"present": False, "ok": False, "stale": True, "age_s": None, "status": "missing", "detail": "backup_alert.json absent"}
+    ts = _as_float(data.get("ts"))
+    age_s = round(max(0.0, time.time() - ts), 1) if ts is not None else None
+    ok = bool(data.get("ok"))
+    stale = age_s is None or age_s > max_age_s
+    status = "ok" if (ok and not stale) else ("alert_failed" if not ok else "alert_stale")
+    return {
+        "present": True,
+        "ok": ok,
+        "stale": stale,
+        "age_s": age_s,
+        "status": status,
+        "detail": str(data.get("detail") or ""),
+    }
+
+
 def _read_dodecatiad_live(root: Path) -> dict[str, Any] | None:
     """Le o snapshot vivo da Dodecatiade do servidor (fail-open)."""
     raw = _read_json(root / "integration-loop" / "federation" / "dodecatiad_live.json")
@@ -898,6 +919,8 @@ def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
         if "unconscious_influence" in couple_info:
             headers["X-OmniMind-Unconscious-Influence"] = f"{float(couple_info['unconscious_influence']):.6f}"
             headers["X-OmniMind-Unconscious-Ciphertexts"] = str(int(couple_info.get("unconscious_ciphertexts", 0)))
+    bkp = read_backup_alert()
+    headers["X-OmniMind-Backup-Status"] = str(bkp.get("status") or "missing")
     return headers
 
 
