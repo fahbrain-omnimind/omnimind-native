@@ -143,13 +143,10 @@ def main():
     }
 
     def _safe_out_path(raw: str) -> Path:
+        allowed_root = (Path(__file__).resolve().parent.parent / "docs" / "reports_runtime").resolve()
         candidate = Path(raw).resolve()
-        allowed_roots = (
-            (Path(__file__).resolve().parent.parent / "docs" / "reports_runtime").resolve(),
-            Path("/tmp").resolve(),
-        )
-        if not any(candidate.is_relative_to(root) for root in allowed_roots):
-            raise ValueError(f"Refusing output path outside allowed directories: {candidate}")
+        if not candidate.is_relative_to(allowed_root):
+            raise ValueError(f"Refusing output path outside allowed directory {allowed_root}: {candidate}")
         return candidate
 
     out_path = _safe_out_path(args.out)
