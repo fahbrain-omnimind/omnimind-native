@@ -354,7 +354,8 @@ def _extract_sia_telemetry(analysis: Any) -> dict[str, Any]:
     sia = getattr(analysis, "sia", None)
     if sia is None:
         return {"available": False}
-    cut = getattr(sia, "cut", None)
+    partition = getattr(sia, "partition", None)
+    cut = getattr(sia, "cut", None) or partition
     cause = getattr(sia, "cause", None)
     effect = getattr(sia, "effect", None)
     return {
@@ -363,7 +364,7 @@ def _extract_sia_telemetry(analysis: Any) -> dict[str, Any]:
         "cut": str(cut) if cut is not None else None,
         "cause_state": str(getattr(cause, "state", cause)) if cause is not None else None,
         "effect_state": str(getattr(effect, "state", effect)) if effect is not None else None,
-        "partition": str(getattr(sia, "partition", None)) if getattr(sia, "partition", None) is not None else None,
+        "partition": str(partition) if partition is not None else None,
     }
 
 
