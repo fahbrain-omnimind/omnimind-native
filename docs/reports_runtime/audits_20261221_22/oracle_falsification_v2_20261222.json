@@ -1,0 +1,23 @@
+{
+  "schema": "oracle_falsification_v2",
+  "timestamp_utc": "2026-12-22T18:57:40Z",
+  "seed": 20261222,
+  "H0_ceremonial": {
+    "runs": 50,
+    "shots": 512,
+    "d_composite": 0.62,
+    "p_target": 0.62,
+    "max_drift": 0.044062,
+    "mean_drift": 0.014492,
+    "exceed_2_58_sigma_count": 0,
+    "verdict": "H0_not_rejected_within_shot_noise"
+  },
+  "H0_granger": {
+    "n_permutations": 1000,
+    "n_samples": 140,
+    "consistency_real": 1.0,
+    "null_mean": 1.0,
+    "permutation_p_value": 1.0,
+    "verdict": "H0_not_rejected_for_single_edge_fidelity"
+  }
+}

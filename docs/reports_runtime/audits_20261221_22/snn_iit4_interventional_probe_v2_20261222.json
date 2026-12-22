@@ -1,0 +1,85 @@
+{
+  "schema": "snn_iit4_interventional_probe_v2",
+  "timestamp_utc": "2026-12-22T18:57:46Z",
+  "pyphi_version": "2.0.0rc5.dev74+ga01f8e9e",
+  "seed": 20261222,
+  "trials_per_state": 16,
+  "results": {
+    "DemoSpinsVagusAdapter": [
+      {
+        "regime": "baseline",
+        "adapter": "DemoSpinsVagusAdapter",
+        "tpm_coverage": 1.0,
+        "phi_s": 0.0,
+        "big_phi": 1.554217,
+        "distinctions_count": 6,
+        "relations_count": 18
+      },
+      {
+        "regime": "habituated",
+        "adapter": "DemoSpinsVagusAdapter",
+        "tpm_coverage": 0.9688,
+        "phi_s": 0.011927,
+        "big_phi": 25.557774,
+        "distinctions_count": 13,
+        "relations_count": 3075
+      },
+      {
+        "regime": "sensitized_sos",
+        "adapter": "DemoSpinsVagusAdapter",
+        "tpm_coverage": 1.0,
+        "phi_s": 0.0,
+        "big_phi": 4.896542,
+        "distinctions_count": 10,
+        "relations_count": 323
+      },
+      {
+        "regime": "conditioned",
+        "adapter": "DemoSpinsVagusAdapter",
+        "tpm_coverage": 0.4375,
+        "phi_s": 0.0,
+        "big_phi": 13.765994,
+        "distinctions_count": 12,
+        "relations_count": 3075
+      }
+    ],
+    "KilomboBridgeAdapter": [
+      {
+        "regime": "baseline",
+        "adapter": "KilomboBridgeAdapter",
+        "tpm_coverage": 1.0,
+        "phi_s": 0.0,
+        "big_phi": 15.145669,
+        "distinctions_count": 13,
+        "relations_count": 2231
+      },
+      {
+        "regime": "habituated",
+        "adapter": "KilomboBridgeAdapter",
+        "tpm_coverage": 1.0,
+        "phi_s": 0.0,
+        "big_phi": 112.956665,
+        "distinctions_count": 17,
+        "relations_count": 10794
+      },
+      {
+        "regime": "sensitized_sos",
+        "adapter": "KilomboBridgeAdapter",
+        "tpm_coverage": 1.0,
+        "phi_s": 0.0,
+        "big_phi": 3.251064,
+        "distinctions_count": 10,
+        "relations_count": 259
+      },
+      {
+        "regime": "conditioned",
+        "adapter": "KilomboBridgeAdapter",
+        "tpm_coverage": 1.0,
+        "phi_s": 0.0,
+        "big_phi": 64.451647,
+        "distinctions_count": 20,
+        "relations_count": 21480
+      }
+    ]
+  }
+}

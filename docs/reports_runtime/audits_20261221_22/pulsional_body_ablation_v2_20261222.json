@@ -1,0 +1,37 @@
+{
+  "schema": "pulsional_body_ablation_v2",
+  "timestamp_utc": "2026-12-22T18:57:15Z",
+  "seed": 20261222,
+  "episodes": 50,
+  "horizon_steps": 80,
+  "perturbation_window": [
+    20,
+    34
+  ],
+  "recovery_window": [
+    35,
+    79
+  ],
+  "q_eta_weights": {
+    "rapl": 0.4,
+    "thermal": 0.2,
+    "pressure": 0.2,
+    "nociceptive": 0.2
+  },
+  "baseline": {
+    "violations_mean": 0.14,
+    "violations_std": 0.5349,
+    "peak_q_eta_mean": 0.6005,
+    "mean_q_eta": 0.2429,
+    "recovery_steps_in_band_mean": 41.68,
+    "knot_activation_rate": 1.0
+  },
+  "coupled": {
+    "violations_mean": 0,
+    "violations_std": 0.0,
+    "peak_q_eta_mean": 0.5138,
+    "mean_q_eta": 0.1411,
+    "recovery_steps_in_band_mean": 45,
+    "knot_activation_rate": 1.0
+  }
+}
