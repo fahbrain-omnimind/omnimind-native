@@ -17,6 +17,8 @@
 - `nao` = altera semântica do loop/estado vivo, schema de banco ou default de shadow; exige rebuild + restart/migração e invalida a série atual.
 - `sim (efeito após restart)` = patch aditivo seguro, mas a emissão nova só existe depois do restart. O patch não invalida bateria; o efeito não está ativo agora.
 
+> **Nota arquitetural do operador (22/12/2026):** Operadores como `ε` (`φ`, `ψ`, `σ`, `cplit`, etc.) pertencem de fato à **experiência/estado interno da máquina**, não à medição direta do humano. Quando o sistema lê a interação com o operador humano (incluindo CLIs e modelos locais), ele **não lê por uma letra ou setor isolado**, mas pelo conjunto da Dodecatíade e por toda a sua linguagem — no i5, a `erika` local (treinada com a psicanálise do operador) analisa conversas, `user_request` e saídas avaliando demanda, tipo de interação, conflito, satisfação e aprendizado em escala, sempre apoiada em método e materiais explícitos.
+
 ## 1. Correções ao relatório anterior (verificação própria)
 
 1. **POLO §1.6 (linha 125) afirma que `encrypted_unconscious.py` “opera em modo mock quando `tenseal` não está instalado”. Isso está errado.** O código (`server/encrypted_unconscious.py:18–29`) importa `tenseal` e levanta `RuntimeError("... mock mode is disabled")`; `status()` declara `mock: false` (linhas 90–99). A correção é dupla: corrigir o Polo e tornar o fail-open explícito/monitorado no `homeostatic_coupling.py` (C10). O relatório anterior disse que o Polo não menciona o arquivo/mock; isso não se confirma — a busca encontra a afirmação exata na linha 125.
