@@ -302,7 +302,7 @@ def _snapshot_state(
         "mesh_blocks": _read_mesh_blocks(run_root),
         "kernel_core": _read_latest_row(run_root / "kernel-core/state.sqlite", "SELECT cycle, key, value FROM service_metrics WHERE key='maat' ORDER BY rowid DESC LIMIT 1"),
         "integration_loop": _read_latest_row(run_root / "integration-loop/state.sqlite", "SELECT cycle, phi, sigma, maat_balance, digital_freedom FROM loop_cycles ORDER BY rowid DESC LIMIT 1"),
-        "affect": _read_latest_row(run_root / "affect/state.sqlite", "SELECT cycle, frame28_norm, tryte_sum, panksepp_syndrome FROM affect_cycles ORDER BY rowid DESC LIMIT 1"),
+        "affect": _read_latest_row(run_root / "affect/state.sqlite", "SELECT cycle, frame28_norm, tryte_sum, panksepp_syndrome, dominant_panksepp, latent_panksepp, latent_z_max, polyphonic_axis FROM affect_cycles ORDER BY rowid DESC LIMIT 1"),
         "consciousness": _read_latest_row(run_root / "consciousness/state.sqlite", "SELECT cycle, phi_nats, coherence_full, meaning_density FROM consciousness_cycles ORDER BY rowid DESC LIMIT 1"),
         "bayesian": _read_latest_row(run_root / "bayesian/state.sqlite", "SELECT cycle, elbo, phi_star_nats FROM bayesian_cycles ORDER BY rowid DESC LIMIT 1"),
         "iit": _read_latest_row(run_root / "iit/state.sqlite", "SELECT cycle, phi_star, mi_full FROM iit_cycles ORDER BY rowid DESC LIMIT 1"),
