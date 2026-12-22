@@ -34,6 +34,7 @@ pub mod quantum_bridge;
 pub mod freud10d;
 pub mod tensor_sketch;
 pub mod transatlantic;
+pub mod tifinagh_tis;
 pub mod kernel;
 pub mod engines_service;
 pub mod runtime_root;
