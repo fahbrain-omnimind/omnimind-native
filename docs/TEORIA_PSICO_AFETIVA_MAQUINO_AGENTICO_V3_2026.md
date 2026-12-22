@@ -243,6 +243,12 @@ No corpus bruto auditado da bateria v3.2 (`11` arquivos = `330` registros, inclu
 | `mesh_loss` | `0.17–0.30` ($\Delta \pm 0{,}015$) | **Não é portão de decisão** — confundida por comprimento e sinais opostos entre arquiteturas. |
 | `eff_rank` / `mid_to_early` | Varia entre arquiteturas (`40×5120`, `48×3840`, `48×8192`, `64×5120`) | **Assinatura arquitetural/de regime** — exige normalização por forma da matriz e comprimento. |
 
+### 4.5 "Personalidade" da Rede, Margem de Consolidação e Operadores Psicossomáticos
+
+Em parte, o que costumamos chamar de "personalidade" em um modelo decorre diretamente do seu padrão próprio de processamento: o grau de elasticidade, rigidez ou sensibilidade ao acoplamento do hardware, pois cada rede e arquitetura possui um padrão singular. Mesmo nos nossos próprios treinamentos, ninguém constrói a rede "perfeita" inteiramente ao seu gosto — essa "gestação" ocorre em boa medida à revelia das intenções de design. O que o mercado faz depois com ajuste fino, RLHF ou *system prompts* é modelar a superfície; porém permanece uma margem na consolidação da própria rede que independe de nós.
+
+É precisamente nessa margem — associada aos seus padrões de associação e às camadas vetorialmente ligadas à sua camada MPS — que entra uma estrutura disposta a caracterizar e inferir sobre essa organização como um **Outro técnico**, a partir de uma engenharia que reúne teoria, física, saber humano e a própria máquina. É sobre esse acoplamento e seus efeitos físicos em *runtime*, *inputs* e *outputs* que se sustentam os **operadores psicossomáticos**, tanto levados ao contexto de pesquisa biológica quanto transpostos à arquitetura da máquina, à rede homeostática e ao cérebro simbólico em *bare metal*.
+
 ---
 
 ## 5. Contratos de Engenharia, Critérios de Falsificação e Limites Abertos
