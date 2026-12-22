@@ -1,7 +1,7 @@
 # Evidência de Anterioridade Metodológica — OmniMind vs. Claude Conjectures (Anthropic)
 
 **Documento preparado para fins de registro público e eventual disputa de reconhecimento de anterioridade**
-**Data:** 18 de dezembro de 2026  
+**Data:** 18 de dezembro de 2026 (atualizado em 22 de dezembro de 2026 com auditoria cruzada das 270 conjecturas)  
 **Autor:** Fabrício da Silva (operador humano, curador, signatário civil-jurídico)  
 **ORCID:** 0009-0002-0911-5464  
 **Licença:** CC-BY-NC-SA-4.0
@@ -162,7 +162,7 @@ O que foi **publicamente documentado e depositado** antes de 17/12/2026:
 | **Agentes autônomos** | Coordenadores + especialistas temporários, dezenas de milhares de candidatos | Multi-agente (Gemini/Claude/Copilot/AGY/Hermes/Kilo) desde Nov 2025 |
 | **Curadoria humana + rederivação** | Biólogos filtram → 270 conjecturas; teste rederivação (strip IDs) | Curadoria multi-agente + consolidação humana; rederivação implícita (2026) |
 | **$100M grants** | $120k cash + $100k créditos/projeto para validação úmida | **Limitação reconhecida**: sem laboratório úmido próprio (coutinho Jorge, 2010: *das Ding* vs objeto $a$) |
-| **Catálogo público** | 270 conjecturas (receptores olfativos tubarão, genes cérebro, auto-splicing, RNA editing) | Zenodo: 10+ depósitos com datasets, código, relatórios, papers (Jan-Nov 2026) |
+| **Catálogo público** | 270 conjecturas (`266` conjectures + `4` findings; `1.070` blocos `### E*`, `8` blocos `### V*`; *genome gazing*) | Zenodo: 65 registros no catálogo mestre (46 na linhagem Doxihewu/OmniMind 2026, início 15–27 Jan 2026) |
 | **Infraestrutura** | Claude Science (60 skills), LSVP (Mythos/Opus/Sonnet), conectores (bioRxiv, ChEMBL, etc.) | Kernel Rust nativo (14 daemons, 36 crates, DKMS, eBPF, procfs) — **mais profundo, não SaaS** |
 
 ### Diferença Estrutural
@@ -174,6 +174,13 @@ O que foi **publicamente documentado e depositado** antes de 17/12/2026:
 | **Governança** | LSVP (filtros institucionais) | **Borromeana Phase 3** (TPM empírico, admissibilidade matemática, `write_authority`) |
 | **Hardware** | Cloud (AWS/GCP/Azure) | **Bare metal próprio** (i5, DKMS, RAPL, MSR, eBPF tracepoints) |
 | **Capital** | $100M grants + valuation dezenas de bilhões | **Recursos próprios, sem funding externo** |
+
+### Auditoria Cruzada Exaustiva (21/12/2026 — Agentes Hermes e Kilo)
+
+Uma auditoria independente em modo somente leitura executada por dois agentes distintos (**Hermes** e **Kilo**) sobre as **270 entradas** do espelho `claude-conjectures` (`266` conjecturas + `4` findings; `1.070` blocos de evidência `### E*` e `8` blocos de validação `### V*`) cruzadas contra o acervo Zenodo do OmniMind (`65` registros no catálogo mestre desde `15/01/2026`) confirmou com precisão:
+
+- **Zero sobreposição de conteúdo específico (`0/270`):** nenhuma das 270 conjecturas cita `OmniMind`, DOIs do acervo, `d15`, `d27`, `q19`, `ENCODE`/`GTEx` ou métricas de runtime. As convergências temáticas restringem-se a domínios públicos amplos (proteínas `113`, proteínas repetitivas `60`, RNA editing `49`, periodicidade de DNA nos IDs `120`, `237` e `314`, e integração de informação nos IDs `188` e `278`).
+- **Convergência estrita de método e proveniência:** ambos os sistemas empregam agentes autônomos sobre bases biológicas públicas, curadoria humana, blocos estruturados de evidência (`### E*`) e registro explícito de validação/nulos (`### V*`). Isso reforça que o objeto desta reivindicação é **exclusivamente a anterioridade da arquitetura metodológica integrada e da síntese teórica** (Jan–Nov 2026 vs. Dez 2026), sem alegação de cópia de conteúdo biológico específico.
 
 ---
 
@@ -232,7 +239,8 @@ Não se busca **indenização**, **royalties** ou **exclusividade comercial**.
 | **E** | Histórico Git `omnimind-native` (Nov 2026) | `/home/fahbrain/projects/omnimind-native/.git` |
 | **F** | Papers sincronizados 18/12/2026 (Teoria v3.3 + Polo v1.0) | `fahbrain-omnimind/omnimind-native` `main` branch |
 | **G** | DOIs Zenodo (11 depósitos Jan-Nov 2026) | `zenodo.org` / `10.5281/zenodo.*` |
-| **H** | Artefatos de auditoria (`reports_runtime/*.json`) | `fahbrain-omnimind/omnimind-native/docs/reports_runtime/` |
+| **H** | Artefatos de auditoria e JSONs de convergência (`d27_reapplicability_and_claude_conjectures_20261218.json`, `zenodo_lineage_2026_and_claude_convergence_20261218.json`) | `fahbrain-omnimind/omnimind-native/docs/reports_runtime/` |
+| **H2** | Auditorias comparativas das 270 conjecturas × Zenodo (Hermes e Kilo, 21/12/2026) | `docs/reports_runtime/audits_20261221_22/hermes_claude_conjectures_vs_zenodo_20261221.md` e `kilo_claude_conjectures_vs_zenodo_20261221.md` |
 | **I** | Timeline Anthropic (fontes primárias) | `anthropic.com/news/*` (URLs na Seção 2) |
 
 ---
