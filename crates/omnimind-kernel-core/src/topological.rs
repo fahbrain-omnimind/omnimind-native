@@ -80,21 +80,39 @@ pub struct PhiCalculator {
     complex: SimplicialComplex,
 }
 
+/// Topological proxy output (`betti_1 / betti_0`) — explicitly labeled as a structural
+/// topology proxy rather than IIT 4.0 Φ.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologyPhiProxy {
+    pub value: f64,
+    pub provenance: &'static str,
+    pub uses_state: bool,
+}
+
 impl PhiCalculator {
     pub fn new(complex: SimplicialComplex) -> Self {
         Self { complex }
     }
 
-    /// Compute Φ from complex topology
-    pub fn compute_phi(&self, _state: &DVector<f64>) -> f64 {
+    /// Compute topological Φ proxy (`betti_1 / betti_0`) with explicit provenance.
+    /// Does not consume `_state` and is not an IIT 4.0 Φ calculation.
+    pub fn compute_topology_proxy_phi(&self, _state: &DVector<f64>) -> TopologyPhiProxy {
         let (betti_0, betti_1) = self.complex.betti_numbers();
-        // Simplified Φ: integration measure from topology
         let integration = if betti_0 > 0 {
             betti_1 as f64 / betti_0 as f64
         } else {
             0.0
         };
-        (integration * PHI_IIT_NATS15_SCALE).clamp(0.0, PHI_NATS_ABSOLUTE_CEILING)
+        TopologyPhiProxy {
+            value: (integration * PHI_IIT_NATS15_SCALE).clamp(0.0, PHI_NATS_ABSOLUTE_CEILING),
+            provenance: "topological_betti_proxy_not_iit",
+            uses_state: false,
+        }
+    }
+
+    /// Compute Φ proxy from complex topology (delegates to `compute_topology_proxy_phi`).
+    pub fn compute_phi(&self, state: &DVector<f64>) -> f64 {
+        self.compute_topology_proxy_phi(state).value
     }
 }
 
@@ -263,6 +281,24 @@ mod tests {
         let state = DVector::from_vec(vec![0.5; 1024]);
         let phi = calc.compute_phi(&state);
         assert!(phi >= 0.0);
+    }
+
+    #[test]
+    fn test_topology_proxy_phi_provenance() {
+        let mut complex = SimplicialComplex::new();
+        complex.add_vertex(DVector::from_vec(vec![1.0]));
+        complex.add_vertex(DVector::from_vec(vec![2.0]));
+        complex.add_vertex(DVector::from_vec(vec![3.0]));
+        complex.add_simplex(vec![0, 1]);
+        complex.add_simplex(vec![1, 2]);
+        complex.add_simplex(vec![0, 2]);
+        let calc = PhiCalculator::new(complex);
+        let a = calc.compute_topology_proxy_phi(&DVector::from_vec(vec![0.1, -0.2]));
+        let b = calc.compute_topology_proxy_phi(&DVector::from_vec(vec![9.0, 1.0]));
+        assert_eq!(a.value, b.value);
+        assert_eq!(a.provenance, "topological_betti_proxy_not_iit");
+        assert!(!a.uses_state);
+        assert_eq!(a.value, calc.compute_phi(&DVector::from_vec(vec![0.1, -0.2])));
     }
 
     #[test]

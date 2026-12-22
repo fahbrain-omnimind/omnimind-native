@@ -512,10 +512,10 @@ pub struct IntegrationLoopConfig {
     /// Candidate kernel_basal_pulse JSON paths (freshest-read order, parity
     /// with `_read_resumed_basal_pulse`: /run ramfs → runtime_config → /tmp).
     pub basal_pulse_paths: Vec<PathBuf>,
-    /// Opt-in ablation gate (`OMNIMIND_COUPLE_SPIKING_BOUNDED=1`): when true,
-    /// feeds bounded `spiking_shadow` (`q_eta`) and `music_f3_shadow`
-    /// (`resonance_score`, `alpha`) modulation into `u_target` and `effective_xi`.
-    /// Default `false` preserves strict read-only shadow parity.
+    /// Bounded coupling gate (`OMNIMIND_COUPLE_SPIKING_BOUNDED`, default `true` since 2026-12-21;
+    /// see `POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md` §5.6): feeds bounded `spiking_shadow` (`q_eta`)
+    /// and `music_f3_shadow` (`resonance_score`, `alpha`) modulation into `u_target` and `effective_xi`.
+    /// Set `0` or `false` for strict read-only shadow parity.
     pub couple_spiking_bounded: bool,
     /// Optional CLI/agent execution mode for operational freedom coupling.
     pub agent_mode: Option<crate::operational_freedom::AgentExecutionMode>,
