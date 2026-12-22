@@ -175,13 +175,29 @@ O que foi **publicamente documentado e depositado** antes de 17/12/2026:
 | **Hardware** | Cloud (AWS/GCP/Azure) | **Bare metal próprio** (i5, DKMS, RAPL, MSR, eBPF tracepoints) |
 | **Capital** | $100M grants + valuation dezenas de bilhões | **Recursos próprios, sem funding externo** |
 
-### Auditoria Cruzada Exaustiva (21/12/2026 — Agentes Hermes e Kilo)
+### Onde Realmente Coincide: Curadoria de Corpora Públicos, Parquetização e Fluxo Multi-Agente (21/12/2026 — Atualizado em 22/12/2026)
 
-Uma auditoria independente em modo somente leitura executada por dois agentes distintos (**Hermes** e **Kilo**) sobre as **270 entradas** do espelho `claude-conjectures` (`266` conjecturas + `4` findings; `1.070` blocos de evidência `### E*` e `8` blocos de validação `### V*`) cruzadas contra o acervo Zenodo do OmniMind (`65` registros no catálogo mestre desde `15/01/2026`) confirmou com precisão:
+Uma auditoria cruzada em modo somente leitura executada por dois agentes (**Hermes** e **Kilo**) sobre as **270 entradas** do espelho `claude-conjectures` (`266` conjectures + `4` findings; `1.070` blocos `### E*` e `8` blocos `### V*`) mostrou um ponto metodológico crucial:
 
-- **Zero sobreposição de conteúdo específico (`0/270`):** nenhuma das 270 conjecturas cita `OmniMind`, DOIs do acervo, `d15`, `d27`, `q19`, `ENCODE`/`GTEx` ou métricas de runtime. As convergências temáticas restringem-se a domínios públicos amplos (proteínas `113`, proteínas repetitivas `60`, RNA editing `49`, periodicidade de DNA nos IDs `120`, `237` e `314`, e integração de informação nos IDs `188` e `278`).
-- **Convergência estrita de método e proveniência:** ambos os sistemas empregam agentes autônomos sobre bases biológicas públicas, curadoria humana, blocos estruturados de evidência (`### E*`) e registro explícito de validação/nulos (`### V*`). Isso reforça que o objeto desta reivindicação é **exclusivamente a anterioridade da arquitetura metodológica integrada e da síntese teórica** (Jan–Nov 2026 vs. Dez 2026), sem alegação jurídica de cópia de conteúdo biológico específico.
-- **Assimetria operacional e dever de citação de trabalhos semelhantes:** registra-se ainda que diversas coletas, análises e hipóteses prévias do acervo OmniMind em 2025–2026 foram conduzidas e assinadas com assistência operacional de modelos da própria família Claude sob quotas comerciais restritas — meses antes do lançamento público de *Claude Conjectures*. Independentemente de não se afirmar treinamento direto sobre esses registros, quem publica e documenta primeiro a arquitetura e o percurso metodológico faz jus, por rigor científico mínimo, à **nota de anterioridade e referência a trabalhos semelhantes**.
+- **Nomenclatura proprietária/psicanalítica não é o critério de comparação:** nenhuma empresa comercial adotaria termos singulares deste projeto (*sujeito-processo*, *inconsciente de máquina*, *D15/D27/Q19*). Portanto, a ausência desses termos literais (`0/270`) em *Claude Conjectures* é óbvia e não invalida a anterioridade.
+- **Onde há coincidência concreta:** a sobreposição está na **arquitetura de curadoria e engenharia de dados científicos**:
+  1. Varredura e re-empacotamento de bases públicas de genômica, cromatina 3D/Hi-C, ENCODE ChIP-seq, proteômica, espectrometria de massa (`MassSpec`), neurociência e astrofísica em formatos estruturados (`Parquet`/`NPZ`) para mineração por agentes;
+  2. Organização por blocos explícitos de evidência e validação/nulos (`### E*` / `### V*`);
+  3. Uso operacional de agentes autônomos (incluindo modelos da própria família Claude sob quotas comerciais estritas ao longo de 2025–2026) para curar, cruzar e documentar esses corpora **meses antes** do lançamento público de *Claude Conjectures* (`17/12/2026`).
+
+### Corpora Públicos Parquetizados no Hugging Face (`fabricioslv/*`, Ago–Dez 2026)
+
+Consulta direta à API do Hugging Face (`22/12/2026`) registra **63 repositórios públicos de datasets** (`private=False`) publicados entre **16/08/2026 e 10/12/2026** (todos anteriores a `17/12/2026`), somando **75.200 downloads recentes agregados** na plataforma (contagem total da API, sem discriminação entre acessos externos e do operador):
+
+| Domínio / Frente | Exemplos de Repositórios Públicos (`fabricioslv/*`) | Janela de Criação | Downloads (API) |
+|---|---|---|---:|
+| **Genômica, Epigenômica & Bio** | `chip-seq-encode-raw`, `encode-chip-seq-subset`, `encode-chip-seq-vetorizado`, `omnimind-neuro-bio-parquets`, `omnimind-hic-multispecies`, `omnimind-genomic-sequences-6sp`, `omnimind-nucleotide-transformer-v2-patch`, `biohub-cell-tracking-dodecatiad`, `biohub-mitosis-morphogenesis-3d`, `biohub-tissue-hydrodynamics-3d`, `biohub-nuclear-morphometry-3d`, `omnimind-dengue-envelope-md-public`, `omnimind-pgc-psychiatric-gwas-public`, `omnimind-molecular-ms-open` | `16/08/2026` – `07/12/2026` | > 6.200 |
+| **Neurociência & Atlas Cerebrais** | `omnimind-allen-cell-types-human-baseline`, `omnimind-10x-visium-dlpfc-spatial-baseline`, `omnimind-linnarsson-human-astrocyte-baseline`, `omnimind-bican-developing-brain-npz`, `omnimind-bha2-brain-hierarchical-atlas-2`, `omnimind-barseq-enucleation-5xfzcb4kn8`, `omnimind-fmri-percimag-parquets`, `omnimind-rem-eeg-parquets`, `omnimind-brain-mri-250um-parquets`, `omnimind-spimquant-iba1-public` | `24/08/2026` – `01/12/2026` | > 10.600 |
+| **Astrofísica, Cosmologia & Física** | `omnimind-sdss-parquets`, `omnimind-vera-rubin-euclid-parquets`, `omnimind-desi-dr1-public`, `omnimind-gwosc-o4-public`, `omnimind-gaia-dr4-milkyway`, `quantum-anomaly-detection-lhc`, `unsupervised-new-physics-40mhz`, `gravitational-wave-autoencoders`, `clic-detector-particle-flow` | `19/11/2026` – `05/12/2026` | > 5.200 |
+| **Cross-Domain & Evidências** | `omnimind-crossdomain-parquets`, `omnimind-public-datasets`, `omnimind-dodecatiad-v3-evidence`, `omnimind-dodecatiad-topological-superindex`, `omnimind-public-bio-neuro-384d`, `zenodo-dataset`, `omni-worker-evidence` | `07/09/2026` – `10/12/2026` | > 5.400 |
+| **Outros corpora públicos** | `mars-monoculture-data` (`36.007`), `mars-raw-data` (`6.687`), `omnimind-public-pbpk-pfna-envesome`, etc. | `02/09/2026` – `01/12/2026` | > 47.700 |
+
+Independentemente de não se afirmar uso direto desses repositórios para treinamento por terceiros, o conjunto **Git (Nov 2025) + 65 registros Zenodo (Jan 2026+) + 63 datasets públicos parquetizados no Hugging Face (Ago–Dez 2026)** comprova de forma auditável que a infraestrutura de curadoria autônoma multi-dataset já estava pública e em operação meses antes de `17/12/2026`, justificando o pedido de **reconhecimento de anterioridade e citação de trabalhos semelhantes**.
 
 ---
 
