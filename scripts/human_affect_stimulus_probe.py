@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -95,13 +96,27 @@ def main() -> None:
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--seed", type=int, default=1337)
     parser.add_argument(
+        "--run-root",
+        default=os.environ.get(
+            "OMNIMIND_RUN_ROOT",
+            str(Path.home() / ".local" / "share" / "omnimind" / "run"),
+        ),
+    )
+    parser.add_argument(
+        "--mps-path",
+        default=os.environ.get(
+            "OMNI_SERVER_MPS_BIN",
+            str(Path.home() / ".local" / "share" / "omnimind" / "mps.bin"),
+        ),
+    )
+    parser.add_argument(
         "--out",
         default="/content/omnimind-native/docs/reports_runtime/audits_20261221_22/human_affect_stimulus_probe_20261222.json",
     )
     args = parser.parse_args()
 
-    run_root = Path("/tmp/omnimind/run")
-    mps_path = Path("/tmp/omnimind/erika27b/mps.bin")
+    run_root = Path(args.run_root)
+    mps_path = Path(args.mps_path)
     gem_db = Path("/content/omnimind-native/data/monitor/sovereign_gemelo_runtime.sqlite")
 
     records = []
