@@ -67,10 +67,11 @@ Status em 2026-12-08 (Colab, rustc 1.100.1): **todos os 7 crates acima passam**
 ```bash
 source ~/.cargo/env
 export PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1
-pip install maturin
+uv pip install --python /content/venvs/omnimind/bin/python maturin
 cd crates/omnimind-py
-maturin build --release          # NÃO `maturin develop` (falha sem venv!)
-pip install ../../target/wheels/omnimind_native-*.whl
+VIRTUAL_ENV=/content/venvs/omnimind /content/venvs/omnimind/bin/maturin develop --release
+# Alternativa via wheel:
+# maturin build --release && uv pip install --python /content/venvs/omnimind/bin/python ../../target/wheels/omnimind_native-*.whl
 
 # Verificação:
 python3 -c "

@@ -949,7 +949,7 @@ def test_steer_summary_path_rejected_symlink_and_outside_root(tmp_path: Path) ->
     outside = Path("/etc/omnimind-squad-no-such/steer_state.json")
     rejected_outside = erika_status._steer_summary(outside)
     assert rejected_outside["status"] == "path_rejected"
-    assert "outside allowed roots" in rejected_outside["error"]
+    assert "UnsafePathError" in rejected_outside["error"]
 
     # Missing inside a root is benign; a directory is not regular; corrupt JSON
     # is reported rather than crashing.
@@ -1046,7 +1046,8 @@ def test_activation_summary_missing_directory_reports_zero(tmp_path: Path) -> No
     )
     assert summary["count"] == 0
     assert summary["ignored_non_regular"] == 0
-    assert summary["empty"] is True
+    assert summary["empty"] is False
+    assert summary["status"] == "no_data"
 
 
 # ---------------------------------------------------------------------------

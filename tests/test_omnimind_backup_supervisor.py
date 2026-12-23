@@ -383,7 +383,7 @@ def test_incremental_cache_reuses_unchanged_and_resanitizes_modified(tmp_path: P
     # Second run with unchanged files reuses sanitized cache for non-SQLite files
     p2 = _run(config, "--no-upload")
     assert p2.returncode == 0, p2.stdout + p2.stderr
-    run2 = sorted(_valid_runs(local))[-1]
+    run2 = max(_valid_runs(local), key=lambda p: p.stat().st_mtime_ns)
     manifest2 = json.loads((run2 / "manifest.json").read_text())
     report_entry2 = next(f for f in manifest2["files"] if f["source"] == "reports")
     assert report_entry2["action"].startswith("cached_")
@@ -393,7 +393,7 @@ def test_incremental_cache_reuses_unchanged_and_resanitizes_modified(tmp_path: P
     report.write_text(f"updated hf={TOKEN}\n", encoding="utf-8")
     p3 = _run(config, "--no-upload")
     assert p3.returncode == 0, p3.stdout + p3.stderr
-    run3 = sorted(_valid_runs(local))[-1]
+    run3 = max(_valid_runs(local), key=lambda p: p.stat().st_mtime_ns)
     manifest3 = json.loads((run3 / "manifest.json").read_text())
     report_entry3 = next(f for f in manifest3["files"] if f["source"] == "reports")
     assert report_entry3["action"] == "redacted_text"

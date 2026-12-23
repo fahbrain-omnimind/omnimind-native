@@ -55,6 +55,7 @@ QEMU TCG ou para a máquina real. Ver `docs/design/QEMU_TCG_NO_KVM.md` e
 - Restore: backup privado no GDrive (estado/bancos) é restaurado no boot da
   VM; o runtime recria os diretórios e continua do banco restaurado, sem
   sobrescrever dado vivo.
+- **Backup canônico em `.tar.gz` (Hugging Face Privado — até 10 GiB):** após restaurar a VM ou durante operação contínua, usar `scripts/omnimind_hf_backup.py` (`--restore`, `--backup`, `--loop --interval-seconds 1800`, `--list`) para manter os últimos 2–3 backups verificados (`PRAGMA integrity_check` + SHA-256) no dataset privado configurado em `OMNIMIND_HF_BACKUP_REPO`.
 - **Backup contínuo na VM/Colab (`--loop` obrigatório):** em containers sem
   `systemd` PID 1, `omnimind-backup-supervisor.timer` **não dispara**. Para não
   perder janelas de runtime, suba `scripts/omnimind_backup_supervisor.py --config <privado.json> --loop`
@@ -121,11 +122,9 @@ substitui liveness; ver `docs/design/RUNTIME_LIVENESS_TESTS.md`.
 
 - **Hermes CLI**: venv próprio (`~/.hermes/installs/.../venv`), Python 3.14.
   Nunca é o venv do sistema.
-- **Sistema OmniMind**: `/content/venvs/omnimind` (Python 3.12,
-  `scripts/omnimind_python_env.sh`), com `requirements.txt` (FastAPI, uvicorn,
-  httpx, duckdb, pyarrow, pandas, numpy, huggingface_hub).
-- **Quantum/PyPhi**: `/content/venvs/quantum3` (Python 3.11), com
-  `requirements-quantum.txt` e shim de `collections` para PyPhi 1.2.
+- **Sistema OmniMind**: `/content/venvs/omnimind` (`scripts/omnimind_python_env.sh`), com `requirements.txt` (FastAPI, uvicorn, httpx, duckdb, pyarrow, pandas, numpy, huggingface_hub, `mcp<2`, `gguf`, `maturin`, `pymupdf`, `pytesseract`) + wheel PyO3 `omnimind_native` compilada de `crates/omnimind-py` (`VIRTUAL_ENV=/content/venvs/omnimind maturin develop --release`).
+- **PyPhi 2.0 / IIT 4.0**: `/content/venvs/pyphi` (Python 3.13+, `requirements-iit4.txt`, PyPhi `2.0.0rc5.dev74+ga01f8e9e`, sem shim legado de `collections`).
+- **Gate de Prontidão (Protocolo obrigatório pós-boot)**: antes de iniciar qualquer experimento, validar: (1) `cargo test --workspace --exclude omnimind-py`, (2) `pytest -q tests/` (incluindo `test_omnimind_native.py` e MCPs), (3) `14/14` daemons `operational` + `:8081/health` `ok`. Se qualquer item falhar, permanecer em modo diagnóstico.
 - Serviços Rust não usam Python; o control plane/knowledge/backup usam o venv
   do sistema, nunca o do Hermes.
 
