@@ -883,6 +883,7 @@ def compute_band_modulated_sampling(
     tension = max(0.0, min(1.0, raw_tension + 0.05 * _math.tanh(unconscious_inf)))
 
     if abs(gate_clamped) <= 1e-6:
+        _TAIL_AUDITOR.record(tension, "sham_clamped", False)
         return {
             "gate": 0.0,
             "active": False,
@@ -921,6 +922,7 @@ def compute_band_modulated_sampling(
     band = base_band if polarity > 0.0 else f"inverted_{base_band}"
     applied_temp = max(0.15, min(1.25, base_temp + polarity * temp_delta))
     applied_p = max(0.75, min(0.98, base_p + polarity * top_p_delta))
+    _TAIL_AUDITOR.record(tension, band, True)
     return {
         "gate": round(gate_clamped, 4),
         "active": True,
@@ -940,6 +942,78 @@ def compute_band_modulated_sampling(
         "loss_local": loss_local,
         "loss_total": loss_total,
     }
+
+
+class EpistemicTailAuditor:
+    """Audita razao sham_clamped, contencao vs. exploracao e curtose de cauda (Al-Zawahreh)."""
+
+    def __init__(self, window: int = 256):
+        from collections import deque as _deque
+
+        self._window = max(16, int(window))
+        self._tensions = _deque(maxlen=self._window)
+        self._bands = _deque(maxlen=self._window)
+        self._active_flags = _deque(maxlen=self._window)
+
+    def record(self, tension: float, band: str, active: bool) -> None:
+        import math as _math
+
+        if _math.isfinite(tension):
+            self._tensions.append(float(tension))
+        self._bands.append(str(band))
+        self._active_flags.append(bool(active))
+
+    def snapshot(self) -> dict[str, Any]:
+        n_b = len(self._bands)
+        sham_ratio = sum(1 for a in self._active_flags if not a) / n_b if n_b else 0.0
+        containment_ratio = (
+            sum(1 for b in self._bands if "containment" in b) / n_b if n_b else 0.0
+        )
+        exploratory_ratio = (
+            sum(1 for b in self._bands if "exploratory" in b) / n_b if n_b else 0.0
+        )
+
+        xs = sorted(self._tensions)
+        n = len(xs)
+        if n < 4:
+            return {
+                "samples": n,
+                "sham_clamped_ratio": round(sham_ratio, 4),
+                "containment_ratio": round(containment_ratio, 4),
+                "exploratory_ratio": round(exploratory_ratio, 4),
+                "excess_kurtosis": None,
+                "p95_p50_ratio": None,
+                "tail_regime": "insufficient_data",
+            }
+
+        mean = sum(xs) / n
+        m2 = sum((x - mean) ** 2 for x in xs) / n
+        m4 = sum((x - mean) ** 4 for x in xs) / n
+        excess_kurtosis = (m4 / (m2 * m2) - 3.0) if m2 > 1e-12 else 0.0
+
+        p50 = xs[int(0.50 * (n - 1))]
+        p95 = xs[int(0.95 * (n - 1))]
+        p95_p50 = (p95 / p50) if abs(p50) > 1e-9 else None
+
+        if excess_kurtosis > 1.0:
+            regime = "heavy_tail"
+        elif excess_kurtosis < -0.5:
+            regime = "suppressed_platykurtic"
+        else:
+            regime = "near_gaussian"
+
+        return {
+            "samples": n,
+            "sham_clamped_ratio": round(sham_ratio, 4),
+            "containment_ratio": round(containment_ratio, 4),
+            "exploratory_ratio": round(exploratory_ratio, 4),
+            "excess_kurtosis": round(excess_kurtosis, 4),
+            "p95_p50_ratio": round(p95_p50, 4) if p95_p50 is not None else None,
+            "tail_regime": regime,
+        }
+
+
+_TAIL_AUDITOR = EpistemicTailAuditor()
 
 
 def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:

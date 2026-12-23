@@ -1,6 +1,6 @@
 {
   "schema": "snn_iit4_interventional_probe_v2",
-  "timestamp_utc": "2026-12-22T18:57:46Z",
+  "timestamp_utc": "2026-12-23T12:48:41Z",
   "pyphi_version": "2.0.0rc5.dev74+ga01f8e9e",
   "seed": 20261222,
   "trials_per_state": 16,

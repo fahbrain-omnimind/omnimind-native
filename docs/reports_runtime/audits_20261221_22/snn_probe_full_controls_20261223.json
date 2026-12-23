@@ -1,0 +1,128 @@
+[
+ {
+  "tag": "nonzero-control",
+  "adapter": "DemoSpinsVagusAdapter",
+  "regime": "habituated",
+  "formalism": "IIT_4_0_2026",
+  "coverage": 0.96875,
+  "phi": 0.011926674705579073,
+  "seconds": 1.0,
+  "big_phi": 25.557774413385495,
+  "n_distinctions": 13,
+  "n_relations": 3075,
+  "sum_phi_relations": 24.390705541552144,
+  "ii": 0.1903268768418626,
+  "signed_phi": 0.011926674705579073,
+  "partition_score": 0.001987779117596512,
+  "margins": {
+   "CAUSE": 0.297273,
+   "EFFECT": 0.002785
+  },
+  "tied": []
+ },
+ {
+  "tag": "nonzero-control",
+  "adapter": "DemoSpinsVagusAdapter",
+  "regime": "habituated",
+  "formalism": "IIT_4_0_2023",
+  "coverage": 0.96875,
+  "phi": 0.011926674705579073,
+  "seconds": 0.7,
+  "big_phi": 25.557774413385495,
+  "n_distinctions": 13,
+  "n_relations": 3075,
+  "sum_phi_relations": 24.390705541552144,
+  "ii": 0.1903268768418626,
+  "signed_phi": 0.011926674705579073,
+  "partition_score": 0.001987779117596512,
+  "margins": {
+   "CAUSE": 0.297273,
+   "EFFECT": 0.002785
+  },
+  "tied": []
+ },
+ {
+  "tag": "zero-control2",
+  "adapter": "KilomboBridgeAdapter",
+  "regime": "conditioned",
+  "formalism": "IIT_4_0_2026",
+  "coverage": 1.0,
+  "phi": 0.0,
+  "seconds": 0.7,
+  "big_phi": 64.45164663251421,
+  "n_distinctions": 20,
+  "n_relations": 21480,
+  "sum_phi_relations": 62.29655279822715,
+  "ii": 0.6238879018962519,
+  "signed_phi": -0.018227350567675143,
+  "partition_score": 0.0,
+  "margins": {
+   "CAUSE": 0.464062,
+   "EFFECT": 0.097888
+  },
+  "tied": []
+ },
+ {
+  "tag": "zero-control2",
+  "adapter": "KilomboBridgeAdapter",
+  "regime": "conditioned",
+  "formalism": "IIT_4_0_2023",
+  "coverage": 1.0,
+  "phi": 0.0,
+  "seconds": 0.7,
+  "big_phi": 64.45164663251421,
+  "n_distinctions": 20,
+  "n_relations": 21480,
+  "sum_phi_relations": 62.29655279822715,
+  "ii": 0.6238879018962519,
+  "signed_phi": -0.018227350567675143,
+  "partition_score": 0.0,
+  "margins": {
+   "CAUSE": 0.464062,
+   "EFFECT": 0.097888
+  },
+  "tied": []
+ },
+ {
+  "tag": "zero-control",
+  "adapter": "DemoSpinsVagusAdapter",
+  "regime": "baseline",
+  "formalism": "IIT_4_0_2026",
+  "coverage": 1.0,
+  "phi": 0.0,
+  "seconds": 0.8,
+  "big_phi": 1.5542172384488706,
+  "n_distinctions": 6,
+  "n_relations": 18,
+  "sum_phi_relations": 0.6865064472308743,
+  "ii": 0.19180207853476225,
+  "signed_phi": -0.03306697666442943,
+  "partition_score": 0.0,
+  "margins": {
+   "CAUSE": 0.018845,
+   "EFFECT": 0.414114
+  },
+  "tied": []
+ },
+ {
+  "tag": "zero-control",
+  "adapter": "DemoSpinsVagusAdapter",
+  "regime": "baseline",
+  "formalism": "IIT_4_0_2023",
+  "coverage": 1.0,
+  "phi": 0.0,
+  "seconds": 0.6,
+  "big_phi": 1.5542172384488706,
+  "n_distinctions": 6,
+  "n_relations": 18,
+  "sum_phi_relations": 0.6865064472308743,
+  "ii": 0.19180207853476225,
+  "signed_phi": -0.03306697666442943,
+  "partition_score": 0.0,
+  "margins": {
+   "CAUSE": 0.018845,
+   "EFFECT": 0.414114
+  },
+  "tied": []
+ }
+]

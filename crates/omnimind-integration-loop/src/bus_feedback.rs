@@ -16,8 +16,9 @@ use omnimind_cn_bridge::{
 };
 use omnimind_cn_ledger::ReindexingBuffer;
 use omnimind_phenomenology::{
-    DendriticQualiaLayer as PoiraziDendriticLayer, DreamObserver, IgnitionCandidate,
-    MeaningMaker, SymbolicQualiaField, ValueCategory, WorkspaceIgnitionEngine,
+    DendriticQualiaLayer as PoiraziDendriticLayer, DreamObserver, HorizonTracker, IgnitionCandidate,
+    LongitudinalDuration, MeaningMaker, SymbolicQualiaField, ValueCategory,
+    WorkspaceIgnitionEngine,
 };
 use omnimind_qbf_live::{QbfLiveRecord, QbfLiveStore};
 use omnimind_workspace_core::SharedWorkspace;
@@ -84,6 +85,14 @@ pub struct BusFeedbackSummary {
     pub sketch_8192_abs_max: Option<f64>,
     pub sketch_8192_active_scales: Option<f64>,
     pub skipped_no_signal: usize,
+    pub horizon_occlusion: f64,
+    pub horizon_protention_error: f64,
+    pub horizon_motor_solicitation: f64,
+    pub duration_interpenetration: f64,
+    pub duration_fulfillment: f64,
+    pub spiking_q_eta: Option<f64>,
+    pub septenary_desire: Option<f64>,
+    pub dunker_plasticity_bias: Option<f64>,
 }
 
 pub struct PhenomenologyCycleTracker {
@@ -92,6 +101,9 @@ pub struct PhenomenologyCycleTracker {
     pub meaning: MeaningMaker,
     pub scars: SymbolicQualiaField,
     pub dendritic: PoiraziDendriticLayer,
+    pub horizon: HorizonTracker,
+    pub duration: LongitudinalDuration,
+    scar_index: HashMap<String, String>,
     base_value_id: String,
 }
 
@@ -116,6 +128,9 @@ impl Default for PhenomenologyCycleTracker {
             meaning,
             scars: SymbolicQualiaField::default(),
             dendritic: PoiraziDendriticLayer::new(16, 4, 2),
+            horizon: HorizonTracker::new(8, 0.25),
+            duration: LongitudinalDuration::default(),
+            scar_index: HashMap::new(),
             base_value_id: v_id,
         }
     }
@@ -160,10 +175,44 @@ impl PhenomenologyCycleTracker {
                 content_summary: format!("phi_norm={phi_n:.4}"),
             });
         }
+        // 1) Horizonte (perfis parciais -> impercepção eficaz + erro de protensão + eu_posso)
+        let profile = [
+            Some(phi),
+            Some(psi),
+            Some(sigma),
+            Some(epsilon),
+            summary.mesh_loss,
+            summary.erika_chi_eff.map(|c| c / 20.0),
+            summary.consciousness_phi_norm,
+            summary.septenary_desire,
+        ];
+        let kin_drive = summary.spiking_q_eta.unwrap_or(0.0);
+        let hor = self.horizon.observe_profile(&profile, kin_drive);
+        summary.horizon_occlusion = hor.occlusion_ratio;
+        summary.horizon_protention_error = hor.protention_error;
+        summary.horizon_motor_solicitation = hor.motor_solicitation;
+
+        candidates.push(IgnitionCandidate {
+            module_id: "phenomenology_horizon".into(),
+            activation_score: hor.motor_solicitation,
+            content_summary: format!(
+                "occl={:.2},err={:.2}",
+                hor.occlusion_ratio, hor.protention_error
+            ),
+        });
         let outcome = self.gwt.compete(&candidates);
         summary.ignition_winner = outcome.winner_id;
         summary.ignition_count = self.gwt.ignition_count;
 
+        // 2) Duração (passado virtual por ressonância + arcos intencionais)
+        let dur = self.duration.step(
+            &[phi, psi, sigma, epsilon, hor.protention_error, kin_drive],
+            (1.0 - epsilon).clamp(0.05, 1.0),
+        );
+        summary.duration_interpenetration = dur.interpenetration_index;
+        summary.duration_fulfillment = dur.longitudinal_fulfillment;
+
+        // 3) Preenche os 8 canais antes zerados do DendriticQualiaLayer
         let d_in = [
             phi,
             psi,
@@ -173,27 +222,39 @@ impl PhenomenologyCycleTracker {
             summary.erika_chi_eff.unwrap_or(0.0) / 20.0,
             dream_sum.novelty_score,
             summary.consciousness_phi_norm.unwrap_or(0.5),
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
+            hor.occlusion_ratio,
+            hor.protention_error,
+            hor.motor_solicitation,
+            dur.interpenetration_index,
+            dur.longitudinal_fulfillment,
+            summary.spiking_q_eta.unwrap_or(0.0),
+            summary.septenary_desire.unwrap_or(0.0),
+            summary.dunker_plasticity_bias.unwrap_or(0.0),
         ];
         let d_out = self.dendritic.forward(&d_in);
         let d_norm = (d_out.iter().map(|v| v * v).sum::<f64>() / d_out.len().max(1) as f64).sqrt();
 
-        if dream_sum.novelty_score > 0.05 || summary.erika_chi_eff.is_some() {
-            let sid = self.scars.inscribe_scar(
-                &format!("ciclo_novidade_{:.2}", dream_sum.novelty_score),
-                "tensao_acoplamento",
-            );
+        // 4) Cicatriz simbólica por chave de ruptura estável (permite repetição e emergência real)
+        let rupture_key = if hor.protention_error > 0.35 {
+            Some(("ruptura_protensao", "excesso_do_objeto"))
+        } else if summary.spiking_q_eta.unwrap_or(0.0) > 0.75 {
+            Some(("ruptura_quarto_no", "sobrecarga_pulsional"))
+        } else if dream_sum.novelty_score > 0.05 || summary.erika_chi_eff.is_some() {
+            Some(("tensao_acoplamento", "novidade_ciclo"))
+        } else {
+            None
+        };
+
+        if let Some((key, desc)) = rupture_key {
+            let sid = self
+                .scar_index
+                .entry(key.to_string())
+                .or_insert_with(|| self.scars.inscribe_scar(key, desc))
+                .clone();
             self.scars.repeat_scar(&sid, "turno_vivo");
             let prof = self.meaning.create_meaning_from_experience(
                 "Observacao de ciclo integrado",
-                "Ressonancia homeostatica",
+                desc,
                 vec![self.base_value_id.clone()],
                 (0.5 + d_norm).clamp(0.0, 1.0),
             );
@@ -298,10 +359,25 @@ pub fn collect_and_inject(
                         engine.live_mesh_reg_blocks = Some((ep, cf, ft));
                     }
                 }
-                "affect" => summary.affect_trytes_sum = Some(primary),
+                "affect" => {
+                    summary.affect_trytes_sum = Some(primary);
+                    summary.dunker_plasticity_bias = doc
+                        .pointer("/domain/dunker/plasticity_modulation")
+                        .or_else(|| doc.pointer("/domain/soler/neg"))
+                        .and_then(|v| v.as_f64())
+                        .filter(|v| v.is_finite());
+                }
                 "ternary" => summary.ternary_tryte_sum = Some(primary),
                 "iit" => summary.iit_phi_star = Some(primary),
                 "consciousness" => summary.consciousness_phi_norm = Some(primary),
+                "septenary" => {
+                    summary.septenary_desire = doc
+                        .pointer("/domain/rsi/abs/1")
+                        .or_else(|| doc.pointer("/domain/rsi/entropy_bits/value"))
+                        .and_then(|v| v.as_f64())
+                        .filter(|v| v.is_finite())
+                        .or(Some(primary));
+                }
                 "kernel-core" => {
                     let freud_m = doc
                         .pointer("/domain/engines/freud10d/metrics")

@@ -1,0 +1,268 @@
+{
+  "n": 4,
+  "mode": "symmetric",
+  "states": [
+    "0b1010",
+    "0b101",
+    "0b1111"
+  ],
+  "tpm_rows": 16,
+  "tpm_cols": 4,
+  "deterministic": true,
+  "permutation": false,
+  "distinct_outputs": 4,
+  "results": {
+    "0b1010": {
+      "state": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "analyses": {
+        "IIT_3_0": {
+          "phi": 0.0,
+          "big_phi": null,
+          "normalized_phi": null,
+          "partition_score": null,
+          "signed_phi": null,
+          "cause_phi": null,
+          "effect_phi": null,
+          "ii": null,
+          "state_margins": {},
+          "tied_selections": [],
+          "partition_margin": null,
+          "reasons": [
+            "NullResultReason.EMPTY_CAUSE_EFFECT_STRUCTURE"
+          ],
+          "partition_cuts": 0,
+          "runner_up_phi": null,
+          "n_distinctions": 0,
+          "n_relations": 0,
+          "sum_phi_relations": 0,
+          "wall_s": 1.566
+        },
+        "IIT_4_0_2023": {
+          "phi": 0.5,
+          "big_phi": 3.333333333333333,
+          "normalized_phi": 0.0625,
+          "partition_score": 0.0625,
+          "signed_phi": 0.5,
+          "cause_phi": 0.5,
+          "effect_phi": 2.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 8,
+          "runner_up_phi": 0.75,
+          "n_distinctions": 2,
+          "n_relations": 2,
+          "sum_phi_relations": 1.3333333333333333,
+          "wall_s": 0.762
+        },
+        "IIT_4_0_2026": {
+          "phi": 0.0,
+          "big_phi": 3.333333333333333,
+          "normalized_phi": 0.0,
+          "partition_score": 0.0625,
+          "signed_phi": 0.0,
+          "cause_phi": 0.5,
+          "effect_phi": 2.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 8,
+          "runner_up_phi": 0.75,
+          "n_distinctions": 2,
+          "n_relations": 2,
+          "sum_phi_relations": 1.3333333333333333,
+          "wall_s": 0.394
+        }
+      }
+    },
+    "0b101": {
+      "state": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "analyses": {
+        "IIT_3_0": {
+          "phi": 0.0,
+          "big_phi": null,
+          "normalized_phi": null,
+          "partition_score": null,
+          "signed_phi": null,
+          "cause_phi": null,
+          "effect_phi": null,
+          "ii": null,
+          "state_margins": {},
+          "tied_selections": [],
+          "partition_margin": null,
+          "reasons": [
+            "NullResultReason.EMPTY_CAUSE_EFFECT_STRUCTURE"
+          ],
+          "partition_cuts": 0,
+          "runner_up_phi": null,
+          "n_distinctions": 0,
+          "n_relations": 0,
+          "sum_phi_relations": 0,
+          "wall_s": 0.36
+        },
+        "IIT_4_0_2023": {
+          "phi": 0.5,
+          "big_phi": 3.333333333333333,
+          "normalized_phi": 0.0625,
+          "partition_score": 0.0625,
+          "signed_phi": 0.5,
+          "cause_phi": 0.5,
+          "effect_phi": 2.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 8,
+          "runner_up_phi": 0.75,
+          "n_distinctions": 2,
+          "n_relations": 2,
+          "sum_phi_relations": 1.3333333333333333,
+          "wall_s": 0.802
+        },
+        "IIT_4_0_2026": {
+          "phi": 0.0,
+          "big_phi": 3.333333333333333,
+          "normalized_phi": 0.0,
+          "partition_score": 0.0625,
+          "signed_phi": 0.0,
+          "cause_phi": 0.5,
+          "effect_phi": 2.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 8,
+          "runner_up_phi": 0.75,
+          "n_distinctions": 2,
+          "n_relations": 2,
+          "sum_phi_relations": 1.3333333333333333,
+          "wall_s": 0.374
+        }
+      }
+    },
+    "0b1111": {
+      "state": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "analyses": {
+        "IIT_3_0": {
+          "phi": 0.0,
+          "big_phi": null,
+          "normalized_phi": null,
+          "partition_score": null,
+          "signed_phi": null,
+          "cause_phi": null,
+          "effect_phi": null,
+          "ii": null,
+          "state_margins": {},
+          "tied_selections": [],
+          "partition_margin": null,
+          "reasons": [
+            "NullResultReason.EMPTY_CAUSE_EFFECT_STRUCTURE"
+          ],
+          "partition_cuts": 0,
+          "runner_up_phi": null,
+          "n_distinctions": 0,
+          "n_relations": 0,
+          "sum_phi_relations": 0,
+          "wall_s": 0.371
+        },
+        "IIT_4_0_2023": {
+          "phi": 0.5,
+          "big_phi": 2.6666666666666665,
+          "normalized_phi": 0.0625,
+          "partition_score": 0.0625,
+          "signed_phi": 0.5,
+          "cause_phi": 0.5,
+          "effect_phi": 2.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 8,
+          "runner_up_phi": 0.75,
+          "n_distinctions": 2,
+          "n_relations": 2,
+          "sum_phi_relations": 0.6666666666666666,
+          "wall_s": 0.732
+        },
+        "IIT_4_0_2026": {
+          "phi": 0.0,
+          "big_phi": 2.6666666666666665,
+          "normalized_phi": 0.0,
+          "partition_score": 0.0625,
+          "signed_phi": 0.0,
+          "cause_phi": 0.5,
+          "effect_phi": 2.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 8,
+          "runner_up_phi": 0.75,
+          "n_distinctions": 2,
+          "n_relations": 2,
+          "sum_phi_relations": 0.6666666666666666,
+          "wall_s": 0.348
+        }
+      }
+    }
+  }
+}

@@ -2,12 +2,18 @@
 //! Phenomenological, semantic, GWT-ignition, and dream-observer primitives
 //! ported from `omnimind-kilombo` into native deterministic Rust.
 
+pub mod discourse;
 pub mod dream;
+pub mod duration;
+pub mod horizon;
 pub mod ignition;
 pub mod meaning;
 pub mod qualia;
 
+pub use discourse::{DiscourseObservation, DiscoursePosition, DiscourseTurnObserver};
 pub use dream::{DreamCycleSummary, DreamObserver, SleepState};
+pub use duration::{DurationOutcome, IntentArc, IntentStatus, LongitudinalDuration, VirtualTrace};
+pub use horizon::{HorizonOutcome, HorizonTracker};
 pub use ignition::{IgnitionCandidate, IgnitionOutcome, WorkspaceIgnitionEngine};
 pub use meaning::{
     Goal, GoalHierarchy, MeaningMaker, MeaningProfile, MeaningSource, NarrativeConstructor,

@@ -1732,6 +1732,7 @@ dependencies = [
  "arrow",
  "chrono",
  "libc",
+ "omnimind-bus",
  "omnimind-daemon-core",
  "omnimind-service-cli",
  "omnimind-snapshot",

@@ -1384,6 +1384,12 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             workspace_modules,
             workspace_history,
         );
+        bus_summary.spiking_q_eta = result
+            .complexity_metrics
+            .get("spiking_shadow")
+            .and_then(|v| v.pointer("/energy_rank/q_eta"))
+            .and_then(|v| v.as_f64())
+            .filter(|v| v.is_finite());
         phenomenology.observe_and_enrich(
             snap.phi,
             snap.psi.unwrap_or(0.5),

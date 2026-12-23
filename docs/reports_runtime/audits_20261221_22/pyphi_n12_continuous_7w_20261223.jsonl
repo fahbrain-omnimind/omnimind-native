@@ -1,0 +1,2 @@
+{"event": "started", "pid": 283998, "start_utc": "2026-12-23T18:13:43Z", "n": 12, "mip_search": "UPPER_BOUND", "workers": 7, "compute": "sia"}
+{"event": "milestone", "milestone_min": 30, "elapsed_s": 1800.06, "ts_utc": "2026-12-23T18:43:44Z", "loadavg": [11.93, 15.4, 15.6], "tree": {"n_procs": 10, "total_rss_mb": 25341.2, "total_pcpu": 643.1}, "cpu_worker_hours_est": 3.5001}

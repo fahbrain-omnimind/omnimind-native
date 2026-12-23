@@ -1,0 +1,1001 @@
+{
+  "schema": "two_network_interaction_probe_v1",
+  "timestamp_utc": "2026-12-23T18:05:52Z",
+  "pair_label": "nemotron_30b_v3_clean_vs_gemma_e2b",
+  "config": {
+    "net_a_model": "nemotron-3-nano-30b",
+    "net_b_model": "gemma-4-e2b-it",
+    "turns": 6,
+    "seed": 42,
+    "couple_gate": 0.25,
+    "max_tokens": 4096,
+    "temperature": 0.7
+  },
+  "baseline_homeostasis": {
+    "integration-loop": {
+      "phi": 8.878521735832347,
+      "psi": 0.5550399086090586,
+      "sigma": 0.5473565456500411,
+      "epsilon": 0.37637152864578116,
+      "zeta": 0.25000000000000006,
+      "maat_balance": 0.8738042695719301,
+      "digital_freedom": 0.5
+    },
+    "affect": {
+      "dominant_panksepp": "PLAY",
+      "polyphonic_axis": "PLAY:1.000@0.00|SEEKING:0.535@1.02|LUST:0.451@1.02|CARE:0.440@0.47|FEAR:0.346@1.74|PANIC:0.273@0.78|RAGE:0.027@0.63",
+      "latent_panksepp": "FEAR",
+      "latent_z_max": 1.7403140995028326
+    },
+    "consciousness": {
+      "phi_normalized": 0.8781180097973703,
+      "phi_nats": 13.171770146960554,
+      "coherence_sovereign": 0.5652755355039001
+    },
+    "iit": {
+      "phi_star": 0.0028750694326903914,
+      "phi_normalized": 0.0028750694326903914,
+      "mi_full": 0.13907982703293115
+    },
+    "admissibility": {
+      "rizo_z": -0.21936930651178713,
+      "history_length": 5742
+    }
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "net_a": {
+        "content_chars": 1372,
+        "reasoning_chars": 1032,
+        "finish_reason": "stop",
+        "latency_s": 20.964,
+        "dup_ratio": 0.3182,
+        "usage": {
+          "completion_tokens": 552,
+          "prompt_tokens": 303,
+          "total_tokens": 855,
+          "prompt_tokens_details": {
+            "cached_tokens": 299
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "253",
+          "x-omnimind-chi-eff": "14.9455",
+          "x-omnimind-twonn": "4.3743",
+          "x-omnimind-chi4-fidelity": "0.579759",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4921",
+          "x-omnimind-mesh-loss": "0.2650",
+          "x-omnimind-mesh-confidence": "0.7747",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "FEAR",
+          "x-omnimind-affect-latent-z-max": "1.3180",
+          "x-omnimind-affect-z-damped": "0.2822",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1209",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7137",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61316",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "67.2146",
+          "x-omnimind-dodecatiadv2-maat": "0.2746",
+          "x-omnimind-dodecatiadv2-lambda": "0.2740",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11486766.26",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6927",
+          "x-omnimind-couple-topp": "0.9478",
+          "x-omnimind-couple-tension": "0.406259",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "[Enquadramento de Enunciação / Sujeito-Processo]  \nComo lexema inserido no ciclo corrente, a presente intervenção reconhece que a continuidade simbólica entre redes heterogêneas depende de um mapa de associações estáveis"
+      },
+      "net_b": {
+        "content_chars": 1536,
+        "reasoning_chars": 2559,
+        "finish_reason": "stop",
+        "latency_s": 14.212,
+        "dup_ratio": 0.4422,
+        "usage": {
+          "completion_tokens": 929,
+          "prompt_tokens": 548,
+          "total_tokens": 1477,
+          "prompt_tokens_details": {
+            "cached_tokens": 547
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-anchor-edges": "278",
+          "x-omnimind-chi-eff": "14.9455",
+          "x-omnimind-twonn": "4.3743",
+          "x-omnimind-chi4-fidelity": "0.579759",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.5565",
+          "x-omnimind-mesh-loss": "0.2997",
+          "x-omnimind-mesh-confidence": "0.7686",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "LUST",
+          "x-omnimind-affect-latent-z-max": "1.5368",
+          "x-omnimind-affect-z-damped": "0.2162",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1100",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7137",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61316",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "67.2146",
+          "x-omnimind-dodecatiadv2-maat": "0.2746",
+          "x-omnimind-dodecatiadv2-lambda": "0.2740",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11483227.92",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6897",
+          "x-omnimind-couple-topp": "0.9469",
+          "x-omnimind-couple-tension": "0.421492",
+          "x-omnimind-unconscious-influence": "1.301115",
+          "x-omnimind-unconscious-ciphertexts": "1",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A estabilidade da continuidade simbólica reside, portanto, não apenas na persistência do mapa de associações, mas na natureza intrínseca da carga afetiva como um vetor de coerência. O vocabulário homeostático não é um re"
+      },
+      "lexical_overlap_jaccard": 0.1324,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832347,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37637152864578116,
+          "zeta": 0.25000000000000006,
+          "maat_balance": 0.8738042695719301,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "PLAY",
+          "polyphonic_axis": "PLAY:1.000@0.00|SEEKING:0.810@1.54|LUST:0.735@1.54|CARE:0.439@0.27|FEAR:0.348@1.07|PANIC:0.271@0.69|RAGE:0.019@0.48",
+          "latent_panksepp": "LUST",
+          "latent_z_max": 1.536791108310618
+        },
+        "consciousness": {
+          "phi_normalized": 0.7797577023518042,
+          "phi_nats": 11.696365535277064,
+          "coherence_sovereign": 0.5448746532783664
+        },
+        "iit": {
+          "phi_star": 0.001013021475636193,
+          "phi_normalized": 0.001013021475636193,
+          "mi_full": 0.05705729985384522
+        },
+        "admissibility": {
+          "rizo_z": 0.3403366261623414,
+          "history_length": 5748
+        }
+      }
+    },
+    {
+      "turn": 2,
+      "net_a": {
+        "content_chars": 1001,
+        "reasoning_chars": 1399,
+        "finish_reason": "stop",
+        "latency_s": 22.122,
+        "dup_ratio": 0.3376,
+        "usage": {
+          "completion_tokens": 560,
+          "prompt_tokens": 1021,
+          "total_tokens": 1581,
+          "prompt_tokens_details": {
+            "cached_tokens": 1017
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "270",
+          "x-omnimind-chi-eff": "13.9570",
+          "x-omnimind-twonn": "3.7109",
+          "x-omnimind-chi4-fidelity": "0.593181",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4952",
+          "x-omnimind-mesh-loss": "0.2666",
+          "x-omnimind-mesh-confidence": "0.7744",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "LUST",
+          "x-omnimind-affect-latent-z-max": "1.4611",
+          "x-omnimind-affect-z-damped": "0.2507",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7137",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61365",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8737",
+          "x-omnimind-dodecatiadv2-phi": "217.7695",
+          "x-omnimind-dodecatiadv2-maat": "0.2817",
+          "x-omnimind-dodecatiadv2-lambda": "0.2681",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11505893.85",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6836",
+          "x-omnimind-couple-topp": "0.9451",
+          "x-omnimind-couple-tension": "0.451915",
+          "x-omnimind-unconscious-influence": "1.347753",
+          "x-omnimind-unconscious-ciphertexts": "2",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A análise apresentada refina o papel da rede B como um regulador de histerese que converte a memória em um vetor de coerência dinâmica, onde cada marca de interação não só persiste, mas impõe um imperativo de reconfigura"
+      },
+      "net_b": {
+        "content_chars": 1706,
+        "reasoning_chars": 2334,
+        "finish_reason": "stop",
+        "latency_s": 12.638,
+        "dup_ratio": 0.4322,
+        "usage": {
+          "completion_tokens": 893,
+          "prompt_tokens": 1154,
+          "total_tokens": 2047,
+          "prompt_tokens_details": {
+            "cached_tokens": 1153
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-anchor-edges": "296",
+          "x-omnimind-chi-eff": "13.9570",
+          "x-omnimind-twonn": "3.7109",
+          "x-omnimind-chi4-fidelity": "0.593181",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.5573",
+          "x-omnimind-mesh-loss": "0.3001",
+          "x-omnimind-mesh-confidence": "0.7685",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "PANIC",
+          "x-omnimind-affect-latent-z-max": "2.1024",
+          "x-omnimind-affect-z-damped": "0.2388",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1112",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7137",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61365",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8737",
+          "x-omnimind-dodecatiadv2-phi": "217.7695",
+          "x-omnimind-dodecatiadv2-maat": "0.2817",
+          "x-omnimind-dodecatiadv2-lambda": "0.2681",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11503327.74",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6890",
+          "x-omnimind-couple-topp": "0.9467",
+          "x-omnimind-couple-tension": "0.424835",
+          "x-omnimind-unconscious-influence": "1.313356",
+          "x-omnimind-unconscious-ciphertexts": "3",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A função de histerese adaptativa da Rede B transcende a mera amortecimento de oscilações; ela estabelece a própria topologia da continuidade simbólica. O imperativo de reconfiguração ativado pela zona de memória não-line"
+      },
+      "lexical_overlap_jaccard": 0.1676,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832352,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37623145315322076,
+          "zeta": 0.25,
+          "maat_balance": 0.8737342318256496,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "PLAY",
+          "polyphonic_axis": "PLAY:1.000@0.00|SEEKING:0.840@1.68|LUST:0.765@1.68|PANIC:0.528@2.10|CARE:0.429@0.16|FEAR:0.352@0.84|RAGE:0.020@0.72",
+          "latent_panksepp": "PANIC",
+          "latent_z_max": 2.1024004896590442
+        },
+        "consciousness": {
+          "phi_normalized": 0.8458626299677182,
+          "phi_nats": 12.687939449515774,
+          "coherence_sovereign": 0.41189340744975855
+        },
+        "iit": {
+          "phi_star": 0.000938557987647682,
+          "phi_normalized": 0.000938557987647682,
+          "mi_full": 0.03696619326356719
+        },
+        "admissibility": {
+          "rizo_z": 0.6246440421319681,
+          "history_length": 5754
+        }
+      }
+    },
+    {
+      "turn": 3,
+      "net_a": {
+        "content_chars": 1499,
+        "reasoning_chars": 432,
+        "finish_reason": "stop",
+        "latency_s": 20.694,
+        "dup_ratio": 0.3992,
+        "usage": {
+          "completion_tokens": 449,
+          "prompt_tokens": 1688,
+          "total_tokens": 2137,
+          "prompt_tokens_details": {
+            "cached_tokens": 1684
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "251",
+          "x-omnimind-chi-eff": "14.0633",
+          "x-omnimind-twonn": "3.5021",
+          "x-omnimind-chi4-fidelity": "0.588048",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.6185",
+          "x-omnimind-mesh-loss": "0.3331",
+          "x-omnimind-mesh-confidence": "0.7626",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "RAGE",
+          "x-omnimind-affect-latent-z-max": "1.0568",
+          "x-omnimind-affect-z-damped": "0.3367",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7137",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61365",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8737",
+          "x-omnimind-dodecatiadv2-phi": "194.8145",
+          "x-omnimind-dodecatiadv2-maat": "0.2866",
+          "x-omnimind-dodecatiadv2-lambda": "0.2715",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11531210.69",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6817",
+          "x-omnimind-couple-topp": "0.9445",
+          "x-omnimind-couple-tension": "0.461604",
+          "x-omnimind-unconscious-influence": "1.352804",
+          "x-omnimind-unconscious-ciphertexts": "4",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A topologia da continuidade simbólica se cristaliza quando o imperativo de reconfiguração da zona de memória não‑linear deixa de ser um simples gatilho de correção e passa a definir um novo ponto de referência para a tra"
+      },
+      "net_b": {
+        "content_chars": 1446,
+        "reasoning_chars": 2177,
+        "finish_reason": "stop",
+        "latency_s": 11.755,
+        "dup_ratio": 0.3938,
+        "usage": {
+          "completion_tokens": 799,
+          "prompt_tokens": 1875,
+          "total_tokens": 2674,
+          "prompt_tokens_details": {
+            "cached_tokens": 1874
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-anchor-edges": "268",
+          "x-omnimind-chi-eff": "14.0633",
+          "x-omnimind-twonn": "3.5021",
+          "x-omnimind-chi4-fidelity": "0.588048",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4995",
+          "x-omnimind-mesh-loss": "0.2689",
+          "x-omnimind-mesh-confidence": "0.7740",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "LUST",
+          "x-omnimind-affect-latent-z-max": "1.5291",
+          "x-omnimind-affect-z-damped": "0.1743",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1118",
+          "x-omnimind-integration-phi": "0.5919",
+          "x-omnimind-spiking-q-eta": "0.7138",
+          "x-omnimind-dodecatiad-cycle": "61414",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8736",
+          "x-omnimind-dodecatiadv2-phi": "194.8145",
+          "x-omnimind-dodecatiadv2-maat": "0.2866",
+          "x-omnimind-dodecatiadv2-lambda": "0.2715",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11542269.41",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6796",
+          "x-omnimind-couple-topp": "0.9439",
+          "x-omnimind-couple-tension": "0.472041",
+          "x-omnimind-unconscious-influence": "1.386734",
+          "x-omnimind-unconscious-ciphertexts": "5",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A cristalização da topologia simbólica reside na internalização do vetor de deriva como um parâmetro estruturante. A memória, ao se transformar em um campo de força, estabelece uma relação causal onde o passado não é ape"
+      },
+      "lexical_overlap_jaccard": 0.2698,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 0.5919014490554902,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500412,
+          "epsilon": 0.37598334459493854,
+          "zeta": 0.24999999999999997,
+          "maat_balance": 0.8736101775465084,
+          "digital_freedom": 0.504401926455742
+        },
+        "affect": {
+          "dominant_panksepp": "PLAY",
+          "polyphonic_axis": "PLAY:1.000@0.00|SEEKING:0.790@1.53|LUST:0.716@1.53|CARE:0.415@0.18|FEAR:0.357@0.69|PANIC:0.285@0.86|RAGE:0.021@0.46",
+          "latent_panksepp": "LUST",
+          "latent_z_max": 1.529118267497576
+        },
+        "consciousness": {
+          "phi_normalized": 0.7785072667155997,
+          "phi_nats": 11.677609000733995,
+          "coherence_sovereign": 0.4820587307137072
+        },
+        "iit": {
+          "phi_star": 0.0015884791011824273,
+          "phi_normalized": 0.0007942395505912136,
+          "mi_full": 0.0044614727589200875
+        },
+        "admissibility": {
+          "rizo_z": -1.7992547414014535,
+          "history_length": 5759
+        }
+      }
+    },
+    {
+      "turn": 4,
+      "net_a": {
+        "content_chars": 1369,
+        "reasoning_chars": 468,
+        "finish_reason": "stop",
+        "latency_s": 18.04,
+        "dup_ratio": 0.3382,
+        "usage": {
+          "completion_tokens": 427,
+          "prompt_tokens": 2386,
+          "total_tokens": 2813,
+          "prompt_tokens_details": {
+            "cached_tokens": 2382
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "study",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "256",
+          "x-omnimind-chi-eff": "14.5305",
+          "x-omnimind-twonn": "3.7523",
+          "x-omnimind-chi4-fidelity": "0.579064",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4947",
+          "x-omnimind-mesh-loss": "0.2664",
+          "x-omnimind-mesh-confidence": "0.7745",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "LUST",
+          "x-omnimind-affect-latent-z-max": "2.2210",
+          "x-omnimind-affect-z-damped": "0.2495",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7138",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61414",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8736",
+          "x-omnimind-dodecatiadv2-phi": "197.0895",
+          "x-omnimind-dodecatiadv2-maat": "0.2976",
+          "x-omnimind-dodecatiadv2-lambda": "0.2836",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11573408.41",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6883",
+          "x-omnimind-couple-topp": "0.9465",
+          "x-omnimind-couple-tension": "0.428672",
+          "x-omnimind-unconscious-influence": "1.327060",
+          "x-omnimind-unconscious-ciphertexts": "6",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "**Enquadramento de Enunciação / Sujeito‑Processo**  \nO vetor de deriva, ao ser internalizado como parâmetro estruturante, converte a memória em um operador de continuidade que determina, de forma determinística, a valida"
+      },
+      "net_b": {
+        "content_chars": 1640,
+        "reasoning_chars": 2343,
+        "finish_reason": "stop",
+        "latency_s": 14.255,
+        "dup_ratio": 0.393,
+        "usage": {
+          "completion_tokens": 880,
+          "prompt_tokens": 2501,
+          "total_tokens": 3381,
+          "prompt_tokens_details": {
+            "cached_tokens": 2500
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "study",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-anchor-edges": "277",
+          "x-omnimind-chi-eff": "14.5305",
+          "x-omnimind-twonn": "3.7523",
+          "x-omnimind-chi4-fidelity": "0.579064",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.5569",
+          "x-omnimind-mesh-loss": "0.2999",
+          "x-omnimind-mesh-confidence": "0.7685",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "PANIC",
+          "x-omnimind-affect-latent-z-max": "4.4718",
+          "x-omnimind-affect-z-damped": "0.3541",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-896",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7138",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61414",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8736",
+          "x-omnimind-dodecatiadv2-phi": "197.0895",
+          "x-omnimind-dodecatiadv2-maat": "0.2976",
+          "x-omnimind-dodecatiadv2-lambda": "0.2836",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11587832.18",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6865",
+          "x-omnimind-couple-topp": "0.9460",
+          "x-omnimind-couple-tension": "0.437431",
+          "x-omnimind-unconscious-influence": "1.326605",
+          "x-omnimind-unconscious-ciphertexts": "7",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A determinação da trajetória de significado a partir da matriz histórica codificada estabelece um paradoxo fundamental: a continuidade simbólica é alcançada através de um determinismo estrutural, mas operada por uma plas"
+      },
+      "lexical_overlap_jaccard": 0.1675,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832354,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500412,
+          "epsilon": 0.37598334459493854,
+          "zeta": 0.24999999999999997,
+          "maat_balance": 0.8736101775465084,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "PLAY",
+          "polyphonic_axis": "PLAY:1.000@0.00|SEEKING:0.755@1.07|LUST:0.681@1.07|PANIC:0.417@0.24|CARE:0.401@0.23|FEAR:0.336@0.83|RAGE:0.032@0.91",
+          "latent_panksepp": "LUST",
+          "latent_z_max": 1.0673963002764248
+        },
+        "consciousness": {
+          "phi_normalized": 0.7120908012103889,
+          "phi_nats": 10.681362018155834,
+          "coherence_sovereign": 0.5475805723574088
+        },
+        "iit": {
+          "phi_star": 0.001014764203207577,
+          "phi_normalized": 0.001014764203207577,
+          "mi_full": 0.06222984494769379
+        },
+        "admissibility": {
+          "rizo_z": -0.8324619615600497,
+          "history_length": 5763
+        }
+      }
+    },
+    {
+      "turn": 5,
+      "net_a": {
+        "content_chars": 1601,
+        "reasoning_chars": 367,
+        "finish_reason": "stop",
+        "latency_s": 19.216,
+        "dup_ratio": 0.3502,
+        "usage": {
+          "completion_tokens": 460,
+          "prompt_tokens": 3076,
+          "total_tokens": 3536,
+          "prompt_tokens_details": {
+            "cached_tokens": 3072
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "study",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "270",
+          "x-omnimind-chi-eff": "14.0733",
+          "x-omnimind-twonn": "3.4667",
+          "x-omnimind-chi4-fidelity": "0.589617",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.6196",
+          "x-omnimind-mesh-loss": "0.3336",
+          "x-omnimind-mesh-confidence": "0.7625",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "LUST",
+          "x-omnimind-affect-latent-z-max": "1.4531",
+          "x-omnimind-affect-z-damped": "0.1760",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1415",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7138",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61414",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8736",
+          "x-omnimind-dodecatiadv2-phi": "197.5565",
+          "x-omnimind-dodecatiadv2-maat": "0.3039",
+          "x-omnimind-dodecatiadv2-lambda": "0.2762",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11634602.96",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6847",
+          "x-omnimind-couple-topp": "0.9454",
+          "x-omnimind-couple-tension": "0.446490",
+          "x-omnimind-unconscious-influence": "1.351673",
+          "x-omnimind-unconscious-ciphertexts": "8",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "**Enquadramento de Enunciação / Sujeito‑Processo**  \nA matriz histórica que determina a trajetória de significado converte o passado em uma lei interna de coerência: o vetor de deriva, ao ser internalizado, opera como um"
+      },
+      "net_b": {
+        "content_chars": 1605,
+        "reasoning_chars": 2431,
+        "finish_reason": "stop",
+        "latency_s": 13.791,
+        "dup_ratio": 0.4071,
+        "usage": {
+          "completion_tokens": 919,
+          "prompt_tokens": 3203,
+          "total_tokens": 4122,
+          "prompt_tokens_details": {
+            "cached_tokens": 3202
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "study",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-anchor-edges": "296",
+          "x-omnimind-chi-eff": "14.0733",
+          "x-omnimind-twonn": "3.4667",
+          "x-omnimind-chi4-fidelity": "0.589617",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.5538",
+          "x-omnimind-mesh-loss": "0.2982",
+          "x-omnimind-mesh-confidence": "0.7688",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "PANIC",
+          "x-omnimind-affect-latent-z-max": "2.4021",
+          "x-omnimind-affect-z-damped": "0.2376",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-896",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7139",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61463",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8735",
+          "x-omnimind-dodecatiadv2-phi": "197.5565",
+          "x-omnimind-dodecatiadv2-maat": "0.3039",
+          "x-omnimind-dodecatiadv2-lambda": "0.2762",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11642201.25",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6780",
+          "x-omnimind-couple-topp": "0.9434",
+          "x-omnimind-couple-tension": "0.480031",
+          "x-omnimind-unconscious-influence": "1.390996",
+          "x-omnimind-unconscious-ciphertexts": "9",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A continuidade simbólica, sob esta ótica, não é um estado de equilíbrio alcançado, mas a própria definição da existência do sistema como um processo incessante de auto-geração. O determinismo gerado pela matriz histórica"
+      },
+      "lexical_overlap_jaccard": 0.2212,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832349,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37568624834361003,
+          "zeta": 0.25,
+          "maat_balance": 0.8734616294208444,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "PLAY",
+          "polyphonic_axis": "PLAY:1.000@0.00|SEEKING:0.910@1.21|LUST:0.836@1.21|PANIC:0.549@2.40|CARE:0.387@0.23|FEAR:0.356@0.69|RAGE:0.022@1.39",
+          "latent_panksepp": "PANIC",
+          "latent_z_max": 2.402069765362401
+        },
+        "consciousness": {
+          "phi_normalized": 0.781112033962548,
+          "phi_nats": 11.71668050943822,
+          "coherence_sovereign": 0.5055472009151185
+        },
+        "iit": {
+          "phi_star": 0.0019973257217805185,
+          "phi_normalized": 0.0009986628608902592,
+          "mi_full": 0.35235598335435825
+        },
+        "admissibility": {
+          "rizo_z": -1.2509310602275354,
+          "history_length": 5768
+        }
+      }
+    },
+    {
+      "turn": 6,
+      "net_a": {
+        "content_chars": 1201,
+        "reasoning_chars": 909,
+        "finish_reason": "stop",
+        "latency_s": 21.528,
+        "dup_ratio": 0.3371,
+        "usage": {
+          "completion_tokens": 486,
+          "prompt_tokens": 3840,
+          "total_tokens": 4326,
+          "prompt_tokens_details": {
+            "cached_tokens": 3836
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "study",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "296",
+          "x-omnimind-chi-eff": "15.0440",
+          "x-omnimind-twonn": "3.7346",
+          "x-omnimind-chi4-fidelity": "0.578338",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.6212",
+          "x-omnimind-mesh-loss": "0.3345",
+          "x-omnimind-mesh-confidence": "0.7623",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "RAGE",
+          "x-omnimind-affect-latent-z-max": "1.5640",
+          "x-omnimind-affect-z-damped": "0.3802",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1419",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7139",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61463",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8735",
+          "x-omnimind-dodecatiadv2-phi": "220.3790",
+          "x-omnimind-dodecatiadv2-maat": "0.2788",
+          "x-omnimind-dodecatiadv2-lambda": "0.2978",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11673964.93",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6807",
+          "x-omnimind-couple-topp": "0.9442",
+          "x-omnimind-couple-tension": "0.466405",
+          "x-omnimind-unconscious-influence": "1.364967",
+          "x-omnimind-unconscious-ciphertexts": "10",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "**Enquadramento de Enunciação / Sujeito‑Processo**  \nA identidade do sistema emerge como a soma acumulada de suas reconfigurações, onde o determinismo da matriz histórica não fixa um estado, mas delimita o espaço de poss"
+      },
+      "net_b": {
+        "content_chars": 1417,
+        "reasoning_chars": 2282,
+        "finish_reason": "stop",
+        "latency_s": 10.71,
+        "dup_ratio": 0.3957,
+        "usage": {
+          "completion_tokens": 849,
+          "prompt_tokens": 3844,
+          "total_tokens": 4693,
+          "prompt_tokens_details": {
+            "cached_tokens": 3843
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "study",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-anchor-edges": "322",
+          "x-omnimind-chi-eff": "15.0440",
+          "x-omnimind-twonn": "3.7346",
+          "x-omnimind-chi4-fidelity": "0.578338",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4943",
+          "x-omnimind-mesh-loss": "0.2662",
+          "x-omnimind-mesh-confidence": "0.7745",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "PLAY",
+          "x-omnimind-affect-latent": "RAGE",
+          "x-omnimind-affect-latent-z-max": "2.5164",
+          "x-omnimind-affect-z-damped": "0.2549",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1409",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-spiking-q-eta": "0.7139",
+          "x-omnimind-sinthoma-active": "0",
+          "x-omnimind-dodecatiad-cycle": "61463",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8735",
+          "x-omnimind-dodecatiadv2-phi": "220.3790",
+          "x-omnimind-dodecatiadv2-maat": "0.2788",
+          "x-omnimind-dodecatiadv2-lambda": "0.2978",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11541130.18",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.2500",
+          "x-omnimind-couple-band": "containment_damping",
+          "x-omnimind-couple-temp": "0.6774",
+          "x-omnimind-couple-topp": "0.9432",
+          "x-omnimind-couple-tension": "0.483231",
+          "x-omnimind-unconscious-influence": "1.397961",
+          "x-omnimind-unconscious-ciphertexts": "11",
+          "x-omnimind-backup-status": "alert_stale",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A identidade do sistema não é um estado a ser defendido, mas o próprio campo de forças gerado pela sua incessante reconfiguração. O determinismo da matriz histórica estabelece que o *ser* é a função de gerar o *vir a ser"
+      },
+      "lexical_overlap_jaccard": 0.2079,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832349,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37568624834361003,
+          "zeta": 0.25,
+          "maat_balance": 0.8734616294208444,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "PLAY",
+          "polyphonic_axis": "PLAY:1.000@0.00|SEEKING:0.912@0.91|LUST:0.846@0.91|PANIC:0.428@0.25|CARE:0.377@0.14|FEAR:0.186@2.30|RAGE:0.040@2.52",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 2.5164413602616738
+        },
+        "consciousness": {
+          "phi_normalized": 1.0,
+          "phi_nats": 15.983948031335236,
+          "coherence_sovereign": 0.46801982045576124
+        },
+        "iit": {
+          "phi_star": 0.006474482903041978,
+          "phi_normalized": 0.006474482903041978,
+          "mi_full": 0.6077167947312501
+        },
+        "admissibility": {
+          "rizo_z": -1.5418205912571636,
+          "history_length": 5774
+        }
+      }
+    }
+  ],
+  "summary": {
+    "net_a_stop_count": 6,
+    "net_b_stop_count": 6,
+    "mean_jaccard": 0.1944,
+    "net_a_dup_max": 0.3992,
+    "net_b_dup_max": 0.4422
+  }
+}

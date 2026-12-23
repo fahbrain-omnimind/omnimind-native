@@ -1054,6 +1054,14 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     let metrics_path = cfg.metrics_path();
     let conn = init_db(&db_path)?;
     let mut baseline = load_drive_baseline(&conn)?;
+    let (init_bus_phi, init_bus_acked) = omnimind_daemon_core::load_bus_trace(&conn);
+    let mut bus = omnimind_bus::SpecialistBusTracker::open(
+        &cfg.state_dir,
+        SERVICE_NAME,
+        "septenary.rsi",
+        init_bus_phi,
+        init_bus_acked,
+    );
     let journal = journal_mode(&conn).unwrap_or_else(|| "unknown".into());
     let mut lake = snapshot::scan(&cfg.state_dir);
     let mut nav = SeptenaryNavigator::new(cfg.seed);
@@ -1208,7 +1216,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             &actions,
             &types,
         );
-        let doc = metrics_document(
+        let mut doc = metrics_document(
             st.status,
             st.total,
             st.ok,
@@ -1218,6 +1226,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
             st.last_error.as_deref(),
             domain,
         );
+        bus.sync_and_enrich(&mut doc);
         write_metrics(&metrics_path, &doc)?;
 
         let ts = now_epoch();
@@ -1288,7 +1297,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         .as_ref()
         .map(|o| u64::from(o.snap.cycle))
         .unwrap_or(0);
-    let doc = metrics_document(
+    let mut doc = metrics_document(
         st.status,
         st.total,
         st.ok,
@@ -1301,6 +1310,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         st.last_error.as_deref(),
         domain,
     );
+    omnimind_daemon_core::enrich_bus_trace(&mut doc, bus.last_phi, bus.acked_total, bus.cursor());
     write_metrics(&metrics_path, &doc)?;
 
     println!(

@@ -1,0 +1,46 @@
+{
+  "generated_at": "2026-12-23",
+  "workers": 7,
+  "budget_s": 1800,
+  "runs": [
+    {
+      "tag": "n12_sia_w7_1800",
+      "n": 12,
+      "mip_search": "UPPER_BOUND",
+      "workers": 7,
+      "mode": "self",
+      "compute": "sia",
+      "budget_s": 1800,
+      "status": "timeout_1800s",
+      "partial": {
+        "status": "timeout_partial",
+        "n": 12,
+        "mip_search": "UPPER_BOUND",
+        "workers": 7,
+        "compute": "sia",
+        "elapsed_s": 1799.5,
+        "peak_rss_mb": 242.1
+      },
+      "stderr_tail": "_tracker.py:444: UserWarning: resource_tracker: There appear to be 13 leaked semlock objects to clean up at shutdown: {'/loky-252667-b6ejk1wi': 1, '/loky-252667-puajqivn': 1, '/loky-252667-4l5hncst': 1, '/loky-252667-l9wr7uic': 1, '/loky-252667-ielmy0a9': 1, '/loky-252667-1qryasrs': 1, '/loky-252667-7v_ipcz0': 1, '/loky-252667-21x6sxe9': 1, '/loky-252667-_m8u1v78': 1, '/loky-252667-62n7ehm1': 1, '/loky-252667-zqfmlesn': 1, '/loky-252667-op7lrjql': 1, '/loky-252667-bbmm89f7': 1}\n  warnings.warn(\n"
+    },
+    {
+      "tag": "n10_full_w7_1800",
+      "n": 10,
+      "mip_search": "UPPER_BOUND",
+      "workers": 7,
+      "mode": "self",
+      "compute": "full",
+      "budget_s": 1800,
+      "status": "timeout_1800s",
+      "partial": {
+        "status": "timeout_partial",
+        "n": 10,
+        "mip_search": "UPPER_BOUND",
+        "workers": 7,
+        "compute": "full",
+        "elapsed_s": 1798.8,
+        "peak_rss_mb": 59.4
+      }
+    }
+  ]
+}

@@ -77,7 +77,10 @@ def _chat_turn(
         "seed": seed,
         "couple_gate": couple_gate,
     }
-    headers = {"Content-Type": "application/json"}
+    headers = {
+        "Content-Type": "application/json",
+        "X-OmniMind-Couple-Gate": f"{couple_gate:.4f}",
+    }
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     if upstream_override:

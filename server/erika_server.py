@@ -850,7 +850,11 @@ def erika_motor() -> dict[str, Any]:
 @app.get("/erika/subject_process/summary")
 def subject_process_summary(limit: int = 200) -> dict[str, Any]:
     """2nd-time Subject-Process synthesis (mimicry echo, engagement, epistemic gain)."""
-    return {"ok": True, **sp.summarize_subject_process(hc.DEFAULT_RUN_ROOT, limit=limit)}
+    return {
+        "ok": True,
+        **sp.summarize_subject_process(hc.DEFAULT_RUN_ROOT, limit=limit),
+        "epistemic_tail": hc._TAIL_AUDITOR.snapshot(),
+    }
 
 
 @app.get("/erika/steer/status")
@@ -1087,6 +1091,8 @@ async def chat_completions(req: Request) -> JSONResponse:
     )
     upstream_body = sp.inject_intersubjective_prompt(body) if use_intersubjective else body
     raw_couple_gate = req.headers.get("X-OmniMind-Couple-Gate")
+    if raw_couple_gate is None and body.get("couple_gate") is not None:
+        raw_couple_gate = str(body.get("couple_gate"))
     if raw_couple_gate is not None:
         try:
             couple_gate = max(-1.0, min(1.0, float(raw_couple_gate)))

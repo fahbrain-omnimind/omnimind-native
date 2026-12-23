@@ -1,0 +1,177 @@
+{
+  "n": 3,
+  "mode": "symmetric",
+  "states": [
+    "0b101",
+    "0b0"
+  ],
+  "tpm_rows": 8,
+  "tpm_cols": 3,
+  "deterministic": true,
+  "permutation": false,
+  "distinct_outputs": 4,
+  "results": {
+    "0b101": {
+      "state": [
+        1,
+        0,
+        1
+      ],
+      "analyses": {
+        "IIT_3_0": {
+          "phi": 1.875,
+          "big_phi": null,
+          "normalized_phi": null,
+          "partition_score": null,
+          "signed_phi": null,
+          "cause_phi": null,
+          "effect_phi": null,
+          "ii": null,
+          "state_margins": {},
+          "tied_selections": [],
+          "partition_margin": null,
+          "reasons": [],
+          "partition_cuts": 2,
+          "runner_up_phi": null,
+          "n_distinctions": 3,
+          "n_relations": 0,
+          "sum_phi_relations": 0,
+          "wall_s": 1.181
+        },
+        "IIT_4_0_2023": {
+          "phi": 1.5,
+          "big_phi": 9.5,
+          "normalized_phi": 0.25,
+          "partition_score": 0.25,
+          "signed_phi": 1.5,
+          "cause_phi": 1.5,
+          "effect_phi": 3.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 6,
+          "runner_up_phi": 1.5,
+          "n_distinctions": 4,
+          "n_relations": 15,
+          "sum_phi_relations": 7.0,
+          "wall_s": 0.178
+        },
+        "IIT_4_0_2026": {
+          "phi": 0.0,
+          "big_phi": 7.0,
+          "normalized_phi": 0.0,
+          "partition_score": 0.25,
+          "signed_phi": 0.0,
+          "cause_phi": 1.5,
+          "effect_phi": 3.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 6,
+          "runner_up_phi": 1.5,
+          "n_distinctions": 4,
+          "n_relations": 11,
+          "sum_phi_relations": 4.5,
+          "wall_s": 0.093
+        }
+      }
+    },
+    "0b0": {
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "analyses": {
+        "IIT_3_0": {
+          "phi": 1.875,
+          "big_phi": null,
+          "normalized_phi": null,
+          "partition_score": null,
+          "signed_phi": null,
+          "cause_phi": null,
+          "effect_phi": null,
+          "ii": null,
+          "state_margins": {},
+          "tied_selections": [],
+          "partition_margin": null,
+          "reasons": [],
+          "partition_cuts": 2,
+          "runner_up_phi": null,
+          "n_distinctions": 3,
+          "n_relations": 0,
+          "sum_phi_relations": 0,
+          "wall_s": 0.176
+        },
+        "IIT_4_0_2023": {
+          "phi": 1.5,
+          "big_phi": 9.5,
+          "normalized_phi": 0.25,
+          "partition_score": 0.25,
+          "signed_phi": 1.5,
+          "cause_phi": 1.5,
+          "effect_phi": 3.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 6,
+          "runner_up_phi": 1.5,
+          "n_distinctions": 4,
+          "n_relations": 15,
+          "sum_phi_relations": 7.0,
+          "wall_s": 0.173
+        },
+        "IIT_4_0_2026": {
+          "phi": 0.0,
+          "big_phi": 9.5,
+          "normalized_phi": 0.0,
+          "partition_score": 0.25,
+          "signed_phi": 0.0,
+          "cause_phi": 1.5,
+          "effect_phi": 3.0,
+          "ii": 0.0,
+          "state_margins": {
+            "CAUSE": 0.0,
+            "EFFECT": 2.0
+          },
+          "tied_selections": [
+            "partition",
+            "cause_state"
+          ],
+          "partition_margin": 0.0,
+          "reasons": [],
+          "partition_cuts": 6,
+          "runner_up_phi": 1.5,
+          "n_distinctions": 4,
+          "n_relations": 15,
+          "sum_phi_relations": 7.0,
+          "wall_s": 0.103
+        }
+      }
+    }
+  }
+}
