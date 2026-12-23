@@ -19,10 +19,22 @@
     "sandbox_in_use": false,
     "oauth_endpoint_note": "POST /api/oauth/token com client_credentials retorna 404 (o par de credenciais e de aplicacao OAuth, nao de service-account para o endpoint de token).",
     "records_author_total": 113,
+    "records_uploads_ui_total": 91,
+    "records_uploads_ui_breakdown": {
+      "open": 66,
+      "restricted": 24,
+      "metadata_only": 1
+    },
     "records_omnimind_doxihewu_2026": 46
   },
   "lineage_2026": {
     "span": [
+      "2026-01-13",
+      "2026-12-21"
+    ],
+    "earliest_restricted_upload": "2026-01-13 (10.5281/zenodo.18236877)",
+    "orcid_earliest_v1": "2025-12-19 (10.5281/zenodo.17999663)",
+    "public_api_subset_span": [
       "2026-01-27",
       "2026-12-16"
     ],
@@ -31,6 +43,8 @@
       {
         "marker": "G1_Genesis_Dossier",
         "date": "2026-01-27",
+        "v1_orcid_date": "2026-01-16",
+        "v1_orcid_doi": "10.5281/zenodo.18284521",
         "zenodo_id": 18396063,
         "doi": "10.5281/zenodo.18396063",
         "title": "Doxihewu OmniMind: The Onto-Topological Genesis Dossier (A Prova Definitiva)",
