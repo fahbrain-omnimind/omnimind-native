@@ -69,12 +69,14 @@ try:  # package import (server.erika_server)
     from . import machine_ternary as mt
     from . import subject_process as sp
     from .content_policy import classify_chat_body
+    from .sensitive_modules import sensitive_modules_status
     from .t0_prefill_gate import classify_t0_prefill
 except ImportError:  # direct script/module import
     import homeostatic_coupling as hc  # type: ignore[import-not-found]
     import machine_ternary as mt
     import subject_process as sp  # type: ignore[import-not-found]
     from content_policy import classify_chat_body  # type: ignore[import-not-found]
+    from sensitive_modules import sensitive_modules_status  # type: ignore[import-not-found]
     from t0_prefill_gate import classify_t0_prefill  # type: ignore[import-not-found]
 
 logger = logging.getLogger(__name__)
@@ -496,6 +498,7 @@ def health() -> dict[str, Any]:
         "machine": mt.evaluate(),
         "machine_tier": mt.tier_for_vram((mt.read_gpu() or {}).get("vram_total_gb")),
         "backup": hc.read_backup_alert(Path(os.getenv("OMNIMIND_RUN_ROOT", str(hc.DEFAULT_RUN_ROOT)))),
+        "sensitive_modules": sensitive_modules_status(),
     }
 
 

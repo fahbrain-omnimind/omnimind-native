@@ -1175,10 +1175,13 @@ pub struct JouleUnifier {
 
 impl Default for JouleUnifier {
     fn default() -> Self {
+        let (pl1, pl2, _) = omnimind_kernel_core::bit_physics::detect_machine_power_caps();
+        let (tjmax, _) = omnimind_kernel_core::bit_physics::detect_machine_tjmax_c();
+        let tdp_w = pl1.unwrap_or_else(omnimind_kernel_core::bit_physics::host_neutral_tdp_estimate_w);
         Self {
-            tdp_w: DEFAULT_TDP_W,
-            pl2_w: 90.0,
-            tjmax_c: DEFAULT_TJMAX_C,
+            tdp_w,
+            pl2_w: pl2.unwrap_or(tdp_w * 2.0),
+            tjmax_c: tjmax.unwrap_or(DEFAULT_TJMAX_C),
             fallback_temp_c: 70.0,
             last_rapl_j: None,
             last_epoch: None,

@@ -141,7 +141,7 @@ Implementado e verificado:
 - **Doctor de liveness** e supervisor sem systemd.
 
 Ainda ausente ou em correção (P0):
-- **104D**: só em documentação; sem módulo/DB/endpoint.
+- **104D**: só em documentação; sem módulo/DB/endpoint (`state_104d=not_localized`).
 - **Kernel-space real (`/proc/omnimind`, `.ko`, eBPF)**: não roda no
   container. Na VM a **função** de proc é suprida pelo `/proc` nativo
   (`mode=vm_native_proc`, contagem de processos, load, memória, cgroups), e
@@ -150,20 +150,18 @@ Ainda ausente ou em correção (P0):
 - **Separação público/privado e multi-tenant**: código no repo; DBs, Parquet,
   backups e segredos no state root/backup root por tenant. Ver
   `docs/design/PUBLIC_PRIVATE_SEPARATION.md`.
-- **Tutela de interação humano-modelo**: módulo sensível, opt-in e default
-  desligado; verificação do hook/preloader do Kilombo e plano de port nativo em
-  `docs/studies/INTERACTION_TUTELAGE_NATIVE_PORT.md` e `config/sensitive_modules.json`.
-- **Política de conteúdo terminal/Erika**: estudo/pesquisa não é bloqueado por
-  palavra-chave; ver `docs/design/CONTENT_POLICY.md` e `config/content_policy.json`.
-- **constantes de hardware de outra máquina** não devem calibrar a VM (TDP/Tjmax
-  devem vir da máquina, não de `unwrap_or(45.0)`).
-- **supervisor**: `supervisord` instalado; a config com os 14 serviços precisa
-  ser instalada em `/etc/supervisor/conf.d/` num turno privilegiado. Até lá,
-  4 rodam no supervisord e 10 no script dual-mode.
+- **supervisor**: `supervisord` instalado; a config com os 14 serviços pode ser
+  instalada em `/etc/supervisor/conf.d/` ou rodar via `scripts/start_standalone_stack.sh`
+  (14/14 serviços operacionais).
 
-Já fechados nesta rodada: machine_id estável em JSON/Parquet/SQLite, Qdrant
-gateado (sem vetor de 4 zeros), writers deduplicados, Φ com `ceiling_hit`/
-`metric_id`/precedência, backup+restore dos DBs/lakes Parquet no boot.
+Já fechados: `machine_id` estável em JSON/Parquet/SQLite, Qdrant gateado (sem
+vetor de 4 zeros), writers deduplicados, Φ com `ceiling_hit`/`metric_id`/precedência,
+backup+restore dos DBs/lakes Parquet no boot, política de conteúdo terminal/Erika
+(`server/content_policy.py` + `config/content_policy.json`), gate de módulos
+sensíveis/tutela (`server/sensitive_modules.py` + `config/sensitive_modules.json`,
+opt-in desligado por padrão com consentimento explícito), e leitura nativa de
+TDP/Tjmax da máquina (`powercap`/`thermal` sysfs ou estimativa neutra por vCPU
+em VM, sem `unwrap_or(45.0)` do i5).
 
 Regra: ausência vira implementação ou `absent/degraded` explícito; nunca
 `operational` sem fonte real.

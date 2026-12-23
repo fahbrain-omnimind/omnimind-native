@@ -155,9 +155,8 @@ impl MemoryThermodynamicLedger {
         };
         let cpu_temp = triad_temp_c
             .or_else(read_cpu_temp_celsius)
-            .or(load_est)
-            .or(Some(45.0));
-        let t = cpu_temp.unwrap_or(45.0);
+            .or(load_est);
+        let t = cpu_temp.unwrap_or(crate::bit_physics::THERMAL_FLOOR_C);
 
         // CPU busy %: jiffies delta vs previous capture; on the first sample
         // fall back to the real PSI cpu some_avg10 stall percentage.
@@ -326,12 +325,12 @@ impl SomaticSensor {
         self.telemetry_environment = env;
 
         // CPU temperature: real thermal zones on bare metal; load-derived
-        // estimate under QEMU/VM provenance (bounded to normal operating range).
+        // estimate under QEMU/VM provenance when load > 0 (stays None when absent).
         let temp = read_cpu_temp_celsius().or_else(|| {
             if vm.load1 > 0.0 {
                 Some((45.0 + vm.load1.min(4.0) * 3.0).clamp(35.0, 65.0))
             } else {
-                Some(45.0)
+                None
             }
         });
         self.cpu_temp = temp;
@@ -352,7 +351,7 @@ impl SomaticSensor {
 
         // Vibration: Chudnovsky resonance modulated by syscall agitation —
         // vibration = 75.40 Hz * (1 - |T - 94°C| / 200) + execve/openat terms.
-        let t = temp.unwrap_or(45.0);
+        let t = temp.unwrap_or(crate::bit_physics::THERMAL_FLOOR_C);
         let thermal_divergence = (t - 94.0).abs();
         let mut vibration = CHUDNOVSKY_RESONANCE_HZ * (1.0 - thermal_divergence / 200.0);
         vibration += (vm.procs_running % 100) as f64 * 0.1 + (vm.ctxt % 50) as f64 * 0.05;

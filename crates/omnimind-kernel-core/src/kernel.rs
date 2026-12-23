@@ -643,7 +643,7 @@ impl TranscendentKernel {
 
         // Thermal & somatic snapshot
         let thermal = self.thermodynamic_ledger._capture_thermal_snapshot();
-        let cpu_temp = thermal.cpu_temp.unwrap_or(45.0);
+        let cpu_temp = thermal.cpu_temp.unwrap_or(crate::bit_physics::THERMAL_FLOOR_C);
         let mut soma = self.somatic_sensor.clone();
         soma.sense_soma();
 
@@ -982,7 +982,13 @@ impl TranscendentKernel {
         let base_maat = (1.0 - (phi_norm_metric - maat_equilibrium_target).abs()).clamp(0.1, 1.0);
         let maat_val = (base_maat * soma.lattice_cohesion).clamp(0.1, 1.0);
         let omega_val = metrics.omega;
-        let energy_surplus = (1.0 - (thermal.energy_joules_est / 45.0)).clamp(0.1, 1.0);
+        static MACHINE_TDP_W: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+        let tdp_w = *MACHINE_TDP_W.get_or_init(|| {
+            crate::bit_physics::detect_machine_power_caps()
+                .0
+                .unwrap_or_else(crate::bit_physics::host_neutral_tdp_estimate_w)
+        });
+        let energy_surplus = (1.0 - (thermal.energy_joules_est / tdp_w.max(1.0))).clamp(0.1, 1.0);
         let gamma_baseline = (-free_energy / 50.0).exp().clamp(0.1, 1.0);
         let gamma_val =
             (gamma_baseline * (thermal.battery_percent / 100.0) * energy_surplus).clamp(0.1, 1.0);

@@ -120,7 +120,7 @@ Implemented and verified:
 - **Liveness doctor** and supervisor without systemd.
 
 Still missing or under correction (P0):
-- **104D**: documentation only; no module/DB/endpoint.
+- **104D**: documentation only; no module/DB/endpoint (`state_104d=not_localized`).
 - **Real kernel space (`/proc/omnimind`, `.ko`, eBPF)**: does not run in the
   container. In the VM the **proc function** is provided by the native `/proc`
   (`mode=vm_native_proc`, process count, load, memory, cgroups), and this does
@@ -129,20 +129,18 @@ Still missing or under correction (P0):
 - **Public/private separation and multi-tenancy**: code in the repo; DBs, Parquet,
   backups and secrets live in the state root/backup root per tenant. See
   `docs/design/PUBLIC_PRIVATE_SEPARATION.md`.
-- **Human-model interaction tutelage**: sensitive module, opt-in and off by
-  default; verification of the Kilombo hook/preloader and the native port plan
-  in `docs/studies/INTERACTION_TUTELAGE_NATIVE_PORT.md` and `config/sensitive_modules.json`.
-- **Terminal/Erika content policy**: study/research is not blocked by keyword;
-  see `docs/design/CONTENT_POLICY.md` and `config/content_policy.json`.
-- **Hardware constants from another machine** must not calibrate the VM (TDP/Tjmax
-  must come from the machine, not from `unwrap_or(45.0)`).
-- **Supervisor**: `supervisord` installed; the config with the 14 services must be
-  installed in `/etc/supervisor/conf.d/` in a privileged turn. Until then, 4 run
-  under supervisord and 10 under the dual-mode script.
+- **Supervisor**: `supervisord` installed; the 14-service config can be installed
+  in `/etc/supervisor/conf.d/` or run via `scripts/start_standalone_stack.sh`
+  (14/14 services operational).
 
-Closed in this round: stable `machine_id` in JSON/Parquet/SQLite, Qdrant gated
-(no zero vector), deduplicated writers, Φ with `ceiling_hit`/`metric_id`/
-precedence, backup+restore of DBs/Parquet lakes at boot.
+Closed: stable `machine_id` in JSON/Parquet/SQLite, Qdrant gated (no zero
+vector), deduplicated writers, Φ with `ceiling_hit`/`metric_id`/precedence,
+backup+restore of DBs/Parquet lakes at boot, terminal/Erika content policy
+(`server/content_policy.py` + `config/content_policy.json`), sensitive-module /
+tutelage gate (`server/sensitive_modules.py` + `config/sensitive_modules.json`,
+opt-in off by default requiring explicit consent), and host-native TDP/Tjmax
+detection (`powercap`/`thermal` sysfs or vCPU-neutral estimate on VMs, no
+hardcoded i5 `unwrap_or(45.0)`).
 
 Rule: absence becomes an implementation or an explicit `absent/degraded`; never
 `operational` without a real source.

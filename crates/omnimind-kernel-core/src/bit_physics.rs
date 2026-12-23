@@ -96,12 +96,101 @@ pub struct LandauerTracker {
     pub history_cap: usize,
 }
 
+/// Reads a single sysfs integer (in microwatts or millidegrees) if available.
+fn read_sysfs_i64(path: &str) -> Option<i64> {
+    std::fs::read_to_string(path).ok()?.trim().parse::<i64>().ok()
+}
+
+/// Detects host package TDP (PL1) and PL2 in Watts from sysfs powercap or env overrides.
+/// Returns `(pl1_w, pl2_w, source)` without silently assuming i5-10300H constants on VMs.
+pub fn detect_machine_power_caps() -> (Option<f64>, Option<f64>, &'static str) {
+    let env_pl1 = std::env::var("OMNIMIND_TDP_W")
+        .ok()
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite() && *v > 0.0);
+    let env_pl2 = std::env::var("OMNIMIND_PL2_W")
+        .ok()
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite() && *v > 0.0);
+    if env_pl1.is_some() || env_pl2.is_some() {
+        return (env_pl1, env_pl2, "env");
+    }
+
+    let pl1_uw = read_sysfs_i64("/sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw")
+        .filter(|&v| v > 0)
+        .map(|v| v as f64 / 1_000_000.0);
+    let pl2_uw = read_sysfs_i64("/sys/class/powercap/intel-rapl:0/constraint_1_power_limit_uw")
+        .filter(|&v| v > 0)
+        .map(|v| v as f64 / 1_000_000.0);
+    if pl1_uw.is_some() || pl2_uw.is_some() {
+        return (pl1_uw, pl2_uw, "powercap_sysfs");
+    }
+
+    (None, None, "unavailable")
+}
+
+/// Detects host Tjmax (°C) from sysfs thermal trip points (`critical`/`max`) or env override.
+pub fn detect_machine_tjmax_c() -> (Option<f64>, &'static str) {
+    if let Some(env_tj) = std::env::var("OMNIMIND_TJMAX_C")
+        .ok()
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite() && (60.0..=130.0).contains(v))
+    {
+        return (Some(env_tj), "env");
+    }
+
+    let mut best: Option<f64> = None;
+    if let Ok(entries) = std::fs::read_dir("/sys/class/thermal") {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let name_s = name.to_string_lossy();
+            if !name_s.starts_with("thermal_zone") {
+                continue;
+            }
+            let zdir = entry.path();
+            for idx in 0..8 {
+                let tpath = zdir.join(format!("trip_point_{idx}_type"));
+                let vpath = zdir.join(format!("trip_point_{idx}_temp"));
+                let Ok(tp_type) = std::fs::read_to_string(&tpath) else {
+                    continue;
+                };
+                let tp_type = tp_type.trim();
+                if tp_type != "critical" && tp_type != "max" {
+                    continue;
+                }
+                if let Some(mc) = vpath.to_str().and_then(read_sysfs_i64) {
+                    let c = mc as f64 / 1000.0;
+                    if (60.0..=130.0).contains(&c) {
+                        best = Some(best.map_or(c, |prev| prev.max(c)));
+                    }
+                }
+            }
+        }
+    }
+    if best.is_some() {
+        return (best, "thermal_sysfs");
+    }
+
+    (None, "unavailable")
+}
+
+/// Host-neutral vCPU-scaled TDP estimate when physical powercap is absent (e.g. VM/container).
+pub fn host_neutral_tdp_estimate_w() -> f64 {
+    std::thread::available_parallelism()
+        .map(|n| (n.get() as f64 * 5.0).clamp(15.0, 250.0))
+        .unwrap_or(DEFAULT_TDP_W)
+}
+
 impl Default for LandauerTracker {
     fn default() -> Self {
+        let (pl1, pl2, _) = detect_machine_power_caps();
+        let (tjmax, _) = detect_machine_tjmax_c();
+        let tdp_w = pl1.unwrap_or_else(host_neutral_tdp_estimate_w);
+        let pl2_w = pl2.unwrap_or(tdp_w * 2.0);
         Self {
-            tdp_w: DEFAULT_TDP_W,
-            pl2_w: DEFAULT_PL2_W,
-            tjmax_c: DEFAULT_TJMAX_C,
+            tdp_w,
+            pl2_w,
+            tjmax_c: tjmax.unwrap_or(DEFAULT_TJMAX_C),
             prev: None,
             history: std::collections::VecDeque::new(),
             history_cap: 256,

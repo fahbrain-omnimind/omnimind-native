@@ -350,6 +350,17 @@ def assess(name: str, spec: dict, run_root: Path, interval: float) -> dict:
     return out
 
 
+def _read_sensitive_modules_status() -> dict[str, Any]:
+    try:
+        repo_root = str(Path(__file__).resolve().parents[1])
+        if repo_root not in sys.path:
+            sys.path.insert(0, repo_root)
+        from server.sensitive_modules import sensitive_modules_status
+        return sensitive_modules_status()
+    except Exception as exc:  # noqa: BLE001
+        return {"status": "unavailable", "error": str(exc)}
+
+
 def system_report(run_root: Path | None = None) -> dict:
     """O que o runtime realmente expõe do sistema (malha/kernel/estado)."""
     run_root = (run_root or default_run_root()).resolve()
@@ -404,6 +415,7 @@ def system_report(run_root: Path | None = None) -> dict:
         "omnihot1_frame": {"path": str(frame_path), "exists": frame_path.is_file(), **({"frame": frame} if frame else {})},
         "mesh_464d": {"status": mesh_status, "service": "omnimind-mesh-service", **mesh_detail},
         "state_104d": {"status": "not_localized", "reason": "104D só em documentação; sem módulo/DB/endpoint"},
+        "sensitive_modules": _read_sensitive_modules_status(),
         "dodecatiad_live": dodeca,
     }
 
