@@ -1,0 +1,788 @@
+{
+  "schema": "fourth_knot_exp2_stress_v1",
+  "timestamp_utc": "2026-12-23T01:58:08Z",
+  "config": {
+    "episodes": 50,
+    "seed": 20261222,
+    "permutations": 10000,
+    "threshold_on": 0.28,
+    "threshold_off": 0.08,
+    "knot_gain": 0.05,
+    "q_eta_weights": {
+      "rapl": 0.4,
+      "thermal": 0.2,
+      "pressure": 0.2,
+      "nociceptive": 0.2
+    }
+  },
+  "regimes": {
+    "R0_moderate_control": {
+      "description": "Single moderate pulse; sanity control expected to reproduce near-null 4th-knot separation.",
+      "horizon_steps": 120,
+      "stress_end_step": 40,
+      "arms": {
+        "frozen_baseline": {
+          "cbf_violations": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "peak_q_eta": {
+            "mean": 0.5718,
+            "std": 0.0209,
+            "median": 0.5708,
+            "min": 0.5226,
+            "max": 0.6086
+          },
+          "integral_excess_q_eta": {
+            "mean": 0.0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "recovery_latency_steps": {
+            "mean": 0.1,
+            "std": 0.303,
+            "median": 0.0,
+            "min": 0,
+            "max": 1
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 1.6334,
+            "std": 0.2357,
+            "median": 1.6667,
+            "min": 0.0,
+            "max": 1.6667
+          },
+          "mean_dwell_cycles": {
+            "mean": 13.34,
+            "std": 2.7,
+            "median": 14.0,
+            "min": 0.0,
+            "max": 17
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "coupled_no_knot": {
+          "cbf_violations": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "peak_q_eta": {
+            "mean": 0.5191,
+            "std": 0.0091,
+            "median": 0.5187,
+            "min": 0.4965,
+            "max": 0.5347
+          },
+          "integral_excess_q_eta": {
+            "mean": 0.0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "recovery_latency_steps": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 1.3334,
+            "std": 0.6734,
+            "median": 1.6667,
+            "min": 0.0,
+            "max": 1.6667
+          },
+          "mean_dwell_cycles": {
+            "mean": 7.78,
+            "std": 4.0421,
+            "median": 9.0,
+            "min": 0.0,
+            "max": 12
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "coupled_with_knot": {
+          "cbf_violations": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "peak_q_eta": {
+            "mean": 0.5139,
+            "std": 0.0064,
+            "median": 0.5135,
+            "min": 0.4965,
+            "max": 0.5279
+          },
+          "integral_excess_q_eta": {
+            "mean": 0.0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "recovery_latency_steps": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 1.3334,
+            "std": 0.6734,
+            "median": 1.6667,
+            "min": 0.0,
+            "max": 1.6667
+          },
+          "mean_dwell_cycles": {
+            "mean": 5.2,
+            "std": 2.665,
+            "median": 6.0,
+            "min": 0.0,
+            "max": 7
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      "paired_comparison_with_vs_no_knot": {
+        "cbf_violations": {
+          "cliffs_delta": 0.0,
+          "permutation_p": 1.0,
+          "wilcoxon": {
+            "n_nonzero": 0,
+            "w_plus": 0.0,
+            "z": 0.0,
+            "p_two_sided": 1.0
+          },
+          "holm_adjusted_p": 1.0
+        },
+        "recovery_latency_steps": {
+          "cliffs_delta": 0.0,
+          "permutation_p": 1.0,
+          "wilcoxon": {
+            "n_nonzero": 0,
+            "w_plus": 0.0,
+            "z": 0.0,
+            "p_two_sided": 1.0
+          }
+        }
+      },
+      "calibration_gate": {
+        "verdict": "CONTROL_NULL_OK",
+        "relative_violation_reduction": 0.0,
+        "chattering_per_100_mean": 1.3334,
+        "post_recovery_lock_max": 0
+      }
+    },
+    "R1_async_double_pulse_daemon_fault": {
+      "description": "Asynchronous double drive pulse + 27-cycle daemon fault (inconsistency >= 0.45) with degraded primary damping.",
+      "horizon_steps": 160,
+      "stress_end_step": 100,
+      "arms": {
+        "frozen_baseline": {
+          "cbf_violations": {
+            "mean": 67.68,
+            "std": 1.3005,
+            "median": 68.0,
+            "min": 65,
+            "max": 70
+          },
+          "peak_q_eta": {
+            "mean": 1.0,
+            "std": 0.0,
+            "median": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          },
+          "integral_excess_q_eta": {
+            "mean": 6.8843,
+            "std": 0.263,
+            "median": 6.8508,
+            "min": 6.4581,
+            "max": 7.4989
+          },
+          "recovery_latency_steps": {
+            "mean": 10.2,
+            "std": 1.5908,
+            "median": 10.0,
+            "min": 6,
+            "max": 14
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 1.25,
+            "std": 0.0,
+            "median": 1.25,
+            "min": 1.25,
+            "max": 1.25
+          },
+          "mean_dwell_cycles": {
+            "mean": 86.92,
+            "std": 2.0785,
+            "median": 87.0,
+            "min": 81,
+            "max": 92
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 3.14,
+            "std": 1.8627,
+            "median": 3.0,
+            "min": 0,
+            "max": 8
+          }
+        },
+        "coupled_no_knot": {
+          "cbf_violations": {
+            "mean": 14.18,
+            "std": 1.6622,
+            "median": 14.0,
+            "min": 10,
+            "max": 18
+          },
+          "peak_q_eta": {
+            "mean": 0.781,
+            "std": 0.0167,
+            "median": 0.7804,
+            "min": 0.7488,
+            "max": 0.8182
+          },
+          "integral_excess_q_eta": {
+            "mean": 0.4119,
+            "std": 0.0822,
+            "median": 0.4062,
+            "min": 0.2622,
+            "max": 0.6189
+          },
+          "recovery_latency_steps": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 1.25,
+            "std": 0.0,
+            "median": 1.25,
+            "min": 1.25,
+            "max": 1.25
+          },
+          "mean_dwell_cycles": {
+            "mean": 63.36,
+            "std": 1.2249,
+            "median": 63.0,
+            "min": 61,
+            "max": 66
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "coupled_with_knot": {
+          "cbf_violations": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "peak_q_eta": {
+            "mean": 0.5389,
+            "std": 0.0065,
+            "median": 0.5392,
+            "min": 0.5244,
+            "max": 0.5537
+          },
+          "integral_excess_q_eta": {
+            "mean": 0.0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "recovery_latency_steps": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 2.175,
+            "std": 0.5539,
+            "median": 2.5,
+            "min": 1.25,
+            "max": 2.5
+          },
+          "mean_dwell_cycles": {
+            "mean": 35.15,
+            "std": 12.7232,
+            "median": 28.0,
+            "min": 26.5,
+            "max": 57
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      "paired_comparison_with_vs_no_knot": {
+        "cbf_violations": {
+          "cliffs_delta": -1.0,
+          "permutation_p": 9.999e-05,
+          "wilcoxon": {
+            "n_nonzero": 50,
+            "w_plus": 0,
+            "z": 6.1815,
+            "p_two_sided": 0.0
+          },
+          "holm_adjusted_p": 0.00029997
+        },
+        "recovery_latency_steps": {
+          "cliffs_delta": 0.0,
+          "permutation_p": 1.0,
+          "wilcoxon": {
+            "n_nonzero": 0,
+            "w_plus": 0.0,
+            "z": 0.0,
+            "p_two_sided": 1.0
+          }
+        }
+      },
+      "calibration_gate": {
+        "verdict": "YELLOW_RECALIBRATE",
+        "relative_violation_reduction": 1.0,
+        "chattering_per_100_mean": 2.175,
+        "post_recovery_lock_max": 0
+      }
+    },
+    "R2_ou_ego_drift": {
+      "description": "Ornstein-Uhlenbeck colored-noise drift in ego_zeta + oscillatory drive load testing hysteresis stability and chattering.",
+      "horizon_steps": 160,
+      "stress_end_step": 100,
+      "arms": {
+        "frozen_baseline": {
+          "cbf_violations": {
+            "mean": 73.92,
+            "std": 2.1931,
+            "median": 74.0,
+            "min": 66,
+            "max": 78
+          },
+          "peak_q_eta": {
+            "mean": 0.9966,
+            "std": 0.0002,
+            "median": 0.9966,
+            "min": 0.9958,
+            "max": 0.9966
+          },
+          "integral_excess_q_eta": {
+            "mean": 7.9053,
+            "std": 0.2687,
+            "median": 7.8846,
+            "min": 7.4182,
+            "max": 8.6841
+          },
+          "recovery_latency_steps": {
+            "mean": 16.18,
+            "std": 1.746,
+            "median": 16.0,
+            "min": 13,
+            "max": 20
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 1.925,
+            "std": 0.7012,
+            "median": 1.875,
+            "min": 1.25,
+            "max": 3.125
+          },
+          "mean_dwell_cycles": {
+            "mean": 76.0233,
+            "std": 29.725,
+            "median": 58.5,
+            "min": 34.6667,
+            "max": 118
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 11.06,
+            "std": 5.5821,
+            "median": 9.5,
+            "min": 1,
+            "max": 26
+          }
+        },
+        "coupled_no_knot": {
+          "cbf_violations": {
+            "mean": 21.22,
+            "std": 1.3596,
+            "median": 21.0,
+            "min": 16,
+            "max": 23
+          },
+          "peak_q_eta": {
+            "mean": 0.7338,
+            "std": 0.0082,
+            "median": 0.7341,
+            "min": 0.7163,
+            "max": 0.7515
+          },
+          "integral_excess_q_eta": {
+            "mean": 0.5397,
+            "std": 0.0641,
+            "median": 0.5466,
+            "min": 0.3902,
+            "max": 0.6835
+          },
+          "recovery_latency_steps": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 2.45,
+            "std": 0.9849,
+            "median": 2.5,
+            "min": 1.25,
+            "max": 4.375
+          },
+          "mean_dwell_cycles": {
+            "mean": 52.8667,
+            "std": 25.3272,
+            "median": 45.5,
+            "min": 14.5,
+            "max": 103
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 11.04,
+            "std": 14.6287,
+            "median": 0.0,
+            "min": 0,
+            "max": 42
+          }
+        },
+        "coupled_with_knot": {
+          "cbf_violations": {
+            "mean": 1.66,
+            "std": 3.679,
+            "median": 0.0,
+            "min": 0,
+            "max": 14
+          },
+          "peak_q_eta": {
+            "mean": 0.6047,
+            "std": 0.0641,
+            "median": 0.6076,
+            "min": 0.4936,
+            "max": 0.7203
+          },
+          "integral_excess_q_eta": {
+            "mean": 0.0218,
+            "std": 0.0553,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.2148
+          },
+          "recovery_latency_steps": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 3.15,
+            "std": 1.2624,
+            "median": 3.125,
+            "min": 1.25,
+            "max": 5.625
+          },
+          "mean_dwell_cycles": {
+            "mean": 36.2973,
+            "std": 20.8348,
+            "median": 29.875,
+            "min": 12.25,
+            "max": 85
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 15.78,
+            "std": 18.192,
+            "median": 3.5,
+            "min": 0,
+            "max": 44
+          }
+        }
+      },
+      "paired_comparison_with_vs_no_knot": {
+        "cbf_violations": {
+          "cliffs_delta": -1.0,
+          "permutation_p": 9.999e-05,
+          "wilcoxon": {
+            "n_nonzero": 50,
+            "w_plus": 0,
+            "z": 6.1759,
+            "p_two_sided": 0.0
+          },
+          "holm_adjusted_p": 0.00029997
+        },
+        "recovery_latency_steps": {
+          "cliffs_delta": 0.0,
+          "permutation_p": 1.0,
+          "wilcoxon": {
+            "n_nonzero": 0,
+            "w_plus": 0.0,
+            "z": 0.0,
+            "p_two_sided": 1.0
+          }
+        }
+      },
+      "calibration_gate": {
+        "verdict": "YELLOW_RECALIBRATE",
+        "relative_violation_reduction": 0.9218,
+        "chattering_per_100_mean": 3.15,
+        "post_recovery_lock_max": 44
+      }
+    },
+    "R3_combined_nonstationary": {
+      "description": "Simultaneous daemon fault, OU ego_zeta drift, and variable dt_s cadence jitter (0.25s..1.50s).",
+      "horizon_steps": 180,
+      "stress_end_step": 110,
+      "arms": {
+        "frozen_baseline": {
+          "cbf_violations": {
+            "mean": 75.88,
+            "std": 2.4796,
+            "median": 76.0,
+            "min": 71,
+            "max": 82
+          },
+          "peak_q_eta": {
+            "mean": 1.0,
+            "std": 0.0,
+            "median": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          },
+          "integral_excess_q_eta": {
+            "mean": 16.1445,
+            "std": 1.0863,
+            "median": 16.152,
+            "min": 13.3278,
+            "max": 18.816
+          },
+          "recovery_latency_steps": {
+            "mean": 1.28,
+            "std": 1.3254,
+            "median": 1.0,
+            "min": 0,
+            "max": 5
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 1.5556,
+            "std": 0.2245,
+            "median": 1.6667,
+            "min": 1.1111,
+            "max": 1.6667
+          },
+          "mean_dwell_cycles": {
+            "mean": 72.89,
+            "std": 15.9339,
+            "median": 69.5,
+            "min": 45.5,
+            "max": 112
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 24.7,
+            "std": 17.8546,
+            "median": 29.0,
+            "min": 0,
+            "max": 52
+          }
+        },
+        "coupled_no_knot": {
+          "cbf_violations": {
+            "mean": 45.28,
+            "std": 3.169,
+            "median": 45.0,
+            "min": 37,
+            "max": 51
+          },
+          "peak_q_eta": {
+            "mean": 0.9004,
+            "std": 0.0203,
+            "median": 0.8993,
+            "min": 0.8465,
+            "max": 0.9447
+          },
+          "integral_excess_q_eta": {
+            "mean": 5.55,
+            "std": 0.8905,
+            "median": 5.5031,
+            "min": 3.1688,
+            "max": 7.5169
+          },
+          "recovery_latency_steps": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 1.4111,
+            "std": 0.4079,
+            "median": 1.6667,
+            "min": 0.5556,
+            "max": 1.6667
+          },
+          "mean_dwell_cycles": {
+            "mean": 82.25,
+            "std": 35.6102,
+            "median": 69.25,
+            "min": 41.5,
+            "max": 174
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 30.92,
+            "std": 20.5772,
+            "median": 34.0,
+            "min": 0,
+            "max": 54
+          }
+        },
+        "coupled_with_knot": {
+          "cbf_violations": {
+            "mean": 18.86,
+            "std": 6.3052,
+            "median": 17.0,
+            "min": 5,
+            "max": 32
+          },
+          "peak_q_eta": {
+            "mean": 0.7454,
+            "std": 0.0298,
+            "median": 0.7459,
+            "min": 0.6756,
+            "max": 0.8287
+          },
+          "integral_excess_q_eta": {
+            "mean": 0.9288,
+            "std": 0.5507,
+            "median": 0.8005,
+            "min": 0.0748,
+            "max": 2.3725
+          },
+          "recovery_latency_steps": {
+            "mean": 0,
+            "std": 0.0,
+            "median": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "recovery_rate": 1.0,
+          "chattering_per_100": {
+            "mean": 0.8889,
+            "std": 0.4892,
+            "median": 0.5556,
+            "min": 0.5556,
+            "max": 1.6667
+          },
+          "mean_dwell_cycles": {
+            "mean": 130.51,
+            "std": 46.5846,
+            "median": 156.0,
+            "min": 40,
+            "max": 174
+          },
+          "post_recovery_lock_cycles": {
+            "mean": 43.74,
+            "std": 18.132,
+            "median": 54.0,
+            "min": 0,
+            "max": 54
+          }
+        }
+      },
+      "paired_comparison_with_vs_no_knot": {
+        "cbf_violations": {
+          "cliffs_delta": -1.0,
+          "permutation_p": 9.999e-05,
+          "wilcoxon": {
+            "n_nonzero": 50,
+            "w_plus": 0,
+            "z": 6.1534,
+            "p_two_sided": 0.0
+          },
+          "holm_adjusted_p": 0.00029997
+        },
+        "recovery_latency_steps": {
+          "cliffs_delta": 0.0,
+          "permutation_p": 1.0,
+          "wilcoxon": {
+            "n_nonzero": 0,
+            "w_plus": 0.0,
+            "z": 0.0,
+            "p_two_sided": 1.0
+          }
+        }
+      },
+      "calibration_gate": {
+        "verdict": "GREEN_PROMOTE",
+        "relative_violation_reduction": 0.5835,
+        "chattering_per_100_mean": 0.8889,
+        "post_recovery_lock_max": 54
+      }
+    }
+  }
+}
