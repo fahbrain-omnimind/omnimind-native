@@ -2026,7 +2026,10 @@ mod tests {
 
     #[test]
     fn joule_landauer_and_vm_estimate() {
-        let mut j = JouleUnifier::default();
+        let mut j = JouleUnifier {
+            tdp_w: DEFAULT_TDP_W,
+            ..Default::default()
+        };
         let mut snap = HostSomaticSnapshot {
             timestamp_epoch: 1000.0,
             load_avg_1: Some(2.0),
@@ -2058,7 +2061,10 @@ mod tests {
 
     #[test]
     fn joule_rapl_delta_accounting() {
-        let mut j = JouleUnifier::default();
+        let mut j = JouleUnifier {
+            tdp_w: DEFAULT_TDP_W,
+            ..Default::default()
+        };
         let mut snap = HostSomaticSnapshot {
             timestamp_epoch: 2000.0,
             rapl_joules: Some(100.0),
