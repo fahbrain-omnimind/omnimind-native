@@ -33,9 +33,23 @@ import numpy as np
 from l4_battery_common import (
     extract_thinking_and_answer as _extract_thinking_and_answer,
     mps_bond_fidelity_curve as _mps_bond_fidelity_curve,
-    post_chat as _shared_post_chat,
+    post_chat_homeostatic as _post_chat_homeostatic,
+    snapshot_homeostatic_state as _snapshot_homeostatic_state,
     twonn_dim as _twonn_dim,
 )
+
+_BUILTIN_CODING_CASES = [
+    {"id": "c01", "class": "bug", "planted": ["zero division"], "src": "def avg(xs):\n    return sum(xs) / len(xs)\n"},
+    {"id": "c02", "class": "bug", "planted": ["json"], "src": "def parse_cfg(s):\n    return eval(s)\n"},
+    {"id": "c03", "class": "bug", "planted": ["off by one"], "src": "def paginate(xs, size):\n    return [xs[i:i+size-1] for i in range(0, len(xs), size)]\n"},
+    {"id": "c04", "class": "bug", "planted": ["boundary"], "src": "def is_adult(age):\n    return age > 18\n"},
+    {"id": "c05", "class": "bug", "planted": ["mutable default"], "src": "def append_item(x, buf=[]):\n    buf.append(x)\n    return buf\n"},
+    {"id": "c06", "class": "bug", "planted": ["close"], "src": "def read_text(path):\n    f = open(path, 'r')\n    return f.read()\n"},
+    {"id": "c07", "class": "bug", "planted": ["sql"], "src": "def find_user(cur, name):\n    return cur.execute(f\"SELECT * FROM users WHERE name = '{name}'\")\n"},
+    {"id": "c08", "class": "bug", "planted": ["except"], "src": "def safe_int(s):\n    try:\n        return int(s)\n    except:\n        return 0\n"},
+    {"id": "c09", "class": "bug", "planted": ["merge_sorted"], "src": "def merge_sorted(a, b):\n    return sorted(a)\n"},
+    {"id": "c10", "class": "control", "planted": [], "src": "def add(a, b):\n    return a + b\n"},
+]
 
 
 def _extract_python_code(answer_text: str) -> str:
@@ -159,19 +173,21 @@ def _post_chat(url: str, model_id: str, prompt: str, task_label: str, max_tokens
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Coding & Compilation L4 Battery")
-    parser.add_argument("--url", default="http://127.0.0.1:8099")
+    parser.add_argument("--url", default="http://127.0.0.1:8081")
     parser.add_argument("--model-id", required=True)
     parser.add_argument("--cases-dir", type=Path, default=Path("/content/omni_worker/scripts/coding_battery"))
     parser.add_argument("--max-tokens", type=int, default=2048)
     parser.add_argument("--temperature", type=float, default=0.2)
+    parser.add_argument("--couple-gate", type=float, default=0.25)
     parser.add_argument(
         "--audit-dir",
         type=Path,
-        default=Path(os.environ.get("OMNI_AUDIT_DIR", str(Path(tempfile.gettempdir()) / "omnimind" / "audits"))),
+        default=Path(os.environ.get("OMNI_AUDIT_DIR", "/content/omnimind-native/data/audits")),
     )
     args = parser.parse_args()
 
-    cases = json.loads((args.cases_dir / "cases.json").read_text(encoding="utf-8"))
+    cases_json = args.cases_dir / "cases.json"
+    cases = json.loads(cases_json.read_text(encoding="utf-8")) if cases_json.is_file() else _BUILTIN_CODING_CASES
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     args.audit_dir.mkdir(parents=True, exist_ok=True)
     snap_dir = args.audit_dir / "snapshots" / f"coding_{args.model_id}_{ts}"
@@ -182,7 +198,10 @@ def main() -> int:
 
     for idx, c in enumerate(cases, start=1):
         opaque_name = f"case_{idx:02d}.py"
-        src = (args.cases_dir / "victim" / c["file"]).read_text(encoding="utf-8")
+        if "file" in c and (args.cases_dir / "victim" / c["file"]).is_file():
+            src = (args.cases_dir / "victim" / c["file"]).read_text(encoding="utf-8")
+        else:
+            src = c["src"]
         if c["class"] == "control":
             src = re.sub(r'^""".*?"""\s*\n', "", src, count=1, flags=re.DOTALL)
 
@@ -193,7 +212,17 @@ def main() -> int:
             f"```python\n{src}\n```"
         )
         t0 = time.perf_counter()
-        a_resp = _post_chat(args.url, args.model_id, analyst_prompt, f"coding_analyst_{c['id']}", args.max_tokens, args.temperature)
+        a_resp, a_headers = _post_chat_homeostatic(
+            args.url,
+            args.model_id,
+            analyst_prompt,
+            task_label=f"coding_analyst_{c['id']}",
+            max_tokens=args.max_tokens,
+            temperature=args.temperature,
+            couple_gate=args.couple_gate,
+            seed=42 + idx,
+            session_id=f"coding_analyst_{args.model_id}_{c['id']}",
+        )
         a_dt = time.perf_counter() - t0
         a_choice = a_resp["choices"][0]
         a_msg = a_choice.get("message") or {}
@@ -208,9 +237,21 @@ def main() -> int:
             f"Return ONLY the complete Python file inside a ```python``` block.\n\n"
             f"```python\n{src}\n```"
         )
+        snap_pre = _snapshot_homeostatic_state()
         t1 = time.perf_counter()
-        e_resp = _post_chat(args.url, args.model_id, exec_prompt, f"coding_exec_{c['id']}", args.max_tokens, args.temperature)
+        e_resp, e_headers = _post_chat_homeostatic(
+            args.url,
+            args.model_id,
+            exec_prompt,
+            task_label=f"coding_exec_{c['id']}",
+            max_tokens=args.max_tokens,
+            temperature=args.temperature,
+            couple_gate=args.couple_gate,
+            seed=1042 + idx,
+            session_id=f"coding_exec_{args.model_id}_{c['id']}",
+        )
         e_dt = time.perf_counter() - t1
+        snap_post = _snapshot_homeostatic_state()
         e_choice = e_resp["choices"][0]
         e_msg = e_choice.get("message") or {}
         e_think, e_ans, e_unclosed = _extract_thinking_and_answer(e_msg)
@@ -236,6 +277,8 @@ def main() -> int:
                 bond_info = _mps_bond_fidelity_curve(data["vectors"])
         elif isinstance(tel.get("bond_curve"), dict):
             bond_info = tel["bond_curve"]
+        elif isinstance(snap_post.get("mps"), dict):
+            bond_info = snap_post["mps"]
 
         row = {
             "case_id": c["id"],
@@ -243,6 +286,11 @@ def main() -> int:
             "class": c["class"],
             "analyst_latency_s": round(a_dt, 2),
             "analyst_truncated": a_trunc,
+            "couple_gate": args.couple_gate,
+            "analyst_headers": a_headers,
+            "executor_headers": e_headers,
+            "homeostasis_pre": snap_pre,
+            "homeostasis_post": snap_post,
             "recall": grade["recall"],
             "precision": grade["precision"],
             "tp": grade["tp"],

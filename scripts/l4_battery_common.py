@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
+import sqlite3
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -134,3 +137,149 @@ def post_chat(
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def post_chat_homeostatic(
+    url: str,
+    model_id: str,
+    prompt: str,
+    *,
+    task_label: str | None = None,
+    max_tokens: int = 4096,
+    temperature: float = 0.2,
+    enable_thinking: bool = False,
+    couple_gate: float | None = 0.25,
+    seed: int | None = None,
+    session_id: str | None = None,
+    timeout: int = 300,
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """POST a chat completion request through :8081 with session, gate & x-omnimind-* headers."""
+    payload: dict[str, Any] = {
+        "model": model_id,
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "cache_prompt": False,
+    }
+    if task_label is not None:
+        payload["task"] = task_label
+    if seed is not None:
+        payload["seed"] = int(seed)
+    if session_id is not None:
+        payload["session_id"] = session_id
+    if couple_gate is not None:
+        payload["couple_gate"] = float(couple_gate)
+    if enable_thinking:
+        payload["chat_template_kwargs"] = {"enable_thinking": True}
+    headers = {"Content-Type": "application/json"}
+    if session_id is not None:
+        headers["X-Session-Id"] = session_id
+    if couple_gate is not None:
+        headers["X-OmniMind-Couple-Gate"] = str(float(couple_gate))
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        safe_chat_url(url),
+        data=body,
+        headers=headers,
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        x_headers = {
+            k.lower(): v
+            for k, v in resp.headers.items()
+            if k.lower().startswith("x-omnimind-")
+        }
+        return data, x_headers
+
+
+def read_mps_bin_bands(mps_path: Path | None = None) -> dict[str, Any] | None:
+    """Read live cb_eval mps.bin + mps.bin.meta and compute MPS bond curve & mid/early ratio."""
+    path = mps_path or Path(
+        os.environ.get("OMNI_SERVER_MPS_BIN", "/content/omnimind-native/data/erika27b/mps.bin")
+    )
+    meta_path = Path(str(path) + ".meta")
+    if not path.is_file() or not meta_path.is_file():
+        return None
+    try:
+        parts = meta_path.read_text(encoding="utf-8").strip().split()
+        n_layers, hidden_dim = int(parts[0]), int(parts[1])
+        arr = np.fromfile(path, dtype=np.float32)
+        if arr.size < n_layers * hidden_dim or n_layers < 2 or hidden_dim < 4:
+            return None
+        vecs = arr[: n_layers * hidden_dim].reshape(n_layers, hidden_dim)
+        curve = mps_bond_fidelity_curve(vecs)
+        norms = np.linalg.norm(vecs.astype(np.float64), axis=1)
+        early = float(np.mean(norms[: max(1, n_layers // 4)]))
+        mid = float(np.mean(norms[n_layers // 3 : max(n_layers // 3 + 1, (2 * n_layers) // 3)]))
+        curve["mid_to_early_ratio"] = round(mid / early, 4) if early > 1e-12 else None
+        curve["mps_path"] = str(path)
+        return curve
+    except Exception:
+        return None
+
+
+def snapshot_homeostatic_state(
+    run_root: Path | None = None,
+    mps_path: Path | None = None,
+) -> dict[str, Any]:
+    """Capture read-only snapshot of live homeostatic DBs (affect, iit, mesh, loop) & mps.bin."""
+    root = run_root or Path(
+        os.environ.get("OMNIMIND_RUN_ROOT", "/content/omnimind-native/data/run")
+    )
+    snap: dict[str, Any] = {"mps": read_mps_bin_bands(mps_path)}
+
+    def _q1(db_rel: str, sql: str) -> tuple[Any, ...] | None:
+        dbp = root / db_rel
+        if not dbp.is_file():
+            return None
+        try:
+            con = sqlite3.connect(f"file:{dbp}?mode=ro", uri=True, timeout=1.0)
+            try:
+                return con.execute(sql).fetchone()
+            finally:
+                con.close()
+        except Exception:
+            return None
+
+    row = _q1(
+        "affect/state.sqlite",
+        "SELECT cycle, dominant_panksepp, latent_panksepp, latent_z_max, polyphonic_axis "
+        "FROM affect_cycles ORDER BY cycle DESC LIMIT 1",
+    )
+    if row:
+        snap["affect"] = {
+            "cycle": row[0],
+            "dominant_panksepp": row[1],
+            "latent_panksepp": row[2],
+            "latent_z_max": row[3],
+            "polyphonic_axis": row[4],
+        }
+
+    row = _q1(
+        "iit/state.sqlite",
+        "SELECT cycle, phi_star, phi_normalized FROM iit_cycles ORDER BY cycle DESC LIMIT 1",
+    )
+    if row:
+        snap["iit"] = {"cycle": row[0], "phi_star": row[1], "phi_normalized": row[2]}
+
+    row = _q1(
+        "mesh/state.sqlite",
+        "SELECT cycle, loss_total, loss_local FROM mesh_cycles ORDER BY cycle DESC LIMIT 1",
+    )
+    if row:
+        snap["mesh"] = {"cycle": row[0], "loss_total": row[1], "loss_local": row[2]}
+
+    row = _q1(
+        "integration-loop/state.sqlite",
+        "SELECT cycle, phi, psi, sigma, epsilon FROM loop_cycles ORDER BY cycle DESC LIMIT 1",
+    )
+    if row:
+        snap["integration_loop"] = {
+            "cycle": row[0],
+            "phi": row[1],
+            "psi": row[2],
+            "sigma": row[3],
+            "epsilon": row[4],
+        }
+    return snap

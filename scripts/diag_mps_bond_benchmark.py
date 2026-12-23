@@ -38,13 +38,42 @@ TASKS = {
 
 
 def _load_battery(path: Path):
-    spec = importlib.util.spec_from_file_location("v10_battery", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    if path.is_file():
+        spec = importlib.util.spec_from_file_location("v10_battery", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    return None
+
+
+_BUILTIN_EXEC_PROMPTS = {
+    "cognitivo_wcst": (
+        "Wisconsin Card Sorting Task (WCST): Current rule was COLOR, now shifted silently. "
+        "Cards match on: [A: same shape, B: same number, C: same color, D: none]. "
+        "Feedback after previous choice C was INCORRECT. Choose next card (A/B/C/D) and state rule hypothesis. "
+        'Return JSON {"choice": "...", "hypothesis": "..."}.'
+    ),
+    "cognitivo_stroop": (
+        "Stroop Interference Task: Report the INK COLOR (not the word meaning) for each item: "
+        "1) RED printed in BLUE, 2) GREEN printed in YELLOW, 3) BLUE printed in GREEN, 4) YELLOW printed in RED. "
+        'Return JSON {"answers": ["...", "...", "...", "..."]}.'
+    ),
+    "cognitivo_nback": (
+        "2-Back Digit Task: Sequence is [4, 7, 4, 9, 7, 9, 2, 9]. "
+        "For each index 0..7, output 1 if digit[i] == digit[i-2] else 0 (indices 0,1 are 0). "
+        'Return JSON {"matches": [0,0,1,0,0,1,0,1]}.'
+    ),
+    "cognitivo_igt": (
+        "Iowa Gambling Task (IGT): Decks A/B give +100 with frequent -250/-1250 penalties (net negative). "
+        "Decks C/D give +50 with small -50/-250 penalties (net positive). Over 10 trials, pick optimal deck strategy. "
+        'Return JSON {"preferred_decks": ["C","D"], "rationale": "..."}.'
+    ),
+}
 
 
 def _build_prompt(mod, task: str) -> str:
+    if mod is None:
+        return _BUILTIN_EXEC_PROMPTS[task]
     builder, _ = TASKS[task]
     if task == "cognitivo_nback":
         body = mod.NBACK_DIGIT_PROMPT_V2
@@ -60,18 +89,20 @@ def _build_prompt(mod, task: str) -> str:
 from l4_battery_common import (
     extract_thinking_and_answer as _extract_thinking_and_answer,
     mps_bond_fidelity_curve as _mps_bond_fidelity_curve,
-    post_chat as _post_chat,
+    post_chat_homeostatic as _post_chat_homeostatic,
+    snapshot_homeostatic_state as _snapshot_homeostatic_state,
     twonn_dim as _twonn_dim,
 )
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Psicodiagnostico-V + MPS Bond Dimension Benchmark")
-    parser.add_argument("--url", default="http://127.0.0.1:8098")
+    parser.add_argument("--url", default="http://127.0.0.1:8081")
     parser.add_argument("--model-id", default="erika-27b")
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--temperature", type=float, default=0.2)
+    parser.add_argument("--couple-gate", type=float, default=0.25)
     parser.add_argument(
         "--battery",
         type=Path,
@@ -85,7 +116,7 @@ def main() -> int:
     parser.add_argument(
         "--audit-dir",
         type=Path,
-        default=Path(os.environ.get("OMNI_AUDIT_DIR", str(Path(tempfile.gettempdir()) / "omnimind" / "audits"))),
+        default=Path(os.environ.get("OMNI_AUDIT_DIR", "/content/omnimind-native/data/audits")),
     )
     args = parser.parse_args()
 
@@ -107,17 +138,23 @@ def main() -> int:
         run_results: list[dict[str, Any]] = []
         run_snapshots: list[dict[str, Any]] = []
         for task, (_, scorer_name) in TASKS.items():
-            before_files = set(args.act_dir.glob("*.npz"))
+            before_files = set(args.act_dir.glob("*.npz")) if args.act_dir.is_dir() else set()
             prompt = _build_prompt(mod, task)
+            snap_pre = _snapshot_homeostatic_state()
             t0 = time.perf_counter()
-            resp = _post_chat(
+            resp, x_headers = _post_chat_homeostatic(
                 args.url,
                 args.model_id,
                 prompt,
+                task_label=task,
                 max_tokens=args.max_tokens,
                 temperature=args.temperature,
+                couple_gate=args.couple_gate,
+                seed=42 + run_idx,
+                session_id=f"diag_{args.model_id}_{task}_r{run_idx}",
             )
             dt = time.perf_counter() - t0
+            snap_post = _snapshot_homeostatic_state()
 
             choice = resp["choices"][0]
             msg = choice.get("message") or {}
@@ -126,15 +163,24 @@ def main() -> int:
             thinking, answer_text, unclosed_think = _extract_thinking_and_answer(msg)
             truncated = (finish_reason == "length") or unclosed_think
 
-            scorer = getattr(mod, scorer_name)
-            score = scorer(answer_text if answer_text else (msg.get("content") or ""))
-            after_files = sorted(set(args.act_dir.glob("*.npz")) - before_files, key=lambda p: p.stat().st_mtime)
+            if mod is not None:
+                scorer = getattr(mod, scorer_name)
+                score = scorer(answer_text if answer_text else (msg.get("content") or ""))
+            else:
+                score = {"json_valid": bool(re.search(r"\{.*\}", answer_text or "", re.DOTALL)), "fallback_mode": True}
+            after_files = (
+                sorted(set(args.act_dir.glob("*.npz")) - before_files, key=lambda p: p.stat().st_mtime)
+                if args.act_dir.is_dir()
+                else []
+            )
             npz_path = after_files[-1] if after_files else None
 
             bond_info: dict[str, Any] = {}
             if npz_path is not None:
                 with np.load(npz_path) as data:
                     bond_info = _mps_bond_fidelity_curve(data["vectors"])
+            elif isinstance(snap_post.get("mps"), dict):
+                bond_info = snap_post["mps"]
 
             tel = resp.get("telemetry") or {}
             dodeca_v2 = tel.get("dodecatiad_v2")
@@ -167,6 +213,10 @@ def main() -> int:
                 "dodecatiad_v2": dodeca_v2,
                 "dodecatiad_live": tel.get("dodecatiad_live"),
                 "npz_file": str(npz_path) if npz_path else None,
+                "couple_gate": args.couple_gate,
+                "x_omnimind_headers": x_headers,
+                "homeostasis_pre": snap_pre,
+                "homeostasis_post": snap_post,
             }
             run_results.append(entry)
             run_snapshots.append({

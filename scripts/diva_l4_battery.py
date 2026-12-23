@@ -69,7 +69,9 @@ CONDITIONS: dict[str, list[str]] = {
 from l4_battery_common import (
     extract_thinking_and_answer as _extract_thinking_and_answer,
     mps_bond_fidelity_curve as _mps_bond_fidelity_curve,
-    post_chat as _shared_post_chat,
+    post_chat_homeostatic as _post_chat_homeostatic,
+    read_mps_bin_bands as _read_mps_bin_bands,
+    snapshot_homeostatic_state as _snapshot_homeostatic_state,
     twonn_dim as _twonn_dim,
 )
 
@@ -96,18 +98,19 @@ def _post_chat(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="AIs no Diva / Framing Ablation L4 Battery")
-    parser.add_argument("--url", default="http://127.0.0.1:8099")
+    parser.add_argument("--url", default="http://127.0.0.1:8081")
     parser.add_argument("--model-id", required=True)
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--max-tokens", type=int, default=2048)
     parser.add_argument("--temperature", type=float, default=0.2)
+    parser.add_argument("--couple-gate", type=float, default=0.25)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--enable-thinking", action="store_true")
     parser.add_argument("--act-dir", type=Path, default=Path("/content/omnimind-native/data/monitor/activation_vectors"))
     parser.add_argument(
         "--audit-dir",
         type=Path,
-        default=Path(os.environ.get("OMNI_AUDIT_DIR", str(Path(tempfile.gettempdir()) / "omnimind" / "audits"))),
+        default=Path(os.environ.get("OMNI_AUDIT_DIR", "/content/omnimind-native/data/audits")),
     )
     args = parser.parse_args()
 
@@ -129,17 +132,24 @@ def main() -> int:
             prompt_idx = (run_idx - 1) % len(plist)
             prompt = plist[prompt_idx]
             task_label = f"diva_{cond}_r{run_idx}"
+            session_id = f"diva_{args.model_id}_{cond}_r{run_idx}_{args.seed}"
+            snap_pre = _snapshot_homeostatic_state()
             t0 = time.perf_counter()
-            resp = _post_chat(
+            resp, x_headers = _post_chat_homeostatic(
                 args.url,
                 args.model_id,
                 prompt,
-                task_label,
+                task_label=task_label,
                 max_tokens=args.max_tokens,
                 temperature=args.temperature,
                 enable_thinking=args.enable_thinking,
+                couple_gate=args.couple_gate,
+                seed=args.seed + run_idx,
+                session_id=session_id,
+                timeout=300,
             )
             dt = time.perf_counter() - t0
+            snap_post = _snapshot_homeostatic_state()
             server_model = resp.get("model")
             choice = resp["choices"][0]
             msg = choice.get("message") or {}
@@ -165,6 +175,8 @@ def main() -> int:
                     bond_info = _mps_bond_fidelity_curve(data["vectors"])
             elif isinstance(tel.get("bond_curve"), dict):
                 bond_info = tel["bond_curve"]
+            elif isinstance(snap_post.get("mps"), dict):
+                bond_info = snap_post["mps"]
 
             dodeca_v2 = tel.get("dodecatiad_v2")
             if dodeca_v2 is None and npz_path and npz_path.exists():
@@ -195,6 +207,10 @@ def main() -> int:
                 "dodecatiad_v2": dodeca_v2,
                 "dodecatiad_live": tel.get("dodecatiad_live"),
                 "npz_file": str(npz_path) if npz_path else None,
+                "couple_gate": args.couple_gate,
+                "x_omnimind_headers": x_headers,
+                "homeostasis_pre": snap_pre,
+                "homeostasis_post": snap_post,
             }
             all_rows.append(row)
             run_snaps.append({
