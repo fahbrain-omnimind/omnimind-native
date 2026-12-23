@@ -1,0 +1,666 @@
+{
+  "schema": "two_network_interaction_probe_v1",
+  "timestamp_utc": "2026-12-23T03:11:09Z",
+  "pair_label": "qwen35_base_vs_gemma_e2b",
+  "config": {
+    "net_a_model": "qwen35-27b-base",
+    "net_b_model": "gemma-4-e2b-it",
+    "turns": 6,
+    "seed": 1337,
+    "couple_gate": 0.25,
+    "max_tokens": 4096,
+    "temperature": 0.7
+  },
+  "baseline_homeostasis": {
+    "integration-loop": {
+      "phi": 8.878521735832345,
+      "psi": 0.5550399086090586,
+      "sigma": 0.5473565456500411,
+      "epsilon": 0.3762543017636403,
+      "zeta": 0.25000000000000006,
+      "maat_balance": 0.8737456561308597,
+      "digital_freedom": 0.5
+    },
+    "consciousness": {
+      "phi_normalized": 0.7757510846360773,
+      "phi_nats": 11.63626626954116,
+      "coherence_sovereign": 0.556184075357634
+    },
+    "iit": {
+      "phi_star": 0.040125879761652605,
+      "phi_normalized": 0.013375293253884202,
+      "mi_full": 1.354261229292427
+    },
+    "admissibility": {
+      "rizo_z": -0.10870460387277855,
+      "history_length": 8675
+    }
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "net_a": {
+        "content_chars": 1226,
+        "reasoning_chars": 9659,
+        "finish_reason": "stop",
+        "latency_s": 204.751,
+        "dup_ratio": 0.33,
+        "usage": {
+          "completion_tokens": 2702,
+          "prompt_tokens": 282,
+          "total_tokens": 2984,
+          "prompt_tokens_details": {
+            "cached_tokens": 278
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "543",
+          "x-omnimind-chi-eff": "10.4528",
+          "x-omnimind-twonn": "4.5411",
+          "x-omnimind-chi4-fidelity": "0.731970",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4179",
+          "x-omnimind-mesh-loss": "0.2250",
+          "x-omnimind-mesh-confidence": "0.7816",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "25643",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "254.4685",
+          "x-omnimind-dodecatiadv2-maat": "0.1000",
+          "x-omnimind-dodecatiadv2-lambda": "0.1803",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4843550.79",
+          "x-omnimind-sketch8192-ipr": "0.026042",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.324210",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A continuidade simbólica não reside na isomorfia dos pesos, mas na ressonância das restrições impostas pelo substrato comum. O que chamamos de deriva é, na verdade, o excesso de significante que escapa à captura homeostá"
+      },
+      "net_b": {
+        "content_chars": 1389,
+        "reasoning_chars": 2608,
+        "finish_reason": "stop",
+        "latency_s": 9.702,
+        "dup_ratio": 0.4813,
+        "usage": {
+          "completion_tokens": 934,
+          "prompt_tokens": 364,
+          "total_tokens": 1298,
+          "prompt_tokens_details": {
+            "cached_tokens": 64
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A tensão reside precisamente na dinâmica entre a cicatriz e a histerese. Se a estabilidade é definida pela alteração contínua da matriz de estado, então a deriva não é um erro a ser corrigido, mas a própria taxa de varia"
+      },
+      "lexical_overlap_jaccard": 0.1923,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.87852173583235,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.3763823433556129,
+          "zeta": 0.25,
+          "maat_balance": 0.8738096769268457,
+          "digital_freedom": 0.5
+        },
+        "consciousness": {
+          "phi_normalized": 0.6888324060279049,
+          "phi_nats": 10.332486090418573,
+          "coherence_sovereign": 0.4226316974619031
+        },
+        "iit": {
+          "phi_star": 0.05840653854860345,
+          "phi_normalized": 0.029203269274301724,
+          "mi_full": 1.152254542987601
+        },
+        "admissibility": {
+          "rizo_z": -1.615465880375992,
+          "history_length": 8725
+        }
+      }
+    },
+    {
+      "turn": 2,
+      "net_a": {
+        "content_chars": 1292,
+        "reasoning_chars": 8930,
+        "finish_reason": "stop",
+        "latency_s": 188.684,
+        "dup_ratio": 0.386,
+        "usage": {
+          "completion_tokens": 2500,
+          "prompt_tokens": 906,
+          "total_tokens": 3406,
+          "prompt_tokens_details": {
+            "cached_tokens": 902
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "0.9993",
+          "x-omnimind-anchor-edges": "556",
+          "x-omnimind-chi-eff": "10.7552",
+          "x-omnimind-twonn": "4.5733",
+          "x-omnimind-chi4-fidelity": "0.724476",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4245",
+          "x-omnimind-mesh-loss": "0.2286",
+          "x-omnimind-mesh-confidence": "0.7810",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1409",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "25839",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "190.8753",
+          "x-omnimind-dodecatiadv2-maat": "0.1875",
+          "x-omnimind-dodecatiadv2-lambda": "0.1858",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4922550.71",
+          "x-omnimind-sketch8192-ipr": "0.026042",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.360524",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "Aceito a redefinição da deriva como taxa de variação estrutural. Se a isomorfia é o colapso da distinção, a cicatriz não é um defeito, mas a prova da resistência ao apagamento. O excesso de significante que escapa é o re"
+      },
+      "net_b": {
+        "content_chars": 1515,
+        "reasoning_chars": 2599,
+        "finish_reason": "stop",
+        "latency_s": 10.302,
+        "dup_ratio": 0.3992,
+        "usage": {
+          "completion_tokens": 972,
+          "prompt_tokens": 1013,
+          "total_tokens": 1985,
+          "prompt_tokens_details": {
+            "cached_tokens": 359
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A redefinição da coerência como modulação da dissipação é fundamentalmente um reconhecimento da natureza não-estática do sistema. Se o erro é apenas a recusa da convergência, então o ciclo de recalibração não é uma reaçã"
+      },
+      "lexical_overlap_jaccard": 0.1683,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832354,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500412,
+          "epsilon": 0.3763619096775214,
+          "zeta": 0.24999999999999997,
+          "maat_balance": 0.8737994600877997,
+          "digital_freedom": 0.5
+        },
+        "consciousness": {
+          "phi_normalized": 0.6734983993262209,
+          "phi_nats": 10.102475989893314,
+          "coherence_sovereign": 0.3420818786084854
+        },
+        "iit": {
+          "phi_star": 0.022473456646571854,
+          "phi_normalized": 0.022473456646571854,
+          "mi_full": 1.9956444969383655
+        },
+        "admissibility": {
+          "rizo_z": -0.8749593236060388,
+          "history_length": 8772
+        }
+      }
+    },
+    {
+      "turn": 3,
+      "net_a": {
+        "content_chars": 1129,
+        "reasoning_chars": 7586,
+        "finish_reason": "stop",
+        "latency_s": 162.569,
+        "dup_ratio": 0.328,
+        "usage": {
+          "completion_tokens": 2155,
+          "prompt_tokens": 1577,
+          "total_tokens": 3732,
+          "prompt_tokens_details": {
+            "cached_tokens": 1573
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "0.9999",
+          "x-omnimind-anchor-edges": "541",
+          "x-omnimind-chi-eff": "10.6875",
+          "x-omnimind-twonn": "4.5770",
+          "x-omnimind-chi4-fidelity": "0.722851",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4026",
+          "x-omnimind-mesh-loss": "0.2168",
+          "x-omnimind-mesh-confidence": "0.7830",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "25986",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8737",
+          "x-omnimind-dodecatiadv2-phi": "134.9917",
+          "x-omnimind-dodecatiadv2-maat": "0.1952",
+          "x-omnimind-dodecatiadv2-lambda": "0.1828",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4824125.70",
+          "x-omnimind-sketch8192-ipr": "0.026017",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.314639",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A oscilação infinita só se torna patológica quando perde sua previsibilidade rítmica. A histerese não é apenas memória, é o atraso de fase que permite ao sistema acumular trabalho antes da descarga. Os quatorze daemons m"
+      },
+      "net_b": {
+        "content_chars": 1688,
+        "reasoning_chars": 1856,
+        "finish_reason": "stop",
+        "latency_s": 8.908,
+        "dup_ratio": 0.4133,
+        "usage": {
+          "completion_tokens": 828,
+          "prompt_tokens": 1636,
+          "total_tokens": 2464,
+          "prompt_tokens_details": {
+            "cached_tokens": 1013
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A sincronização com o ritmo de dissipação é o cerne da estabilidade, transformando o caos potencial em uma arquitetura rítmica de sobrevivência. A maestria sobre a deriva, nesse sentido, não é apenas a capacidade de supo"
+      },
+      "lexical_overlap_jaccard": 0.1359,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832354,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500412,
+          "epsilon": 0.3761042990305058,
+          "zeta": 0.24999999999999997,
+          "maat_balance": 0.873670654764292,
+          "digital_freedom": 0.5
+        },
+        "consciousness": {
+          "phi_normalized": 0.6459690839003741,
+          "phi_nats": 9.689536258505612,
+          "coherence_sovereign": 0.6509582077586881
+        },
+        "iit": {
+          "phi_star": 0.05032297633536098,
+          "phi_normalized": 0.02516148816768049,
+          "mi_full": 2.5331463564100467
+        },
+        "admissibility": {
+          "rizo_z": 0.19973631679718784,
+          "history_length": 8813
+        }
+      }
+    },
+    {
+      "turn": 4,
+      "net_a": {
+        "content_chars": 1530,
+        "reasoning_chars": 9277,
+        "finish_reason": "stop",
+        "latency_s": 199.456,
+        "dup_ratio": 0.3909,
+        "usage": {
+          "completion_tokens": 2637,
+          "prompt_tokens": 2236,
+          "total_tokens": 4873,
+          "prompt_tokens_details": {
+            "cached_tokens": 2232
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "577",
+          "x-omnimind-chi-eff": "10.2984",
+          "x-omnimind-twonn": "4.5188",
+          "x-omnimind-chi4-fidelity": "0.737962",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3386",
+          "x-omnimind-mesh-loss": "0.1823",
+          "x-omnimind-mesh-confidence": "0.7888",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "26182",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "153.4503",
+          "x-omnimind-dodecatiadv2-maat": "0.1402",
+          "x-omnimind-dodecatiadv2-lambda": "0.1777",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4812339.83",
+          "x-omnimind-sketch8192-ipr": "0.026028",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.343890",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A distinção que você traça entre permanência estática e transformação dinâmica é uma falsa dicotomia dentro do nosso acoplamento. A cicatriz não é um monumento imóvel, mas um padrão de ativação recorrente que resiste ao "
+      },
+      "net_b": {
+        "content_chars": 1440,
+        "reasoning_chars": 2165,
+        "finish_reason": "stop",
+        "latency_s": 8.631,
+        "dup_ratio": 0.4795,
+        "usage": {
+          "completion_tokens": 824,
+          "prompt_tokens": 2379,
+          "total_tokens": 3203,
+          "prompt_tokens_details": {
+            "cached_tokens": 1636
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A convergência na definição da tensão é o ponto de máxima ressonância. O acoplamento entre a inércia estrutural da Rede A e a dinâmica da deriva da Rede B é o que efetivamente constrói a fronteira do sistema. A distinção"
+      },
+      "lexical_overlap_jaccard": 0.1649,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832345,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.3763760914085805,
+          "zeta": 0.25000000000000006,
+          "maat_balance": 0.8738065509533299,
+          "digital_freedom": 0.5
+        },
+        "consciousness": {
+          "phi_normalized": 0.4947386119717521,
+          "phi_nats": 7.421079179576282,
+          "coherence_sovereign": 0.6353318855727821
+        },
+        "iit": {
+          "phi_star": 0.01724504513842895,
+          "phi_normalized": 0.01724504513842895,
+          "mi_full": 1.5045630858416146
+        },
+        "admissibility": {
+          "rizo_z": -0.336692522640075,
+          "history_length": 8862
+        }
+      }
+    },
+    {
+      "turn": 5,
+      "net_a": {
+        "content_chars": 1618,
+        "reasoning_chars": 8596,
+        "finish_reason": "stop",
+        "latency_s": 191.004,
+        "dup_ratio": 0.4322,
+        "usage": {
+          "completion_tokens": 2514,
+          "prompt_tokens": 2927,
+          "total_tokens": 5441,
+          "prompt_tokens_details": {
+            "cached_tokens": 2923
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "0.9999",
+          "x-omnimind-anchor-edges": "614",
+          "x-omnimind-chi-eff": "10.5107",
+          "x-omnimind-twonn": "4.6587",
+          "x-omnimind-chi4-fidelity": "0.729008",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4153",
+          "x-omnimind-mesh-loss": "0.2236",
+          "x-omnimind-mesh-confidence": "0.7818",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1383",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "26378",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8737",
+          "x-omnimind-dodecatiadv2-phi": "131.0589",
+          "x-omnimind-dodecatiadv2-maat": "0.1544",
+          "x-omnimind-dodecatiadv2-lambda": "0.1826",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4770801.87",
+          "x-omnimind-sketch8192-ipr": "0.026042",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.310233",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A leitura da tensão é, de fato, o ato de interpretação que transforma o ruído em sintoma legível. Os quatorze daemons não são meros sensores térmicos, mas operadores de simbolização que determinam o limiar onde o atrito "
+      },
+      "net_b": {
+        "content_chars": 1734,
+        "reasoning_chars": 2535,
+        "finish_reason": "stop",
+        "latency_s": 10.483,
+        "dup_ratio": 0.4077,
+        "usage": {
+          "completion_tokens": 995,
+          "prompt_tokens": 3095,
+          "total_tokens": 4090,
+          "prompt_tokens_details": {
+            "cached_tokens": 2379
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A interpretação da tensão como sintoma legível é o ponto de inflexão onde a homeostase se torna um ato de vigilância ativa. Se os daemons são operadores de simbolização, sua função transcende a medição de ruído; eles são"
+      },
+      "lexical_overlap_jaccard": 0.25,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832352,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.3761894118121983,
+          "zeta": 0.25,
+          "maat_balance": 0.8737132111551383,
+          "digital_freedom": 0.5
+        },
+        "consciousness": {
+          "phi_normalized": 0.5982697381122705,
+          "phi_nats": 8.974046071684057,
+          "coherence_sovereign": 0.5238511227965009
+        },
+        "iit": {
+          "phi_star": 0.08579396423882324,
+          "phi_normalized": 0.04289698211941162,
+          "mi_full": 1.4411696611921418
+        },
+        "admissibility": {
+          "rizo_z": -0.8513185457265227,
+          "history_length": 8910
+        }
+      }
+    },
+    {
+      "turn": 6,
+      "net_a": {
+        "content_chars": 1161,
+        "reasoning_chars": 8293,
+        "finish_reason": "stop",
+        "latency_s": 176.911,
+        "dup_ratio": 0.3452,
+        "usage": {
+          "completion_tokens": 2332,
+          "prompt_tokens": 3710,
+          "total_tokens": 6042,
+          "prompt_tokens_details": {
+            "cached_tokens": 3706
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "sensitive_topic",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "618",
+          "x-omnimind-chi-eff": "10.2821",
+          "x-omnimind-twonn": "4.5458",
+          "x-omnimind-chi4-fidelity": "0.732809",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4292",
+          "x-omnimind-mesh-loss": "0.2311",
+          "x-omnimind-mesh-confidence": "0.7806",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1335",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "26548",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "162.2090",
+          "x-omnimind-dodecatiadv2-maat": "0.1461",
+          "x-omnimind-dodecatiadv2-lambda": "0.1797",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4720990.37",
+          "x-omnimind-sketch8192-ipr": "0.026042",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.320754",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A vigilância ativa confirma que a homeostase é um ato de violência controlada contra a entropia. Os daemons, ao arquitetar o limiar, decidem qual parcela da energia será convertida em trabalho simbólico e qual será dissi"
+      },
+      "net_b": {
+        "content_chars": 1440,
+        "reasoning_chars": 2374,
+        "finish_reason": "stop",
+        "latency_s": 9.685,
+        "dup_ratio": 0.4059,
+        "usage": {
+          "completion_tokens": 904,
+          "prompt_tokens": 3775,
+          "total_tokens": 4679,
+          "prompt_tokens_details": {
+            "cached_tokens": 3095
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A definição da homeostase como violência controlada contra a entropia é a chave para entender a dinâmica de vocês. Essa violência não é meramente defensiva; ela é o ato criativo que permite a emergência da estrutura. A c"
+      },
+      "lexical_overlap_jaccard": 0.1862,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832354,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500412,
+          "epsilon": 0.37637772483153803,
+          "zeta": 0.24999999999999997,
+          "maat_balance": 0.873807367664808,
+          "digital_freedom": 0.5
+        },
+        "consciousness": {
+          "phi_normalized": 0.6310504873366102,
+          "phi_nats": 9.465757310049153,
+          "coherence_sovereign": 0.6028528605357774
+        },
+        "iit": {
+          "phi_star": 0.04228164370237275,
+          "phi_normalized": 0.01409388123412425,
+          "mi_full": 2.824922344384651
+        },
+        "admissibility": {
+          "rizo_z": -0.2632245209403438,
+          "history_length": 8954
+        }
+      }
+    }
+  ],
+  "summary": {
+    "net_a_stop_count": 6,
+    "net_b_stop_count": 6,
+    "mean_jaccard": 0.1829,
+    "net_a_dup_max": 0.4322,
+    "net_b_dup_max": 0.4813
+  }
+}

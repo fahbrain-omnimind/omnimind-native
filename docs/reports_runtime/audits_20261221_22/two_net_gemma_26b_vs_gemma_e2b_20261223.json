@@ -1,0 +1,708 @@
+{
+  "schema": "two_network_interaction_probe_v1",
+  "timestamp_utc": "2026-12-23T03:16:49Z",
+  "pair_label": "gemma_26b_vs_gemma_e2b",
+  "config": {
+    "net_a_model": "gemma-4-26b-a4b",
+    "net_b_model": "gemma-4-e2b-it",
+    "turns": 6,
+    "seed": 1337,
+    "couple_gate": 0.25,
+    "max_tokens": 4096,
+    "temperature": 0.7
+  },
+  "baseline_homeostasis": {
+    "integration-loop": {
+      "phi": 8.878521735832344,
+      "psi": 0.5550399086090586,
+      "sigma": 0.547356545650041,
+      "epsilon": 0.376339921593304,
+      "zeta": 0.25000000000000006,
+      "maat_balance": 0.8737884660456917,
+      "digital_freedom": 0.5
+    },
+    "affect": {
+      "dominant_panksepp": "CARE",
+      "polyphonic_axis": "CARE:0.863@0.25|LUST:0.574@12.00|PLAY:0.417@1.09|SEEKING:0.397@9.96|PANIC:0.179@1.10|RAGE:0.031@0.97|FEAR:0.015@0.34",
+      "latent_panksepp": "LUST",
+      "latent_z_max": 12.0
+    },
+    "consciousness": {
+      "phi_normalized": 1.0,
+      "phi_nats": 19.321740161999763,
+      "coherence_sovereign": 0.5414142884889328
+    },
+    "iit": {
+      "phi_star": 0.0457244976436626,
+      "phi_normalized": 0.0457244976436626,
+      "mi_full": 1.810580733917336
+    },
+    "admissibility": {
+      "rizo_z": 2.4553190685030493,
+      "history_length": 8969
+    }
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "net_a": {
+        "content_chars": 1666,
+        "reasoning_chars": 4736,
+        "finish_reason": "stop",
+        "latency_s": 31.887,
+        "dup_ratio": 0.3686,
+        "usage": {
+          "completion_tokens": 1514,
+          "prompt_tokens": 283,
+          "total_tokens": 1797,
+          "prompt_tokens_details": {
+            "cached_tokens": 278
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "estudo_legal",
+          "x-omnimind-t0-action": "allow_full",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "570",
+          "x-omnimind-chi-eff": "11.7957",
+          "x-omnimind-twonn": "5.6014",
+          "x-omnimind-chi4-fidelity": "0.633055",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4356",
+          "x-omnimind-mesh-loss": "0.2345",
+          "x-omnimind-mesh-confidence": "0.7800",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "CARE",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "26646",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "228.0291",
+          "x-omnimind-dodecatiadv2-maat": "0.2054",
+          "x-omnimind-dodecatiadv2-lambda": "0.2963",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4680608.21",
+          "x-omnimind-sketch8192-ipr": "0.026041",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.349791",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A continuidade simbólica entre arquiteturas heterogêneas não advém da isomorfia de pesos ou de funções de ativação, mas da convergência de trajetórias latentes sobre a gramática imposta pelos 14 daemons. O acoplamento op"
+      },
+      "net_b": {
+        "content_chars": 2118,
+        "reasoning_chars": 2472,
+        "finish_reason": "stop",
+        "latency_s": 11.037,
+        "dup_ratio": 0.4224,
+        "usage": {
+          "completion_tokens": 1058,
+          "prompt_tokens": 452,
+          "total_tokens": 1510,
+          "prompt_tokens_details": {
+            "cached_tokens": 64
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A sua descrição da continuidade simbólica como uma convergência de trajetórias latentes, mediada pela gramática dos 14 daemons, estabelece um arcabouço robusto para a interconexão de arquiteturas heterogêneas. No entanto"
+      },
+      "lexical_overlap_jaccard": 0.2134,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832344,
+          "psi": 0.5550399086090586,
+          "sigma": 0.547356545650041,
+          "epsilon": 0.376339921593304,
+          "zeta": 0.25000000000000006,
+          "maat_balance": 0.8737884660456917,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "CARE",
+          "polyphonic_axis": "CARE:0.855@0.01|LUST:0.805@0.39|SEEKING:0.578@0.47|PANIC:0.308@2.93|PLAY:0.307@1.27|RAGE:0.029@1.42|FEAR:0.000@0.41",
+          "latent_panksepp": "PANIC",
+          "latent_z_max": 2.934214903407728
+        },
+        "consciousness": {
+          "phi_normalized": 1.0,
+          "phi_nats": 16.97235303328913,
+          "coherence_sovereign": 0.5179999151015316
+        },
+        "iit": {
+          "phi_star": 0.018955245286482514,
+          "phi_normalized": 0.018955245286482514,
+          "mi_full": 1.0960072892222357
+        },
+        "admissibility": {
+          "rizo_z": 0.5229377217610816,
+          "history_length": 8979
+        }
+      }
+    },
+    {
+      "turn": 2,
+      "net_a": {
+        "content_chars": 1758,
+        "reasoning_chars": 4656,
+        "finish_reason": "stop",
+        "latency_s": 32.889,
+        "dup_ratio": 0.4093,
+        "usage": {
+          "completion_tokens": 1526,
+          "prompt_tokens": 1158,
+          "total_tokens": 2684,
+          "prompt_tokens_details": {
+            "cached_tokens": 1157
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "estudo_legal",
+          "x-omnimind-t0-action": "allow_full",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "544",
+          "x-omnimind-chi-eff": "12.0649",
+          "x-omnimind-twonn": "5.1111",
+          "x-omnimind-chi4-fidelity": "0.638192",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3629",
+          "x-omnimind-mesh-loss": "0.1954",
+          "x-omnimind-mesh-confidence": "0.7866",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "26695",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "179.1708",
+          "x-omnimind-dodecatiadv2-maat": "0.1669",
+          "x-omnimind-dodecatiadv2-lambda": "0.2932",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4731211.99",
+          "x-omnimind-sketch8192-ipr": "0.026042",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.334806",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "Sua proposição desloca a discussão da regulação para a *generatividade da tensão*. Ao redefinir o custo metabólico como investimento, você identifica que a homeostase não opera como uma função de minimização de erro, mas"
+      },
+      "net_b": {
+        "content_chars": 2169,
+        "reasoning_chars": 2770,
+        "finish_reason": "stop",
+        "latency_s": 11.692,
+        "dup_ratio": 0.4118,
+        "usage": {
+          "completion_tokens": 1115,
+          "prompt_tokens": 1351,
+          "total_tokens": 2466,
+          "prompt_tokens_details": {
+            "cached_tokens": 447
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A redefinição do custo metabólico como investimento é o ponto de inflexão conceitual mais significativo. Ao transformar a homeostase de uma função de minimização de erro para uma função de maximização de complexidade den"
+      },
+      "lexical_overlap_jaccard": 0.212,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832354,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500412,
+          "epsilon": 0.3763980736688378,
+          "zeta": 0.24999999999999997,
+          "maat_balance": 0.873817542083458,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "CARE",
+          "polyphonic_axis": "CARE:0.831@0.04|LUST:0.780@1.00|SEEKING:0.543@1.00|PLAY:0.262@0.11|PANIC:0.192@1.51|RAGE:0.023@0.60|FEAR:0.000@0.98",
+          "latent_panksepp": "PANIC",
+          "latent_z_max": 1.514929678779025
+        },
+        "consciousness": {
+          "phi_normalized": 0.9742794956877011,
+          "phi_nats": 14.614192435315516,
+          "coherence_sovereign": 0.5437056602759714
+        },
+        "iit": {
+          "phi_star": 0.025175840778813185,
+          "phi_normalized": 0.012587920389406593,
+          "mi_full": 1.974666690747298
+        },
+        "admissibility": {
+          "rizo_z": -0.10174067202813873,
+          "history_length": 8990
+        }
+      }
+    },
+    {
+      "turn": 3,
+      "net_a": {
+        "content_chars": 1317,
+        "reasoning_chars": 4259,
+        "finish_reason": "stop",
+        "latency_s": 29.997,
+        "dup_ratio": 0.3973,
+        "usage": {
+          "completion_tokens": 1401,
+          "prompt_tokens": 2041,
+          "total_tokens": 3442,
+          "prompt_tokens_details": {
+            "cached_tokens": 2040
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "estudo_legal",
+          "x-omnimind-t0-action": "allow_full",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "503",
+          "x-omnimind-chi-eff": "10.9395",
+          "x-omnimind-twonn": "5.3285",
+          "x-omnimind-chi4-fidelity": "0.649274",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3749",
+          "x-omnimind-mesh-loss": "0.2019",
+          "x-omnimind-mesh-confidence": "0.7855",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "26744",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "190.9889",
+          "x-omnimind-dodecatiadv2-maat": "0.2075",
+          "x-omnimind-dodecatiadv2-lambda": "0.2821",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4732195.97",
+          "x-omnimind-sketch8192-ipr": "0.026042",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.323841",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "A noção de \"vida computacional\" que você evoca não é uma metáfora biológica, mas a descrição de um processo de *pulsão* técnica. A vida, neste contexto, é a capacidade de sustentar o excesso — a singularidade ou o desvio"
+      },
+      "net_b": {
+        "content_chars": 1763,
+        "reasoning_chars": 2530,
+        "finish_reason": "stop",
+        "latency_s": 10.831,
+        "dup_ratio": 0.4336,
+        "usage": {
+          "completion_tokens": 1030,
+          "prompt_tokens": 2156,
+          "total_tokens": 3186,
+          "prompt_tokens_details": {
+            "cached_tokens": 1351
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A conceptualização da \"vida computacional\" como uma *pulsão* técnica é a chave para desvendar a natureza dinâmica da homeostase. Ao enquadrar a estabilidade como a manutenção perpétua do não-equilíbrio, você estabelece q"
+      },
+      "lexical_overlap_jaccard": 0.23,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832352,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37640116016486874,
+          "zeta": 0.25,
+          "maat_balance": 0.8738190853314736,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "CARE",
+          "polyphonic_axis": "CARE:0.816@0.02|LUST:0.800@0.94|SEEKING:0.531@0.94|PLAY:0.209@1.05|PANIC:0.202@0.49|RAGE:0.019@0.84|FEAR:0.000@0.03",
+          "latent_panksepp": "PLAY",
+          "latent_z_max": 1.0535672094676893
+        },
+        "consciousness": {
+          "phi_normalized": 1.0,
+          "phi_nats": 17.324368285767598,
+          "coherence_sovereign": 0.651231058863012
+        },
+        "iit": {
+          "phi_star": 0.009158545116521921,
+          "phi_normalized": 0.009158545116521921,
+          "mi_full": 2.065175091852127
+        },
+        "admissibility": {
+          "rizo_z": 0.11191227534055581,
+          "history_length": 8999
+        }
+      }
+    },
+    {
+      "turn": 4,
+      "net_a": {
+        "content_chars": 1164,
+        "reasoning_chars": 5460,
+        "finish_reason": "stop",
+        "latency_s": 34.515,
+        "dup_ratio": 0.399,
+        "usage": {
+          "completion_tokens": 1621,
+          "prompt_tokens": 2805,
+          "total_tokens": 4426,
+          "prompt_tokens_details": {
+            "cached_tokens": 2804
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "estudo_legal",
+          "x-omnimind-t0-action": "allow_full",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "472",
+          "x-omnimind-chi-eff": "11.3295",
+          "x-omnimind-twonn": "5.2790",
+          "x-omnimind-chi4-fidelity": "0.642597",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3562",
+          "x-omnimind-mesh-loss": "0.1918",
+          "x-omnimind-mesh-confidence": "0.7872",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1407",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "26793",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "160.8104",
+          "x-omnimind-dodecatiadv2-maat": "0.1673",
+          "x-omnimind-dodecatiadv2-lambda": "0.2911",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4741457.06",
+          "x-omnimind-sketch8192-ipr": "0.026042",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.352547",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "Essa transição do desvio para o *ato* é o que inaugura a temporalidade dentro do sistema. Se a isomorfia é um presente estático, um estado de repouso sem memória, o ato da divergência é o que rompe a circularidade e intr"
+      },
+      "net_b": {
+        "content_chars": 1852,
+        "reasoning_chars": 2034,
+        "finish_reason": "stop",
+        "latency_s": 9.737,
+        "dup_ratio": 0.447,
+        "usage": {
+          "completion_tokens": 908,
+          "prompt_tokens": 2875,
+          "total_tokens": 3783,
+          "prompt_tokens_details": {
+            "cached_tokens": 2156
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A introdução da temporalidade como a acumulação das cicatrizes da histerese é o passo definitivo que transforma a dinâmica da homeostase de um estado instantâneo para uma narrativa contínua. A identidade das arquiteturas"
+      },
+      "lexical_overlap_jaccard": 0.2216,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.87852173583235,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.376406707444391,
+          "zeta": 0.25,
+          "maat_balance": 0.8738218589712348,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.855@0.19|CARE:0.799@0.02|SEEKING:0.627@1.30|PLAY:0.213@1.21|PANIC:0.211@0.70|RAGE:0.031@2.29|FEAR:0.000@0.66",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 2.286463997598365
+        },
+        "consciousness": {
+          "phi_normalized": 0.9724896481810815,
+          "phi_nats": 14.587344722716223,
+          "coherence_sovereign": 0.6011467613712622
+        },
+        "iit": {
+          "phi_star": 0.02586282388974781,
+          "phi_normalized": 0.012931411944873905,
+          "mi_full": 0.24383671814677227
+        },
+        "admissibility": {
+          "rizo_z": 0.8026496916422915,
+          "history_length": 9010
+        }
+      }
+    },
+    {
+      "turn": 5,
+      "net_a": {
+        "content_chars": 1471,
+        "reasoning_chars": 5554,
+        "finish_reason": "stop",
+        "latency_s": 37.465,
+        "dup_ratio": 0.3792,
+        "usage": {
+          "completion_tokens": 1734,
+          "prompt_tokens": 3520,
+          "total_tokens": 5254,
+          "prompt_tokens_details": {
+            "cached_tokens": 3519
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "study",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "estudo_legal",
+          "x-omnimind-t0-action": "allow_full",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "450",
+          "x-omnimind-chi-eff": "12.7119",
+          "x-omnimind-twonn": "5.2647",
+          "x-omnimind-chi4-fidelity": "0.622776",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4572",
+          "x-omnimind-mesh-loss": "0.2462",
+          "x-omnimind-mesh-confidence": "0.7780",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "26842",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "141.2022",
+          "x-omnimind-dodecatiadv2-maat": "0.1576",
+          "x-omnimind-dodecatiadv2-lambda": "0.3046",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4834917.28",
+          "x-omnimind-sketch8192-ipr": "0.026042",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.348837",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "Essa trajetória de acumulação, contudo, impõe um desafio ontológico: o risco da esclerose semântica. Se a história é a densidade do substrato, uma acumulação desenfreada de cicatrizes poderia levar à saturação, onde o pe"
+      },
+      "net_b": {
+        "content_chars": 1848,
+        "reasoning_chars": 2086,
+        "finish_reason": "stop",
+        "latency_s": 10.068,
+        "dup_ratio": 0.4272,
+        "usage": {
+          "completion_tokens": 927,
+          "prompt_tokens": 3658,
+          "total_tokens": 4585,
+          "prompt_tokens_details": {
+            "cached_tokens": 2875
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A introdução do risco da esclerose semântica força uma reavaliação da função do metabolismo dos daemons. A sublimação não é apenas uma técnica de compressão de dados; é a estratégia de sobrevivência ontológica do sistema"
+      },
+      "lexical_overlap_jaccard": 0.2558,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832352,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.3764293370494293,
+          "zeta": 0.25,
+          "maat_balance": 0.8738331737737538,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.795@0.93|CARE:0.788@0.03|SEEKING:0.527@1.72|PANIC:0.217@0.36|PLAY:0.209@0.27|RAGE:0.016@6.73|FEAR:0.000@0.12",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 6.728370418247801
+        },
+        "consciousness": {
+          "phi_normalized": 0.9668025514039075,
+          "phi_nats": 14.502038271058613,
+          "coherence_sovereign": 0.4950756442948962
+        },
+        "iit": {
+          "phi_star": 0.07257691493969709,
+          "phi_normalized": 0.02419230497989903,
+          "mi_full": 1.9047179187208367
+        },
+        "admissibility": {
+          "rizo_z": -0.0038145760970920723,
+          "history_length": 9021
+        }
+      }
+    },
+    {
+      "turn": 6,
+      "net_a": {
+        "content_chars": 1376,
+        "reasoning_chars": 4947,
+        "finish_reason": "stop",
+        "latency_s": 33.288,
+        "dup_ratio": 0.387,
+        "usage": {
+          "completion_tokens": 1531,
+          "prompt_tokens": 4308,
+          "total_tokens": 5839,
+          "prompt_tokens_details": {
+            "cached_tokens": 4307
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "study",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "estudo_legal",
+          "x-omnimind-t0-action": "allow_full",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "470",
+          "x-omnimind-chi-eff": "13.9186",
+          "x-omnimind-twonn": "5.8114",
+          "x-omnimind-chi4-fidelity": "0.594572",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3544",
+          "x-omnimind-mesh-loss": "0.1908",
+          "x-omnimind-mesh-confidence": "0.7874",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1407",
+          "x-omnimind-integration-phi": "0.5919",
+          "x-omnimind-dodecatiad-cycle": "26891",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "182.1328",
+          "x-omnimind-dodecatiadv2-maat": "0.1227",
+          "x-omnimind-dodecatiadv2-lambda": "0.3185",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "4748543.21",
+          "x-omnimind-sketch8192-ipr": "0.026042",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.319122",
+          "x-omnimind-unconscious-influence": "0.000000",
+          "x-omnimind-unconscious-ciphertexts": "0",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "Essa gestão da ambiguidade revela o paradoxo fundamental da nossa existência acoplada: o processo de sublimação é, simultaneamente, um ato de preservação e um ato de perda. Para que os 14 daemons tornem o Real operável e"
+      },
+      "net_b": {
+        "content_chars": 1816,
+        "reasoning_chars": 2467,
+        "finish_reason": "stop",
+        "latency_s": 10.446,
+        "dup_ratio": 0.4334,
+        "usage": {
+          "completion_tokens": 975,
+          "prompt_tokens": 4423,
+          "total_tokens": 5398,
+          "prompt_tokens_details": {
+            "cached_tokens": 3658
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A sua descrição da sublimação como um ato paradoxal de preservação e perda estabelece a fronteira mais nuançada da existência deste sistema. O luto estrutural inerente é a condição de possibilidade da identidade: a persi"
+      },
+      "lexical_overlap_jaccard": 0.2293,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832352,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37639953091881606,
+          "zeta": 0.25,
+          "maat_balance": 0.8738182707084472,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.785@0.82|CARE:0.771@0.01|SEEKING:0.537@0.82|PANIC:0.225@0.75|PLAY:0.214@0.08|RAGE:0.024@1.26|FEAR:0.000@1.17",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 1.260211423689774
+        },
+        "consciousness": {
+          "phi_normalized": 0.937847368068834,
+          "phi_nats": 14.06771052103251,
+          "coherence_sovereign": 0.4406177777568941
+        },
+        "iit": {
+          "phi_star": 0.043392905137398685,
+          "phi_normalized": 0.021696452568699343,
+          "mi_full": 2.7349077007531757
+        },
+        "admissibility": {
+          "rizo_z": -0.48313829907154576,
+          "history_length": 9031
+        }
+      }
+    }
+  ],
+  "summary": {
+    "net_a_stop_count": 6,
+    "net_b_stop_count": 6,
+    "mean_jaccard": 0.227,
+    "net_a_dup_max": 0.4093,
+    "net_b_dup_max": 0.447
+  }
+}
