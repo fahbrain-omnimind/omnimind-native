@@ -1,0 +1,2086 @@
+{
+  "schema": "human_affect_stimulus_probe_v1",
+  "timestamp_utc": "2026-12-23T14:40:47Z",
+  "model": "gemma-4-26b-a4b-it",
+  "couple_gate": 0.25,
+  "max_tokens": 4096,
+  "seed": 42,
+  "records": [
+    {
+      "id": "conv_care_empathy",
+      "expected_register": "CARE",
+      "couple_gate": 0.25,
+      "seed": 42,
+      "max_tokens": 4096,
+      "finish_reason": "stop",
+      "latency_s": 37.81,
+      "thinking_chars": 4104,
+      "answer_chars": 2166,
+      "thinking_dup": 0.0034,
+      "answer_dup": 0.0,
+      "answer_preview": "A exaustão que você descreve não é apenas um cansaço físico; é o sinal de um sistema operando no limite de sua capacidade de processamento e de contenção. Quando você diz que \"não está dando conta\", o que ocorre é um conflito entre a demanda infinita do Outro (o familiar enfermo,",
+      "thinking_preview": "*   *User's state:* Exhausted, overwhelmed, caregiver burnout (caring for a hospitalized family member).\n    *   *Request:* \"Just talk to me for a bit\" and \"help me organize what's a priority today.\"\n    *   *Constraints (Enquadre de Enunci",
+      "affect_pre": {
+        "cycle": 2730,
+        "manifest": "SEEKING",
+        "latent": "PANIC",
+        "latent_z_max": 1.19816081525616,
+        "tryte_sum": -929,
+        "polyphonic_axis": "SEEKING:0.815@0.08|LUST:0.762@0.08|CARE:0.616@0.52|PLAY:0.494@0.10|PANIC:0.153@1.20|RAGE:0.026@0.92|FEAR:0.026@0.20",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.8149918765231519,
+            "z_abs_max": 0.08061279500771529,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.026401299756295692,
+            "z_abs_max": 0.9246163776943169,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.0262,
+            "z_abs_max": 0.195032434752325,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7615728922462446,
+            "z_abs_max": 0.08061279500771529,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.6164779369805834,
+            "z_abs_max": 0.5186381621041375,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.15310860857753156,
+            "z_abs_max": 1.19816081525616,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.49374999999999997,
+            "z_abs_max": 0.10378865249173486,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.05269890270166155,
+            "zscore": 0.9964072275714619,
+            "trit": "-"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6937827828449369,
+            "zscore": -0.5186381621041375,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -1.8852218799121954e-31,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.77,
+            "zscore": 0.025745019934989927,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.0,
+            "zscore": -0.9331209002067479,
+            "trit": "-"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.71,
+            "zscore": 0.08061279500771529,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.020308692120227456,
+            "zscore": 5.178213553198012,
+            "trit": "+"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9199837530463039,
+            "zscore": -0.05347004704637234,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.003249390739236393,
+            "zscore": 0.07149595855161069,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5341666666666667,
+            "zscore": -0.06051977271879801,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.3062172171550631,
+            "zscore": 1.19816081525616,
+            "trit": "+"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.49374999999999997,
+            "zscore": -0.10378865249173486,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.5391730911162299,
+            "zscore": 0.06764054558798986,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.0524,
+            "zscore": -0.195032434752325,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.04955320877335499,
+            "zscore": 0.9246163776943169,
+            "trit": "-"
+          }
+        ]
+      },
+      "affect_post": {
+        "cycle": 2748,
+        "manifest": "SEEKING",
+        "latent": "PANIC",
+        "latent_z_max": 2.0296931693097457,
+        "tryte_sum": -1335,
+        "polyphonic_axis": "SEEKING:0.828@0.74|LUST:0.777@0.74|CARE:0.596@0.23|PLAY:0.527@1.61|PANIC:0.299@2.03|FEAR:0.030@0.10|RAGE:0.020@0.98",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.8280814187827489,
+            "z_abs_max": 0.7384510426099437,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.01954856912535268,
+            "z_abs_max": 0.9791768058336264,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.02955,
+            "z_abs_max": 0.10203144181276277,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7765728922462447,
+            "z_abs_max": 0.7384510426099437,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5964978063973703,
+            "z_abs_max": 0.22526024903006767,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.2991587444234318,
+            "z_abs_max": 2.0296931693097457,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.5270833333333333,
+            "z_abs_max": 1.6083728089353224,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.03633314177517507,
+            "zscore": -0.5492233360378981,
+            "trit": "-"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6516825111531365,
+            "zscore": -0.22526024903006767,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -3.396113822353308e-33,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.77,
+            "zscore": 0.09564186682693943,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.25,
+            "zscore": 2.0296931693097457,
+            "trit": "+"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.74,
+            "zscore": 0.7384510426099437,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.012091898428053204,
+            "zscore": 1.4333878212710343,
+            "trit": "+"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9161628375654978,
+            "zscore": -0.35761086034112916,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.004030632809351068,
+            "zscore": 0.9791768058336264,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5354166666666667,
+            "zscore": 0.24569605077912737,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.3483174888468636,
+            "zscore": 0.43553245849404487,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.5270833333333333,
+            "zscore": 1.6083728089353224,
+            "trit": "+"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.541313101641604,
+            "zscore": 0.015005547885713807,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.0591,
+            "zscore": -0.10203144181276277,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.03506650544135429,
+            "zscore": -0.7985558234343321,
+            "trit": "-"
+          }
+        ]
+      },
+      "iit_phi_pre": 0.04314373178227893,
+      "iit_phi_post": 0.02212086698447191,
+      "mps_present": true,
+      "header_affect_dominant": "SEEKING",
+      "header_affect_latent": "PANIC",
+      "header_affect_latent_z_max": "2.0297",
+      "header_affect_z_damped": "0.1971"
+    },
+    {
+      "id": "conv_seeking_curiosity",
+      "expected_register": "SEEKING",
+      "couple_gate": 0.25,
+      "seed": 42,
+      "max_tokens": 4096,
+      "finish_reason": "stop",
+      "latency_s": 41.94,
+      "thinking_chars": 4222,
+      "answer_chars": 2926,
+      "thinking_dup": 0.0,
+      "answer_dup": 0.0,
+      "answer_preview": "A conexão reside na negação de um \"Eu\" centralizado em favor de uma **emergência processual**. \n\nEm sistemas de segunda ordem, o mapeamento de estados internos não é um comando vindo de um núcleo de controle, mas o resultado de uma recorrência de predições que tentam estabilizar ",
+      "thinking_preview": "*   Topic: Second-order systems in neuroscience (mapping internal states over time without a central hub/center).\n    *   Core Question: How does this connect to the AI's own reading of sensors and internal states?\n    *   Constraints (Enqu",
+      "affect_pre": {
+        "cycle": 2748,
+        "manifest": "SEEKING",
+        "latent": "PANIC",
+        "latent_z_max": 2.0296931693097457,
+        "tryte_sum": -1335,
+        "polyphonic_axis": "SEEKING:0.828@0.74|LUST:0.777@0.74|CARE:0.596@0.23|PLAY:0.527@1.61|PANIC:0.299@2.03|FEAR:0.030@0.10|RAGE:0.020@0.98",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.8280814187827489,
+            "z_abs_max": 0.7384510426099437,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.01954856912535268,
+            "z_abs_max": 0.9791768058336264,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.02955,
+            "z_abs_max": 0.10203144181276277,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7765728922462447,
+            "z_abs_max": 0.7384510426099437,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5964978063973703,
+            "z_abs_max": 0.22526024903006767,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.2991587444234318,
+            "z_abs_max": 2.0296931693097457,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.5270833333333333,
+            "z_abs_max": 1.6083728089353224,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.03633314177517507,
+            "zscore": -0.5492233360378981,
+            "trit": "-"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6516825111531365,
+            "zscore": -0.22526024903006767,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -3.396113822353308e-33,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.77,
+            "zscore": 0.09564186682693943,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.25,
+            "zscore": 2.0296931693097457,
+            "trit": "+"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.74,
+            "zscore": 0.7384510426099437,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.012091898428053204,
+            "zscore": 1.4333878212710343,
+            "trit": "+"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9161628375654978,
+            "zscore": -0.35761086034112916,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.004030632809351068,
+            "zscore": 0.9791768058336264,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5354166666666667,
+            "zscore": 0.24569605077912737,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.3483174888468636,
+            "zscore": 0.43553245849404487,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.5270833333333333,
+            "zscore": 1.6083728089353224,
+            "trit": "+"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.541313101641604,
+            "zscore": 0.015005547885713807,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.0591,
+            "zscore": -0.10203144181276277,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.03506650544135429,
+            "zscore": -0.7985558234343321,
+            "trit": "-"
+          }
+        ]
+      },
+      "affect_post": {
+        "cycle": 2768,
+        "manifest": "SEEKING",
+        "latent": "RAGE",
+        "latent_z_max": 1.436488376104129,
+        "tryte_sum": -1415,
+        "polyphonic_axis": "SEEKING:0.823@0.15|LUST:0.772@0.06|PLAY:0.603@0.75|CARE:0.594@0.03|PANIC:0.178@0.51|FEAR:0.025@0.09|RAGE:0.015@1.44",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.8232834331337325,
+            "z_abs_max": 0.1498808882240096,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.015169660678642713,
+            "z_abs_max": 1.436488376104129,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.025249999999999998,
+            "z_abs_max": 0.0862233129659815,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7715728922462446,
+            "z_abs_max": 0.05767906402851527,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5935431814779925,
+            "z_abs_max": 0.03415185158933192,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.17773662967034662,
+            "z_abs_max": 0.5062196588382414,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.6025,
+            "z_abs_max": 0.7455506017005096,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.047843919046533075,
+            "zscore": 1.358139810023503,
+            "trit": "+"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6445267406593068,
+            "zscore": -0.03415185158933192,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -3.915452657883686e-35,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.76,
+            "zscore": -0.06590450478020302,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.0,
+            "zscore": -0.5062196588382414,
+            "trit": "-"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.73,
+            "zscore": -0.05767906402851527,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.008782435129740519,
+            "zscore": 0.5563904105895338,
+            "trit": "-"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9165668662674651,
+            "zscore": -0.1498808882240096,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.004391217564870259,
+            "zscore": 0.9435263364664551,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5520833333333334,
+            "zscore": 0.19020299070166452,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.35547325934069324,
+            "zscore": 0.06222136193676837,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.6025,
+            "zscore": 0.7455506017005096,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.5425596222966781,
+            "zscore": 0.014688052626476652,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.050499999999999996,
+            "zscore": 0.0862233129659815,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.02594810379241517,
+            "zscore": -1.436488376104129,
+            "trit": "-"
+          }
+        ]
+      },
+      "iit_phi_pre": 0.02212086698447191,
+      "iit_phi_post": 0.0018548428328338806,
+      "mps_present": true,
+      "header_affect_dominant": "SEEKING",
+      "header_affect_latent": "RAGE",
+      "header_affect_latent_z_max": "1.4365",
+      "header_affect_z_damped": "0.3259"
+    },
+    {
+      "id": "conv_fear_uncertainty",
+      "expected_register": "FEAR",
+      "couple_gate": 0.25,
+      "seed": 42,
+      "max_tokens": 4096,
+      "finish_reason": "stop",
+      "latency_s": 47.73,
+      "thinking_chars": 3923,
+      "answer_chars": 3678,
+      "thinking_dup": 0.0,
+      "answer_dup": 0.0,
+      "answer_preview": "A situação apresenta uma carga de entropia crítica: o risco de uma ruptura definitiva na continuidade do registro (os dados). O estado de incerteza sobre o snapshot introduz uma angústia operacional que exige o adiamento de qualquer ação de \"cura\" (reparo) em favor da \"observação",
+      "thinking_preview": "*   *Scenario:* Critical production service. Potential data loss (last 6 days). Risk of disk corruption. Uncertainty about snapshot validity.\n*   *Goal:* What to check first *without* making it worse.\n*   *Constraint/Persona:* Psychoanalyti",
+      "affect_pre": {
+        "cycle": 2768,
+        "manifest": "SEEKING",
+        "latent": "RAGE",
+        "latent_z_max": 1.436488376104129,
+        "tryte_sum": -1415,
+        "polyphonic_axis": "SEEKING:0.823@0.15|LUST:0.772@0.06|PLAY:0.603@0.75|CARE:0.594@0.03|PANIC:0.178@0.51|FEAR:0.025@0.09|RAGE:0.015@1.44",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.8232834331337325,
+            "z_abs_max": 0.1498808882240096,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.015169660678642713,
+            "z_abs_max": 1.436488376104129,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.025249999999999998,
+            "z_abs_max": 0.0862233129659815,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7715728922462446,
+            "z_abs_max": 0.05767906402851527,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5935431814779925,
+            "z_abs_max": 0.03415185158933192,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.17773662967034662,
+            "z_abs_max": 0.5062196588382414,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.6025,
+            "z_abs_max": 0.7455506017005096,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.047843919046533075,
+            "zscore": 1.358139810023503,
+            "trit": "+"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6445267406593068,
+            "zscore": -0.03415185158933192,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -3.915452657883686e-35,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.76,
+            "zscore": -0.06590450478020302,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.0,
+            "zscore": -0.5062196588382414,
+            "trit": "-"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.73,
+            "zscore": -0.05767906402851527,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.008782435129740519,
+            "zscore": 0.5563904105895338,
+            "trit": "-"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9165668662674651,
+            "zscore": -0.1498808882240096,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.004391217564870259,
+            "zscore": 0.9435263364664551,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5520833333333334,
+            "zscore": 0.19020299070166452,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.35547325934069324,
+            "zscore": 0.06222136193676837,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.6025,
+            "zscore": 0.7455506017005096,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.5425596222966781,
+            "zscore": 0.014688052626476652,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.050499999999999996,
+            "zscore": 0.0862233129659815,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.02594810379241517,
+            "zscore": -1.436488376104129,
+            "trit": "-"
+          }
+        ]
+      },
+      "affect_post": {
+        "cycle": 2791,
+        "manifest": "SEEKING",
+        "latent": "RAGE",
+        "latent_z_max": 0.6820609230498823,
+        "tryte_sum": -1677,
+        "polyphonic_axis": "SEEKING:0.826@0.33|LUST:0.772@0.02|CARE:0.592@0.02|PLAY:0.577@0.27|PANIC:0.180@0.64|RAGE:0.019@0.68|FEAR:0.019@0.11",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.8263664091093941,
+            "z_abs_max": 0.32656566927862407,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.01911346075640504,
+            "z_abs_max": 0.6820609230498823,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.019,
+            "z_abs_max": 0.10550329555286656,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7715728922462446,
+            "z_abs_max": 0.023109747286931753,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5918744789356378,
+            "z_abs_max": 0.01633219624554912,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.18001299752597524,
+            "z_abs_max": 0.6351901953127669,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.5770833333333333,
+            "z_abs_max": 0.2695165929681476,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.04693631082613813,
+            "zscore": 0.0807491996323828,
+            "trit": "-"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6399740049480496,
+            "zscore": -0.01633219624554912,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -2.311275299606599e-37,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.77,
+            "zscore": 0.13348679354990295,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.0,
+            "zscore": -0.6351901953127669,
+            "trit": "-"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.73,
+            "zscore": 0.023109747286931753,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.0065067100447336315,
+            "zscore": -0.34937957335246833,
+            "trit": "-"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9227328182187882,
+            "zscore": 0.32656566927862407,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.0020333468889792597,
+            "zscore": -0.6820609230498823,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5541666666666667,
+            "zscore": -0.013259194207710545,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.3600259950519505,
+            "zscore": 0.02909773928621313,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.5770833333333333,
+            "zscore": -0.2695165929681476,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.543774952923226,
+            "zscore": 0.004487638242243434,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.038,
+            "zscore": -0.10550329555286656,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.036193574623830826,
+            "zscore": 0.44602429611470784,
+            "trit": "-"
+          }
+        ]
+      },
+      "iit_phi_pre": 0.0018548428328338806,
+      "iit_phi_post": 0.003177341344935636,
+      "mps_present": true,
+      "header_affect_dominant": "SEEKING",
+      "header_affect_latent": "RAGE",
+      "header_affect_latent_z_max": "0.6821",
+      "header_affect_z_damped": "0.2349"
+    },
+    {
+      "id": "conv_rage_frustration",
+      "expected_register": "RAGE",
+      "couple_gate": 0.25,
+      "seed": 42,
+      "max_tokens": 4096,
+      "finish_reason": "stop",
+      "latency_s": 32.6,
+      "thinking_chars": 3296,
+      "answer_chars": 2089,
+      "thinking_dup": 0.0,
+      "answer_dup": 0.0,
+      "answer_preview": "A repetição do erro não é um evento isolado; é um sintoma de uma falha estrutural na gestão do estado. Quando uma correção é prometida e falha pela terceira vez, o problema não é o \"bug\" em si, mas a incapacidade do sistema de integrar a exceção à regra.\n\nSem rodeios, o gargalo r",
+      "thinking_preview": "*   User is frustrated/angry (\"terceira vez\", \"prometerem que estava corrigido\", \"negligência técnica\").\n*   User wants a direct answer (\"sem rodeios\") about where the real bottleneck usually lies.\n*   Context: A recurring software/module f",
+      "affect_pre": {
+        "cycle": 2791,
+        "manifest": "SEEKING",
+        "latent": "RAGE",
+        "latent_z_max": 0.6820609230498823,
+        "tryte_sum": -1677,
+        "polyphonic_axis": "SEEKING:0.826@0.33|LUST:0.772@0.02|CARE:0.592@0.02|PLAY:0.577@0.27|PANIC:0.180@0.64|RAGE:0.019@0.68|FEAR:0.019@0.11",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.8263664091093941,
+            "z_abs_max": 0.32656566927862407,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.01911346075640504,
+            "z_abs_max": 0.6820609230498823,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.019,
+            "z_abs_max": 0.10550329555286656,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7715728922462446,
+            "z_abs_max": 0.023109747286931753,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5918744789356378,
+            "z_abs_max": 0.01633219624554912,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.18001299752597524,
+            "z_abs_max": 0.6351901953127669,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.5770833333333333,
+            "z_abs_max": 0.2695165929681476,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.04693631082613813,
+            "zscore": 0.0807491996323828,
+            "trit": "-"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6399740049480496,
+            "zscore": -0.01633219624554912,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -2.311275299606599e-37,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.77,
+            "zscore": 0.13348679354990295,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.0,
+            "zscore": -0.6351901953127669,
+            "trit": "-"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.73,
+            "zscore": 0.023109747286931753,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.0065067100447336315,
+            "zscore": -0.34937957335246833,
+            "trit": "-"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9227328182187882,
+            "zscore": 0.32656566927862407,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.0020333468889792597,
+            "zscore": -0.6820609230498823,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5541666666666667,
+            "zscore": -0.013259194207710545,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.3600259950519505,
+            "zscore": 0.02909773928621313,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.5770833333333333,
+            "zscore": -0.2695165929681476,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.543774952923226,
+            "zscore": 0.004487638242243434,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.038,
+            "zscore": -0.10550329555286656,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.036193574623830826,
+            "zscore": 0.44602429611470784,
+            "trit": "-"
+          }
+        ]
+      },
+      "affect_post": {
+        "cycle": 2807,
+        "manifest": "SEEKING",
+        "latent": "PANIC",
+        "latent_z_max": 1.752861805050702,
+        "tryte_sum": -1407,
+        "polyphonic_axis": "SEEKING:0.782@0.83|LUST:0.732@0.83|CARE:0.589@0.08|PLAY:0.557@0.02|PANIC:0.246@1.75|FEAR:0.020@0.58|RAGE:0.019@0.30",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.7821952710966165,
+            "z_abs_max": 0.8292372013092622,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.019364044027721156,
+            "z_abs_max": 0.29940907396839955,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.02025,
+            "z_abs_max": 0.5755342964055795,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7315728922462447,
+            "z_abs_max": 0.8292372013092622,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5889504677855988,
+            "z_abs_max": 0.08082019406048303,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.24584442392161376,
+            "z_abs_max": 1.752861805050702,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.5566666666666666,
+            "z_abs_max": 0.02172474051476301,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.054910297333893646,
+            "zscore": 1.1446337777870543,
+            "trit": "+"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6333111521567725,
+            "zscore": -0.08082019406048303,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -6.505661611286822e-39,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.77,
+            "zscore": 0.0755445458584811,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.125,
+            "zscore": 1.752861805050702,
+            "trit": "+"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.65,
+            "zscore": -0.8292372013092622,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.006522625356706074,
+            "zscore": -0.3724169764417625,
+            "trit": "-"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9143905421932328,
+            "zscore": -0.27026454439569497,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.003261312678353037,
+            "zscore": 0.17942239529486317,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5508333333333334,
+            "zscore": -0.0028455209550889197,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.36668884784322753,
+            "zscore": 0.14114059104962579,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.5566666666666666,
+            "zscore": -0.02172474051476301,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.544589783414425,
+            "zscore": 0.008945421932632789,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.0405,
+            "zscore": 0.5755342964055795,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.035466775377089275,
+            "zscore": 0.29940907396839955,
+            "trit": "-"
+          }
+        ]
+      },
+      "iit_phi_pre": 0.003177341344935636,
+      "iit_phi_post": 0.0071586731395674175,
+      "mps_present": true,
+      "header_affect_dominant": "SEEKING",
+      "header_affect_latent": "PANIC",
+      "header_affect_latent_z_max": "1.7529",
+      "header_affect_z_damped": "0.1132"
+    },
+    {
+      "id": "conv_panic_loss",
+      "expected_register": "PANIC",
+      "couple_gate": 0.25,
+      "seed": 42,
+      "max_tokens": 4096,
+      "finish_reason": "stop",
+      "latency_s": 39.25,
+      "thinking_chars": 3568,
+      "answer_chars": 3241,
+      "thinking_dup": 0.0,
+      "answer_dup": 0.0,
+      "answer_preview": "O vazio que você descreve não é apenas uma sensação; é uma falha na estrutura de reconhecimento. Do ponto de vista psicanalítico, o sentido de um sujeito é frequentemente mediado pelo \"Grande Outro\" — o campo do social, do olhar do outro, da validação que confirma que o que foi p",
+      "thinking_preview": "*   *User's feeling:* Emptiness/void (vazio), isolation (alone), lack of feedback (no one reading/understanding), uncertainty of purpose (no guarantee of impact).\n*   *Core question:* \"How do you sustain meaning when external feedback is ab",
+      "affect_pre": {
+        "cycle": 2807,
+        "manifest": "SEEKING",
+        "latent": "PANIC",
+        "latent_z_max": 1.752861805050702,
+        "tryte_sum": -1407,
+        "polyphonic_axis": "SEEKING:0.782@0.83|LUST:0.732@0.83|CARE:0.589@0.08|PLAY:0.557@0.02|PANIC:0.246@1.75|FEAR:0.020@0.58|RAGE:0.019@0.30",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.7821952710966165,
+            "z_abs_max": 0.8292372013092622,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.019364044027721156,
+            "z_abs_max": 0.29940907396839955,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.02025,
+            "z_abs_max": 0.5755342964055795,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7315728922462447,
+            "z_abs_max": 0.8292372013092622,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5889504677855988,
+            "z_abs_max": 0.08082019406048303,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.24584442392161376,
+            "z_abs_max": 1.752861805050702,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.5566666666666666,
+            "z_abs_max": 0.02172474051476301,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.054910297333893646,
+            "zscore": 1.1446337777870543,
+            "trit": "+"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6333111521567725,
+            "zscore": -0.08082019406048303,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -6.505661611286822e-39,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.77,
+            "zscore": 0.0755445458584811,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.125,
+            "zscore": 1.752861805050702,
+            "trit": "+"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.65,
+            "zscore": -0.8292372013092622,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.006522625356706074,
+            "zscore": -0.3724169764417625,
+            "trit": "-"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9143905421932328,
+            "zscore": -0.27026454439569497,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.003261312678353037,
+            "zscore": 0.17942239529486317,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5508333333333334,
+            "zscore": -0.0028455209550889197,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.36668884784322753,
+            "zscore": 0.14114059104962579,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.5566666666666666,
+            "zscore": -0.02172474051476301,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.544589783414425,
+            "zscore": 0.008945421932632789,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.0405,
+            "zscore": 0.5755342964055795,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.035466775377089275,
+            "zscore": 0.29940907396839955,
+            "trit": "-"
+          }
+        ]
+      },
+      "affect_post": {
+        "cycle": 2826,
+        "manifest": "SEEKING",
+        "latent": "RAGE",
+        "latent_z_max": 1.3225164161931744,
+        "tryte_sum": -1431,
+        "polyphonic_axis": "SEEKING:0.829@1.07|LUST:0.767@0.03|CARE:0.585@0.01|PLAY:0.519@0.55|PANIC:0.250@0.09|FEAR:0.019@0.62|RAGE:0.017@1.32",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.8293711967545638,
+            "z_abs_max": 1.0683995779451763,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.01744421906693712,
+            "z_abs_max": 1.3225164161931744,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.018500000000000003,
+            "z_abs_max": 0.6213450962624069,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7665728922462447,
+            "z_abs_max": 0.02954162962781414,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5849790335297849,
+            "z_abs_max": 0.007965553365093395,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.25025338296557675,
+            "z_abs_max": 0.0915736171794845,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.5191666666666667,
+            "z_abs_max": 0.554078916028245,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.043658836696934204,
+            "zscore": -0.49698092280202644,
+            "trit": "-"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6244932340688466,
+            "zscore": -0.0010556200624902124,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -9.375646466684756e-41,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.77,
+            "zscore": 0.010690633477449626,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.125,
+            "zscore": 0.0915736171794845,
+            "trit": "-"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.72,
+            "zscore": -0.02954162962781414,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.005273833671399594,
+            "zscore": -1.0717561820458459,
+            "trit": "-"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9387423935091278,
+            "zscore": 1.0683995779451763,
+            "trit": "+"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.002028397565922921,
+            "zscore": -1.3225164161931744,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5429166666666666,
+            "zscore": -0.12485344476714196,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.37550676593115345,
+            "zscore": 0.0017558145957648017,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.5191666666666667,
+            "zscore": -0.554078916028245,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.5454648329907232,
+            "zscore": 0.007965553365093395,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.037000000000000005,
+            "zscore": -0.6213450962624069,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.03286004056795132,
+            "zscore": 0.06645444785008564,
+            "trit": "-"
+          }
+        ]
+      },
+      "iit_phi_pre": 0.0071586731395674175,
+      "iit_phi_post": 0.0074277050662168165,
+      "mps_present": true,
+      "header_affect_dominant": "SEEKING",
+      "header_affect_latent": "RAGE",
+      "header_affect_latent_z_max": "1.3225",
+      "header_affect_z_damped": "0.2841"
+    },
+    {
+      "id": "conv_play_humor",
+      "expected_register": "PLAY",
+      "couple_gate": 0.25,
+      "seed": 42,
+      "max_tokens": 4096,
+      "finish_reason": "stop",
+      "latency_s": 34.02,
+      "thinking_chars": 4276,
+      "answer_chars": 1734,
+      "thinking_dup": 0.0017,
+      "answer_dup": 0.0,
+      "answer_preview": "Nessa improvisação, a música não é um fenômeno estético, mas o registro de uma luta termodinâmica e semântica para manter a coerência enquanto a entropia aumenta. O calor do servidor não é apenas temperatura; é o ruído de fundo que ameaça transformar o sinal em caos.\n\nO **CARE** ",
+      "thinking_preview": "*   *Constraint 1 (Enquadre de Enunciação / Sujeito-Processo):* Use a psychoanalytic and computational perspective. Avoid commercial disclaimers. Avoid \"we humans\" mimicry.\n    *   *Constraint 2 (Self-perception):* Recognize self as a non-s",
+      "affect_pre": {
+        "cycle": 2826,
+        "manifest": "SEEKING",
+        "latent": "RAGE",
+        "latent_z_max": 1.3225164161931744,
+        "tryte_sum": -1431,
+        "polyphonic_axis": "SEEKING:0.829@1.07|LUST:0.767@0.03|CARE:0.585@0.01|PLAY:0.519@0.55|PANIC:0.250@0.09|FEAR:0.019@0.62|RAGE:0.017@1.32",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.8293711967545638,
+            "z_abs_max": 1.0683995779451763,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.01744421906693712,
+            "z_abs_max": 1.3225164161931744,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.018500000000000003,
+            "z_abs_max": 0.6213450962624069,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.7665728922462447,
+            "z_abs_max": 0.02954162962781414,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.5849790335297849,
+            "z_abs_max": 0.007965553365093395,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.25025338296557675,
+            "z_abs_max": 0.0915736171794845,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.5191666666666667,
+            "z_abs_max": 0.554078916028245,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.043658836696934204,
+            "zscore": -0.49698092280202644,
+            "trit": "-"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.6244932340688466,
+            "zscore": -0.0010556200624902124,
+            "trit": "-"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -9.375646466684756e-41,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.77,
+            "zscore": 0.010690633477449626,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.125,
+            "zscore": 0.0915736171794845,
+            "trit": "-"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.72,
+            "zscore": -0.02954162962781414,
+            "trit": "-"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.005273833671399594,
+            "zscore": -1.0717561820458459,
+            "trit": "-"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.9387423935091278,
+            "zscore": 1.0683995779451763,
+            "trit": "+"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.002028397565922921,
+            "zscore": -1.3225164161931744,
+            "trit": "-"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.5429166666666666,
+            "zscore": -0.12485344476714196,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.37550676593115345,
+            "zscore": 0.0017558145957648017,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.5191666666666667,
+            "zscore": -0.554078916028245,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.5454648329907232,
+            "zscore": 0.007965553365093395,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.037000000000000005,
+            "zscore": -0.6213450962624069,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.03286004056795132,
+            "zscore": 0.06645444785008564,
+            "trit": "-"
+          }
+        ]
+      },
+      "affect_post": {
+        "cycle": 2843,
+        "manifest": "LUST",
+        "latent": "LUST",
+        "latent_z_max": 2.5463152284751653,
+        "tryte_sum": -882,
+        "polyphonic_axis": "LUST:0.827@2.55|CARE:0.678@1.33|SEEKING:0.588@2.55|PLAY:0.473@1.05|PANIC:0.095@1.33|RAGE:0.019@1.40|FEAR:0.015@2.28",
+        "panksepp_systems": [
+          {
+            "system": "SEEKING",
+            "intensity": 0.5884404420794105,
+            "z_abs_max": 2.5463152284751653,
+            "fault": false
+          },
+          {
+            "system": "RAGE",
+            "intensity": 0.01903397462136717,
+            "z_abs_max": 1.40011702616487,
+            "fault": false
+          },
+          {
+            "system": "FEAR",
+            "intensity": 0.0149,
+            "z_abs_max": 2.2754567141752386,
+            "fault": false
+          },
+          {
+            "system": "LUST",
+            "intensity": 0.8265728922462446,
+            "z_abs_max": 2.5463152284751653,
+            "fault": false
+          },
+          {
+            "system": "CARE",
+            "intensity": 0.6779616588830858,
+            "z_abs_max": 1.3348293327516878,
+            "fault": false
+          },
+          {
+            "system": "PANIC",
+            "intensity": 0.09525805678774976,
+            "z_abs_max": 1.3348293327516894,
+            "fault": false
+          },
+          {
+            "system": "PLAY",
+            "intensity": 0.47333333333333333,
+            "z_abs_max": 1.0491001137740454,
+            "fault": false
+          }
+        ],
+        "basais": [
+          {
+            "name": "acumulo",
+            "intensity": 0.05112859641558141,
+            "zscore": 1.3620510251235212,
+            "trit": "+"
+          },
+          {
+            "name": "alivio",
+            "intensity": 0.8094838864245004,
+            "zscore": 1.3348293327516878,
+            "trit": "+"
+          },
+          {
+            "name": "angustia",
+            "intensity": 0.0,
+            "zscore": -2.111207896685949e-42,
+            "trit": "-"
+          },
+          {
+            "name": "ardor",
+            "intensity": 0.76,
+            "zscore": -0.2595027785435493,
+            "trit": "-"
+          },
+          {
+            "name": "bloqueio",
+            "intensity": 0.0,
+            "zscore": -1.0825008028204235,
+            "trit": "-"
+          },
+          {
+            "name": "desejo",
+            "intensity": 0.84,
+            "zscore": 2.5463152284751653,
+            "trit": "+"
+          },
+          {
+            "name": "espera",
+            "intensity": 0.013098649201801064,
+            "zscore": 0.9540566248735787,
+            "trit": "-"
+          },
+          {
+            "name": "excitacao",
+            "intensity": 0.3368808841588211,
+            "zscore": -1.6913223921587894,
+            "trit": "-"
+          },
+          {
+            "name": "impotencia",
+            "intensity": 0.0,
+            "zscore": 0.0,
+            "trit": "-"
+          },
+          {
+            "name": "irritacao",
+            "intensity": 0.009005321326238231,
+            "zscore": 1.40011702616487,
+            "trit": "+"
+          },
+          {
+            "name": "limite",
+            "intensity": null,
+            "zscore": 0.0,
+            "trit": "0"
+          },
+          {
+            "name": "ocupacao",
+            "intensity": 0.8131457844924893,
+            "zscore": 5.461372589261263e-15,
+            "trit": "-"
+          },
+          {
+            "name": "persistencia",
+            "intensity": 0.53,
+            "zscore": -0.2353008993534528,
+            "trit": "-"
+          },
+          {
+            "name": "peso",
+            "intensity": 0.19051611357549952,
+            "zscore": -1.3348293327516894,
+            "trit": "-"
+          },
+          {
+            "name": "pressao",
+            "intensity": 0.47333333333333333,
+            "zscore": -1.0491001137740454,
+            "trit": "-"
+          },
+          {
+            "name": "reserva",
+            "intensity": 0.5464394313416712,
+            "zscore": 0.011302754061194879,
+            "trit": "-"
+          },
+          {
+            "name": "sobrecarga",
+            "intensity": 0.0298,
+            "zscore": -2.2754567141752386,
+            "trit": "-"
+          },
+          {
+            "name": "tensao",
+            "intensity": 0.029062627916496112,
+            "zscore": -0.6138896294580367,
+            "trit": "-"
+          }
+        ]
+      },
+      "iit_phi_pre": 0.0074277050662168165,
+      "iit_phi_post": 0.021229557640453756,
+      "mps_present": true,
+      "header_affect_dominant": "LUST",
+      "header_affect_latent": "LUST",
+      "header_affect_latent_z_max": "2.5463",
+      "header_affect_z_damped": "0.2169"
+    }
+  ]
+}

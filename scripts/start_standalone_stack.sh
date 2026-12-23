@@ -11,7 +11,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export OMNIMIND_RUN_ROOT="${OMNIMIND_RUN_ROOT:-/tmp/omnimind/run}"
+export OMNIMIND_RUN_ROOT="${OMNIMIND_RUN_ROOT:-${REPO_ROOT}/data/run}"
 export OMNIMIND_COUPLE_SPIKING_BOUNDED="${OMNIMIND_COUPLE_SPIKING_BOUNDED:-1}"
 export ERIKA_UPSTREAM_URL="${ERIKA_UPSTREAM_URL:-http://127.0.0.1:8098}" # NOSONAR: loopback IPC
 export ERIKA_MODEL_ID="${ERIKA_MODEL_ID:-ternary-bonsai-27b}"
@@ -21,12 +21,16 @@ LOG_DIR="${OMNIMIND_LOG_DIR:-/tmp/omnimind/logs}"
 PY_BIN="${OMNI_PYTHON:-/content/venvs/omnimind/bin/python}"
 BIN_DIR="${REPO_ROOT}/target/release"
 
-mkdir -p "$OMNIMIND_RUN_ROOT" "$LOG_DIR"
+mkdir -p "$OMNIMIND_RUN_ROOT" "$LOG_DIR" "${REPO_ROOT}/runtime_config/kernel_ternary" "${REPO_ROOT}/runtime_config/shm"
 
 for svc in shm vector ternary septenary workspace affect kernel-core mesh admissibility consciousness iit bayesian shadow integration-loop; do
   exe="${BIN_DIR}/omnimind-${svc}-service"
   if [[ -x "$exe" ]] && ! pgrep -f "${exe}" >/dev/null; then
-    setsid nohup "$exe" --interval-ms 2000 </dev/null >"${LOG_DIR}/${svc}.log" 2>&1 &
+    if [[ "$svc" == "shadow" ]]; then
+      setsid nohup "$exe" --interval-ms 2000 --mode full-twin </dev/null >"${LOG_DIR}/${svc}.log" 2>&1 &
+    else
+      setsid nohup "$exe" --interval-ms 2000 </dev/null >"${LOG_DIR}/${svc}.log" 2>&1 &
+    fi
   fi
 done
 

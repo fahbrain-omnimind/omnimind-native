@@ -294,3 +294,70 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
 - Documentos de referência: `README.md`, `docs/design/RUNTIME_CONTRACT.md`,
   `docs/design/RUNTIME_LIVENESS_TESTS.md`, `docs/design/RUNTIME_DODECATIAD_WORKSPACE.md`,
   `docs/design/RUNTIME_DODECATIAD_PARQUET.md`, `docs/design/RUNTIME_MESH.md`.
+
+---
+
+## 15. Onboarding Rápido do Zero (VM Limpa / Modo Standalone + Backup Privado HF)
+
+Para subir o sistema completo do zero sem depender de memória de sessão anterior:
+
+1. **Toolchains e Venvs**:
+   ```bash
+   # Rust
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+   source ~/.cargo/env
+   export PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1
+   cargo build --release --workspace
+   cargo test --workspace --exclude omnimind-py   # omnimind-py é cdylib PyO3
+
+   # Python principal (3.13+) + dependências quânticas (sem pyphi 1.2.0)
+   OMNI_PYTHON=$(command -v python3) bash scripts/omnimind_python_env.sh
+   uv pip install --python /content/venvs/omnimind/bin/python qiskit==2.6.3 pyqpanda3==0.5.1
+
+   # Python isolado para PyPhi 2.0 / IIT 4.0 (opcional para estudos offline)
+   uv venv --python /usr/bin/python3 /content/venvs/pyphi
+   uv pip install --python /content/venvs/pyphi/bin/python -r requirements-iit4.txt
+   ```
+2. **Variáveis de Ambiente Canônicas** (`/content/omnimind_env.sh`):
+   ```bash
+   export OMNIMIND_RUN_ROOT=/content/omnimind-native/data/run
+   export OMNIMIND_COUPLE_SPIKING_BOUNDED=1
+   export OMNI_SERVER_MPS_BIN=/content/omnimind-native/data/erika27b/mps.bin
+   export OMNI_SERVER_STEER_BIN=/content/omnimind-native/runtime_config/steer_state.bin
+   export ERIKA_UPSTREAM_URL=http://127.0.0.1:8098
+   export ERIKA_HOST=127.0.0.1
+   export ERIKA_PORT=8081
+   export OMNI_PYTHON=/content/venvs/omnimind/bin/python
+   export OMNIMIND_HF_BACKUP_REPO=<seu-usuario-hf>/omnimind-native-runtime-backups
+   ```
+3. **Restaurar Bancos Canônicos (incluindo `data/run/mesh/state.sqlite`) via HF Privado**:
+   ```bash
+   source /content/omnimind_env.sh
+   /content/venvs/omnimind/bin/python scripts/omnimind_hf_backup.py --restore --dry-run
+   /content/venvs/omnimind/bin/python scripts/omnimind_hf_backup.py --restore
+   ```
+4. **Compilar `llama.cpp` com CUDA e captura `omni_cb_eval` (`mps.bin`)**:
+   ```bash
+   git clone --depth=1 https://github.com/ggml-org/llama.cpp.git /content/llama.cpp
+   git -C /content/llama.cpp apply /content/omnimind-native/patches/llama_cb_eval.patch
+   cmake -S /content/llama.cpp -B /content/llama.cpp/build -DGGML_CUDA=ON -DLLAMA_BUILD_SERVER=ON -DCMAKE_BUILD_TYPE=Release
+   cmake --build /content/llama.cpp/build --target llama-server -j"$(nproc)"
+   ```
+   O patch captura automaticamente tensores `l_out-` (Qwen/Gemma/Llama) e `nemotron_h_block_out-` (Nemotron-H) em `OMNI_SERVER_MPS_BIN`.
+5. **Subir os 14 Daemons + `gemelo-daemon` + `erika_server` + Backup Contínuo**:
+   ```bash
+   source /content/omnimind_env.sh
+   ./scripts/start_standalone_stack.sh
+   # Observação: start_standalone_stack.sh inicia omnimind-shadow-service com --mode full-twin
+   # (native_full_twin), mantendo todos os 14/14 serviços em status=operational.
+
+   # Conferir saúde dos 14 serviços + gateway :8081
+   for p in "$OMNIMIND_RUN_ROOT"/*/metrics.json; do
+     python3 -c "import json; d=json.load(open('$p')); print('$p', d.get('status'), d.get('cycles_ok'), d.get('cycles_failed'))"
+   done
+   curl -s http://127.0.0.1:8081/health
+
+   # Loop de backup verificado em .tar.gz (retenção 2–3 backups até 10 GiB)
+   setsid nohup /content/venvs/omnimind/bin/python scripts/omnimind_hf_backup.py --loop --interval-seconds 1800 </dev/null >/tmp/omnimind/logs/hf_backup_loop.log 2>&1 &
+   ```
+6. **Contrato de Agentes e MCPs**: ver [AGENTS.md](AGENTS.md) e [.mcp.json](.mcp.json).

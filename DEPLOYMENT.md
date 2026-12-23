@@ -466,10 +466,15 @@ OmniMind Native **is not tied to any agent CLI** (`agy`, `hermes`, `kilo`, `open
 
 1. **Start detached daemons + `:8081` gateway (outside any CLI session tree):**
    ```bash
+   export OMNIMIND_RUN_ROOT=/content/omnimind-native/data/run
+   export OMNI_SERVER_MPS_BIN=/content/omnimind-native/data/erika27b/mps.bin
+   export OMNIMIND_COUPLE_SPIKING_BOUNDED=1
    chmod +x scripts/start_standalone_stack.sh
    ./scripts/start_standalone_stack.sh
    ```
-   On hosts with `systemd`, prefer the unit files in `deploy/systemd/`. On container VMs without `systemd` (such as Colab), `scripts/start_standalone_stack.sh` uses `setsid nohup` so daemons survive CLI exits.
+   On hosts with `systemd`, prefer the unit files in `deploy/systemd/`. On container VMs without `systemd` (such as Colab), `scripts/start_standalone_stack.sh` uses `setsid nohup` so daemons survive CLI exits, stores canonical runtime databases under `data/run/` (not `/tmp`), and starts `omnimind-shadow-service` with `--mode full-twin` (`native_full_twin`) so all 14/14 services run `operational` without requiring the legacy Python `current_sovereign_state.json`.
+
+   For verified `.tar.gz` backup and restore on a private Hugging Face dataset repository (retaining 2–3 verified snapshots up to 10 GiB), use `scripts/omnimind_hf_backup.py` (`--backup`, `--loop`, `--restore --dry-run`, `--restore`). For `omni_cb_eval` (`mps.bin`) tensor capture with `llama-server`, apply `patches/llama_cb_eval.patch` (supports `l_out-` and `nemotron_h_block_out-`) and build with `-DGGML_CUDA=ON`.
 
 2. **Use standard Ollama as the inference upstream (instead of `llama-server` `:8098`):**
    Point `ERIKA_UPSTREAM_URL` to Ollama's OpenAI-compatible endpoint (`http://127.0.0.1:11434`):

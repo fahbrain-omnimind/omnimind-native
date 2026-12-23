@@ -358,11 +358,47 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
     mesh_anchor = mesh_dom.get("anchor_source") or {}
 
     affect_dom = affect_raw.get("domain") or {}
-    panksepp = (affect_dom.get("panksepp") or {}).get("systems") or []
-    dominant_panksepp = None
-    if panksepp:
+    panksepp_dom = affect_dom.get("panksepp") or {}
+    panksepp = panksepp_dom.get("systems") or []
+    dominant_panksepp = panksepp_dom.get("dominant_panksepp")
+    if dominant_panksepp is None and panksepp:
         top = max(panksepp, key=lambda s: float(s.get("intensity") or 0.0))
         dominant_panksepp = top.get("system")
+    basal_affects = (affect_dom.get("basal") or {}).get("affects") or {}
+    if isinstance(basal_affects, dict):
+        basais = [
+            {
+                "name": name,
+                "intensity": a.get("value"),
+                "zscore": a.get("zscore"),
+                "trit": a.get("trit"),
+                "channel": a.get("channel"),
+            }
+            for name, a in sorted(basal_affects.items())
+            if isinstance(a, dict)
+        ]
+    else:
+        basais = [
+            {
+                "name": a.get("name"),
+                "intensity": a.get("value"),
+                "zscore": a.get("zscore"),
+                "trit": a.get("trit"),
+                "channel": a.get("channel"),
+            }
+            for a in basal_affects
+            if isinstance(a, dict)
+        ]
+    panksepp_systems = [
+        {
+            "system": s.get("system"),
+            "intensity": s.get("intensity"),
+            "z_abs_max": s.get("z_abs_max"),
+            "fault": s.get("fault"),
+        }
+        for s in panksepp
+        if isinstance(s, dict)
+    ]
     soler = affect_dom.get("soler") or {}
     trytes = affect_dom.get("trytes") or {}
 
@@ -391,6 +427,11 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
         "affect": {
             "cycles_total": affect_raw.get("cycles_total"),
             "dominant_panksepp": dominant_panksepp,
+            "latent_panksepp": panksepp_dom.get("latent_panksepp"),
+            "latent_z_max": _as_float(panksepp_dom.get("latent_z_max")),
+            "polyphonic_axis": panksepp_dom.get("polyphonic_axis"),
+            "panksepp_systems": panksepp_systems,
+            "basais": basais,
             "soler_neg": soler.get("neg"),
             "soler_pos": soler.get("pos"),
             "soler_negated": soler.get("negated"),
@@ -790,6 +831,8 @@ def compute_band_modulated_sampling(
     false_self = _as_float(mesh.get("false_self_dominance"))
     soler_neg = _as_float(affect.get("soler_neg"))
 
+    import math as _math
+
     loss_norm = (
         max(0.0, min(1.0, loss_local / 1.3))
         if loss_local is not None
@@ -797,7 +840,12 @@ def compute_band_modulated_sampling(
     )
     fs_norm = max(0.0, min(1.0, (false_self or 0.0) / 4.0))
     neg_norm = max(0.0, min(1.0, soler_neg or 0.0))
-    raw_tension = max(0.0, min(1.0, 0.60 * loss_norm + 0.25 * fs_norm + 0.15 * neg_norm))
+    latent_z_max = _as_float(affect.get("latent_z_max"))
+    z_damped = _math.tanh(abs(latent_z_max) / 6.0) if latent_z_max is not None else 0.0
+    raw_tension = max(
+        0.0,
+        min(1.0, 0.55 * loss_norm + 0.22 * fs_norm + 0.13 * neg_norm + 0.10 * z_damped),
+    )
 
     vault = _get_unconscious_vault()
     unconscious_inf = 0.0
@@ -813,7 +861,6 @@ def compute_band_modulated_sampling(
             except Exception:
                 unconscious_inf = 0.0
 
-    import math as _math
     tension = max(0.0, min(1.0, raw_tension + 0.05 * _math.tanh(unconscious_inf)))
 
     if abs(gate_clamped) <= 1e-6:
@@ -822,6 +869,8 @@ def compute_band_modulated_sampling(
             "active": False,
             "band": "sham_clamped",
             "tension": round(tension, 6),
+            "latent_z_max": latent_z_max,
+            "z_damped": round(z_damped, 6),
             "unconscious_influence": round(unconscious_inf, 6),
             "unconscious_ciphertexts": stored_ciphertexts,
             "unconscious_fail_open": _UNCONSCIOUS_FAILED,
@@ -858,6 +907,8 @@ def compute_band_modulated_sampling(
         "active": True,
         "band": band,
         "tension": round(tension, 6),
+        "latent_z_max": latent_z_max,
+        "z_damped": round(z_damped, 6),
         "unconscious_influence": round(unconscious_inf, 6),
         "unconscious_ciphertexts": stored_ciphertexts,
         "unconscious_fail_open": _UNCONSCIOUS_FAILED,
@@ -899,6 +950,15 @@ def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
         headers["X-OmniMind-Mesh-Anchor"] = str(mesh["anchor_source"])
     if affect.get("dominant_panksepp") is not None:
         headers["X-OmniMind-Affect-Dominant"] = str(affect["dominant_panksepp"])
+    if affect.get("latent_panksepp") is not None:
+        headers["X-OmniMind-Affect-Latent"] = str(affect["latent_panksepp"])
+    if affect.get("latent_z_max") is not None:
+        headers["X-OmniMind-Affect-Latent-Z-Max"] = f"{float(affect['latent_z_max']):.4f}"
+    couple_info = discharge.get("couple_info") or {}
+    if couple_info.get("z_damped") is not None:
+        headers["X-OmniMind-Affect-Z-Damped"] = f"{float(couple_info['z_damped']):.4f}"
+    if affect.get("basais") is not None:
+        headers["X-OmniMind-Affect-Basais-Count"] = str(len(affect["basais"]))
     if affect.get("trytes_sum") is not None:
         headers["X-OmniMind-Affect-Trytes"] = str(affect["trytes_sum"])
     if loop.get("phi") is not None:

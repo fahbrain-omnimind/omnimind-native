@@ -88,6 +88,50 @@ def _safe_out_path(raw: str) -> Path:
     return candidate
 
 
+def _read_affect_detail(run_root: Path) -> tuple[list[dict], list[dict]]:
+    metrics_path = run_root / "affect" / "metrics.json"
+    if not metrics_path.is_file():
+        return [], []
+    try:
+        dom = (json.loads(metrics_path.read_text(encoding="utf-8")).get("domain") or {})
+        raw_basais = (dom.get("basal") or {}).get("affects") or {}
+        if isinstance(raw_basais, dict):
+            basais = [
+                {
+                    "name": name,
+                    "intensity": a.get("value"),
+                    "zscore": a.get("zscore"),
+                    "trit": a.get("trit"),
+                }
+                for name, a in sorted(raw_basais.items())
+                if isinstance(a, dict)
+            ]
+        else:
+            basais = [
+                {
+                    "name": a.get("name"),
+                    "intensity": a.get("value"),
+                    "zscore": a.get("zscore"),
+                    "trit": a.get("trit"),
+                }
+                for a in raw_basais
+                if isinstance(a, dict)
+            ]
+        systems = [
+            {
+                "system": s.get("system"),
+                "intensity": s.get("intensity"),
+                "z_abs_max": s.get("z_abs_max"),
+                "fault": s.get("fault"),
+            }
+            for s in ((dom.get("panksepp") or {}).get("systems") or [])
+            if isinstance(s, dict)
+        ]
+        return basais, systems
+    except Exception:
+        return [], []
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Human-conversation polyphonic affect stimulus probe")
     parser.add_argument("--server-url", default="http://127.0.0.1:8081")
@@ -122,6 +166,7 @@ def main() -> None:
     records = []
     for item in STIMULI:
         pre = shb._snapshot_state(run_root, gem_db, mps_path)
+        pre_basais, pre_systems = _read_affect_detail(run_root)
         content, thinking, finish, dt, hdrs = shb._chat(
             args.server_url,
             args.model,
@@ -133,6 +178,7 @@ def main() -> None:
             couple_gate=args.couple_gate,
         )
         post = shb._snapshot_state(run_root, gem_db, mps_path)
+        post_basais, post_systems = _read_affect_detail(run_root)
 
         pre_aff = pre.get("affect") or {}
         post_aff = post.get("affect") or {}
@@ -160,6 +206,8 @@ def main() -> None:
                 "latent_z_max": pre_aff.get("latent_z_max"),
                 "tryte_sum": pre_aff.get("tryte_sum"),
                 "polyphonic_axis": pre_aff.get("polyphonic_axis"),
+                "panksepp_systems": pre_systems,
+                "basais": pre_basais,
             },
             "affect_post": {
                 "cycle": post_aff.get("cycle"),
@@ -168,11 +216,16 @@ def main() -> None:
                 "latent_z_max": post_aff.get("latent_z_max"),
                 "tryte_sum": post_aff.get("tryte_sum"),
                 "polyphonic_axis": post_aff.get("polyphonic_axis"),
+                "panksepp_systems": post_systems,
+                "basais": post_basais,
             },
             "iit_phi_pre": pre_iit.get("phi_star"),
             "iit_phi_post": post_iit.get("phi_star"),
             "mps_present": post.get("mps", {}).get("present"),
             "header_affect_dominant": hdrs.get("x-omnimind-affect-dominant"),
+            "header_affect_latent": hdrs.get("x-omnimind-affect-latent"),
+            "header_affect_latent_z_max": hdrs.get("x-omnimind-affect-latent-z-max"),
+            "header_affect_z_damped": hdrs.get("x-omnimind-affect-z-damped"),
         }
         records.append(rec)
         print(

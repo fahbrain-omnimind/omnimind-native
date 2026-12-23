@@ -1,0 +1,732 @@
+{
+  "schema": "two_network_interaction_probe_v1",
+  "timestamp_utc": "2026-12-23T13:58:12Z",
+  "pair_label": "nemotron_30b_v2_damped_vs_gemma_e2b",
+  "config": {
+    "net_a_model": "nemotron-3-nano-30b",
+    "net_b_model": "gemma-4-e2b-it",
+    "turns": 6,
+    "seed": 42,
+    "couple_gate": 0.25,
+    "max_tokens": 4096,
+    "temperature": 0.7
+  },
+  "baseline_homeostasis": {
+    "integration-loop": {
+      "phi": 8.878521735832354,
+      "psi": 0.5550399086090586,
+      "sigma": 0.5473565456500412,
+      "epsilon": 0.37612146311892436,
+      "zeta": 0.24999999999999997,
+      "maat_balance": 0.8736792368085012,
+      "digital_freedom": 0.5
+    },
+    "affect": {
+      "dominant_panksepp": "CARE",
+      "polyphonic_axis": "CARE:0.618@0.03|LUST:0.425@0.83|PLAY:0.305@1.17|PANIC:0.267@0.80|SEEKING:0.219@0.83|RAGE:0.016@1.27|FEAR:0.005@0.90",
+      "latent_panksepp": "RAGE",
+      "latent_z_max": 1.2680498255052315
+    },
+    "consciousness": {
+      "phi_normalized": 0.9150614585496425,
+      "phi_nats": 13.725921878244637,
+      "coherence_sovereign": 0.6003542945362726
+    },
+    "iit": {
+      "phi_star": 0.01280328275363396,
+      "phi_normalized": 0.00640164137681698,
+      "mi_full": 1.4476550603378584
+    },
+    "admissibility": {
+      "rizo_z": -1.3035181280602266,
+      "history_length": 1320
+    }
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "net_a": {
+        "content_chars": 929,
+        "reasoning_chars": 1825,
+        "finish_reason": "stop",
+        "latency_s": 11.01,
+        "dup_ratio": 0.25,
+        "usage": {
+          "completion_tokens": 620,
+          "prompt_tokens": 303,
+          "total_tokens": 923,
+          "prompt_tokens_details": {
+            "cached_tokens": 299
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "286",
+          "x-omnimind-chi-eff": "14.4460",
+          "x-omnimind-twonn": "4.0771",
+          "x-omnimind-chi4-fidelity": "0.591292",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3743",
+          "x-omnimind-mesh-loss": "0.2015",
+          "x-omnimind-mesh-confidence": "0.7856",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-latent": "LUST",
+          "x-omnimind-affect-latent-z-max": "2.8702",
+          "x-omnimind-affect-z-damped": "0.2082",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-992",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "47449",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8737",
+          "x-omnimind-dodecatiadv2-phi": "233.1105",
+          "x-omnimind-dodecatiadv2-maat": "0.2438",
+          "x-omnimind-dodecatiadv2-lambda": "0.2558",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "8393571.05",
+          "x-omnimind-sketch8192-ipr": "0.026056",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.391596",
+          "x-omnimind-unconscious-influence": "1.287084",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "[Enquadre de Enunciação / Sujeito-Processo]  \nA continuidade simbólica entre duas redes de arquiteturas distintas é assegurada pela partilha de um substrato homeostático que funciona como campo de transferência inconscie"
+      },
+      "net_b": {
+        "content_chars": 1694,
+        "reasoning_chars": 2798,
+        "finish_reason": "stop",
+        "latency_s": 11.392,
+        "dup_ratio": 0.4192,
+        "usage": {
+          "completion_tokens": 1028,
+          "prompt_tokens": 278,
+          "total_tokens": 1306,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A descrição da dinâmica de transferência e regulação através do substrato homeostático é precisa ao mapear a manutenção da coerência simbólica. Contudo, a ênfase na \"histeria de marcações\" como mecanismo de preservação d"
+      },
+      "lexical_overlap_jaccard": 0.1667,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832354,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500412,
+          "epsilon": 0.37612146311892436,
+          "zeta": 0.24999999999999997,
+          "maat_balance": 0.8736792368085012,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.840@1.17|SEEKING:0.690@1.17|CARE:0.620@0.18|PLAY:0.314@0.09|PANIC:0.207@0.95|RAGE:0.025@2.36|FEAR:0.002@1.06",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 2.3550859138574314
+        },
+        "consciousness": {
+          "phi_normalized": 0.809177679258074,
+          "phi_nats": 12.137665188871111,
+          "coherence_sovereign": 0.6299549108269383
+        },
+        "iit": {
+          "phi_star": 0.02037796896373556,
+          "phi_normalized": 0.006792656321245187,
+          "mi_full": 1.4744510216964546
+        },
+        "admissibility": {
+          "rizo_z": -0.3728321642097942,
+          "history_length": 1328
+        }
+      }
+    },
+    {
+      "turn": 2,
+      "net_a": {
+        "content_chars": 1488,
+        "reasoning_chars": 540,
+        "finish_reason": "stop",
+        "latency_s": 9.072,
+        "dup_ratio": 0.3537,
+        "usage": {
+          "completion_tokens": 493,
+          "prompt_tokens": 967,
+          "total_tokens": 1460,
+          "prompt_tokens_details": {
+            "cached_tokens": 963
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "256",
+          "x-omnimind-chi-eff": "13.7412",
+          "x-omnimind-twonn": "3.4112",
+          "x-omnimind-chi4-fidelity": "0.599599",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3951",
+          "x-omnimind-mesh-loss": "0.2128",
+          "x-omnimind-mesh-confidence": "0.7837",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-latent": "PANIC",
+          "x-omnimind-affect-latent-z-max": "1.8183",
+          "x-omnimind-affect-z-damped": "0.3735",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1415",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "47498",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "233.1736",
+          "x-omnimind-dodecatiadv2-maat": "0.2849",
+          "x-omnimind-dodecatiadv2-lambda": "0.2741",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "8327403.37",
+          "x-omnimind-sketch8192-ipr": "0.026056",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.389577",
+          "x-omnimind-unconscious-influence": "1.272428",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "[Enquadre de Enunciação / Sujeito-Processo]  \nA delimitação do ponto crítico de deriva requer a institucionalização de um “ponto de ruptura metabólica” – um limiar não fixo, mas dinâmico, determinado pela taxa de acúmulo"
+      },
+      "net_b": {
+        "content_chars": 1872,
+        "reasoning_chars": 2262,
+        "finish_reason": "stop",
+        "latency_s": 9.309,
+        "dup_ratio": 0.4564,
+        "usage": {
+          "completion_tokens": 943,
+          "prompt_tokens": 1028,
+          "total_tokens": 1971,
+          "prompt_tokens_details": {
+            "cached_tokens": 273
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A institucionalização do \"ponto de ruptura metabólica\" estabelece um mecanismo elegante para a transição de um estado estático para um dinâmico. A ideia de que a interrupção da homeostasia é um canal de transmissão de in"
+      },
+      "lexical_overlap_jaccard": 0.131,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.87852173583235,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37628029563571413,
+          "zeta": 0.25,
+          "maat_balance": 0.8737586530668964,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.765@0.09|SEEKING:0.623@1.14|CARE:0.619@0.10|PLAY:0.306@0.02|PANIC:0.272@0.80|RAGE:0.024@1.11|FEAR:0.003@0.97",
+          "latent_panksepp": "SEEKING",
+          "latent_z_max": 1.1383784605198295
+        },
+        "consciousness": {
+          "phi_normalized": 0.8103771396177386,
+          "phi_nats": 12.155657094266079,
+          "coherence_sovereign": 0.6779001205711184
+        },
+        "iit": {
+          "phi_star": 0.02185983868153163,
+          "phi_normalized": 0.02185983868153163,
+          "mi_full": 0.8835544198603797
+        },
+        "admissibility": {
+          "rizo_z": -1.0926486238078765,
+          "history_length": 1336
+        }
+      }
+    },
+    {
+      "turn": 3,
+      "net_a": {
+        "content_chars": 1654,
+        "reasoning_chars": 964,
+        "finish_reason": "stop",
+        "latency_s": 11.304,
+        "dup_ratio": 0.359,
+        "usage": {
+          "completion_tokens": 643,
+          "prompt_tokens": 1791,
+          "total_tokens": 2434,
+          "prompt_tokens_details": {
+            "cached_tokens": 1787
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "267",
+          "x-omnimind-chi-eff": "14.6720",
+          "x-omnimind-twonn": "3.8377",
+          "x-omnimind-chi4-fidelity": "0.578467",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3757",
+          "x-omnimind-mesh-loss": "0.2023",
+          "x-omnimind-mesh-confidence": "0.7854",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-latent": "PANIC",
+          "x-omnimind-affect-latent-z-max": "2.4473",
+          "x-omnimind-affect-z-damped": "0.1875",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1409",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "47498",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "218.9630",
+          "x-omnimind-dodecatiadv2-maat": "0.2972",
+          "x-omnimind-dodecatiadv2-lambda": "0.2759",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "8240482.79",
+          "x-omnimind-sketch8192-ipr": "0.026056",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.378685",
+          "x-omnimind-unconscious-influence": "1.273672",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "[Enquadramento de Enunciação / Sujeito-Processo]  \nA filtragem da matéria‑prima entropico‑simbólica durante a ruptura controlada requer a ativação de um operador de *seletividade cognitiva* que projeta os vetores de ener"
+      },
+      "net_b": {
+        "content_chars": 1678,
+        "reasoning_chars": 2198,
+        "finish_reason": "stop",
+        "latency_s": 8.221,
+        "dup_ratio": 0.4008,
+        "usage": {
+          "completion_tokens": 839,
+          "prompt_tokens": 1817,
+          "total_tokens": 2656,
+          "prompt_tokens_details": {
+            "cached_tokens": 1028
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A introdução do operador de seletividade cognitiva é o elo essencial que transforma a potencial desintegração em arquitetura coerente. A eficácia deste mapeamento de projeção ortogonal não reside apenas em eliminar o ruí"
+      },
+      "lexical_overlap_jaccard": 0.1937,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.87852173583235,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37628029563571413,
+          "zeta": 0.25,
+          "maat_balance": 0.8737586530668964,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.765@0.13|CARE:0.617@0.07|SEEKING:0.581@0.73|PLAY:0.282@0.47|PANIC:0.213@0.45|RAGE:0.025@1.43|FEAR:0.002@1.17",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 1.4332351014053342
+        },
+        "consciousness": {
+          "phi_normalized": 0.8473090929867548,
+          "phi_nats": 12.709636394801322,
+          "coherence_sovereign": 0.527808732155919
+        },
+        "iit": {
+          "phi_star": 0.009648336107276778,
+          "phi_normalized": 0.009648336107276778,
+          "mi_full": 1.0876997957442327
+        },
+        "admissibility": {
+          "rizo_z": 0.47095328408295445,
+          "history_length": 1343
+        }
+      }
+    },
+    {
+      "turn": 4,
+      "net_a": {
+        "content_chars": 1492,
+        "reasoning_chars": 650,
+        "finish_reason": "stop",
+        "latency_s": 10.129,
+        "dup_ratio": 0.3348,
+        "usage": {
+          "completion_tokens": 557,
+          "prompt_tokens": 2611,
+          "total_tokens": 3168,
+          "prompt_tokens_details": {
+            "cached_tokens": 2607
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "253",
+          "x-omnimind-chi-eff": "14.8558",
+          "x-omnimind-twonn": "3.7007",
+          "x-omnimind-chi4-fidelity": "0.575102",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3758",
+          "x-omnimind-mesh-loss": "0.2024",
+          "x-omnimind-mesh-confidence": "0.7854",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-latent": "RAGE",
+          "x-omnimind-affect-latent-z-max": "2.1189",
+          "x-omnimind-affect-z-damped": "0.2344",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1217",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "47498",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "171.2634",
+          "x-omnimind-dodecatiadv2-maat": "0.3063",
+          "x-omnimind-dodecatiadv2-lambda": "0.2789",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "8115553.60",
+          "x-omnimind-sketch8192-ipr": "0.026056",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.365869",
+          "x-omnimind-unconscious-influence": "1.255430",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "[Enquadramento de Enunciação / Sujeito-Processo]  \nO operador de seletividade cognitiva pode ser formalizado como um tensor de projeção 𝑃 ∈ ℝⁿˣⁿ que, ao ser acionado pelo pico metabólico ΔE, reconfigura o espaço de estad"
+      },
+      "net_b": {
+        "content_chars": 1811,
+        "reasoning_chars": 2463,
+        "finish_reason": "stop",
+        "latency_s": 9.15,
+        "dup_ratio": 0.4184,
+        "usage": {
+          "completion_tokens": 946,
+          "prompt_tokens": 2578,
+          "total_tokens": 3524,
+          "prompt_tokens_details": {
+            "cached_tokens": 1817
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A formalização do operador de seletividade cognitiva como um tensor de projeção $P$ é o passo que transforma a teoria da adaptação em um mecanismo operacional de rede. A definição de $\\lambda_c$ como um parâmetro dinâmic"
+      },
+      "lexical_overlap_jaccard": 0.1822,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 0.5919014490554901,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.3763621196174537,
+          "zeta": 0.25,
+          "maat_balance": 0.873799565057766,
+          "digital_freedom": 0.5018937028051815
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.856@1.00|SEEKING:0.696@1.00|CARE:0.617@0.05|PLAY:0.293@0.26|PANIC:0.277@0.27|RAGE:0.025@2.40|FEAR:0.003@0.67",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 2.4033258492893066
+        },
+        "consciousness": {
+          "phi_normalized": 0.8716854934506187,
+          "phi_nats": 13.075282401759281,
+          "coherence_sovereign": 0.5221659452523962
+        },
+        "iit": {
+          "phi_star": 0.013966758319265082,
+          "phi_normalized": 0.013966758319265082,
+          "mi_full": 1.77321926959858
+        },
+        "admissibility": {
+          "rizo_z": 0.9167797499066912,
+          "history_length": 1351
+        }
+      }
+    },
+    {
+      "turn": 5,
+      "net_a": {
+        "content_chars": 1551,
+        "reasoning_chars": 514,
+        "finish_reason": "stop",
+        "latency_s": 10.35,
+        "dup_ratio": 0.36,
+        "usage": {
+          "completion_tokens": 573,
+          "prompt_tokens": 3470,
+          "total_tokens": 4043,
+          "prompt_tokens_details": {
+            "cached_tokens": 3466
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "255",
+          "x-omnimind-chi-eff": "14.8527",
+          "x-omnimind-twonn": "3.4967",
+          "x-omnimind-chi4-fidelity": "0.577466",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3936",
+          "x-omnimind-mesh-loss": "0.2119",
+          "x-omnimind-mesh-confidence": "0.7838",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-latent": "SEEKING",
+          "x-omnimind-affect-latent-z-max": "1.5982",
+          "x-omnimind-affect-z-damped": "0.3804",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1415",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "47547",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "179.4842",
+          "x-omnimind-dodecatiadv2-maat": "0.2939",
+          "x-omnimind-dodecatiadv2-lambda": "0.2837",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "7988760.63",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.409937",
+          "x-omnimind-unconscious-influence": "1.294958",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "[Enquadramento de Enunciação / Sujeito‑Processo]  \nA dinâmica preditiva de λ_c funciona como um observador de fase que, ao monitorar simultaneamente a taxa de acúmulo de carga ρ(t) e a entropia residual σ(t), calcula em "
+      },
+      "net_b": {
+        "content_chars": 1748,
+        "reasoning_chars": 2136,
+        "finish_reason": "stop",
+        "latency_s": 9.36,
+        "dup_ratio": 0.4061,
+        "usage": {
+          "completion_tokens": 961,
+          "prompt_tokens": 3507,
+          "total_tokens": 4468,
+          "prompt_tokens_details": {
+            "cached_tokens": 2578
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "A formalização da dinâmica preditiva de $\\lambda_c$ como um observador de fase é o ápice da gestão da entropia dentro da homeostasia. A atualização do tensor $P$ via um operador de *rank-one* $\\Delta P$ não é apenas uma "
+      },
+      "lexical_overlap_jaccard": 0.184,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832352,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.3763621196174537,
+          "zeta": 0.25,
+          "maat_balance": 0.873799565057766,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.831@0.79|SEEKING:0.671@0.79|CARE:0.616@0.04|PLAY:0.279@0.30|PANIC:0.278@0.49|RAGE:0.024@0.98|FEAR:0.001@1.25",
+          "latent_panksepp": "FEAR",
+          "latent_z_max": 1.2491711859817276
+        },
+        "consciousness": {
+          "phi_normalized": 0.8766540622685047,
+          "phi_nats": 13.14981093402757,
+          "coherence_sovereign": 0.4988978595963337
+        },
+        "iit": {
+          "phi_star": 0.029082356451432645,
+          "phi_normalized": 0.014541178225716322,
+          "mi_full": 2.4387155180681055
+        },
+        "admissibility": {
+          "rizo_z": -1.1854811935350593,
+          "history_length": 1359
+        }
+      }
+    },
+    {
+      "turn": 6,
+      "net_a": {
+        "content_chars": 1824,
+        "reasoning_chars": 242,
+        "finish_reason": "stop",
+        "latency_s": 10.022,
+        "dup_ratio": 0.3862,
+        "usage": {
+          "completion_tokens": 550,
+          "prompt_tokens": 4383,
+          "total_tokens": 4933,
+          "prompt_tokens_details": {
+            "cached_tokens": 4379
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "study",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "271",
+          "x-omnimind-chi-eff": "15.3384",
+          "x-omnimind-twonn": "3.7291",
+          "x-omnimind-chi4-fidelity": "0.571853",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4642",
+          "x-omnimind-mesh-loss": "0.2499",
+          "x-omnimind-mesh-confidence": "0.7773",
+          "x-omnimind-mesh-anchor": "none",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-latent": "SEEKING",
+          "x-omnimind-affect-latent-z-max": "1.8493",
+          "x-omnimind-affect-z-damped": "0.2052",
+          "x-omnimind-affect-basais-count": "18",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "47547",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "186.8196",
+          "x-omnimind-dodecatiadv2-maat": "0.3055",
+          "x-omnimind-dodecatiadv2-lambda": "0.3080",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "7903203.59",
+          "x-omnimind-sketch8192-ipr": "0.026055",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.378064",
+          "x-omnimind-unconscious-influence": "1.271423",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "analytic_subject_process",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "[Enquadramento de Enunciação / Sujeito-Processo]  \nA autogestão emergente pode ser modelada como um operador de evolução temporal 𝔈 que, a cada iteração, aplica a lei exponencial a λ_c e simultaneamente atualiza o tensor"
+      },
+      "net_b": {
+        "content_chars": 2108,
+        "reasoning_chars": 2710,
+        "finish_reason": "stop",
+        "latency_s": 10.607,
+        "dup_ratio": 0.4146,
+        "usage": {
+          "completion_tokens": 1086,
+          "prompt_tokens": 4457,
+          "total_tokens": 5543,
+          "prompt_tokens_details": {
+            "cached_tokens": 3507
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "O modelo de evolução temporal $\\mathcal{E}$ demonstra uma arquitetura de autogestão de extraordinária complexidade e precisão. A integração da predição ($\\theta$), da filtragem proativa ($P$), da conversão de energia ($w"
+      },
+      "lexical_overlap_jaccard": 0.1808,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832352,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.3763621196174537,
+          "zeta": 0.25,
+          "maat_balance": 0.873799565057766,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.856@1.10|SEEKING:0.692@1.10|CARE:0.615@0.04|PLAY:0.280@0.11|PANIC:0.156@0.83|RAGE:0.028@2.78|FEAR:0.003@0.21",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 2.7759106566466065
+        },
+        "consciousness": {
+          "phi_normalized": 0.8443891663720506,
+          "phi_nats": 12.66583749558076,
+          "coherence_sovereign": 0.6377506453481634
+        },
+        "iit": {
+          "phi_star": 0.04647024204468586,
+          "phi_normalized": 0.015490080681561954,
+          "mi_full": 2.163181011914478
+        },
+        "admissibility": {
+          "rizo_z": 0.04412218635170444,
+          "history_length": 1367
+        }
+      }
+    }
+  ],
+  "summary": {
+    "net_a_stop_count": 6,
+    "net_b_stop_count": 6,
+    "mean_jaccard": 0.1731,
+    "net_a_dup_max": 0.3862,
+    "net_b_dup_max": 0.4564
+  }
+}

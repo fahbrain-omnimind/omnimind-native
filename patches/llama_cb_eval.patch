@@ -40,13 +40,17 @@ index 9ea6b51..42354d3 100644
 +    if (!t || !t->name[0]) {
 +        return false;
 +    }
-+    if (std::strncmp(t->name, "l_out-", 6) != 0) {
++    int layer_idx = -1;
++    if (std::strncmp(t->name, "l_out-", 6) == 0) {
++        layer_idx = std::atoi(t->name + 6);
++    } else if (std::strncmp(t->name, "nemotron_h_block_out-", 21) == 0) {
++        layer_idx = std::atoi(t->name + 21);
++    } else {
 +        return false;
 +    }
 +    if (ask) {
 +        return t->type == GGML_TYPE_F32 && t->ne[0] > 0 && t->ne[1] > 0;
 +    }
-+    const int layer_idx = std::atoi(t->name + 6);
 +    if (layer_idx < 0 || layer_idx > 512) {
 +        return false;
 +    }

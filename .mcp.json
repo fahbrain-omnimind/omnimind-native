@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "omnimind-state": {
+      "command": "/content/venvs/omnimind/bin/python",
+      "args": ["/content/omnimind-native/mcp/omnimind_state_mcp.py"],
+      "env": {
+        "OMNIMIND_RUN_ROOT": "/content/omnimind-native/data/run"
+      }
+    },
+    "omnimind-hypergraph": {
+      "command": "/content/venvs/omnimind/bin/python",
+      "args": ["/content/omnimind-native/mcp/omnimind_hypergraph_mcp.py"],
+      "env": {
+        "OMNIMIND_RUN_ROOT": "/content/omnimind-native/data/run"
+      }
+    },
+    "omnimind-hf": {
+      "command": "/content/venvs/omnimind/bin/python",
+      "args": ["/content/omnimind-native/mcp/omnimind_hf_mcp.py"]
+    }
+  }
+}

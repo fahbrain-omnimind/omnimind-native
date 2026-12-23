@@ -679,6 +679,27 @@ fn ensure_dominant_panksepp_columns(conn: &Connection) -> Result<(), ServiceErro
     if !cols.iter().any(|c| c == "polyphonic_axis") {
         conn.execute("ALTER TABLE affect_cycles ADD COLUMN polyphonic_axis TEXT", [])?;
     }
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS affect_cycle_basals (
+            run_id TEXT NOT NULL,
+            cycle INTEGER NOT NULL,
+            idx INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            intensity REAL,
+            zscore REAL NOT NULL,
+            trit INTEGER NOT NULL,
+            PRIMARY KEY (run_id, cycle, idx)
+        );
+        CREATE TABLE IF NOT EXISTS affect_cycle_panksepp (
+            run_id TEXT NOT NULL,
+            cycle INTEGER NOT NULL,
+            system TEXT NOT NULL,
+            intensity REAL,
+            z_abs_max REAL NOT NULL,
+            fault INTEGER NOT NULL,
+            PRIMARY KEY (run_id, cycle, system)
+        );",
+    )?;
     Ok(())
 }
 
@@ -1111,6 +1132,38 @@ fn store_cycle(conn: &Connection, outcome: &CycleOutcome, ts: f64) -> Result<(),
         ],
     )?;
 
+    for (idx, spec) in BASAL.iter().enumerate() {
+        conn.execute(
+            "INSERT OR REPLACE INTO affect_cycle_basals
+                (run_id, cycle, idx, name, intensity, zscore, trit)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            rusqlite::params![
+                s.run_id,
+                s.cycle as i64,
+                idx as i64,
+                spec.name,
+                outcome.intensities[idx],
+                outcome.zscores[idx],
+                i64::from(outcome.basal[idx].as_i8()),
+            ],
+        )?;
+    }
+    for (system, intensity, z_abs, fault) in &outcome.panksepp {
+        conn.execute(
+            "INSERT OR REPLACE INTO affect_cycle_panksepp
+                (run_id, cycle, system, intensity, z_abs_max, fault)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            rusqlite::params![
+                s.run_id,
+                s.cycle as i64,
+                system,
+                intensity,
+                z_abs,
+                i64::from(*fault),
+            ],
+        )?;
+    }
+
     let cycle = s.cycle as u64;
     let numeric: [(&str, f64); 15] = [
         ("channels_seen", f64::from(s.channels_seen)),
@@ -1332,6 +1385,14 @@ fn domain_doc(
             "faulty_systems": faulty,
             "fault_sigma": cfg.fault_sigma,
             "systems": panksepp_map,
+            "latent_z_por_sistema": match outcome {
+                Some(o) => json!(o.panksepp.iter().map(|(n, _, z, _)| (n.clone(), json!(z))).collect::<serde_json::Map<String, Value>>()),
+                None => Value::Null,
+            },
+            "manifest_intensity_por_sistema": match outcome {
+                Some(o) => json!(o.panksepp.iter().map(|(n, i, _, _)| (n.clone(), json!(i))).collect::<serde_json::Map<String, Value>>()),
+                None => Value::Null,
+            },
             "source": "omnimind_affect::diagnose_panksepp_7 (Hamming [7,4,3])",
             "reason": if outcome.is_none() { json!(no_cycle) } else { Value::Null },
         },
