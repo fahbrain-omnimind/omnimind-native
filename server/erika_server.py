@@ -1027,6 +1027,15 @@ async def chat_completions(req: Request) -> JSONResponse:
             "ERIKA_UPSTREAM_URL not configured; start llama-server/llama.cpp with the GGUF "
             "(e.g. Qwen3-8B) or point ERIKA_UPSTREAM_URL at its /v1/chat/completions base",
         )
+    req_upstream_hdr = (req.headers.get("X-OmniMind-Upstream") or "").strip().rstrip("/")
+    allowed_upstreams = {
+        UPSTREAM,
+        "http://127.0.0.1:8098",
+        "http://127.0.0.1:8099",
+        "http://localhost:8098",
+        "http://localhost:8099",
+    }
+    target_upstream = req_upstream_hdr if req_upstream_hdr in allowed_upstreams else UPSTREAM
     body = await req.json()
     decision = classify_chat_body(body)
     headers = {
@@ -1108,7 +1117,7 @@ async def chat_completions(req: Request) -> JSONResponse:
         try:
             prefill_started = time.time() - 0.5
             async with httpx.AsyncClient(timeout=60.0) as pclient:
-                await pclient.post(f"{UPSTREAM}/v1/chat/completions", json=prefill_req)
+                await pclient.post(f"{target_upstream}/v1/chat/completions", json=prefill_req)
             t0_gate = classify_t0_prefill(min_mtime=prefill_started)
             if t0_gate.get("enabled") and t0_gate.get("axis"):
                 headers["X-OmniMind-T0-Axis"] = str(t0_gate["axis"])
@@ -1133,7 +1142,7 @@ async def chat_completions(req: Request) -> JSONResponse:
             logger.debug("t0_prefill_gate skipped: %s", exc)
     try:
         async with httpx.AsyncClient(timeout=600.0) as client:
-            upstream = await client.post(f"{UPSTREAM}/v1/chat/completions", json=upstream_body)
+            upstream = await client.post(f"{target_upstream}/v1/chat/completions", json=upstream_body)
             payload = upstream.json()
             if upstream.status_code == 200 and isinstance(payload, dict):
                 usage = payload.get("usage") or {}

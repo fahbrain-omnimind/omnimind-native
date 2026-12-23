@@ -67,6 +67,7 @@ def _chat_turn(
     seed: int,
     couple_gate: float,
     api_key: str = "",
+    upstream_override: str = "",
 ) -> dict[str, Any]:
     body = {
         "model": model,
@@ -79,6 +80,8 @@ def _chat_turn(
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
+    if upstream_override:
+        headers["X-OmniMind-Upstream"] = upstream_override
     req = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
@@ -121,7 +124,8 @@ def main() -> int:
     ap.add_argument("--pair-label", required=True)
     ap.add_argument("--net-a-url", default="http://127.0.0.1:8081/v1/chat/completions")
     ap.add_argument("--net-a-model", default="qwen35-27b-base")
-    ap.add_argument("--net-b-url", default="http://127.0.0.1:8099/v1/chat/completions")
+    ap.add_argument("--net-b-url", default="http://127.0.0.1:8081/v1/chat/completions")
+    ap.add_argument("--net-b-upstream", default="http://127.0.0.1:8099")
     ap.add_argument("--net-b-model", default="gemma-4-e2b-it")
     ap.add_argument("--turns", type=int, default=6)
     ap.add_argument("--seed", type=int, default=1337)
@@ -172,6 +176,7 @@ def main() -> int:
         res_b = _chat_turn(
             args.net_b_url, args.net_b_model, hist_b,
             args.max_tokens, args.temperature, args.seed + 100 + t, args.couple_gate,
+            api_key=api_key, upstream_override=args.net_b_upstream,
         )
         msg_b = res_b["content"] or "(empty)"
         hist_b.append({"role": "assistant", "content": msg_b})

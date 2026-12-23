@@ -375,6 +375,12 @@ const TABLES: &[&str] = &["service_runs", "service_metrics", "service_state", "i
 
 omnimind_daemon_core::define_service_wrappers!(ServiceError, SCHEMA_SQL, TABLES);
 
+/// Garante o schema base e a tabela `dodecatiad_iit_cycles`.
+pub fn init_iit4_schema(conn: &Connection) -> Result<(), ServiceError> {
+    conn.execute_batch(crate::iit4::IIT4_DDL)?;
+    Ok(())
+}
+
 /// Nível de `synchronous` da conexão (1 = NORMAL).
 pub fn synchronous_level(conn: &Connection) -> Option<i64> {
     conn.query_row("PRAGMA synchronous", [], |r| r.get::<_, i64>(0))
@@ -1057,6 +1063,7 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
     let db_path = cfg.db_path();
     let metrics_path = cfg.metrics_path();
     let conn = init_db(&db_path)?;
+    init_iit4_schema(&conn)?;
     let journal = journal_mode(&conn).unwrap_or_else(|| "unknown".into());
     let mut lake = snapshot::scan(&cfg.state_dir);
 

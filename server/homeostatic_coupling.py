@@ -403,6 +403,22 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
     trytes = affect_dom.get("trytes") or {}
 
     loop_dom = loop_raw.get("domain") or {}
+    spiking_shadow = (loop_dom.get("engine") or {}).get("spiking_shadow") or {}
+    spiking_q_eta = _as_float((spiking_shadow.get("energy_rank") or {}).get("q_eta"))
+    spiking_sinthoma_active = (spiking_shadow.get("fourth_knot") or {}).get("active")
+    spiking_action = spiking_shadow.get("action")
+    if spiking_q_eta is None and (root / "integration-loop" / "state.sqlite").is_file():
+        try:
+            with sqlite3.connect(f"file:{root / 'integration-loop' / 'state.sqlite'}?mode=ro", uri=True, timeout=1.0) as _con:
+                _row = _con.execute(
+                    "SELECT spiking_q_eta, spiking_sinthoma_active, spiking_action FROM shadow_cycles ORDER BY rowid DESC LIMIT 1"
+                ).fetchone()
+                if _row:
+                    spiking_q_eta = _as_float(_row[0])
+                    spiking_sinthoma_active = bool(_row[1]) if _row[1] is not None else None
+                    spiking_action = _row[2]
+        except Exception:
+            pass
     kernel_dom = kernel_raw.get("domain") or {}
     freud_m = ((kernel_dom.get("engines") or {}).get("freud10d") or {}).get("metrics") or {}
 
@@ -445,6 +461,9 @@ def read_homeostatic_state(run_root: Path | None = None) -> dict[str, Any]:
             "cycles_total": loop_raw.get("cycles_total"),
             "status": loop_raw.get("status"),
             "phi": _as_float(loop_dom.get("phi") or loop_raw.get("phi")),
+            "spiking_q_eta": spiking_q_eta,
+            "spiking_sinthoma_active": spiking_sinthoma_active,
+            "spiking_action": spiking_action,
         },
         "kernel_core": {
             "cycles_total": kernel_raw.get("cycles_total"),
@@ -963,6 +982,10 @@ def coupling_headers(discharge: dict[str, Any]) -> dict[str, str]:
         headers["X-OmniMind-Affect-Trytes"] = str(affect["trytes_sum"])
     if loop.get("phi") is not None:
         headers["X-OmniMind-Integration-Phi"] = f"{float(loop['phi']):.4f}"
+    if loop.get("spiking_q_eta") is not None:
+        headers["X-OmniMind-Spiking-Q-Eta"] = f"{float(loop['spiking_q_eta']):.4f}"
+    if loop.get("spiking_sinthoma_active") is not None:
+        headers["X-OmniMind-Sinthoma-Active"] = "1" if loop["spiking_sinthoma_active"] else "0"
     dodeca_live = state.get("dodecatiad_live") or {}
     dodeca_houses = dodeca_live.get("houses") or {}
     if dodeca_live.get("cycle") is not None:

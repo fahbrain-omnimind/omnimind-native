@@ -17,6 +17,7 @@
 //! consciência; fixture de paridade não é evidência empírica.
 
 pub mod gaussian_phi;
+pub mod iit4;
 pub mod service;
 pub mod snapshot;
 pub mod snapshot_impl;
@@ -25,6 +26,11 @@ pub mod telemetry;
 pub use gaussian_phi::{
     cholesky_logdet, compute_gaussian_phi_star, GaussianPhiStarConfig, GaussianPhiStarResult,
     PartitionInfo, PhiStarMethod,
+};
+pub use iit4::{
+    apply_ii_cap, iit4_phi_2023, iit4_phi_2026, reported_phi, signed_phi, store_iit4_cycle,
+    Coverage, CoverageDefinition, Iit4Record, Layer, MipSearch, PartitionInfo as Iit4PartitionInfo,
+    Status as Iit4Status, IIT4_DDL, IIT4_SCHEMA_VERSION,
 };
 pub use service::{
     phi_from_series, read_status, run, CycleOutcome, MethodArg, PhiCeiling, PhiMetricIdentity,
