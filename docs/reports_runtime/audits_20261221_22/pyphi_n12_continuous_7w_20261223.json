@@ -1,0 +1,12 @@
+{
+  "event": "finished",
+  "pid": 283998,
+  "rc": 1,
+  "start_utc": "2026-12-23T18:13:43Z",
+  "end_utc": "2026-12-23T21:34:18Z",
+  "wall_s": 12035.0,
+  "wall_min": 200.58,
+  "cpu_worker_hours_est": 23.4014,
+  "stdout": "",
+  "stderr_tail": "llel\n    results = collect_chunk_futures(\n        futures,\n    ...<6 lines>...\n        progress_bar=self.progress_bar,\n    )\n  File \"/content/venvs/pyphi/lib/python3.13/site-packages/pyphi/parallel/backends/_common.py\", line 112, in collect_chunk_futures\n    chunk_results = fut.result()\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 453, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 402, in __get_result\n    raise self._exception\njoblib.externals.loky.process_executor.TerminatedWorkerError: A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nThe exit codes of the workers are {SIGKILL(-9)}\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled.\n"
+}
