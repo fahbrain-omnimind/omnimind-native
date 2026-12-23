@@ -36,6 +36,20 @@ pub struct FourthKnotRegister {
     pub active: bool,
     pub threshold_on: f64,
     pub threshold_off: f64,
+    /// Minimum active dwell duration (seconds) before deactivation is allowed.
+    /// `0.0` preserves immediate hysteresis deactivation.
+    #[serde(default)]
+    pub min_dwell_s: f64,
+    /// Elapsed active duration (seconds) accumulated while `active == true`.
+    #[serde(default)]
+    pub active_elapsed_s: f64,
+    /// Cadence-independent EMA low-pass time constant (seconds) applied to
+    /// `tension` before the Schmitt comparator. `0.0` disables filtering.
+    #[serde(default)]
+    pub tension_ema_tau_s: f64,
+    /// Internal filtered tension state (`None` until first step with EMA enabled).
+    #[serde(default)]
+    pub tension_ema: Option<f64>,
 }
 
 impl Default for FourthKnotRegister {
@@ -43,18 +57,71 @@ impl Default for FourthKnotRegister {
         Self {
             state: 0.0,
             active: false,
-            threshold_on: 0.25,
-            threshold_off: 0.10,
+            threshold_on: 0.30,
+            threshold_off: 0.06,
+            min_dwell_s: 0.0,
+            active_elapsed_s: 0.0,
+            tension_ema_tau_s: 0.0,
+            tension_ema: None,
         }
     }
 }
 
 impl FourthKnotRegister {
+    /// Creates a register with explicit hysteresis band and minimum dwell time (seconds).
+    pub fn with_hysteresis(threshold_on: f64, threshold_off: f64, min_dwell_s: f64) -> Self {
+        let on = if threshold_on.is_finite() {
+            threshold_on.max(0.0)
+        } else {
+            0.30
+        };
+        let off = if threshold_off.is_finite() {
+            threshold_off.clamp(0.0, on)
+        } else {
+            0.06_f64.min(on)
+        };
+        let dwell = if min_dwell_s.is_finite() {
+            min_dwell_s.max(0.0)
+        } else {
+            0.0
+        };
+        Self {
+            threshold_on: on,
+            threshold_off: off,
+            min_dwell_s: dwell,
+            ..Self::default()
+        }
+    }
+
+    /// Builder helper to configure cadence-independent minimum dwell time (seconds).
+    pub fn with_min_dwell_s(mut self, min_dwell_s: f64) -> Self {
+        self.min_dwell_s = if min_dwell_s.is_finite() {
+            min_dwell_s.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// Builder helper to configure cadence-independent EMA low-pass filtering on `tension` (seconds).
+    pub fn with_tension_ema_tau_s(mut self, tension_ema_tau_s: f64) -> Self {
+        self.tension_ema_tau_s = if tension_ema_tau_s.is_finite() {
+            tension_ema_tau_s.max(0.0)
+        } else {
+            0.0
+        };
+        if self.tension_ema_tau_s == 0.0 {
+            self.tension_ema = None;
+        }
+        self
+    }
+
     pub fn step(&mut self, drive_xi: f64, ego_zeta: f64, sublimation_lambda: f64, inconsistency: f64) -> f64 {
         self.step_with_dt(drive_xi, ego_zeta, sublimation_lambda, inconsistency, 0.5)
     }
 
-    /// Time-normalized step (`dt_s` in seconds) so hysteresis decay is cadence-independent.
+    /// Time-normalized step (`dt_s` in seconds) so hysteresis decay, tension EMA,
+    /// and minimum dwell duration are cadence-independent.
     pub fn step_with_dt(
         &mut self,
         drive_xi: f64,
@@ -64,11 +131,44 @@ impl FourthKnotRegister {
         dt_s: f64,
     ) -> f64 {
         let dt = dt_s.clamp(0.001, 60.0);
-        let tension = (drive_xi - ego_zeta).abs().max(inconsistency.abs());
-        if tension >= self.threshold_on {
-            self.active = true;
-        } else if tension <= self.threshold_off {
-            self.active = false;
+        let min_dwell = if self.min_dwell_s.is_finite() {
+            self.min_dwell_s.max(0.0)
+        } else {
+            0.0
+        };
+        let ema_tau = if self.tension_ema_tau_s.is_finite() {
+            self.tension_ema_tau_s.max(0.0)
+        } else {
+            0.0
+        };
+
+        let raw_tension = (drive_xi - ego_zeta).abs().max(inconsistency.abs());
+        let tension = if ema_tau > 0.0 {
+            let filtered = match self.tension_ema {
+                None => raw_tension,
+                Some(prev) => {
+                    let alpha_t = 1.0 - (-dt / ema_tau).exp();
+                    prev * (1.0 - alpha_t) + alpha_t * raw_tension
+                }
+            };
+            self.tension_ema = Some(filtered);
+            filtered
+        } else {
+            self.tension_ema = None;
+            raw_tension
+        };
+
+        if !self.active {
+            if tension >= self.threshold_on {
+                self.active = true;
+                self.active_elapsed_s = 0.0;
+            }
+        } else {
+            self.active_elapsed_s += dt;
+            if tension <= self.threshold_off && self.active_elapsed_s + 1e-9 >= min_dwell {
+                self.active = false;
+                self.active_elapsed_s = 0.0;
+            }
         }
 
         if self.active {
@@ -216,6 +316,171 @@ mod tests {
         let s2 = reg.step(0.2, 0.2, 0.6, 0.0);
         assert!(!reg.active);
         assert!(s2.abs() < s1.abs());
+    }
+
+    #[test]
+    fn fourth_knot_default_band_is_030_006() {
+        let mut reg = FourthKnotRegister::default();
+        assert!((reg.threshold_on - 0.30).abs() < 1e-12);
+        assert!((reg.threshold_off - 0.06).abs() < 1e-12);
+        assert!((reg.min_dwell_s - 0.0).abs() < 1e-12);
+        assert!((reg.tension_ema_tau_s - 0.0).abs() < 1e-12);
+        assert!(reg.tension_ema.is_none());
+
+        // Below 0.30 must not activate
+        reg.step(0.28, 0.0, 0.6, 0.0);
+        assert!(!reg.active);
+
+        // At 0.30 activates
+        reg.step(0.30, 0.0, 0.6, 0.0);
+        assert!(reg.active);
+
+        // Inside deadband (0.08 > 0.06) remains active
+        reg.step(0.08, 0.0, 0.6, 0.0);
+        assert!(reg.active);
+
+        // At or below 0.06 deactivates when min_dwell_s == 0.0
+        reg.step(0.06, 0.0, 0.6, 0.0);
+        assert!(!reg.active);
+    }
+
+    #[test]
+    fn fourth_knot_min_dwell_blocks_premature_deactivation_and_releases_on_time() {
+        let mut reg = FourthKnotRegister::default().with_min_dwell_s(15.0);
+        reg.step_with_dt(0.50, 0.10, 0.7, 0.0, 0.5);
+        assert!(reg.active);
+        assert!((reg.active_elapsed_s - 0.0).abs() < 1e-12);
+
+        // 29 steps at 0.5s = 14.5s elapsed with zero tension -> must stay active
+        for _ in 0..29 {
+            reg.step_with_dt(0.10, 0.10, 0.7, 0.0, 0.5);
+            assert!(reg.active);
+        }
+        assert!((reg.active_elapsed_s - 14.5).abs() < 1e-9);
+
+        // 30th step reaches 15.0s -> deactivates and resets elapsed timer
+        reg.step_with_dt(0.10, 0.10, 0.7, 0.0, 0.5);
+        assert!(!reg.active);
+        assert!((reg.active_elapsed_s - 0.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn fourth_knot_min_dwell_and_state_are_cadence_independent() {
+        // Variable cadences targeting the same 15.0s minimum dwell window:
+        // 10 Hz (0.1s), 4 Hz (0.25s), 2 Hz (0.5s), and irregular jittered steps.
+        let cadences: [Vec<f64>; 4] = [
+            vec![0.1; 150],
+            vec![0.25; 60],
+            vec![0.5; 30],
+            vec![1.0, 2.5, 1.5, 5.0, 4.5, 0.5],
+        ];
+
+        for schedule in &cadences {
+            let mut reg = FourthKnotRegister::default().with_min_dwell_s(15.0);
+            // Activation pulse
+            reg.step_with_dt(0.60, 0.20, 0.8, 0.0, 0.5);
+            assert!(reg.active);
+
+            let last_idx = schedule.len() - 1;
+            for (i, &dt) in schedule.iter().enumerate() {
+                reg.step_with_dt(0.0, 0.0, 0.8, 0.0, dt);
+                if i < last_idx {
+                    assert!(
+                        reg.active,
+                        "deactivated early at step {} (elapsed={})",
+                        i, reg.active_elapsed_s
+                    );
+                } else {
+                    assert!(
+                        !reg.active,
+                        "failed to deactivate at 15.0s boundary (elapsed={})",
+                        reg.active_elapsed_s
+                    );
+                }
+            }
+        }
+
+        // State trajectory invariance across constant 0.25s vs 0.5s vs 1.0s cadences over 6.0s
+        let mut r_fast = FourthKnotRegister::default().with_min_dwell_s(15.0);
+        let mut r_nom = FourthKnotRegister::default().with_min_dwell_s(15.0);
+        let mut r_slow = FourthKnotRegister::default().with_min_dwell_s(15.0);
+
+        for _ in 0..24 {
+            r_fast.step_with_dt(0.7, 0.2, 0.8, 0.2, 0.25);
+        }
+        for _ in 0..12 {
+            r_nom.step_with_dt(0.7, 0.2, 0.8, 0.2, 0.5);
+        }
+        for _ in 0..6 {
+            r_slow.step_with_dt(0.7, 0.2, 0.8, 0.2, 1.0);
+        }
+
+        assert!((r_fast.state - r_nom.state).abs() < 1e-9);
+        assert!((r_nom.state - r_slow.state).abs() < 1e-9);
+    }
+
+    #[test]
+    fn fourth_knot_tension_ema_is_cadence_independent_and_suppresses_short_spikes() {
+        // Short 0.5s spike (0.40) after calm baseline must be attenuated below 0.30 at tau=2.0s
+        let mut reg = FourthKnotRegister::default().with_tension_ema_tau_s(2.0);
+        reg.step_with_dt(0.0, 0.0, 0.6, 0.0, 0.5);
+        assert!(!reg.active);
+        reg.step_with_dt(0.40, 0.0, 0.6, 0.0, 0.5);
+        assert!(!reg.active);
+        assert!(reg.tension_ema.unwrap() < 0.30);
+
+        // Step response from 0.0 -> 0.50 over 4.0s must be invariant across 10 Hz, 4 Hz, 2 Hz, 1 Hz
+        let schedules: [(usize, f64); 4] = [(40, 0.1), (16, 0.25), (8, 0.5), (4, 1.0)];
+        let expected_ema = 0.50 * (1.0 - (-4.0_f64 / 2.0).exp());
+
+        for (steps, dt) in schedules {
+            let mut r = FourthKnotRegister::default().with_tension_ema_tau_s(2.0);
+            // Seed baseline at 0.0 (cold-start initializes to raw_tension without bias)
+            r.step_with_dt(0.0, 0.0, 0.7, 0.0, dt);
+            for _ in 0..steps {
+                r.step_with_dt(0.50, 0.0, 0.7, 0.0, dt);
+            }
+            let ema = r.tension_ema.expect("EMA should be populated");
+            assert!(
+                (ema - expected_ema).abs() < 1e-9,
+                "EMA mismatch for dt={}: got {}, expected {}",
+                dt, ema, expected_ema
+            );
+            assert!(r.active);
+        }
+    }
+
+    #[test]
+    fn fourth_knot_reactivation_resets_dwell_timer() {
+        let mut reg = FourthKnotRegister::with_hysteresis(0.30, 0.06, 2.0);
+        // First activation + full dwell release
+        reg.step_with_dt(0.5, 0.0, 0.5, 0.0, 0.5);
+        reg.step_with_dt(0.0, 0.0, 0.5, 0.0, 2.0);
+        assert!(!reg.active);
+
+        // Second activation must enforce full 2.0s dwell again
+        reg.step_with_dt(0.5, 0.0, 0.5, 0.0, 0.5);
+        assert!(reg.active);
+        reg.step_with_dt(0.0, 0.0, 0.5, 0.0, 1.5);
+        assert!(reg.active);
+        reg.step_with_dt(0.0, 0.0, 0.5, 0.0, 0.5);
+        assert!(!reg.active);
+    }
+
+    #[test]
+    fn fourth_knot_sanitizes_invalid_hysteresis_dwell_and_ema_inputs() {
+        let reg = FourthKnotRegister::with_hysteresis(0.20, 0.50, -3.0).with_tension_ema_tau_s(-1.5);
+        assert!((reg.threshold_on - 0.20).abs() < 1e-12);
+        assert!((reg.threshold_off - 0.20).abs() < 1e-12);
+        assert!((reg.min_dwell_s - 0.0).abs() < 1e-12);
+        assert!((reg.tension_ema_tau_s - 0.0).abs() < 1e-12);
+
+        let reg_nan = FourthKnotRegister::with_hysteresis(f64::NAN, f64::INFINITY, f64::NAN)
+            .with_tension_ema_tau_s(f64::NAN);
+        assert!((reg_nan.threshold_on - 0.30).abs() < 1e-12);
+        assert!((reg_nan.threshold_off - 0.06).abs() < 1e-12);
+        assert!((reg_nan.min_dwell_s - 0.0).abs() < 1e-12);
+        assert!((reg_nan.tension_ema_tau_s - 0.0).abs() < 1e-12);
     }
 
     #[test]

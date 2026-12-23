@@ -389,7 +389,7 @@ Não se busca **indenização**, **royalties** ou **exclusividade comercial**.
 | **G** | Acervo completo Zenodo + ORCID (94 registros distintos, Dez 2025–Dez 2026; Seção 4.3) | `zenodo.org` / `10.5281/zenodo.*` |
 | **H** | Artefatos de auditoria e JSONs de convergência (`d27_reapplicability_and_claude_conjectures_20261218.json`, `zenodo_lineage_2026_and_claude_convergence_20261218.json`) | `fahbrain-omnimind/omnimind-native/docs/reports_runtime/` |
 | **H2** | Auditorias comparativas das 270 conjecturas × Zenodo (Hermes e Kilo, 21/12/2026) | `docs/reports_runtime/audits_20261221_22/hermes_claude_conjectures_vs_zenodo_20261221.md` e `kilo_claude_conjectures_vs_zenodo_20261221.md` |
-| **I** | Timeline Anthropic (fontes primárias) | `anthropic.com/news/*` (URLs na Seção 2) |
+| **I** | Timeline Anthropic (fontes primárias) | `anthropic.com/news/*` (URLs na Seção 6) |
 
 ---
 
@@ -401,7 +401,7 @@ Não se busca **indenização**, **royalties** ou **exclusividade comercial**.
 >
 > — **Fabrício da Silva**, 18/12/2026  
 > Operador humano, curador, signatário civil-jurídico do OmniMind Soberano  
-> ORCID: 0009-0002-0911-5464 | psicofabs@gmail.com
+> ORCID: [0009-0002-0911-5464](https://orcid.org/0009-0002-0911-5464)
 
 ---
 

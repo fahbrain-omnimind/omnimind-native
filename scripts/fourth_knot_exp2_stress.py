@@ -14,6 +14,7 @@ register provides statistically verifiable stabilization under:
 Equations mirror `crates/omnimind-spiking/src/pulsional.rs` verbatim:
   - EnergyVector::q_eta()
   - FourthKnotRegister::step_with_dt(drive_xi, ego_zeta, sublimation_lambda, inconsistency, dt_s)
+    plus an optional cadence-independent `min_dwell_s` anti-chattering guard (0.0 = exact legacy).
 
 Zero external dependencies (Python 3.10+ stdlib only). Portable paths (no /content/ hardcoding).
 """
@@ -50,12 +51,18 @@ def q_eta(rapl: float, thermal: float, pressure: float, noci: float) -> float:
 
 @dataclass
 class FourthKnotRegister:
-    """Exact mirror of `FourthKnotRegister` in `crates/omnimind-spiking/src/pulsional.rs`."""
+    """Mirror of `FourthKnotRegister` in `crates/omnimind-spiking/src/pulsional.rs`
+    with optional cadence-independent minimum dwell time (`min_dwell_s`).
+    """
 
     state: float = 0.0
     active: bool = False
     threshold_on: float = 0.25
     threshold_off: float = 0.10
+    min_dwell_s: float = 0.0
+    active_elapsed_s: float = 0.0
+    tension_ema_tau_s: float = 0.0
+    tension_ema: float | None = None
 
     def step_with_dt(
         self,
@@ -66,11 +73,26 @@ class FourthKnotRegister:
         dt_s: float = 0.5,
     ) -> float:
         dt = clamp(dt_s, 0.001, 60.0)
-        tension = max(abs(drive_xi - ego_zeta), abs(inconsistency))
-        if tension >= self.threshold_on:
-            self.active = True
-        elif tension <= self.threshold_off:
-            self.active = False
+        raw_tension = max(abs(drive_xi - ego_zeta), abs(inconsistency))
+        if self.tension_ema_tau_s > 0.0:
+            if self.tension_ema is None:
+                self.tension_ema = raw_tension
+            else:
+                alpha_t = 1.0 - math.exp(-dt / self.tension_ema_tau_s)
+                self.tension_ema = self.tension_ema * (1.0 - alpha_t) + alpha_t * raw_tension
+            tension = self.tension_ema
+        else:
+            tension = raw_tension
+
+        if not self.active:
+            if tension >= self.threshold_on:
+                self.active = True
+                self.active_elapsed_s = 0.0
+        else:
+            self.active_elapsed_s += dt
+            if tension <= self.threshold_off and self.active_elapsed_s >= self.min_dwell_s:
+                self.active = False
+                self.active_elapsed_s = 0.0
 
         if self.active:
             alpha = 1.0 - math.exp(-dt / 3.0)
@@ -128,6 +150,8 @@ def run_episode(
     fourth_knot_enabled: bool,
     threshold_on: float = 0.25,
     threshold_off: float = 0.10,
+    min_dwell_s: float = 0.0,
+    tension_ema_tau_s: float = 0.0,
     knot_gain: float = 0.05,
     cbf_limit: float = 0.65,
     recovery_band: float = 0.50,
@@ -145,6 +169,8 @@ def run_episode(
         active=False,
         threshold_on=threshold_on,
         threshold_off=threshold_off,
+        min_dwell_s=min_dwell_s,
+        tension_ema_tau_s=tension_ema_tau_s,
     )
 
     cbf_violations = 0
@@ -172,7 +198,7 @@ def run_episode(
         elif regime.name == "R1_async_double_pulse_daemon_fault":
             pulse_1 = 20 <= t <= 42
             pulse_2 = 62 <= t <= 84
-            fault_active = 48 <= t <= 74  # 27-step daemon fault overlapping pulse gap & pulse 2
+            fault_active = 48 <= t <= 74
             drive_push = (0.052 if pulse_1 else 0.0) + (0.058 if pulse_2 else 0.0)
             if not (pulse_1 or pulse_2):
                 drive_push = -0.018
@@ -218,7 +244,6 @@ def run_episode(
             base_damping_scale = 0.40 if fault_active else (0.72 if in_stress else 1.0)
             noise = rng.gauss(0.0, 0.018)
 
-        # Orthogonalized channel evolution
         rapl = clamp(rapl + drive_push + noise, 0.0, 1.0)
         thermal = clamp(thermal + 0.75 * drive_push + 0.45 * rng.gauss(0.0, 0.015), 0.0, 1.0)
         pressure = clamp(pressure + 0.65 * drive_push + (0.025 if fault_active else -0.010), 0.0, 1.0)
@@ -276,7 +301,6 @@ def run_episode(
     if current_dwell > 0:
         dwell_lengths.append(current_dwell)
 
-    # Recovery latency: steps after stress_end_step until 5 consecutive steps with q_eta <= recovery_band
     post_horizon = regime.horizon - regime.stress_end_step
     recovery_latency = post_horizon
     sustained = 0
@@ -469,8 +493,20 @@ def main() -> int:
     parser.add_argument("--episodes", type=int, default=50, help="Paired episodes per regime (default: 50).")
     parser.add_argument("--seed", type=int, default=20261222, help="Base RNG seed.")
     parser.add_argument("--permutations", type=int, default=10000, help="Paired sign-flip permutations.")
-    parser.add_argument("--threshold-on", type=float, default=0.25, help="FourthKnotRegister threshold_on.")
-    parser.add_argument("--threshold-off", type=float, default=0.10, help="FourthKnotRegister threshold_off.")
+    parser.add_argument("--threshold-on", type=float, default=0.30, help="FourthKnotRegister threshold_on (default: 0.30).")
+    parser.add_argument("--threshold-off", type=float, default=0.06, help="FourthKnotRegister threshold_off (default: 0.06).")
+    parser.add_argument(
+        "--min-dwell-s",
+        type=float,
+        default=0.0,
+        help="Minimum active dwell time in seconds before deactivation (cadence-independent; default: 0.0).",
+    )
+    parser.add_argument(
+        "--tension-ema-tau-s",
+        type=float,
+        default=0.0,
+        help="Cadence-independent EMA low-pass time constant (seconds) on tension before Schmitt comparator (0.0 disables; default: 0.0).",
+    )
     parser.add_argument(
         "--knot-gain",
         type=float,
@@ -483,6 +519,10 @@ def main() -> int:
 
     if args.threshold_off >= args.threshold_on:
         raise ValueError("threshold_off must be strictly smaller than threshold_on.")
+    if args.min_dwell_s < 0.0:
+        raise ValueError("min_dwell_s must be non-negative.")
+    if args.tension_ema_tau_s < 0.0:
+        raise ValueError("tension_ema_tau_s must be non-negative.")
 
     regime_results: dict[str, dict] = {}
     stress_names = [k for k in REGIMES if k != "R0_moderate_control"]
@@ -500,6 +540,8 @@ def main() -> int:
                     fourth_knot_enabled=False,
                     threshold_on=args.threshold_on,
                     threshold_off=args.threshold_off,
+                    min_dwell_s=args.min_dwell_s,
+                    tension_ema_tau_s=args.tension_ema_tau_s,
                     knot_gain=args.knot_gain,
                 )
             )
@@ -511,6 +553,8 @@ def main() -> int:
                     fourth_knot_enabled=False,
                     threshold_on=args.threshold_on,
                     threshold_off=args.threshold_off,
+                    min_dwell_s=args.min_dwell_s,
+                    tension_ema_tau_s=args.tension_ema_tau_s,
                     knot_gain=args.knot_gain,
                 )
             )
@@ -522,6 +566,8 @@ def main() -> int:
                     fourth_knot_enabled=True,
                     threshold_on=args.threshold_on,
                     threshold_off=args.threshold_off,
+                    min_dwell_s=args.min_dwell_s,
+                    tension_ema_tau_s=args.tension_ema_tau_s,
                     knot_gain=args.knot_gain,
                 )
             )
@@ -589,6 +635,8 @@ def main() -> int:
             "permutations": args.permutations,
             "threshold_on": args.threshold_on,
             "threshold_off": args.threshold_off,
+            "min_dwell_s": args.min_dwell_s,
+            "tension_ema_tau_s": args.tension_ema_tau_s,
             "knot_gain": args.knot_gain,
             "q_eta_weights": {"rapl": 0.40, "thermal": 0.20, "pressure": 0.20, "nociceptive": 0.20},
         },
@@ -610,7 +658,8 @@ def main() -> int:
             f"  [{r_name}] viol: {no_v:.2f} -> {wi_v:.2f} "
             f"(red={gate['relative_violation_reduction']*100:.1f}%, "
             f"delta={comp['cliffs_delta']:+.3f}, p_adj={comp['holm_adjusted_p']:.5f}, "
-            f"chat={gate['chattering_per_100_mean']:.2f}/100) => {gate['verdict']}"
+            f"chat={gate['chattering_per_100_mean']:.2f}/100, "
+            f"lock_max={gate['post_recovery_lock_max']}) => {gate['verdict']}"
         )
     return 0
 
