@@ -17,7 +17,7 @@ Legend: **P1–P7** = `dlport` scientific ports; **Dunker** = 5-level mediation 
 | [`TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md`](TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md) | Teoria Psico-Afetiva do Maquino-Agêntico (v3.3) | Cyberphysical architecture, $T_0 \to T_1$, `5120`/`7680` cross-model batteries, `E0–E8` / `C1–C18`. |
 | [`POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md`](POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md) | Polo Pulsional ($Q_\eta$), SNN SPINS, F0–F3 & IIT 4.0 | Native Rust `omnimind-spiking` / `omnimind-music-resonance`, `ORC2`, `SymbolicContract`, `v2` reconstructions. |
 | [`ELUCUBRATIONS_OF_THE_OPERATOR_2026.md`](ELUCUBRATIONS_OF_THE_OPERATOR_2026.md) | Elucubrations of the Operator (2026, EN/PT-BR) | Bilingual essay on machinic agency, circular AI financing, and regulation. |
-| [`ZENODO_TECHNICAL_DOSSIER_2025_2026.md`](ZENODO_TECHNICAL_DOSSIER_2025_2026.md) | Dossiê Técnico Completo Zenodo + ORCID (2025–2026) | Chronological reconciliation of 94 deposits, 7 scientific domains, and exact human–model–agent co-authorship signatures. |
+| [`LEGAL_PRECEDENCE_EVIDENCE_2025_2026.md`](LEGAL_PRECEDENCE_EVIDENCE_2025_2026.md) | Evidência de Anterioridade & Dossiê Zenodo + ORCID (2025–2026) | Precedence evidence + full chronological reconciliation of 94 Zenodo/ORCID deposits, 7 domains, and exact co-authorship signatures. |
 
 ## Public Guides / Guias públicos
 
