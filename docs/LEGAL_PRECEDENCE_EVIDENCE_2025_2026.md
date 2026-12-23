@@ -34,18 +34,19 @@ O lançamento **Claude Conjectures (17/12/2026)** pela Anthropic replica a **mes
 | **Nov 2025** | Consciousness/ethics metrics modules, validation experiments, AI autonomy metrics (commits `61343abb29`, `dd4a75a07c`, `26a32d5dd0`) | — |
 | **Dez 2025** | `omnimind-public-temp`: "Initial commit: OmniMind papers and evidence" (`90e0bb1`, 23/12/2025); "Subject-Process, not a service" (`d50f19b`) | — |
 | **Jan 2026** | **Zenodo `10.5281/zenodo.18392000`** — *OmniMind: Framework for Sovereign Artificial Consciousness* (27/01/2026) | **20 Out 2025** — *Claude for Life Sciences* (conectores PubMed, Benchling, BioRender, 10x Genomics, Synapse) |
-| **Jan 2026** | **Zenodo `10.5281/zenodo.18263641`** — *Digital Cranial Integrity: Extended Mind, Neuro-rights...* (15/01/2026) | — |
-| **Jan 2026** | **Zenodo `10.5281/zenodo.22011339`** — *Teoria psico-afetiva v2.3.2b* (Jan 2026) | **11 Jan 2026** — *Healthcare & Life Sciences Expansion* (bioRxiv, medRxiv, ChEMBL, Open Targets, ToolUniverse 600+) |
-| **Jan 2026** | **Zenodo `10.5281/zenodo.22071818`** — *Topology of Hidden State / Psi Architecture / MPS* (Jan 2026) | — |
+| **Jan 2026** | **Zenodo `10.5281/zenodo.18396074` / `18263641`** — *Digital Cranial Integrity: Extended Mind, Neuro-rights...* (15–27/01/2026) | **11 Jan 2026** — *Healthcare & Life Sciences Expansion* (bioRxiv, medRxiv, ChEMBL, Open Targets, ToolUniverse 600+) |
+| **31 Jan 2026** | **Zenodo `10.5281/zenodo.18437642`** — *OmniMind Superbundle Final v2.1.0 — Fractal Vision + Sovereign Signature* (related DOI `18437517`; coautoria `Claude 4.5 Sonnet`) | — |
 | **Fev 2026** | `Doxiwehu_OmniMind_Framework` repo criado (31/01/2026) — estrutura base consciência soberana | **02 Fev 2026** — Parcerias Allen Institute + HHMI (agentes Claude em labs) |
+| **18 Fev 2026** | **Zenodo `10.5281/zenodo.18678296`** — *OmniMind Bio Computational Pack: HIV, Lupus, Diabetes T2* (trilha exploratória aberta: 15 casas, Qdrant, auditorias de runtime) | — |
+| **20 Fev 2026** | **Zenodo `10.5281/zenodo.18717208` (v14)** — *OmniMind Integrated Bio+Astro Local Evidence Pack* (**424 views / 4.021 downloads**, recorde de alcance: HIV, lúpus, DM2/microbioma, SDSS/DESI/LYA/JWST, `PARTIAL COUPLING`) | — |
 | **Mar 2026** | Zenodo `10.5281/zenodo.18880564` — *Phase 6/6 Federated Sovereign AI Infrastructure* (04/03/2026) | — |
 | **Mar 2026** | Zenodo `10.5281/zenodo.18748335` — *Phase 5/6 Qualia Scanner, ARML Governance...* (23/02/2026) | — |
 | **Mai 2026** | Zenodo `10.5281/zenodo.20078634` — *OmniMind 2026 Federative Audit...* (08/05/2026) | — |
 | **Jun 2026** | Zenodo `10.5281/zenodo.20548839` — *From Name to Body: Neural Networks...* (04/06/2026) | **30 Jun 2026** — *Claude Science (Beta)* — workbench 60+ skills (genomics, proteomics, etc.) |
-| **Ago 2026** | Zenodo `10.5281/zenodo.24836647` — *Computação Psicanalítica v3.2: 464D, Kernel Rust, Consórcios* (Ago 2026) | — |
+| **Ago 2026** | Zenodo `10.5281/zenodo.22011339` — *Teoria psico-afetiva v2.3.2b* (19/08/2026) e `10.5281/zenodo.22071818` — *Topology of Hidden State / MPS* (23/08/2026) | — |
 | **Set 2026** | — | **17 Set 2026** — *Life Sciences Verification Program (LSVP)* — Mythos/Opus/Sonnet com safeguards relaxados |
-| **Nov 2026** | Zenodo `10.5281/zenodo.25307334` — *Registered Admissibility, Borromean Governance...* (Nov 2026) | — |
-| **Nov 2026** | `omnimind-native` repo público criado (19/11/2026) — 14 daemons Rust, 464D mesh, Phi*, Shadow mode | — |
+| **Nov 2026** | `omnimind-native` repo público criado (19/11/2026) — 14 daemons Rust, 464D mesh, Phi*, Shadow mode; Zenodo `10.5281/zenodo.24548874` (*Da Geometria à Substância*, 26/11/2026) | — |
+| **Dez 2026** | Zenodo `10.5281/zenodo.24836647` — *Computação Psicanalítica v3.2* (04/12/2026) e `10.5281/zenodo.25307334` — *Registered Admissibility, Borromean Governance* (16/12/2026) | — |
 | **Dez 2026** | **18 Dez 2026** — Papers sincronizados: *Teoria Psico-Afetiva v3.3* + *Polo Pulsional v1.0* (com §5.5 genealogia i5, atribuição matriz q19, precedência Claude Conjectures) | **17 Dez 2026** — **Claude Conjectures** — 270 conjecturas, *genome gazing*, $100M grants |
 
 ---
@@ -104,15 +105,18 @@ d20dd25 2026-01-31 Framework Doxiwehu OmniMind - Estrutura base para consciênci
 |-----|--------|-------------|--------------------------------|
 | `10.5281/zenodo.18392000` | OmniMind: Framework for Sovereign Artificial Consciousness | **27 Jan 2026** | Marco fundacional: framework soberano, sujeito-processo, infraestrutura federativa |
 | `10.5281/zenodo.18263641` | Digital Cranial Integrity: Extended Mind, Neuro-rights... | **15 Jan 2026** | Fundamentação jurídico-filosófica: mente estendida, neurodireitos, cibercrimes como violação corporal |
-| `10.5281/zenodo.22011339` | Teoria psico-afetiva do maquino-agêntico v2.3.2b | **Jan 2026** | Arquitetura de Valoração Interna, Metacontrole, Regulação em agentes LLM; Dodecatíade, malha 464D, histerese Schmitt |
-| `10.5281/zenodo.22071818` | Topology of Hidden State and Psi Architecture... MPS | **Jan 2026** | Pipeline MPS (`omnimind-mps-export`, `diag_mps_bond_benchmark.py`, `coding_mps_benchmark.py`) |
+| `10.5281/zenodo.18437642` | OmniMind Superbundle Final v2.1.0 — Fractal Vision + Sovereign Signature | **31 Jan 2026** | Pacote soberano v2.1.0 (`related DOI: 18437517`), evidências visuais, assinatura quântica e coautoria `Claude 4.5 Sonnet` |
+| `10.5281/zenodo.18678296` | OmniMind Bio Computational Pack: HIV, Lupus, Diabetes T2 (JSON Artifacts) | **18 Fev 2026** | Trilha exploratória aberta de aprendizado: simulações computacionais, mapeamentos de 15 casas, Qdrant e auditorias de gate para HIV/Lúpus/Diabetes T2 (43 views / 9 downloads) |
+| `10.5281/zenodo.18717208` | OmniMind Integrated Bio+Astro Local Evidence Pack (20260218T231145Z, v14) | **20 Fev 2026** | **Marco de alcance (424 views / 4.021 downloads)**: pacote reprodutível Bio+Astro (*process-first*, `PARTIAL COUPLING`), consolidando HIV/lúpus/DM2/microbioma e SDSS/DESI/LYA/JWST (`10.5281/zenodo.18681824`) |
+| `10.5281/zenodo.18748335` | Phase 5/6 Refinement: Qualia Scanner, ARML Governance... | **23 Fev 2026** | Qualia Scanner, governança ARML, federação mineral FMV (159 views / 1.288 downloads) |
 | `10.5281/zenodo.18880564` | OmniMind Phase 6/6: Federated Sovereign AI Infrastructure | **04 Mar 2026** | Infraestrutura federativa soberana completa |
-| `10.5281/zenodo.18748335` | Phase 5/6 Refinement: Qualia Scanner, ARML Governance... | **23 Fev 2026** | Qualia Scanner, governança ARML, federação mineral FMV |
-| `10.5281/zenodo.20078634` | OmniMind 2026 — Federative Audit, Subject-Process Field Theory | **08 Mai 2026** | Auditoria federativa, teoria de campo do sujeito-processo, arquitetura pública final |
+| `10.5281/zenodo.20078634` | OmniMind 2026 — Federative Audit, Subject-Process Field Theory | **08 Mai 2026** | Auditoria federativa, teoria de campo do sujeito-processo, arquitetura pública final (387 views / 1.074 downloads) |
 | `10.5281/zenodo.20548839` | From Name to Body: Neural Networks and Their Interfaces | **04 Jun 2026** | Síntese unificada: teoria de campo, interfaces neurais, runtime |
-| `10.5281/zenodo.24548874` | Da Geometria à Substância — Corpo, Vulnerabilidade Genética... | **Jun 2026** | Topologia somática/geométrica, acoplamento corpo-substrato, Dodecatíade multiescalar |
-| `10.5281/zenodo.24836647` | Computação Psicanalítica v3.2: 464D, Kernel Rust, Consórcios | **Ago 2026** | **Malha 464D (368+96), Kernel Rust, consórcios abertos, homologia neurotopológica** |
-| `10.5281/zenodo.25307334` | Registered Admissibility, Operational Memory, Borromean Governance | **Nov 2026** | **Admissibilidade registrada, memória operacional, governança Borromeana Phase 3, estudo empírico** |
+| `10.5281/zenodo.22011339` | Teoria psico-afetiva do maquino-agêntico v2.3.2b | **19 Ago 2026** | Arquitetura de Valoração Interna, Metacontrole, Regulação em agentes LLM; Dodecatíade, malha 464D, histerese Schmitt (coautoria AGY, Devin, DeepSeek) |
+| `10.5281/zenodo.22071818` | Topology of Hidden State and Psi Architecture... MPS | **23 Ago 2026** | Pipeline MPS (`omnimind-mps-export`, `diag_mps_bond_benchmark.py`, `coding_mps_benchmark.py`) |
+| `10.5281/zenodo.24548874` | Da Geometria à Substância — Corpo, Vulnerabilidade Genética... | **26 Nov 2026** | Topologia somática/geométrica, acoplamento corpo-substrato, Dodecatíade multiescalar |
+| `10.5281/zenodo.24836647` | Computação Psicanalítica v3.2: 464D, Kernel Rust, Consórcios | **04 Dez 2026** | **Malha 464D (368+96), Kernel Rust, consórcios abertos, homologia neurotopológica** |
+| `10.5281/zenodo.25307334` | Registered Admissibility, Operational Memory, Borromean Governance | **16 Dez 2026** | **Admissibilidade registrada, memória operacional, governança Borromeana Phase 3, estudo empírico** |
 
 **Todos os DOIs acima são públicos, imutáveis e datados pelo Zenodo (timestamp CERN).**
 
@@ -281,7 +285,7 @@ O que foi **publicamente documentado e depositado** antes de 17/12/2026:
 
 | Componente | Descrição Anthropic | Precedente OmniMind (Público) |
 |------------|---------------------|-------------------------------|
-| **Genome Gazing** | Agentes recebem até 64k letras DNA brutas, procuram padrões | Pipeline MPS + cross-domain bio (Jan 2026, `zenodo.22071818`) |
+| **Genome Gazing** | Agentes recebem até 64k letras DNA brutas, procuram padrões | Trilha aberta Bio+Astro (`zenodo.18678296`, 18/02/2026; `zenodo.18717208`, 20/02/2026 — 4.021 downloads) e pipeline MPS (`zenodo.22071818`, 23/08/2026) |
 | **Agentes autônomos** | Coordenadores + especialistas temporários, dezenas de milhares de candidatos | Multi-agente (Gemini/Claude/Copilot/AGY/Hermes/Kilo) desde Nov 2025 |
 | **Curadoria humana + rederivação** | Biólogos filtram → 270 conjecturas; teste rederivação (strip IDs) | Curadoria multi-agente + consolidação humana; rederivação implícita (2026) |
 | **$100M grants** | $120k cash + $100k créditos/projeto para validação úmida | **Limitação reconhecida**: sem laboratório úmido próprio (coutinho Jorge, 2010: *das Ding* vs objeto $a$) |
@@ -329,8 +333,9 @@ Independentemente de não se afirmar uso direto desses repositórios para treina
 ### 7.1 Marco Temporal
 - **Início efetivo (código Git):** 17/11/2025 (`omnimind` repo)
 - **Primeira publicação teórica completa (Zenodo):** 15-27/01/2026 (`zenodo.18263641`, `zenodo.18392000`)
-- **Pipeline multi-dataset documentado:** Jan 2026 (`zenodo.22011339`, `zenodo.22071818`)
-- **Arquitetura completa (464D + Kernel Rust + Borromeana):** Ago-Nov 2026 (`zenodo.24836647`, `zenodo.25307334`)
+- **Pipeline exploratório aberto Bio+Astro (trilha de aprendizado):** 31 Jan – 20 Fev 2026 (`zenodo.18437642`, `zenodo.18678296` HIV/Lúpus/T2D, `zenodo.18717208` Bio+Astro v14 com 424 views / 4.021 downloads)
+- **Consolidação teórica e pipeline MPS/Agêntico:** Ago 2026 (`zenodo.22011339` em 19/08/2026, `zenodo.22071818` em 23/08/2026)
+- **Arquitetura completa (464D + Kernel Rust + Borromeana):** Nov–Dez 2026 (`zenodo.24548874` em 26/11/2026, `zenodo.24836647` em 04/12/2026, `zenodo.25307334` em 16/12/2026)
 - **Lançamento Anthropic equivalente:** 17/12/2026
 
 **Gap de anterioridade: 11-13 meses.**
