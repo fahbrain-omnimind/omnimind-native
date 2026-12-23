@@ -126,44 +126,45 @@ fn run_parquet_dir(dir_arg: String, max_rows: usize) -> Result<(), Box<dyn std::
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let bio_root = omnimind_daemon_core::paths::bio_data_root();
     let arg1 = env::args()
         .nth(1)
-        .unwrap_or_else(|| "/content/bio_data/encode-chip-seq-vetorizado/parquet".to_string());
+        .unwrap_or_else(|| bio_root.join("encode-chip-seq-vetorizado/parquet").display().to_string());
     match arg1.as_str() {
         "encode-t1" => {
             let dir = env::args()
                 .nth(2)
-                .unwrap_or_else(|| "/content/bio_data/encode-chip-seq-vetorizado".to_string());
+                .unwrap_or_else(|| bio_root.join("encode-chip-seq-vetorizado").display().to_string());
             let max_rows: usize = env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(500);
             println!("{}", serde_json::to_string_pretty(&run_encode_t1(Path::new(&dir), max_rows)?)?);
         }
         "hic-ecoli" => {
             let dir = env::args()
                 .nth(2)
-                .unwrap_or_else(|| "/content/bio_data/omnimind-hic-multispecies/ecoli".to_string());
+                .unwrap_or_else(|| bio_root.join("omnimind-hic-multispecies/ecoli").display().to_string());
             println!("{}", serde_json::to_string_pretty(&run_hic_ecoli(Path::new(&dir))?)?);
         }
         "hic-hdf5" => {
             let target = env::args()
                 .nth(2)
-                .unwrap_or_else(|| "/content/bio_data/omnimind-hic-multispecies".to_string());
+                .unwrap_or_else(|| bio_root.join("omnimind-hic-multispecies").display().to_string());
             let bins: usize = env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(128);
             println!("{}", serde_json::to_string_pretty(&run_hic_hdf5(Path::new(&target), bins)?)?);
         }
         "massspec" => {
             let path = env::args()
                 .nth(2)
-                .unwrap_or_else(|| "/content/bio_data/public_bio/massspecgym/data/MassSpecGym.tsv".to_string());
+                .unwrap_or_else(|| bio_root.join("public_bio/massspecgym/data/MassSpecGym.tsv").display().to_string());
             let max_rows: usize = env::args().nth(3).and_then(|s| s.parse().ok()).unwrap_or(2000);
             println!("{}", serde_json::to_string_pretty(&run_massspec_tsv(Path::new(&path), max_rows)?)?);
         }
         "gtex-gencode" => {
             let gtex = env::args()
                 .nth(2)
-                .unwrap_or_else(|| "/content/bio_data/public_bio/GTEx_v8_gene_median_tpm.gct.gz".to_string());
+                .unwrap_or_else(|| bio_root.join("public_bio/GTEx_v8_gene_median_tpm.gct.gz").display().to_string());
             let gencode = env::args()
                 .nth(3)
-                .unwrap_or_else(|| "/content/bio_data/public_bio/gencode.v47.basic.annotation.gtf.gz".to_string());
+                .unwrap_or_else(|| bio_root.join("public_bio/gencode.v47.basic.annotation.gtf.gz").display().to_string());
             let max_genes: usize = env::args().nth(4).and_then(|s| s.parse().ok()).unwrap_or(5000);
             println!("{}", serde_json::to_string_pretty(&run_gtex_gencode(Path::new(&gtex), Path::new(&gencode), max_genes)?)?);
         }

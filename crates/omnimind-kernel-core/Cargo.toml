@@ -6,6 +6,7 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-consciousness = { path = "../omnimind-consciousness" }
 serde = { version = "1.0", features = ["derive"] }

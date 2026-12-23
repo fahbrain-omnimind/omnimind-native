@@ -513,7 +513,7 @@ pub struct IntegrationLoopConfig {
     /// with `_read_resumed_basal_pulse`: /run ramfs → runtime_config → /tmp).
     pub basal_pulse_paths: Vec<PathBuf>,
     /// Bounded coupling gate (`OMNIMIND_COUPLE_SPIKING_BOUNDED`, default `true` since 2026-12-21;
-    /// see `POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md` §5.6): feeds bounded `spiking_shadow` (`q_eta`)
+    /// see `POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md` §5.8): feeds bounded `spiking_shadow` (`q_eta`)
     /// and `music_f3_shadow` (`resonance_score`, `alpha`) modulation into `u_target` and `effective_xi`.
     /// Set `0` or `false` for strict read-only shadow parity.
     pub couple_spiking_bounded: bool,
@@ -1588,22 +1588,62 @@ impl IntegrationLoop {
         let (spiking_delta_u, music_delta_xi) = {
             use omnimind_spiking::SpikingGateway;
             let mem_p = (1.0 - epsilon_val).clamp(0.0, 1.0);
+            let os = self.last_os_feedback.as_ref();
+            let (rapl_norm, thermal_norm, energy_available, cpu_temp_c, t_variance) = match os {
+                Some(o) => {
+                    let e = energy_channels(
+                        o.joule.power_w,
+                        o.joule.tdp_w,
+                        o.joule.temperature_c,
+                        o.joule.thermal_sensor,
+                        o.joule.tjmax_c,
+                        mem_p,
+                        psi_val,
+                    );
+                    let (temp_c, temp_var) = if o.joule.thermal_sensor {
+                        (o.joule.temperature_c, (o.joule.temperature_c - 45.0).abs().max(0.0))
+                    } else {
+                        (72.0, 0.0)
+                    };
+                    result.complexity_metrics.insert(
+                        "energy_channels".into(),
+                        json!({
+                            "rapl_norm": e.rapl_norm,
+                            "thermal_norm": e.thermal_norm,
+                            "pressure_norm": e.pressure_norm,
+                            "nociceptive": e.nociceptive,
+                            "power_w": o.joule.power_w,
+                            "tdp_w": o.joule.tdp_w,
+                            "temperature_c": o.joule.temperature_c,
+                            "tjmax_c": o.joule.tjmax_c,
+                            "energy_source": o.joule.energy_source,
+                            "joule_estimated": o.joule.is_estimated,
+                            "thermal_sensor": o.joule.thermal_sensor,
+                            "available": true,
+                            "provenance": o.provenance.as_str(),
+                        }),
+                    );
+                    (e.rapl_norm, e.thermal_norm, true, temp_c, temp_var)
+                }
+                None => (0.0, 0.5, false, 72.0, 0.0),
+            };
+            let _ = energy_available;
             let spiking_tel = self.spiking_shadow.step_shadow(
                 omnimind_spiking::GlialVagusSnapshot {
                     mem_pressure: mem_p,
                     swap_ratio: 0.0,
-                    t_variance: (lambda_val * 100.0).max(0.0),
+                    t_variance,
                     drift_from_baseline: (1.0 - sigma_val).abs().clamp(0.0, 1.0),
                 },
                 omnimind_spiking::BodySpeciesSnapshot {
                     drift_from_baseline: (1.0 - sigma_val).abs().clamp(0.0, 1.0),
                     pressure: mem_p,
-                    cpu_temp_c: 55.0 + lambda_val * 20.0,
+                    cpu_temp_c,
                     similarity: sigma_val.clamp(0.0, 1.0),
                 },
                 omnimind_spiking::EnergyVector {
-                    rapl_norm: mem_p,
-                    thermal_norm: lambda_val.clamp(0.0, 1.0),
+                    rapl_norm,
+                    thermal_norm,
                     pressure_norm: mem_p,
                     nociceptive: (1.0 - psi_val).clamp(0.0, 1.0),
                 },
@@ -2568,6 +2608,96 @@ mod phi_ceiling_semantics_tests {
             (xi_high - xi_low).abs() > 0.05,
             "Mesh464 regulatory blocks must measurably alter xi: {xi_low} vs {xi_high}"
         );
+    }
+
+    #[test]
+    fn energy_channels_separates_power_from_memory() {
+        let a = energy_channels(5.0, 45.0, 45.0, true, 100.0, 0.5, 0.5);
+        let b = energy_channels(45.0, 45.0, 45.0, true, 100.0, 0.5, 0.5);
+        assert!((b.rapl_norm - a.rapl_norm - 0.888_888_888_888).abs() < 1e-9);
+        assert_eq!(a.pressure_norm, b.pressure_norm);
+        assert!(b.rapl_norm > a.rapl_norm);
+
+        let c = energy_channels(22.5, 45.0, 45.0, true, 100.0, 0.1, 0.5);
+        let d = energy_channels(22.5, 45.0, 45.0, true, 100.0, 0.9, 0.5);
+        assert_eq!(c.rapl_norm, d.rapl_norm);
+        assert!((d.pressure_norm - c.pressure_norm - 0.8).abs() < 1e-12);
+    }
+
+    #[test]
+    fn energy_channels_no_collinearity_under_independent_grid() {
+        let mut rapl = Vec::new();
+        let mut pressure = Vec::new();
+        let mut seed = 0x9E37_79B9u64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed >> 11) as f64 / ((1u64 << 53) as f64)
+        };
+        for _ in 0..500 {
+            let p = next() * 45.0;
+            let m = next();
+            let e = energy_channels(p, 45.0, 45.0, true, 100.0, m, 0.5);
+            rapl.push(e.rapl_norm);
+            pressure.push(e.pressure_norm);
+        }
+        let n = rapl.len() as f64;
+        let mx = rapl.iter().sum::<f64>() / n;
+        let my = pressure.iter().sum::<f64>() / n;
+        let num: f64 = rapl.iter().zip(pressure.iter()).map(|(a, b)| (a - mx) * (b - my)).sum();
+        let dx: f64 = rapl.iter().map(|a| (a - mx).powi(2)).sum();
+        let dy: f64 = pressure.iter().map(|b| (b - my).powi(2)).sum();
+        let r = num / (dx * dy).sqrt();
+        assert!(r.abs() < 0.20, "colinearidade indesejada: r={r}");
+    }
+
+    #[test]
+    fn thermal_norm_uses_real_temperature_not_kernel_resonance() {
+        assert!((energy_channels(10.0, 45.0, 45.0, true, 100.0, 0.5, 0.5).thermal_norm - 0.0).abs() < 1e-12);
+        assert!((energy_channels(10.0, 45.0, 72.5, true, 100.0, 0.5, 0.5).thermal_norm - 0.5).abs() < 1e-9);
+        assert!((energy_channels(10.0, 45.0, 100.0, true, 100.0, 0.5, 0.5).thermal_norm - 1.0).abs() < 1e-12);
+        let off = energy_channels(10.0, 45.0, 20.0, false, 100.0, 0.5, 0.5);
+        assert!((off.thermal_norm - 0.5).abs() < 1e-12);
+        assert_ne!(off.thermal_norm, 1.0);
+    }
+
+    #[test]
+    fn pressure_and_nociceptive_contract_unchanged() {
+        let e = energy_channels(30.0, 45.0, 60.0, true, 100.0, 0.7, 0.2);
+        assert_eq!(e.pressure_norm, 0.7);
+        assert!((e.nociceptive - 0.8).abs() < 1e-12);
+    }
+}
+
+/// Orthogonal energy channels for the spiking shadow `EnergyVector`.
+///
+/// - `rapl_norm` = `power_w / tdp_w` (real RAPL delta when available; otherwise TDP/load estimate).
+/// - `thermal_norm` = `(temperature_c - 45.0) / (tjmax_c - 45.0)` when `thermal_sensor` is true;
+///   otherwise an explicit neutral prior `0.5` (never `lambda_val` / kernel resonance).
+/// - `pressure_norm` = memory pressure `(1 - epsilon)`.
+/// - `nociceptive` = `(1 - psi)`.
+pub fn energy_channels(
+    power_w: f64,
+    tdp_w: f64,
+    temperature_c: f64,
+    thermal_sensor: bool,
+    tjmax_c: f64,
+    mem_p: f64,
+    psi_val: f64,
+) -> omnimind_spiking::EnergyVector {
+    let tdp = tdp_w.max(1.0);
+    let rapl_norm = (power_w / tdp).clamp(0.0, 1.0);
+    let thermal_norm = if thermal_sensor {
+        ((temperature_c - 45.0) / (tjmax_c - 45.0).max(1.0)).clamp(0.0, 1.0)
+    } else {
+        0.5
+    };
+    omnimind_spiking::EnergyVector {
+        rapl_norm,
+        thermal_norm,
+        pressure_norm: mem_p.clamp(0.0, 1.0),
+        nociceptive: (1.0 - psi_val).clamp(0.0, 1.0),
     }
 }
 

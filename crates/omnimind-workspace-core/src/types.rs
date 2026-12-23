@@ -234,15 +234,7 @@ impl Default for WorkspaceConfig {
             quantum_signals_parquet: None,
             qdrant_url: None,
             experiments_dir: PathBuf::from("data/experiments"),
-            hf_data_root: PathBuf::from(
-                std::env::var("OMNIMIND_HF_DATA_ROOT").unwrap_or_else(|_| {
-                    if std::path::Path::new("data/parquet_lake").is_dir() {
-                        "data/parquet_lake".into()
-                    } else {
-                        "/content/hf_data".into()
-                    }
-                }),
-            ),
+            hf_data_root: omnimind_daemon_core::paths::hf_data_root(),
             runtime_config_dir: runtime_config_dir.clone(),
             proc_organs_root: PathBuf::from(
                 std::env::var("OMNIMIND_PROC_ORGANS_ROOT").unwrap_or_else(|_| "/proc/omnimind".into()),

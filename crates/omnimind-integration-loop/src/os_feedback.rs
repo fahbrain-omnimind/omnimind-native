@@ -1157,6 +1157,12 @@ pub struct JouleReport {
     pub gamma_energy_surplus: f64,
     /// Somatic heat `(T − 45)/(TJMAX − 45)` `[0,1]`.
     pub somatic_heat: f64,
+    /// Package TDP denominator used for `power_w / tdp_w` (W).
+    pub tdp_w: f64,
+    /// Junction thermal ceiling used for thermal normalization (°C).
+    pub tjmax_c: f64,
+    /// `true` when `temperature_c` came from a real thermal sensor (not fallback).
+    pub thermal_sensor: bool,
 }
 
 /// Energetic unifier: RAPL joules when physical, honest TDP/load estimate
@@ -1200,6 +1206,7 @@ impl JouleUnifier {
             .map(|p| (now - p).max(1e-3))
             .unwrap_or(1.0);
         let temp_c = snap.thermal_max_c.unwrap_or(self.fallback_temp_c);
+        let thermal_sensor = snap.thermal_max_c.is_some();
         let temp_k = temp_c + 273.15;
         let e_bit = BOLTZMANN_KB * temp_k * std::f64::consts::LN_2;
         let e_bit_300k = BOLTZMANN_KB * 300.0 * std::f64::consts::LN_2;
@@ -1259,6 +1266,9 @@ impl JouleUnifier {
             metabolic_efficiency,
             gamma_energy_surplus,
             somatic_heat,
+            tdp_w: self.tdp_w,
+            tjmax_c: self.tjmax_c,
+            thermal_sensor,
         }
     }
 

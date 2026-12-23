@@ -15,6 +15,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Once;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+pub mod paths;
+
 /// Errors produced by shared daemon infrastructure helpers.
 #[derive(Debug, thiserror::Error)]
 pub enum DaemonError {

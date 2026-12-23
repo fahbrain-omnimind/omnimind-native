@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Unified Music Resonance (F0/F1/F2/F3) + Quimb MPS Battery with JSONL fingerprinting.
 
-Exposes explicit regime (F0=silence, F1=real_music, F2=phase_shuffled, F3=endogenous_ART),
-alpha, seed, and SHA-256 config_fingerprint per JSONL trial, coupling spectral features
-and F3 alpha adaptation with Quimb MPS entanglement entropy.
+Exposes explicit generation regime (F0=silence, F1=real_music, F2=phase_shuffled,
+F3=endogenous_ART), alpha, seed, and SHA-256 config_fingerprint per JSONL trial.
+Alpha adaptation and verdict are computed by the regime-blind classifier
+(`scripts/f3_classify.py`) against a per-signal phase-shuffled null distribution.
 """
 
 from __future__ import annotations
@@ -20,13 +21,26 @@ from typing import Any
 import numpy as np
 import quimb.tensor as qtn
 
+from f3_classify import classify as _classify_blind
+
 
 def _config_fingerprint(cfg: dict[str, Any]) -> str:
     canonical = json.dumps(cfg, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
 
 
-def _synthetic_audio_features(regime: str, seed: int, sr: int = 22050, dur_s: float = 1.0) -> dict[str, float]:
+def _envelope_entropy(sig: np.ndarray, bins: int = 32) -> float:
+    hist, _ = np.histogram(np.abs(sig), bins=bins)
+    total = float(np.sum(hist))
+    if total <= 0.0:
+        return 0.0
+    p = hist[hist > 0] / total
+    return float(-np.sum(p * np.log2(p)))
+
+
+def _synthetic_audio_features(
+    regime: str, seed: int, sr: int = 22050, dur_s: float = 1.0, n_perm: int = 32
+) -> tuple[dict[str, float], dict[str, float]]:
     rng = np.random.default_rng(seed)
     t = np.linspace(0.0, dur_s, int(sr * dur_s), endpoint=False)
     if regime == "F0":
@@ -37,13 +51,14 @@ def _synthetic_audio_features(regime: str, seed: int, sr: int = 22050, dur_s: fl
         sig = env * (0.6 * np.sin(2.0 * np.pi * 220.0 * t) + 0.4 * np.sin(2.0 * np.pi * 440.0 * t))
         if regime == "F2":
             # Phase-shuffled control: preserves power spectrum, destroys temporal phase coherence
-            spec = np.fft.rfft(sig)
-            phases = rng.uniform(0.0, 2.0 * np.pi, size=spec.shape)
+            spec_c = np.fft.rfft(sig)
+            phases = rng.uniform(0.0, 2.0 * np.pi, size=spec_c.shape)
             phases[0] = 0.0
-            sig = np.fft.irfft(np.abs(spec) * np.exp(1j * phases), n=len(sig))
+            sig = np.fft.irfft(np.abs(spec_c) * np.exp(1j * phases), n=len(sig))
 
     rms = float(np.sqrt(np.mean(sig ** 2)))
-    spec = np.abs(np.fft.rfft(sig))
+    spec_c = np.fft.rfft(sig)
+    spec = np.abs(spec_c)
     freqs = np.fft.rfftfreq(len(sig), 1.0 / sr)
     denom = float(np.sum(spec)) + 1e-12
     centroid_hz = float(np.sum(freqs * spec) / denom)
@@ -51,7 +66,37 @@ def _synthetic_audio_features(regime: str, seed: int, sr: int = 22050, dur_s: fl
     bands = np.array_split(spec[1:65], 8)
     band_phases = np.array([np.angle(np.mean(b) + 1j * np.std(b)) for b in bands])
     kuramoto_r = float(np.abs(np.mean(np.exp(1j * band_phases))))
-    return {"rms": round(rms, 6), "centroid_hz": round(centroid_hz, 2), "kuramoto_r": round(kuramoto_r, 6)}
+
+    h_sig = _envelope_entropy(sig)
+    null_h = []
+    null_kuramoto = []
+    for _ in range(n_perm):
+        phases = rng.uniform(0.0, 2.0 * np.pi, size=spec_c.shape)
+        phases[0] = 0.0
+        surr = np.fft.irfft(spec * np.exp(1j * phases), n=len(sig))
+        null_h.append(_envelope_entropy(surr))
+        null_kuramoto.append(kuramoto_r)
+    mean_null_h = float(np.mean(null_h))
+    sd_null_h = float(np.std(null_h)) + 1e-12
+    entropy_drop = mean_null_h - h_sig
+    # Under the null, surrogate entropy_drop is centered at 0 with sd_null_h
+    null_dist = {
+        "kuramoto_mean": float(np.mean(null_kuramoto)),
+        "kuramoto_sd": float(np.std(null_kuramoto)) + 1e-12,
+        "entropy_drop_mean": 0.0,
+        "entropy_drop_sd": sd_null_h,
+    }
+    res_score = round((kuramoto_r - 0.5) * 0.4, 4) if rms >= 1e-3 else 0.0
+    feat = {
+        "rms": round(rms, 6),
+        "centroid_hz": round(centroid_hz, 2),
+        "kuramoto_r": round(kuramoto_r, 6),
+        "resonance_score": res_score,
+        "entropy_drop": round(entropy_drop, 6),
+        "entropy_drop_z": round(entropy_drop / sd_null_h, 4),
+        "phase_null_n": n_perm,
+    }
+    return feat, null_dist
 
 
 def _quimb_mps_metrics(alpha: float, kuramoto_r: float, seed: int, max_bond: int = 8) -> dict[str, Any]:
@@ -103,12 +148,8 @@ def main() -> int:
     for regime in regimes:
         for base_alpha in alphas:
             for seed in seeds:
-                alpha = 0.0 if regime == "F0" else base_alpha
-                feat = _synthetic_audio_features(regime, seed)
-                res_score = round((feat["kuramoto_r"] - 0.5) * 0.4, 4) if regime != "F0" else 0.0
-                verdict = "neutro"
-                if regime == "F3":
-                    alpha, verdict = _f3_adapt_alpha(alpha, res_score)
+                feat, null_dist = _synthetic_audio_features(regime, seed)
+                alpha, verdict, verdict_reason = _classify_blind(feat, null_dist, base_alpha)
                 qm = _quimb_mps_metrics(alpha, feat["kuramoto_r"], seed)
                 cfg = {"regime": regime, "base_alpha": base_alpha, "seed": seed, "backend": "quimb_mps"}
                 rec = {
@@ -118,7 +159,7 @@ def main() -> int:
                     "effective_alpha": round(alpha, 6),
                     "seed": seed,
                     "verdict": verdict,
-                    "resonance_score": res_score,
+                    "verdict_reason": verdict_reason,
                     "config_fingerprint": _config_fingerprint(cfg),
                     **feat,
                     **qm,

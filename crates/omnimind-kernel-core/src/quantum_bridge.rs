@@ -73,12 +73,9 @@ pub fn builtin_profile_defaults(
 }
 
 /// Project root used to locate the runtime policy JSONs
-/// (`OMNIMIND_PROJECT_ROOT` → `PROJECT_ROOT` → `/content/omni_node`).
+/// (`OMNIMIND_PROJECT_ROOT` → `PROJECT_ROOT` → `.`).
 pub fn quantum_project_root() -> PathBuf {
-    std::env::var("OMNIMIND_PROJECT_ROOT")
-        .or_else(|_| std::env::var("PROJECT_ROOT"))
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("/content/omni_node"))
+    omnimind_daemon_core::paths::project_root()
 }
 
 fn read_json_obj(path: &Path) -> serde_json::Map<String, serde_json::Value> {

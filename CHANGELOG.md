@@ -4,9 +4,12 @@ All notable changes to OmniMind Native are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project is
 released under [Apache-2.0](LICENSE).
 
-## [Unreleased]
+## [0.3.3] - 2026-12-23
 
 ### Added
+- Orthogonal `energy_channels()` in `omnimind-integration-loop` (`loop_engine.rs` + `os_feedback.rs` `JouleReport.{tdp_w,tjmax_c,thermal_sensor}`) and 4 anti-regression tests.
+- Regime-blind audio/quimb classifier (`scripts/f3_classify.py` + `scripts/tests/test_f3_blind.py`, 11 tests) replacing `if regime == "F3":` in `scripts/unified_music_quimb_battery.py`.
+- Portable path resolver `omnimind-daemon-core::paths` (`OMNIMIND_HOME`, `OMNIMIND_DATA_DIR`, `OMNIMIND_PROJECT_ROOT`, `OMNIMIND_HF_DATA_ROOT`, `OMNIMIND_BIO_DATA_ROOT`) and `scripts/check_no_colab_paths.py` lint.
 - Native Rust crates `omnimind-spiking` (`EnergyVector::q_eta`, `FourthKnotRegister`, SNN SPINS) and `omnimind-music-resonance` (F0–F3 + `quimb` MPS battery), bringing the workspace to **36 crates** (`29` in `crates/` + `7` in `dlport/crates/`).
 - Live `ORC2` state-compression token emission & JSONL persistence (`oracle_emissions.jsonl`) wired into `omnimind-integration-loop` (closed loop + productive standby).
 - Reproducible `v2` reconstruction scripts and JSON artifacts for N=50 ablation (`scripts/pulsional_body_ablation_v2.py`), SNN+IIT 4.0 interventional probe (`scripts/snn_iit4_interventional_probe_v2.py`), and oracle null tests (`scripts/oracle_falsification_v2.py`).
