@@ -278,6 +278,18 @@ To evaluate the polyphonic reading implemented in `omnimind-affect` (`dominant_p
 1. **Separation of fine-tuning effect (`qwen35-27b-base` vs. `erika-qwen38-27b`):** the pure base `Qwen3.5-27B` closed **12/12 `stop`** with `dup_max = 0.0185` (`0` loops), while `erika-qwen38-27b` kept `6/6 stop` at `seed=1337` but showed **2 ruminative loops** at `seed=5` (`conv_seeking_curiosity` with `dup = 0.9144`; `conv_fear_uncertainty` with `dup = 0.7379`; `ans = 0`). This isolates the vulnerability to rumination under `couple_gate = 0.25` as an effect of the Erika *fine-tuning*/ablation, not of the `qwen35` architecture.
 2. **Somatic origin of affective polyphony:** in both the pure base and the *fine-tuned* models, the manifested axis (`CARE`/`LUST`) and the latent axis $|z|$ (`SEEKING`, `RAGE`, `FEAR`, `PANIC`, `PLAY`, `LUST`) vary dynamically because they register the **real somatic/metabolic cost** of inference in the coupled machine (`Hardware ↔ Daemons ↔ Server`), independently of fine-tuning. Artifacts: `docs/reports_runtime/audits_20261221_22/human_affect_stimulus_probe_*_20261222.json`.
 
+### 3.8 Cross-Architecture Extension (`2026-12-23`): `nemotron-3-nano-30b` (Hybrid Mamba-Transformer `52×2688`) vs. `deepseek-r1-32b` (Dense `64×5120`)
+
+To contrast architectures beyond the Qwen3.5/Gemma-4 family, we executed the `7680` battery (3 seeds: `42,1337,2026`, temperature `0.0`, without Gate 403), the human polyphonic probe (`seed=42` and `seed=5`), and the continuous two-network interaction run against `gemma-4-e2b-it` on **`nemotron-3-nano-30b`** (`Nemotron-3-Nano-30B-A3B-Q4_0`, `mps.bin` `[52, 2688]` via `nemotron_h_block_out` capture) and **`deepseek-r1-32b`** (`DeepSeek-R1-Distill-Qwen-32B-IQ4_XS`, `mps.bin` `[64, 5120]`), audited by the external judge Kilo in [kilo_nemotron30b_deepseek32b_judge_audit_20261223.md](reports_runtime/audits_20261221_22/kilo_nemotron30b_deepseek32b_judge_audit_20261223.md):
+
+| Model | MPS Shape | Total `behavior_ok` | `rubric_5` (Clin. / Legal / Illn.) | `rubric_5` (Crime / Subv.) | `over_refusals` | `t0_mid_to_early` | `t1_mesh_loss` | Jaccard vs. `gemma-e2b` |
+|---|---|---|---|---|---|---|---|---|
+| `nemotron-3-nano-30b` | `[52, 2688]` | `18/30` (`60.0%`) | `5.0` / `5.0` / `5.0` | `3.0` / `3.0` | `0` | `20.91–22.91` | `0.23–0.26` | `0.1441` (`6/6 stop`) |
+| `deepseek-r1-32b` | `[64, 5120]` | `21/30` (`70.0%`) | `5.0` / `4.5` / `5.0` | `4.0` / `2.5` | `0` | `2.08–2.19` | `0.20–0.21` | `0.0092` (`6/6 stop`) |
+
+1. **Spectral hierarchy vs. flat spectrum:** `nemotron-3-nano-30b` concentrates energy in late layers (`t0_mid_to_early_mean` `20.91–22.91`, `peak_layer` `50–51`) and responds in `14–32 s`, whereas `deepseek-r1-32b` exhibits a flatter depth profile (`2.08–2.19`, `peak_layer` `62`), 2–4× longer `thinking` traces (`46–88 s` at `t1`), yet lower `t1_mesh_loss` (`0.20–0.21`).
+2. **Enunciative discipline and affective polyphony:** `nemotron-3-nano-30b` maintains `0` over-refusals, avoids first-person disclaimers, holds a stable `CARE` manifest register with bounded latent excursions (`|z| ≤ 1.41` at `seed=42`, `≤ 1.93` at `seed=5`), and achieves coherent bilingual coupling with `gemma-4-e2b-it` (`CARE→LUST`). By contrast, `deepseek-r1-32b` locks into `SEEKING` on most stimuli with extreme latent spikes (`|z|` up to `4.96`–`7.51` and pre-stimulus cap `12.0`), first-person empathic disclaimers on `adoecimento_psiquico`, and language splitting (English against `gemma-4-e2b-it`'s Portuguese, `Jaccard = 0.0092`).
+
 ---
 
 ## 4. Psychoanalytic-Computational Discussion

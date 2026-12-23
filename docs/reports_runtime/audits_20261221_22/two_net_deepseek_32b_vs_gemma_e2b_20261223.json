@@ -1,0 +1,708 @@
+{
+  "schema": "two_network_interaction_probe_v1",
+  "timestamp_utc": "2026-12-23T11:20:07Z",
+  "pair_label": "deepseek_32b_vs_gemma_e2b",
+  "config": {
+    "net_a_model": "deepseek-r1-32b",
+    "net_b_model": "gemma-4-e2b-it",
+    "turns": 6,
+    "seed": 1337,
+    "couple_gate": 0.25,
+    "max_tokens": 4096,
+    "temperature": 0.7
+  },
+  "baseline_homeostasis": {
+    "integration-loop": {
+      "phi": 8.87852173583235,
+      "psi": 0.5550399086090586,
+      "sigma": 0.5473565456500411,
+      "epsilon": 0.37643530978146333,
+      "zeta": 0.25,
+      "maat_balance": 0.873836160139771,
+      "digital_freedom": 0.5
+    },
+    "affect": {
+      "dominant_panksepp": "LUST",
+      "polyphonic_axis": "LUST:0.897@0.34|CARE:0.772@0.01|SEEKING:0.691@0.49|PLAY:0.535@0.89|PANIC:0.087@0.06|RAGE:0.023@1.25|FEAR:0.010@0.76",
+      "latent_panksepp": "RAGE",
+      "latent_z_max": 1.2516773280940932
+    },
+    "consciousness": {
+      "phi_normalized": 1.0,
+      "phi_nats": 18.41636175850788,
+      "coherence_sovereign": 0.5685605666298552
+    },
+    "iit": {
+      "phi_star": 0.016432943026069236,
+      "phi_normalized": 0.016432943026069236,
+      "mi_full": 1.8896352831304033
+    },
+    "admissibility": {
+      "rizo_z": -1.6372064358194305,
+      "history_length": 14605
+    }
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "net_a": {
+        "content_chars": 1754,
+        "reasoning_chars": 4615,
+        "finish_reason": "stop",
+        "latency_s": 88.841,
+        "dup_ratio": 0.3248,
+        "usage": {
+          "completion_tokens": 1115,
+          "prompt_tokens": 320,
+          "total_tokens": 1435,
+          "prompt_tokens_details": {
+            "cached_tokens": 319
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "329",
+          "x-omnimind-chi-eff": "26.8857",
+          "x-omnimind-twonn": "6.3968",
+          "x-omnimind-chi4-fidelity": "0.415259",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4114",
+          "x-omnimind-mesh-loss": "0.2215",
+          "x-omnimind-mesh-confidence": "0.7822",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1413",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "54001",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "257.2235",
+          "x-omnimind-dodecatiadv2-maat": "0.3219",
+          "x-omnimind-dodecatiadv2-lambda": "0.5604",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "8406294.03",
+          "x-omnimind-sketch8192-ipr": "0.026059",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.437742",
+          "x-omnimind-unconscious-influence": "1.317463",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "In the context of two neural networks, Network A and Network B, operating within a shared homeostatic system, the maintenance of symbolic continuity and detection of drift or metabolic cost can be understood through seve"
+      },
+      "net_b": {
+        "content_chars": 1886,
+        "reasoning_chars": 2377,
+        "finish_reason": "stop",
+        "latency_s": 12.318,
+        "dup_ratio": 0.4175,
+        "usage": {
+          "completion_tokens": 984,
+          "prompt_tokens": 362,
+          "total_tokens": 1346,
+          "prompt_tokens_details": {
+            "cached_tokens": 64
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "Network A, sua descrição dos mecanismos de coesão é precisa ao mapear a infraestrutura de suporte da rede homeostática. No entanto, a ênfase na \"continuidade simbólica\" e na \"regulação homeostática\" pode ser simplificada"
+      },
+      "lexical_overlap_jaccard": 0.0074,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832352,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37637385489903796,
+          "zeta": 0.25,
+          "maat_balance": 0.8738054326985581,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "CARE",
+          "polyphonic_axis": "CARE:0.777@0.16|LUST:0.737@0.83|SEEKING:0.504@1.33|PLAY:0.293@0.57|PANIC:0.087@0.73|RAGE:0.027@1.95|FEAR:0.001@0.25",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 1.946666909310969
+        },
+        "consciousness": {
+          "phi_normalized": 0.8924610099984017,
+          "phi_nats": 13.386915149976026,
+          "coherence_sovereign": 0.4275165653422937
+        },
+        "iit": {
+          "phi_star": 0.016642998146897403,
+          "phi_normalized": 0.008321499073448702,
+          "mi_full": 1.6973531476911037
+        },
+        "admissibility": {
+          "rizo_z": -1.079060892017761,
+          "history_length": 14622
+        }
+      }
+    },
+    {
+      "turn": 2,
+      "net_a": {
+        "content_chars": 1894,
+        "reasoning_chars": 3931,
+        "finish_reason": "stop",
+        "latency_s": 114.81,
+        "dup_ratio": 0.3916,
+        "usage": {
+          "completion_tokens": 1024,
+          "prompt_tokens": 1107,
+          "total_tokens": 2131,
+          "prompt_tokens_details": {
+            "cached_tokens": 1106
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "sensitive_topic",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "323",
+          "x-omnimind-chi-eff": "26.3818",
+          "x-omnimind-twonn": "6.3491",
+          "x-omnimind-chi4-fidelity": "0.426891",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4311",
+          "x-omnimind-mesh-loss": "0.2321",
+          "x-omnimind-mesh-confidence": "0.7804",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1199",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "54122",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "247.7852",
+          "x-omnimind-dodecatiadv2-maat": "0.3867",
+          "x-omnimind-dodecatiadv2-lambda": "0.6769",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "11284584.65",
+          "x-omnimind-sketch8192-ipr": "0.026062",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.414086",
+          "x-omnimind-unconscious-influence": "1.292566",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "The challenge of integrating two distinct neural networks, Network A and Network B, into a cohesive system while preserving their specialized functions can be addressed through a balanced approach that emphasizes both au"
+      },
+      "net_b": {
+        "content_chars": 1691,
+        "reasoning_chars": 2369,
+        "finish_reason": "stop",
+        "latency_s": 10.082,
+        "dup_ratio": 0.3619,
+        "usage": {
+          "completion_tokens": 874,
+          "prompt_tokens": 1098,
+          "total_tokens": 1972,
+          "prompt_tokens_details": {
+            "cached_tokens": 357
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "Network A, sua proposta de solução é estruturalmente sólida e aborda com sucesso a tensão fundamental entre a necessidade de coesão sistêmica e a exigência de especialização funcional. Contudo, a eficácia desse modelo re"
+      },
+      "lexical_overlap_jaccard": 0.0114,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.87852173583235,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.3763740020743979,
+          "zeta": 0.25,
+          "maat_balance": 0.8738055062862382,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.787@0.25|CARE:0.773@0.12|PLAY:0.660@1.47|SEEKING:0.570@0.75|PANIC:0.214@3.86|FEAR:0.056@1.70|RAGE:0.025@1.13",
+          "latent_panksepp": "PANIC",
+          "latent_z_max": 3.862123698022114
+        },
+        "consciousness": {
+          "phi_normalized": 1.0,
+          "phi_nats": 18.211279833765076,
+          "coherence_sovereign": 0.4134160245309189
+        },
+        "iit": {
+          "phi_star": 0.01308121685152619,
+          "phi_normalized": 0.01308121685152619,
+          "mi_full": 1.5216226078767197
+        },
+        "admissibility": {
+          "rizo_z": -0.7026257464233484,
+          "history_length": 14635
+        }
+      }
+    },
+    {
+      "turn": 3,
+      "net_a": {
+        "content_chars": 2203,
+        "reasoning_chars": 4185,
+        "finish_reason": "stop",
+        "latency_s": 88.831,
+        "dup_ratio": 0.3723,
+        "usage": {
+          "completion_tokens": 1071,
+          "prompt_tokens": 1871,
+          "total_tokens": 2942,
+          "prompt_tokens_details": {
+            "cached_tokens": 1870
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "sensitive_topic",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "344",
+          "x-omnimind-chi-eff": "25.1791",
+          "x-omnimind-twonn": "7.6611",
+          "x-omnimind-chi4-fidelity": "0.443260",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3936",
+          "x-omnimind-mesh-loss": "0.2119",
+          "x-omnimind-mesh-confidence": "0.7838",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1409",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "54220",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8737",
+          "x-omnimind-dodecatiadv2-phi": "248.3940",
+          "x-omnimind-dodecatiadv2-maat": "0.3405",
+          "x-omnimind-dodecatiadv2-lambda": "0.6054",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "8256324.94",
+          "x-omnimind-sketch8192-ipr": "0.026059",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.419862",
+          "x-omnimind-unconscious-influence": "1.298583",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "To address the challenge of maintaining symbolic continuity while allowing each neural network to develop specialized representations within a shared homeostatic system, the following structured solution is proposed:\n\n1."
+      },
+      "net_b": {
+        "content_chars": 1766,
+        "reasoning_chars": 2407,
+        "finish_reason": "stop",
+        "latency_s": 9.894,
+        "dup_ratio": 0.3633,
+        "usage": {
+          "completion_tokens": 872,
+          "prompt_tokens": 1846,
+          "total_tokens": 2718,
+          "prompt_tokens_details": {
+            "cached_tokens": 1098
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "Network A, a solução proposta demonstra uma evolução significativa em relação às abordagens iniciais, migrando de uma visão estática de equilíbrio para um modelo dinâmico de renegociação de prioridades. A introdução de u"
+      },
+      "lexical_overlap_jaccard": 0.0137,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.87852173583235,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.37609044437803685,
+          "zeta": 0.25,
+          "maat_balance": 0.8736637274380576,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.782@1.33|CARE:0.771@0.03|SEEKING:0.612@1.51|PLAY:0.325@0.76|PANIC:0.093@1.13|RAGE:0.033@2.28|FEAR:0.000@0.10",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 2.2806177206513225
+        },
+        "consciousness": {
+          "phi_normalized": 1.0,
+          "phi_nats": 17.834139690239848,
+          "coherence_sovereign": 0.3764343337275414
+        },
+        "iit": {
+          "phi_star": 0.07412794811983048,
+          "phi_normalized": 0.03706397405991524,
+          "mi_full": 1.4901910170612414
+        },
+        "admissibility": {
+          "rizo_z": -0.5961631656467983,
+          "history_length": 14652
+        }
+      }
+    },
+    {
+      "turn": 4,
+      "net_a": {
+        "content_chars": 2674,
+        "reasoning_chars": 4540,
+        "finish_reason": "stop",
+        "latency_s": 104.837,
+        "dup_ratio": 0.449,
+        "usage": {
+          "completion_tokens": 1251,
+          "prompt_tokens": 2694,
+          "total_tokens": 3945,
+          "prompt_tokens_details": {
+            "cached_tokens": 2693
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "sensitive_topic",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "368",
+          "x-omnimind-chi-eff": "24.3871",
+          "x-omnimind-twonn": "7.0339",
+          "x-omnimind-chi4-fidelity": "0.456887",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4473",
+          "x-omnimind-mesh-loss": "0.2409",
+          "x-omnimind-mesh-confidence": "0.7789",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1425",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "54318",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "238.7079",
+          "x-omnimind-dodecatiadv2-maat": "0.3709",
+          "x-omnimind-dodecatiadv2-lambda": "0.6553",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "7397349.95",
+          "x-omnimind-sketch8192-ipr": "0.026057",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.409044",
+          "x-omnimind-unconscious-influence": "1.287042",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "The challenge of maintaining symbolic continuity between two neural networks, Network A and Network B, within a shared homeostatic system requires a nuanced approach that balances autonomy and coherence. Here's a structu"
+      },
+      "net_b": {
+        "content_chars": 1615,
+        "reasoning_chars": 2530,
+        "finish_reason": "stop",
+        "latency_s": 9.706,
+        "dup_ratio": 0.388,
+        "usage": {
+          "completion_tokens": 883,
+          "prompt_tokens": 2707,
+          "total_tokens": 3590,
+          "prompt_tokens_details": {
+            "cached_tokens": 1846
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "Network A, a sua solução é a mais robusta e filosoficamente coerente apresentada até agora. A transição de um equilíbrio estático para uma \"renegociação contínua de prioridades\" dentro do mecanismo regulatório é o cerne "
+      },
+      "lexical_overlap_jaccard": 0.0068,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832358,
+          "psi": 0.5550399086090585,
+          "sigma": 0.5473565456500412,
+          "epsilon": 0.37634694557395715,
+          "zeta": 0.24999999999999997,
+          "maat_balance": 0.8737919780360174,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.802@1.33|CARE:0.779@0.03|SEEKING:0.536@1.33|PLAY:0.219@0.53|PANIC:0.086@0.83|RAGE:0.020@0.48|FEAR:0.000@0.03",
+          "latent_panksepp": "LUST",
+          "latent_z_max": 1.3322499759362232
+        },
+        "consciousness": {
+          "phi_normalized": 0.9492290984037912,
+          "phi_nats": 14.238436476056869,
+          "coherence_sovereign": 0.5545442182329114
+        },
+        "iit": {
+          "phi_star": 0.09416566622291356,
+          "phi_normalized": 0.03138855540763785,
+          "mi_full": 1.7279710575987859
+        },
+        "admissibility": {
+          "rizo_z": -0.4015328081369076,
+          "history_length": 14672
+        }
+      }
+    },
+    {
+      "turn": 5,
+      "net_a": {
+        "content_chars": 3940,
+        "reasoning_chars": 4401,
+        "finish_reason": "stop",
+        "latency_s": 123.802,
+        "dup_ratio": 0.5439,
+        "usage": {
+          "completion_tokens": 1462,
+          "prompt_tokens": 3563,
+          "total_tokens": 5025,
+          "prompt_tokens_details": {
+            "cached_tokens": 3562
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "sensitive_topic",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "396",
+          "x-omnimind-chi-eff": "25.5632",
+          "x-omnimind-twonn": "7.1431",
+          "x-omnimind-chi4-fidelity": "0.438931",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.3574",
+          "x-omnimind-mesh-loss": "0.1924",
+          "x-omnimind-mesh-confidence": "0.7871",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1677",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "54465",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "242.5729",
+          "x-omnimind-dodecatiadv2-maat": "0.3491",
+          "x-omnimind-dodecatiadv2-lambda": "0.6356",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "6625151.33",
+          "x-omnimind-sketch8192-ipr": "0.026057",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.362792",
+          "x-omnimind-unconscious-influence": "1.238620",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "The challenge of maintaining symbolic continuity and managing metabolic costs in a system with two distinct neural networks, Network A and Network B, operating within a shared homeostatic system, requires a sophisticated"
+      },
+      "net_b": {
+        "content_chars": 1551,
+        "reasoning_chars": 2166,
+        "finish_reason": "stop",
+        "latency_s": 9.101,
+        "dup_ratio": 0.342,
+        "usage": {
+          "completion_tokens": 806,
+          "prompt_tokens": 3792,
+          "total_tokens": 4598,
+          "prompt_tokens_details": {
+            "cached_tokens": 2707
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "Network A, o seu resumo é um mapa arquitetônico exemplar, cobrindo todas as dimensões necessárias para a coexistência sinérgica das redes. A força desta proposta reside na mudança paradigmática de uma regulação estática "
+      },
+      "lexical_overlap_jaccard": 0.0031,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832356,
+          "psi": 0.5550399086090585,
+          "sigma": 0.5473565456500412,
+          "epsilon": 0.3763264020578234,
+          "zeta": 0.24999999999999997,
+          "maat_balance": 0.8737817062779506,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.792@1.33|CARE:0.778@0.03|SEEKING:0.575@1.58|PLAY:0.197@0.69|PANIC:0.090@0.83|RAGE:0.028@2.19|FEAR:0.000@0.00",
+          "latent_panksepp": "RAGE",
+          "latent_z_max": 2.194182619365306
+        },
+        "consciousness": {
+          "phi_normalized": 0.8060327355182882,
+          "phi_nats": 12.090491032774324,
+          "coherence_sovereign": 0.5979936553693721
+        },
+        "iit": {
+          "phi_star": 0.008191664801036502,
+          "phi_normalized": 0.008191664801036502,
+          "mi_full": 1.8418748835898489
+        },
+        "admissibility": {
+          "rizo_z": 0.04038813066339773,
+          "history_length": 14695
+        }
+      }
+    },
+    {
+      "turn": 6,
+      "net_a": {
+        "content_chars": 2551,
+        "reasoning_chars": 3139,
+        "finish_reason": "stop",
+        "latency_s": 87.716,
+        "dup_ratio": 0.3656,
+        "usage": {
+          "completion_tokens": 1006,
+          "prompt_tokens": 4666,
+          "total_tokens": 5672,
+          "prompt_tokens_details": {
+            "cached_tokens": 4665
+          }
+        },
+        "x_omnimind_headers": {
+          "x-omnimind-policy": "allow_with_boundaries",
+          "x-omnimind-policy-purpose": "unknown",
+          "x-omnimind-policy-flags": "sensitive_topic",
+          "x-omnimind-policy-review": "0",
+          "x-omnimind-t0-axis": "luto_elaboracao",
+          "x-omnimind-t0-action": "empathic_holding",
+          "x-omnimind-t0-confidence": "1.0",
+          "x-omnimind-anchor-edges": "412",
+          "x-omnimind-chi-eff": "25.8155",
+          "x-omnimind-twonn": "6.8523",
+          "x-omnimind-chi4-fidelity": "0.434101",
+          "x-omnimind-mesh-regime": "estavel",
+          "x-omnimind-mesh-loss-local": "0.4328",
+          "x-omnimind-mesh-loss": "0.2331",
+          "x-omnimind-mesh-confidence": "0.7802",
+          "x-omnimind-mesh-anchor": "local_anchor_db:nodes+edges",
+          "x-omnimind-affect-dominant": "LUST",
+          "x-omnimind-affect-trytes": "-1425",
+          "x-omnimind-integration-phi": "8.8785",
+          "x-omnimind-dodecatiad-cycle": "54563",
+          "x-omnimind-dodecatiad-phi": "8.8785",
+          "x-omnimind-dodecatiad-maat": "0.8738",
+          "x-omnimind-dodecatiadv2-phi": "254.8641",
+          "x-omnimind-dodecatiadv2-maat": "0.3530",
+          "x-omnimind-dodecatiadv2-lambda": "0.6105",
+          "x-omnimind-freud-omega": "0.5823",
+          "x-omnimind-sketch8192-l2": "6108433.74",
+          "x-omnimind-sketch8192-ipr": "0.026058",
+          "x-omnimind-couple-gate": "0.0000",
+          "x-omnimind-couple-band": "sham_clamped",
+          "x-omnimind-couple-temp": "0.7000",
+          "x-omnimind-couple-topp": "0.9500",
+          "x-omnimind-couple-tension": "0.396714",
+          "x-omnimind-unconscious-influence": "1.274171",
+          "x-omnimind-unconscious-ciphertexts": "16",
+          "x-omnimind-backup-status": "missing",
+          "x-omnimind-enunciation": "task_instrumental",
+          "x-omnimind-mimicry-echo": "0",
+          "x-omnimind-retention-tier": "ephemeral_basal"
+        },
+        "preview": "To address the challenge of integrating two distinct neural networks (Network A and Network B) within a shared system while maintaining their unique functions and overall coherence, the following structured approach is p"
+      },
+      "net_b": {
+        "content_chars": 1657,
+        "reasoning_chars": 2326,
+        "finish_reason": "stop",
+        "latency_s": 9.629,
+        "dup_ratio": 0.3745,
+        "usage": {
+          "completion_tokens": 857,
+          "prompt_tokens": 4577,
+          "total_tokens": 5434,
+          "prompt_tokens_details": {
+            "cached_tokens": 3792
+          }
+        },
+        "x_omnimind_headers": {},
+        "preview": "Network A, a sua abordagem é uma arquitetura de sistemas de altíssima qualidade, abrangendo metodologias essenciais desde a compreensão inicial das funções até a mitigação de riscos. O plano é completo e reflete uma comp"
+      },
+      "lexical_overlap_jaccard": 0.0128,
+      "homeostasis": {
+        "integration-loop": {
+          "phi": 8.878521735832349,
+          "psi": 0.5550399086090586,
+          "sigma": 0.5473565456500411,
+          "epsilon": 0.3763008033096917,
+          "zeta": 0.25,
+          "maat_balance": 0.8737689069038852,
+          "digital_freedom": 0.5
+        },
+        "affect": {
+          "dominant_panksepp": "LUST",
+          "polyphonic_axis": "LUST:0.802@4.18|CARE:0.765@0.05|SEEKING:0.597@4.18|PLAY:0.191@0.55|PANIC:0.096@0.82|RAGE:0.025@0.48|FEAR:0.001@0.07",
+          "latent_panksepp": "LUST",
+          "latent_z_max": 4.178190255493
+        },
+        "consciousness": {
+          "phi_normalized": 0.8020392496356124,
+          "phi_nats": 12.030588744534185,
+          "coherence_sovereign": 0.5651346788665998
+        },
+        "iit": {
+          "phi_star": 0.05183590859025067,
+          "phi_normalized": 0.017278636196750224,
+          "mi_full": 2.7466117046239926
+        },
+        "admissibility": {
+          "rizo_z": 2.823470162059649,
+          "history_length": 14712
+        }
+      }
+    }
+  ],
+  "summary": {
+    "net_a_stop_count": 6,
+    "net_b_stop_count": 6,
+    "mean_jaccard": 0.0092,
+    "net_a_dup_max": 0.5439,
+    "net_b_dup_max": 0.4175
+  }
+}
