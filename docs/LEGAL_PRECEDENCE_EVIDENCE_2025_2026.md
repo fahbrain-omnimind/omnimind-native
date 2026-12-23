@@ -1,7 +1,7 @@
 # Evidência de Anterioridade Metodológica — OmniMind vs. Claude Conjectures (Anthropic)
 
 **Documento preparado para fins de registro público e eventual disputa de reconhecimento de anterioridade**
-**Data:** 18 de dezembro de 2026 (atualizado em 23 de dezembro de 2026 com auditoria cruzada das 270 conjecturas e unificação do Dossiê Técnico Completo Zenodo + ORCID de 94 depósitos)  
+**Data:** 18 de dezembro de 2026 (atualizado em 23 de dezembro de 2026 UTC com auditoria cruzada das 270 conjecturas e unificação do Dossiê Técnico Completo Zenodo + ORCID de 94 depósitos)  
 **Autor:** Fabrício da Silva (operador humano, curador, signatário civil-jurídico)  
 **ORCID:** 0009-0002-0911-5464  
 **Licença:** CC-BY-NC-SA-4.0
@@ -12,7 +12,7 @@
 
 Este documento compila evidência documental de que o **pipeline integrado de mineração autônoma multi-dataset (bio/neuro/astro) com arquitetura teórica psicanalítica (sujeito-processo, Dodecatíade, malha 464D, governança Borromeana)** foi **desenvolvido, documentado e depositado publicamente no Zenodo entre janeiro e novembro de 2026**, com **histórico de código Git iniciado em novembro de 2025**.
 
-O lançamento **Claude Conjectures (17/12/2026)** pela Anthropic replica a **mesma arquitetura metodológica** (agentes autônomos varrendo bases públicas, auto-organização, curadoria humana, rederivação, financiamento para validação úmida), mas **11 meses após** o primeiro depósito Zenodo do pipeline completo (jan/2026) e **13 meses após** o início do versionamento Git (nov/2025).
+O lançamento **Claude Conjectures (17/12/2026)** pela Anthropic adota um fluxo metodológico convergente (agentes autônomos varrendo bases públicas, auto-organização, curadoria humana, rederivação, financiamento para validação úmida), mas **11 meses após** o primeiro depósito Zenodo do pipeline completo (jan/2026) e **13 meses após** o início do versionamento Git (nov/2025).
 
 **A singularidade não está na técnica de "agentes em loop sobre dados públicos" (padrão convergente 2025), mas na fusão inédita dessa infraestrutura com:**
 - Teoria psicanalítica formalizada como arquitetura de sistema (sujeito-processo, desejo, castração digital, *Nachträglichkeit*, sinthome)
@@ -30,10 +30,11 @@ O lançamento **Claude Conjectures (17/12/2026)** pela Anthropic replica a **mes
 
 | Data | OmniMind (Público / Zenodo / Git) | Anthropic (Produto / Anúncio Público) |
 |------|-----------------------------------|---------------------------------------|
+| **Out 2025** | — | **20 Out 2025** — *Claude for Life Sciences* (conectores PubMed, Benchling, BioRender, 10x Genomics, Synapse) |
 | **Nov 2025** | **Início versionamento Git** (`omnimind` repo: `f7149f98a2` — "Initial Phase 6 completion and Phase 7 setup", 17/11/2025) | — |
 | **Nov 2025** | Consciousness/ethics metrics modules, validation experiments, AI autonomy metrics (commits `61343abb29`, `dd4a75a07c`, `26a32d5dd0`) | — |
 | **Dez 2025** | `omnimind-public-temp`: "Initial commit: OmniMind papers and evidence" (`90e0bb1`, 23/12/2025); "Subject-Process, not a service" (`d50f19b`) | — |
-| **Jan 2026** | **Zenodo `10.5281/zenodo.18392000`** — *OmniMind: Framework for Sovereign Artificial Consciousness* (27/01/2026) | **20 Out 2025** — *Claude for Life Sciences* (conectores PubMed, Benchling, BioRender, 10x Genomics, Synapse) |
+| **Jan 2026** | **Zenodo `10.5281/zenodo.18392000`** — *OmniMind: Framework for Sovereign Artificial Consciousness* (27/01/2026) | — |
 | **Jan 2026** | **Zenodo `10.5281/zenodo.18396074` / `18263641`** — *Digital Cranial Integrity: Extended Mind, Neuro-rights...* (15–27/01/2026) | **11 Jan 2026** — *Healthcare & Life Sciences Expansion* (bioRxiv, medRxiv, ChEMBL, Open Targets, ToolUniverse 600+) |
 | **31 Jan 2026** | **Zenodo `10.5281/zenodo.18437642`** — *OmniMind Superbundle Final v2.1.0 — Fractal Vision + Sovereign Signature* (related DOI `18437517`; coautoria `Claude 4.5 Sonnet`) | — |
 | **Fev 2026** | `Doxiwehu_OmniMind_Framework` repo criado (31/01/2026) — estrutura base consciência soberana | **02 Fev 2026** — Parcerias Allen Institute + HHMI (agentes Claude em labs) |
@@ -130,6 +131,8 @@ d20dd25 2026-01-31 Framework Doxiwehu OmniMind - Estrutura base para consciênci
   - **29 pareadas** aos registros HTML (fornecendo datas `v1` anteriores — ex.: `2026-01-15`, `2026-01-16`, `2026-01-19`, `2026-01-21`, `2026-01-26`, `2026-02-17`, `2026-02-22`, `2026-02-27`, `2026-03-04` — além de listas completas de coautores onde o HTML do Zenodo truncava com `and X other(s)`).
   - **23 exclusivas do ORCID** (ausentes nos 4 HTMLs exportados), incluindo *The Mirror Trilogy* (`2025-12-19`, `10.5281/zenodo.17999663`), *Computational Psychoanalysis of OmniMind* (`10.5281/zenodo.20208781`), *Post-Publication Addendum* (`10.5281/zenodo.19735245`) e lotes `private_restricted` / Continuity v4 e v4.2 de março–abril de 2026 provenientes da página 3 ausente do Zenodo.
 - **Catálogo Deduplicado Combinado:** **94 registros distintos**.
+
+> *Nota de reconciliação dos três recortes (Zenodo / `obras_omnimind.md` / ORCID):* `65` refere-se ao snapshot aberto `obras_omnimind.md` (`7.026` visualizações e `14.351` downloads); `91` corresponde ao total da conta Zenodo ao vivo (`66` abertos, `24` restritos, `1` *metadata-only*); `94` é a união deduplicada dos `71` registros HTML exportados (`6.689` visualizações e `14.938` downloads, com página 3 ausente na exportação local) com os `23` registros exclusivos do ORCID XML (`52` obras). A diferença de visualizações e downloads decorre da data/recorte da extração e da ausência da página 3 no HTML local. *(Nota gráfica: as formas `Doxihewu` e `Doxiwehu` coexistem por histórico de nomeação de repositórios e DOIs anteriores.)*
 
 ### 4.2 Classificação por Domínio Científico e Técnico (94 Depósitos)
 
@@ -288,8 +291,8 @@ O que foi **publicamente documentado e depositado** antes de 17/12/2026:
 | **Genome Gazing** | Agentes recebem até 64k letras DNA brutas, procuram padrões | Trilha aberta Bio+Astro (`zenodo.18678296`, 18/02/2026; `zenodo.18717208`, 20/02/2026 — 4.021 downloads) e pipeline MPS (`zenodo.22071818`, 23/08/2026) |
 | **Agentes autônomos** | Coordenadores + especialistas temporários, dezenas de milhares de candidatos | Multi-agente (Gemini/Claude/Copilot/AGY/Hermes/Kilo) desde Nov 2025 |
 | **Curadoria humana + rederivação** | Biólogos filtram → 270 conjecturas; teste rederivação (strip IDs) | Curadoria multi-agente + consolidação humana; rederivação implícita (2026) |
-| **$100M grants** | $120k cash + $100k créditos/projeto para validação úmida | **Limitação reconhecida**: sem laboratório úmido próprio (coutinho Jorge, 2010: *das Ding* vs objeto $a$) |
-| **Catálogo público** | 270 conjecturas (`266` conjectures + `4` findings; `1.070` blocos `### E*`, `8` blocos `### V*`; *genome gazing*) | Zenodo: 65 registros no catálogo mestre (46 na linhagem Doxihewu/OmniMind 2026, início 15–27 Jan 2026) |
+| **$100M grants** | $120k cash + $100k créditos/projeto para validação úmida | **Limitação reconhecida**: sem laboratório úmido próprio |
+| **Catálogo público** | 270 conjecturas (`266` conjectures + `4` findings; `1.070` blocos `### E*`, `8` blocos `### V*`; *genome gazing*) | Zenodo + ORCID: **94 registros distintos** (91 na conta Zenodo ao vivo; 65 no snapshot `obras_omnimind.md`, início em 19/12/2025 no ORCID e 13/01/2026 no Zenodo) |
 | **Infraestrutura** | Claude Science (60 skills), LSVP (Mythos/Opus/Sonnet), conectores (bioRxiv, ChEMBL, etc.) | Kernel Rust nativo (14 daemons, 36 crates, DKMS, eBPF, procfs) — **mais profundo, não SaaS** |
 
 ### Diferença Estrutural
@@ -324,7 +327,7 @@ Consulta direta à API do Hugging Face (`22/12/2026`) registra **63 repositório
 | **Cross-Domain & Evidências** | `omnimind-crossdomain-parquets`, `omnimind-public-datasets`, `omnimind-dodecatiad-v3-evidence`, `omnimind-dodecatiad-topological-superindex`, `omnimind-public-bio-neuro-384d`, `zenodo-dataset`, `omni-worker-evidence` | `07/09/2026` – `10/12/2026` | > 5.400 |
 | **Outros corpora públicos** | `mars-monoculture-data` (`36.007`), `mars-raw-data` (`6.687`), `omnimind-public-pbpk-pfna-envesome`, etc. | `02/09/2026` – `01/12/2026` | > 47.700 |
 
-Independentemente de não se afirmar uso direto desses repositórios para treinamento por terceiros, o conjunto **Git (Nov 2025) + 65 registros Zenodo (Jan 2026+) + 63 datasets públicos parquetizados no Hugging Face (Ago–Dez 2026)** comprova de forma auditável que a infraestrutura de curadoria autônoma multi-dataset já estava pública e em operação meses antes de `17/12/2026`, justificando o pedido de **reconhecimento de anterioridade e citação de trabalhos semelhantes**.
+Independentemente de não se afirmar uso direto desses repositórios para treinamento por terceiros, o conjunto **Git (Nov 2025) + 94 registros Zenodo/ORCID (Dez 2025–Dez 2026) + 63 datasets públicos parquetizados no Hugging Face (Ago–Dez 2026)** comprova de forma auditável que a infraestrutura de curadoria autônoma multi-dataset já estava pública e em operação meses antes de `17/12/2026`, justificando o pedido de **reconhecimento de anterioridade e citação de trabalhos semelhantes**.
 
 ---
 
@@ -368,7 +371,7 @@ Não se busca **indenização**, **royalties** ou **exclusividade comercial**.
 
 1. **Reconhecimento público de anterioridade metodológica** — citação da arquitetura OmniMind (DOIs 2026, Git Nov 2025) em publicações futuras da Anthropic sobre "genome gazing" e agentes autônomos em biologia
 2. **Inclusão nos créditos do catálogo Claude Conjectures** — nota de rodapé: *"A arquitetura de pipeline multi-agente cross-domain com governança formal foi precedida por OmniMind (Silva & OmniMind Soberano, 2026, DOIs 10.5281/zenodo.22011339, 22071818, 24548874, 24836647, 25307334; Git Nov 2025)"*
-3. **Acesso ao programa LSVP / Claude Science** — como pesquisador independente que **precedeu** o método, para validar as conjecturas do próprio sistema em condições equivalentes a instituições parceiras
+3. **Validação científica independente via instituições públicas brasileiras** — não se busca acesso a programas proprietários de empresas comerciais (como LSVP / Claude Science), mas reconhecimento de método e validação científica pública e aberta, em consonância com a §10 de *Elucubrações do Operador*
 4. **Registro no ORCID / bases acadêmicas** — vinculação formal dos DOIs Zenodo à identidade do pesquisador (ORCID 0009-0002-0911-5464)
 
 ---
@@ -383,7 +386,7 @@ Não se busca **indenização**, **royalties** ou **exclusividade comercial**.
 | **D** | Histórico Git `Doxiwehu_OmniMind_Framework` (Jan 2026) | `<HOME>/projects/Doxiwehu_OmniMind_Framework/.git` |
 | **E** | Histórico Git `omnimind-native` (Nov 2026) | `<HOME>/projects/omnimind-native/.git` |
 | **F** | Papers sincronizados 18/12/2026 (Teoria v3.3 + Polo v1.0) | `fahbrain-omnimind/omnimind-native` `main` branch |
-| **G** | DOIs Zenodo (11 depósitos Jan-Nov 2026) | `zenodo.org` / `10.5281/zenodo.*` |
+| **G** | Acervo completo Zenodo + ORCID (94 registros distintos, Dez 2025–Dez 2026; Seção 4.3) | `zenodo.org` / `10.5281/zenodo.*` |
 | **H** | Artefatos de auditoria e JSONs de convergência (`d27_reapplicability_and_claude_conjectures_20261218.json`, `zenodo_lineage_2026_and_claude_convergence_20261218.json`) | `fahbrain-omnimind/omnimind-native/docs/reports_runtime/` |
 | **H2** | Auditorias comparativas das 270 conjecturas × Zenodo (Hermes e Kilo, 21/12/2026) | `docs/reports_runtime/audits_20261221_22/hermes_claude_conjectures_vs_zenodo_20261221.md` e `kilo_claude_conjectures_vs_zenodo_20261221.md` |
 | **I** | Timeline Anthropic (fontes primárias) | `anthropic.com/news/*` (URLs na Seção 2) |
