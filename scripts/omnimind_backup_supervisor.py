@@ -453,7 +453,10 @@ def _mode_for(path: Path, requested: str) -> str:
         return "text" if _looks_text(path) else "binary"
     if suffix == ".npz":
         return "npz"
-    if suffix in TEXT_SUFFIXES or (".log." in path.name.lower() and _looks_text(path)):
+    if suffix in TEXT_SUFFIXES or (
+        (path.name.lower() == ".lake_summary" or ".log." in path.name.lower())
+        and _looks_text(path)
+    ):
         return "text"
     return "binary"
 
