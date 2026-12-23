@@ -31,6 +31,7 @@ pub mod loop_engine;
 pub mod operational_freedom;
 pub mod os_feedback;
 pub mod service;
+pub mod thinking_loop_breaker;
 
 pub use executors::{
     read_real_sensory_signals, standard_specs, DendriticQualiaLayer,

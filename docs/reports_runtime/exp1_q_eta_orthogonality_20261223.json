@@ -1,0 +1,170 @@
+{
+  "timestamp_utc": "2026-12-23T01:44:36Z",
+  "experiment": "EXP-1_Q_eta_orthogonalization",
+  "n_seeds": 50,
+  "total_cycles": 800,
+  "pairwise_pearson_r": {
+    "rapl_norm__thermal_norm": 0.030476,
+    "rapl_norm__pressure_norm": -0.012415,
+    "rapl_norm__nociceptive": -0.004595,
+    "thermal_norm__pressure_norm": -0.003957,
+    "thermal_norm__nociceptive": -0.072642,
+    "pressure_norm__nociceptive": -0.041736
+  },
+  "max_abs_r": 0.072642,
+  "orthogonality_criterion_passed": true,
+  "paired_comparison_4ch_vs_1ch": {
+    "mean_violations_4ch": 0.0,
+    "mean_violations_1ch": 6.78,
+    "wilcoxon_z": -6.154,
+    "p_value": 7.556929455863621e-10,
+    "cliffs_delta": 1.0,
+    "criterion_p_lt_0_01_passed": true
+  },
+  "factorial_2x4_cells": [
+    {
+      "mask": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mean_cbf_violations": 12.74
+    },
+    {
+      "mask": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "mean_cbf_violations": 12.74
+    },
+    {
+      "mask": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "mean_cbf_violations": 12.74
+    },
+    {
+      "mask": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "mean_cbf_violations": 12.74
+    },
+    {
+      "mask": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "mean_cbf_violations": 12.74
+    },
+    {
+      "mask": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "mean_cbf_violations": 12.74
+    },
+    {
+      "mask": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "mean_cbf_violations": 12.74
+    },
+    {
+      "mask": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "mean_cbf_violations": 10.18
+    },
+    {
+      "mask": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mean_cbf_violations": 12.74
+    },
+    {
+      "mask": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "mean_cbf_violations": 5.8
+    },
+    {
+      "mask": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "mean_cbf_violations": 5.3
+    },
+    {
+      "mask": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "mean_cbf_violations": 0.08
+    },
+    {
+      "mask": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mean_cbf_violations": 6.24
+    },
+    {
+      "mask": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "mean_cbf_violations": 0.26
+    },
+    {
+      "mask": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "mean_cbf_violations": 0.18
+    },
+    {
+      "mask": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "mean_cbf_violations": 0.0
+    }
+  ]
+}

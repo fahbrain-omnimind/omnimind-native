@@ -1,0 +1,16 @@
+{
+  "timestamp_utc": "2026-12-23T01:44:54Z",
+  "experiment": "EXP-2_FourthKnotRegister_nonstationary_stress",
+  "n_seeds": 50,
+  "instability_guard_failures": 0,
+  "mean_violations_fourth_knot_true": 2.26,
+  "mean_violations_fourth_knot_false": 35.9,
+  "violation_reduction_pct": 93.7,
+  "wilcoxon_z": -6.154,
+  "p_value": 7.556929455863621e-10,
+  "cliffs_delta": 1.0,
+  "recovery_steps_mean": 15.02,
+  "recovery_steps_variance": 55.4196,
+  "mean_chattering_per_100_cycles": 8.8545,
+  "criteria_passed": true
+}

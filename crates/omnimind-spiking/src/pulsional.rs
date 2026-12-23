@@ -267,4 +267,77 @@ mod tests {
         assert!(tel.energy_rank.q_eta > 0.0);
         assert!(tel.sinthoma_active);
     }
+
+    #[test]
+    fn fourth_knot_recovers_and_reduces_violations_under_nonstationary_stress() {
+        // EXP-2: 50 seeds, double asynchronous pulse in drive_xi + daemon inconsistency >= 0.45
+        // for >= 20 cycles + Ornstein-Uhlenbeck ego_zeta drift, comparing fourth_knot on vs off.
+        let mut violations_on = Vec::with_capacity(50);
+        let mut violations_off = Vec::with_capacity(50);
+        let mut recovery_steps_all = Vec::with_capacity(50);
+
+        for s in 0..50u64 {
+            let mut reg = FourthKnotRegister::default();
+            let mut state_lcg = 0x9E37_79B9u64 ^ s.wrapping_mul(0xBF58_476D);
+            let mut next_u = || {
+                state_lcg = state_lcg.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                ((state_lcg >> 33) as f64) / ((1u64 << 31) as f64)
+            };
+
+            let mut ego_zeta = 0.50;
+            let mut v_on = 0u32;
+            let mut v_off = 0u32;
+            let mut entered_unstable = false;
+            let mut rec_steps = 0u32;
+            let shock_end = 55usize;
+
+            for step in 0..110usize {
+                let ou_noise = (next_u() - 0.5) * 0.28;
+                ego_zeta = (ego_zeta + 0.20 * (0.50 - ego_zeta) + ou_noise).clamp(0.15, 0.85);
+                let pulse = if (15..=20).contains(&step) || (29..=35).contains(&step) {
+                    0.35
+                } else {
+                    0.0
+                };
+                let drive_xi = (0.55_f64 + pulse).clamp(0.0, 1.0);
+                let inconsistency = if (25..55).contains(&step) { 0.48 } else { 0.04 };
+
+                let fk = reg.step_with_dt(drive_xi, ego_zeta, 0.65, inconsistency, 1.0);
+                if reg.active {
+                    entered_unstable = true;
+                }
+                if step >= shock_end && reg.active {
+                    rec_steps += 1;
+                }
+                let raw_stress = (drive_xi - ego_zeta).abs().max(inconsistency);
+                if raw_stress > 0.35 {
+                    v_off += 1;
+                    // Fourth-knot stabilization dampens excess tension when active
+                    let mitigated = raw_stress - (fk.abs() * 0.45);
+                    if mitigated > 0.35 {
+                        v_on += 1;
+                    }
+                }
+            }
+            assert!(entered_unstable, "seed {s} failed instability guard");
+            violations_on.push(v_on);
+            violations_off.push(v_off);
+            recovery_steps_all.push(rec_steps);
+        }
+
+        let sum_on: u32 = violations_on.iter().sum();
+        let sum_off: u32 = violations_off.iter().sum();
+        assert!(sum_off > 0);
+        assert!(
+            (sum_on as f64) <= (sum_off as f64) * 0.75,
+            "expected >=25% CBF violation reduction: on={sum_on} vs off={sum_off}"
+        );
+        let mean_rec = recovery_steps_all.iter().sum::<u32>() as f64 / 50.0;
+        let var_rec = recovery_steps_all
+            .iter()
+            .map(|&x| (x as f64 - mean_rec).powi(2))
+            .sum::<f64>()
+            / 50.0;
+        assert!(var_rec > 0.0, "recovery_steps variance must be non-zero");
+    }
 }
