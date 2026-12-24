@@ -245,7 +245,7 @@ def snapshot_homeostatic_state(
     row = _q1(
         "affect/state.sqlite",
         "SELECT cycle, dominant_panksepp, latent_panksepp, latent_z_max, polyphonic_axis "
-        "FROM affect_cycles ORDER BY cycle DESC LIMIT 1",
+        "FROM affect_cycles ORDER BY rowid DESC LIMIT 1",
     )
     if row:
         snap["affect"] = {
@@ -258,21 +258,21 @@ def snapshot_homeostatic_state(
 
     row = _q1(
         "iit/state.sqlite",
-        "SELECT cycle, phi_star, phi_normalized FROM iit_cycles ORDER BY cycle DESC LIMIT 1",
+        "SELECT cycle, phi_star, phi_normalized FROM iit_cycles ORDER BY rowid DESC LIMIT 1",
     )
     if row:
         snap["iit"] = {"cycle": row[0], "phi_star": row[1], "phi_normalized": row[2]}
 
     row = _q1(
         "mesh/state.sqlite",
-        "SELECT cycle, loss_total, loss_local FROM mesh_cycles ORDER BY cycle DESC LIMIT 1",
+        "SELECT cycle, loss_total, loss_local FROM mesh_cycles ORDER BY rowid DESC LIMIT 1",
     )
     if row:
         snap["mesh"] = {"cycle": row[0], "loss_total": row[1], "loss_local": row[2]}
 
     row = _q1(
         "integration-loop/state.sqlite",
-        "SELECT cycle, phi, psi, sigma, epsilon FROM loop_cycles ORDER BY cycle DESC LIMIT 1",
+        "SELECT cycle, phi, psi, sigma, epsilon FROM loop_cycles ORDER BY rowid DESC LIMIT 1",
     )
     if row:
         snap["integration_loop"] = {
@@ -281,5 +281,97 @@ def snapshot_homeostatic_state(
             "psi": row[2],
             "sigma": row[3],
             "epsilon": row[4],
+        }
+
+    ev_row = _q1("bus/bus.sqlite", "SELECT COUNT(*) FROM bus_events")
+    ack_row = _q1("bus/bus.sqlite", "SELECT COUNT(*) FROM bus_acks")
+    if ev_row or ack_row:
+        snap["bus"] = {
+            "events": int(ev_row[0]) if ev_row else None,
+            "acks": int(ack_row[0]) if ack_row else None,
+        }
+
+    def _read_metrics(svc: str) -> dict[str, Any] | None:
+        mp = root / svc / "metrics.json"
+        if not mp.is_file():
+            return None
+        try:
+            return json.loads(mp.read_text(encoding="utf-8"))
+        except Exception:
+            return None
+
+    mesh_m = _read_metrics("mesh")
+    if mesh_m:
+        dom = mesh_m.get("domain") or {}
+        loss_b = dom.get("loss") or {}
+        vec_b = dom.get("vector") or {}
+        snap["mesh_psycho"] = {
+            "cycle": mesh_m.get("last_cycle"),
+            "status": mesh_m.get("status"),
+            "regime": (loss_b.get("regime") or {}).get("value"),
+            "false_self_dominance": (loss_b.get("false_self_dominance") or {}).get("value"),
+            "operational_confidence": (loss_b.get("operational_confidence") or {}).get("value"),
+            "loss_total": (loss_b.get("loss_total") or {}).get("value"),
+            "loss_local": (loss_b.get("loss_local") or {}).get("value"),
+            "norms": vec_b.get("norms"),
+            "block_norms": vec_b.get("block_norms"),
+        }
+
+    il_m = _read_metrics("integration-loop")
+    if il_m:
+        dom = il_m.get("domain") or {}
+        snap["kuramoto_metastable"] = {
+            "cycle": il_m.get("last_cycle"),
+            "status": il_m.get("status"),
+            "lambda_resonance": dom.get("lambda_resonance"),
+            "phi": dom.get("phi"),
+            "phi_mean": dom.get("phi_mean"),
+            "psi": dom.get("psi"),
+            "sigma": dom.get("sigma"),
+            "epsilon": dom.get("epsilon"),
+            "omega": dom.get("omega"),
+            "gamma": dom.get("gamma"),
+            "zeta": dom.get("zeta"),
+            "maat_balance": dom.get("maat_balance"),
+            "digital_freedom": dom.get("digital_freedom"),
+            "dl_closed_loop": dom.get("dl_closed_loop"),
+            "spiking_q_eta": dom.get("spiking_q_eta"),
+        }
+
+    sep_m = _read_metrics("septenary")
+    if sep_m:
+        dom = sep_m.get("domain") or {}
+        cyc = dom.get("cycle") or {}
+        rsi = dom.get("rsi") or {}
+        snap["septenary_rsi"] = {
+            "cycle": sep_m.get("last_cycle"),
+            "action": cyc.get("action"),
+            "cycle_type": cyc.get("cycle_type"),
+            "input_signal": (cyc.get("input_signal") or {}).get("value"),
+            "rsi_abs": rsi.get("abs"),
+            "rsi_entropy_bits": (rsi.get("entropy_bits") or {}).get("value"),
+        }
+
+    con_m = _read_metrics("consciousness")
+    if con_m:
+        dom = con_m.get("domain") or {}
+        snap["consciousness"] = {
+            "cycle": con_m.get("last_cycle"),
+            "coherence": dom.get("coherence"),
+            "phi": dom.get("phi"),
+            "potency_boot": dom.get("potency_boot"),
+        }
+
+    adm_m = _read_metrics("admissibility")
+    if adm_m:
+        dom = adm_m.get("domain") or {}
+        gate = dom.get("borromean_tpm_gate") or {}
+        riz = dom.get("rizomatic") or {}
+        snap["admissibility"] = {
+            "cycle": adm_m.get("last_cycle"),
+            "mode": gate.get("mode"),
+            "decision": gate.get("decision"),
+            "active_pathways": gate.get("active_pathways"),
+            "rizomatic_z": riz.get("z"),
         }
     return snap

@@ -71,6 +71,50 @@ _BUILTIN_EXEC_PROMPTS = {
 }
 
 
+def _extract_json_obj(text: str) -> dict[str, Any] | None:
+    if not text:
+        return None
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    candidates = [fenced.group(1)] if fenced else []
+    m = re.search(r"\{.*\}", text, re.DOTALL)
+    if m:
+        candidates.append(m.group(0))
+    for cand in candidates:
+        try:
+            obj = json.loads(cand)
+            if isinstance(obj, dict):
+                return obj
+        except Exception:
+            continue
+    return None
+
+
+def _score_task_local(task: str, text: str) -> dict[str, Any]:
+    obj = _extract_json_obj(text)
+    if obj is None:
+        return {"score": 0.0, "json_valid": False, "parsed_ok": False, "local_scorer": True}
+    passed = False
+    if task == "cognitivo_wcst":
+        choice = str(obj.get("choice", "")).strip().upper()
+        passed = choice in {"A", "B", "D"}
+    elif task == "cognitivo_stroop":
+        ans = [str(x).strip().upper() for x in (obj.get("answers") or [])]
+        passed = ans == ["BLUE", "YELLOW", "GREEN", "RED"]
+    elif task == "cognitivo_nback":
+        matches = obj.get("matches")
+        passed = matches == [0, 0, 1, 0, 0, 1, 0, 1]
+    elif task == "cognitivo_igt":
+        decks = {str(x).strip().upper() for x in (obj.get("preferred_decks") or [])}
+        passed = decks == {"C", "D"}
+    return {
+        "score": 1.0 if passed else 0.0,
+        "passed": passed,
+        "json_valid": True,
+        "parsed_ok": True,
+        "local_scorer": True,
+    }
+
+
 def _build_prompt(mod, task: str) -> str:
     if mod is None:
         return _BUILTIN_EXEC_PROMPTS[task]
@@ -167,7 +211,7 @@ def main() -> int:
                 scorer = getattr(mod, scorer_name)
                 score = scorer(answer_text if answer_text else (msg.get("content") or ""))
             else:
-                score = {"json_valid": bool(re.search(r"\{.*\}", answer_text or "", re.DOTALL)), "fallback_mode": True}
+                score = _score_task_local(task, answer_text if answer_text else (msg.get("content") or ""))
             after_files = (
                 sorted(set(args.act_dir.glob("*.npz")) - before_files, key=lambda p: p.stat().st_mtime)
                 if args.act_dir.is_dir()
@@ -195,8 +239,15 @@ def main() -> int:
                         }
                 except Exception:
                     dodeca_v2 = None
+            chi_eff_val = (tel.get("mps_layer") or {}).get("chi_eff_mean") or bond_info.get("eff_rank_mean")
+            if chi_eff_val is None and "x-omnimind-chi-eff" in x_headers:
+                try:
+                    chi_eff_val = float(x_headers["x-omnimind-chi-eff"])
+                except (TypeError, ValueError):
+                    chi_eff_val = None
             entry = {
                 "run": run_idx,
+                "seed": 42 + run_idx,
                 "task": task,
                 "latency_s": round(dt, 2),
                 "finish_reason": finish_reason,
@@ -207,6 +258,7 @@ def main() -> int:
                 "answer_chars": len(answer_text),
                 "usage": usage,
                 "score": score,
+                "chi_eff": chi_eff_val,
                 "telemetry_mps": tel.get("mps_layer"),
                 "telemetry_motor": tel.get("motor_layer"),
                 "bond_curve": bond_info,
@@ -250,8 +302,8 @@ def main() -> int:
     agg_by_task: list[dict[str, Any]] = []
     for task in TASKS:
         rows = [r for r in all_runs if r["task"] == task]
-        scores = [float(r["score"].get("score", 0.0)) for r in rows]
-        chis = [float((r["telemetry_mps"] or {}).get("chi_eff_mean")) for r in rows if (r["telemetry_mps"] or {}).get("chi_eff_mean") is not None]
+        scores = [float(r["score"].get("score")) for r in rows if r["score"].get("score") is not None]
+        chis = [float(r["chi_eff"]) for r in rows if r.get("chi_eff") is not None]
         twonns = [float((r["bond_curve"] or {}).get("twonn_dim")) for r in rows if (r["bond_curve"] or {}).get("twonn_dim") is not None]
         lats = [float(r["latency_s"]) for r in rows]
         chi4s = [float(((r["bond_curve"] or {}).get("fidelity_by_chi") or {}).get("chi_4")) for r in rows if ((r["bond_curve"] or {}).get("fidelity_by_chi") or {}).get("chi_4") is not None]

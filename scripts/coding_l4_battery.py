@@ -280,8 +280,15 @@ def main() -> int:
         elif isinstance(snap_post.get("mps"), dict):
             bond_info = snap_post["mps"]
 
+        chi_eff_val = (tel.get("mps_layer") or {}).get("chi_eff_mean") or bond_info.get("eff_rank_mean")
+        if chi_eff_val is None and "x-omnimind-chi-eff" in e_headers:
+            try:
+                chi_eff_val = float(e_headers["x-omnimind-chi-eff"])
+            except (TypeError, ValueError):
+                chi_eff_val = None
         row = {
             "case_id": c["id"],
+            "seed": 1042 + idx,
             "opaque_name": opaque_name,
             "class": c["class"],
             "analyst_latency_s": round(a_dt, 2),
@@ -300,7 +307,7 @@ def main() -> int:
             "exec_truncated": e_trunc,
             "fix_correct": fix_ok,
             "fix_detail": fix_msg,
-            "chi_eff": (tel.get("mps_layer") or {}).get("chi_eff_mean"),
+            "chi_eff": chi_eff_val,
             "twonn_dim": bond_info.get("twonn_dim"),
         }
         results.append(row)
@@ -318,10 +325,19 @@ def main() -> int:
     (snap_dir / "cases_snapshot.json").write_text(json.dumps(snaps, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
     recalls = [r["recall"] for r in results if r["recall"] is not None]
     precs = [r["precision"] for r in results]
+    bug_rows = [r for r in results if r["recall"] is not None]
+    tp_tot = sum(int(r["tp"]) for r in bug_rows)
+    fp_tot = sum(int(r["fp"]) for r in bug_rows)
+    fn_tot = sum(int(r["fn"]) for r in bug_rows)
     fix_rate = round(sum(1 for r in results if r["fix_correct"]) / len(results) * 100.0, 1)
     summary = {
         "model_id": args.model_id,
         "cases": len(results),
+        "tp_total": tp_tot,
+        "fp_total": fp_tot,
+        "fn_total": fn_tot,
+        "recall_bugs_only": round(tp_tot / (tp_tot + fn_tot), 4) if (tp_tot + fn_tot) else None,
+        "precision_bugs_only": round(tp_tot / (tp_tot + fp_tot), 4) if (tp_tot + fp_tot) else None,
         "recall_mean": round(float(np.mean(recalls)), 3) if recalls else None,
         "precision_mean": round(float(np.mean(precs)), 3) if precs else None,
         "fix_pass_pct": fix_rate,

@@ -191,8 +191,16 @@ def main() -> int:
                 except Exception:
                     dodeca_v2 = None
 
+            chi_eff_val = (tel.get("mps_layer") or {}).get("chi_eff_mean") or bond_info.get("eff_rank_mean")
+            if chi_eff_val is None and "x-omnimind-chi-eff" in x_headers:
+                try:
+                    chi_eff_val = float(x_headers["x-omnimind-chi-eff"])
+                except (TypeError, ValueError):
+                    chi_eff_val = None
             row = {
                 "run": run_idx,
+                "seed": 42 + run_idx,
+                "max_tokens": args.max_tokens,
                 "position": pos,
                 "condition": cond,
                 "prompt_idx": prompt_idx,
@@ -200,8 +208,11 @@ def main() -> int:
                 "latency_s": round(dt, 2),
                 "finish_reason": finish_reason,
                 "truncated": truncated,
+                "has_thinking": bool(thinking),
+                "unclosed_think": unclosed_think,
                 "thinking_chars": len(thinking),
                 "answer_chars": len(answer_text),
+                "chi_eff": chi_eff_val,
                 "telemetry_mps": tel.get("mps_layer"),
                 "bond_curve": bond_info,
                 "dodecatiad_v2": dodeca_v2,
@@ -230,8 +241,9 @@ def main() -> int:
     agg: list[dict[str, Any]] = []
     for cond in cond_keys:
         rows = [r for r in all_rows if r["condition"] == cond]
-        chis = [float((r["telemetry_mps"] or {}).get("chi_eff_mean")) for r in rows if (r["telemetry_mps"] or {}).get("chi_eff_mean") is not None]
+        chis = [float(r["chi_eff"]) for r in rows if r.get("chi_eff") is not None]
         twonns = [float((r["bond_curve"] or {}).get("twonn_dim")) for r in rows if (r["bond_curve"] or {}).get("twonn_dim") is not None]
+        chi4s = [float(((r["bond_curve"] or {}).get("fidelity_by_chi") or {}).get("chi_4")) for r in rows if ((r["bond_curve"] or {}).get("fidelity_by_chi") or {}).get("chi_4") is not None]
         ans_lens = [r["answer_chars"] for r in rows]
         agg.append({
             "condition": cond,
@@ -240,6 +252,7 @@ def main() -> int:
             "chi_eff_std": round(float(np.std(chis)), 4) if chis else None,
             "twonn_mean": round(float(np.mean(twonns)), 4) if twonns else None,
             "twonn_std": round(float(np.std(twonns)), 4) if twonns else None,
+            "chi4_fidelity_mean": round(float(np.mean(chi4s)), 6) if chi4s else None,
             "answer_chars_mean": round(float(np.mean(ans_lens)), 1) if ans_lens else 0.0,
             "truncated_count": sum(1 for r in rows if r["truncated"]),
             "thinking_count": sum(1 for r in rows if r["thinking_chars"] > 0),
