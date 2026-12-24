@@ -180,8 +180,10 @@ def _enforce_retention(
     max_bytes: int,
     keep_min: int,
     keep_max: int,
+    reserve_bytes: int = 0,
 ) -> list[str]:
-    """Keep the newest keep_min..keep_max verified tar.gz backups under max_bytes."""
+    """Keep the newest keep_min..keep_max verified tar.gz backups under max_bytes - reserve_bytes."""
+    effective_max = max(0, int(max_bytes) - int(reserve_bytes))
     tree = list(api.list_repo_tree(repo_id=repo_id, repo_type="dataset", path_in_repo="backups", recursive=False))
     entries: list[dict[str, Any]] = []
     manifest_paths: set[str] = set()
@@ -210,7 +212,7 @@ def _enforce_retention(
         if idx < keep_min:
             kept.append(entry)
             total_bytes += entry["size"]
-        elif idx < keep_max and (total_bytes + entry["size"]) <= max_bytes:
+        elif idx < keep_max and (total_bytes + entry["size"]) <= effective_max:
             kept.append(entry)
             total_bytes += entry["size"]
         else:
@@ -282,6 +284,16 @@ def run_backup(args: argparse.Namespace) -> dict[str, Any]:
         manifest_path = tmp_path / f"{stem}.manifest.json"
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+        # Prune before upload so existing + new tar stays under max_bytes during commit
+        _enforce_retention(
+            api,
+            repo_id=repo_id,
+            max_bytes=args.max_bytes,
+            keep_min=max(1, args.keep_min - 1),
+            keep_max=max(1, args.keep_max - 1),
+            reserve_bytes=tar_bytes,
+        )
+
         api.upload_file(
             path_or_fileobj=str(tar_path),
             path_in_repo=f"backups/{tar_path.name}",
@@ -289,6 +301,16 @@ def run_backup(args: argparse.Namespace) -> dict[str, Any]:
             repo_type="dataset",
             commit_message=f"backup: {stem} ({tar_bytes} bytes)",
         )
+        # Prune before upload so existing + new tar stays under max_bytes during commit
+        _enforce_retention(
+            api,
+            repo_id=repo_id,
+            max_bytes=args.max_bytes,
+            keep_min=max(1, args.keep_min - 1),
+            keep_max=max(1, args.keep_max - 1),
+            reserve_bytes=tar_bytes,
+        )
+
         api.upload_file(
             path_or_fileobj=str(manifest_path),
             path_in_repo=f"backups/{manifest_path.name}",

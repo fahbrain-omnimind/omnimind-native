@@ -15,6 +15,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 AUDITS_V3 = ROOT / "docs" / "reports_runtime" / "audits_20261221_22"
 L4_DIRS = sorted((ROOT / "data" / "audits").glob("l4_*"))
+L4_V2_DIRS = sorted((ROOT / "data" / "audits").glob("l4_*_v2"))
 OUT_DIR = ROOT / "data" / "audits" / "release_pack_20261224"
 
 
@@ -162,6 +163,64 @@ def export_l4_batteries() -> tuple[list[dict[str, Any]], list[dict[str, Any]], l
     return diva_rows, diag_rows, coding_rows
 
 
+def export_l4_v2_homeostasis_mesh() -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for l4_dir in L4_V2_DIRS:
+        for kind, pat in [("diva", "diva_mps_*.json"), ("diag", "diag_mps_*.json")]:
+            for path in sorted(l4_dir.glob(pat)):
+                data = json.loads(path.read_text(encoding="utf-8"))
+                model_id = data.get("model_id")
+                for r in data.get("results", []):
+                    pre = r.get("homeostasis_pre") or {}
+                    post = r.get("homeostasis_post") or {}
+                    mp_pre = pre.get("mesh_psycho") or {}
+                    mp_post = post.get("mesh_psycho") or {}
+                    km_pre = pre.get("kuramoto_metastable") or {}
+                    km_post = post.get("kuramoto_metastable") or {}
+                    sep_post = post.get("septenary_rsi") or {}
+                    aff_pre = pre.get("affect") or {}
+                    aff_post = post.get("affect") or {}
+                    iit_post = post.get("iit") or {}
+                    bus_pre = pre.get("bus") or {}
+                    bus_post = post.get("bus") or {}
+                    lam_post = km_post.get("lambda_resonance")
+                    lam_val = lam_post.get("value") if isinstance(lam_post, dict) else lam_post
+                    phi_post = km_post.get("phi")
+                    phi_val = phi_post.get("value") if isinstance(phi_post, dict) else phi_post
+                    rows.append(
+                        {
+                            "battery": kind,
+                            "model_id": model_id,
+                            "run": r.get("run"),
+                            "seed": r.get("seed"),
+                            "item": r.get("condition") or r.get("task"),
+                            "chi_eff": r.get("chi_eff"),
+                            "twonn_dim": (r.get("bond_curve") or {}).get("twonn_dim"),
+                            "chi4_fidelity": ((r.get("bond_curve") or {}).get("fidelity_by_chi") or {}).get("chi_4"),
+                            "score": (r.get("score") or {}).get("score") if isinstance(r.get("score"), dict) else None,
+                            "mesh_cycle_pre": mp_pre.get("cycle"),
+                            "mesh_cycle_post": mp_post.get("cycle"),
+                            "false_self_pre": mp_pre.get("false_self_dominance"),
+                            "false_self_post": mp_post.get("false_self_dominance"),
+                            "mesh_loss_post": mp_post.get("loss_total"),
+                            "kuramoto_lambda_post": lam_val,
+                            "loop_phi_post": phi_val,
+                            "septenary_action_post": sep_post.get("action"),
+                            "rsi_entropy_post": sep_post.get("rsi_entropy_bits"),
+                            "affect_manifest_pre": aff_pre.get("dominant_panksepp"),
+                            "affect_latent_pre": aff_pre.get("latent_panksepp"),
+                            "affect_z_pre": aff_pre.get("latent_z_max"),
+                            "affect_manifest_post": aff_post.get("dominant_panksepp"),
+                            "affect_latent_post": aff_post.get("latent_panksepp"),
+                            "affect_z_post": aff_post.get("latent_z_max"),
+                            "iit_phi_star_post": iit_post.get("phi_star"),
+                            "bus_events_pre": bus_pre.get("events"),
+                            "bus_events_post": bus_post.get("events"),
+                        }
+                    )
+    return rows
+
+
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     diva_rows, diag_rows, coding_rows = export_l4_batteries()
@@ -172,6 +231,7 @@ def main() -> int:
         "l4_diva_summary.parquet": diva_rows,
         "l4_diag_summary.parquet": diag_rows,
         "l4_coding_summary.parquet": coding_rows,
+        "l4_v2_homeostasis_mesh.parquet": export_l4_v2_homeostasis_mesh(),
     }
     manifest: dict[str, Any] = {"files": {}}
     for fname, rows in datasets.items():

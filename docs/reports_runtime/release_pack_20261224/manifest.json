@@ -67,7 +67,7 @@
       "sha256": "5dfac33e9eac0ed878261b245c08012d625ac12d184d927f7e598d937df92abc"
     },
     "l4_diva_summary.parquet": {
-      "rows": 15,
+      "rows": 25,
       "columns": [
         "source_file",
         "model_id",
@@ -80,13 +80,14 @@
         "twonn_std",
         "answer_chars_mean",
         "truncated_count",
-        "thinking_count"
+        "thinking_count",
+        "chi4_fidelity_mean"
       ],
-      "bytes": 8154,
-      "sha256": "e6ee324eddc7461a9f8d624b7d6de522565db9eeb6de647475e5f47525470ee8"
+      "bytes": 9566,
+      "sha256": "028383ace7cd0c7b8aee859dc45f7cbec06d2709f542d5b837ccc36b52502469"
     },
     "l4_diag_summary.parquet": {
-      "rows": 12,
+      "rows": 20,
       "columns": [
         "source_file",
         "model_id",
@@ -104,11 +105,11 @@
         "truncated_count",
         "thinking_count"
       ],
-      "bytes": 9948,
-      "sha256": "667ea307e239d9caa2543b75e5cf7ce5a0fb2596335c90f896e5fede2a949c9d"
+      "bytes": 10584,
+      "sha256": "b084e097c03d02fe20d54050c7dac61bccec5a0ca50f08fef568c7a377c470ec"
     },
     "l4_coding_summary.parquet": {
-      "rows": 3,
+      "rows": 5,
       "columns": [
         "source_file",
         "timestamp_utc",
@@ -117,10 +118,49 @@
         "recall_mean",
         "precision_mean",
         "fix_pass_pct",
-        "truncated_count"
+        "truncated_count",
+        "tp_total",
+        "fp_total",
+        "fn_total",
+        "recall_bugs_only",
+        "precision_bugs_only"
       ],
-      "bytes": 5749,
-      "sha256": "deb0bf79ee29a638cce2930c8220167e56e1e63bc6294efb27d644c15c44afe9"
+      "bytes": 8790,
+      "sha256": "0b31cc0a9a83ee85081dda429f39b1942bb50348ba50d15db4aa141d646b45dd"
+    },
+    "l4_v2_homeostasis_mesh.parquet": {
+      "rows": 54,
+      "columns": [
+        "battery",
+        "model_id",
+        "run",
+        "seed",
+        "item",
+        "chi_eff",
+        "twonn_dim",
+        "chi4_fidelity",
+        "score",
+        "mesh_cycle_pre",
+        "mesh_cycle_post",
+        "false_self_pre",
+        "false_self_post",
+        "mesh_loss_post",
+        "kuramoto_lambda_post",
+        "loop_phi_post",
+        "septenary_action_post",
+        "rsi_entropy_post",
+        "affect_manifest_pre",
+        "affect_latent_pre",
+        "affect_z_pre",
+        "affect_manifest_post",
+        "affect_latent_post",
+        "affect_z_post",
+        "iit_phi_star_post",
+        "bus_events_pre",
+        "bus_events_post"
+      ],
+      "bytes": 23075,
+      "sha256": "cd45a1541f6160eeadc42bfb4e9245037977766712473e27e775d0b89e8ccc4a"
     }
   }
 }
