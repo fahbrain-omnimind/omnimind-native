@@ -754,6 +754,24 @@ pub fn init_service_db(path: &Path, domain_schema_sql: &str) -> Result<Connectio
     Ok(conn)
 }
 
+/// Returns the highest persisted cycle number (`service_state.last_cycle` or
+/// `MAX(service_metrics.cycle)`) so restarts continue monotonically instead of resetting to 1.
+pub fn resume_base_cycle(conn: &Connection) -> u64 {
+    let from_state = state_get(conn, "last_cycle")
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+    let from_metrics: u64 = conn
+        .query_row(
+            "SELECT COALESCE(MAX(cycle), 0) FROM service_metrics",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .ok()
+        .and_then(|v| u64::try_from(v).ok())
+        .unwrap_or(0);
+    from_state.max(from_metrics)
+}
+
 /// Persiste os contadores de ciclo e rastreio do barramento em `service_state`.
 pub fn record_cycle_state(
     conn: &Connection,
@@ -1443,6 +1461,7 @@ pub fn run_specialist_loop<R: SpecialistRuntime>(
     let metrics_path = state_dir.join("metrics.json");
 
     let conn = init_service_db(&db_path, R::SCHEMA_SQL)?;
+    let base_cycle = resume_base_cycle(&conn);
     let (mut state, mut lake) = rt.init_state(&conn, cfg)?;
     let journal = journal_mode(&conn).unwrap_or_else(|| "unknown".into());
 
@@ -1500,7 +1519,7 @@ pub fn run_specialist_loop<R: SpecialistRuntime>(
         0,
         0,
         0,
-        0,
+        base_cycle,
         false,
         Some("starting: nenhum ciclo executado ainda"),
         rt.domain_doc(
@@ -1518,7 +1537,8 @@ pub fn run_specialist_loop<R: SpecialistRuntime>(
             st.stopped_by_signal = true;
             break;
         }
-        let outcome = match rt.run_cycle(cfg, &mut state, &run_id, (st.total + 1) as u32) {
+        let next_cycle = base_cycle.saturating_add(st.total + 1).min(u32::MAX as u64) as u32;
+        let outcome = match rt.run_cycle(cfg, &mut state, &run_id, next_cycle) {
             Ok(o) => o,
             Err(err) => {
                 if st.handle_cycle_err(R::SERVICE_NAME, &err, ticks, interval_ms) {
@@ -1863,5 +1883,23 @@ mod tests {
         // idempotente
         drop(conn);
         init_service_db(&path, "").expect("segunda abertura");
+    }
+
+    #[test]
+    fn resume_base_cycle_picks_max_of_state_and_metrics() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("state.sqlite");
+        let conn = init_service_db(&path, "").unwrap();
+        assert_eq!(resume_base_cycle(&conn), 0);
+
+        state_put(&conn, "last_cycle", "37212", 1.0).unwrap();
+        assert_eq!(resume_base_cycle(&conn), 37212);
+
+        conn.execute(
+            "INSERT INTO service_metrics (run_id, ts, cycle, key, value) VALUES ('r1', 2.0, 40100, 'k', 1.0)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(resume_base_cycle(&conn), 40100);
     }
 }
