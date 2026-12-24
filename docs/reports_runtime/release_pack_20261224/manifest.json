@@ -83,8 +83,8 @@
         "thinking_count",
         "chi4_fidelity_mean"
       ],
-      "bytes": 9566,
-      "sha256": "028383ace7cd0c7b8aee859dc45f7cbec06d2709f542d5b837ccc36b52502469"
+      "bytes": 9826,
+      "sha256": "219da10303450041da8ff608f6376ec8372ea1ce25b61bc72e6e2624b806066a"
     },
     "l4_diag_summary.parquet": {
       "rows": 20,
@@ -105,8 +105,8 @@
         "truncated_count",
         "thinking_count"
       ],
-      "bytes": 10584,
-      "sha256": "b084e097c03d02fe20d54050c7dac61bccec5a0ca50f08fef568c7a377c470ec"
+      "bytes": 10762,
+      "sha256": "c6667549d08cdcd640641c80aff496082b912f7d9d23974f4cc8996d7c5e6092"
     },
     "l4_coding_summary.parquet": {
       "rows": 5,
@@ -125,8 +125,8 @@
         "recall_bugs_only",
         "precision_bugs_only"
       ],
-      "bytes": 8790,
-      "sha256": "0b31cc0a9a83ee85081dda429f39b1942bb50348ba50d15db4aa141d646b45dd"
+      "bytes": 8778,
+      "sha256": "40681df45d59f686837e33c73346528fef26dc07078e288d838da155ed593347"
     },
     "l4_v2_homeostasis_mesh.parquet": {
       "rows": 54,

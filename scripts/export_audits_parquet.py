@@ -114,6 +114,23 @@ def export_two_net_v3_clean() -> list[dict[str, Any]]:
     return rows
 
 
+def _chi_eff_stats_for_group(results: list[dict[str, Any]], key: str, val: Any) -> tuple[float | None, float | None]:
+    vals = []
+    for r in results:
+        if r.get(key) != val:
+            continue
+        ce = r.get("chi_eff")
+        if ce is None:
+            ce = (r.get("bond_curve") or {}).get("eff_rank_mean")
+        if ce is not None:
+            vals.append(float(ce))
+    if not vals:
+        return None, None
+    mean = sum(vals) / len(vals)
+    var = sum((x - mean) ** 2 for x in vals) / len(vals)
+    return round(mean, 4), round(var ** 0.5, 4)
+
+
 def export_l4_batteries() -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     diva_rows: list[dict[str, Any]] = []
     diag_rows: list[dict[str, Any]] = []
@@ -122,44 +139,62 @@ def export_l4_batteries() -> tuple[list[dict[str, Any]], list[dict[str, Any]], l
     for l4_dir in L4_DIRS:
         for path in sorted(l4_dir.glob("diva_mps_*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
+            results = data.get("results") or []
             agg = data.get("aggregate") or []
             items = agg if isinstance(agg, list) else [{"condition": k, **v} for k, v in agg.items() if isinstance(v, dict)]
             for vals in items:
                 if not isinstance(vals, dict):
                     continue
-                diva_rows.append(
-                    {
-                        "source_file": path.name,
-                        "model_id": data.get("model_id"),
-                        "runs": data.get("runs"),
-                        **{k: v for k, v in vals.items() if isinstance(v, (int, float, str, bool, type(None)))},
-                    }
-                )
+                row = {
+                    "source_file": path.name,
+                    "model_id": data.get("model_id"),
+                    "runs": data.get("runs"),
+                    **{k: v for k, v in vals.items() if isinstance(v, (int, float, str, bool, type(None)))},
+                }
+                if row.get("chi_eff_mean") is None:
+                    cm, cs = _chi_eff_stats_for_group(results, "condition", row.get("condition"))
+                    row["chi_eff_mean"] = cm
+                    row["chi_eff_std"] = cs
+                diva_rows.append(row)
         for path in sorted(l4_dir.glob("diag_mps_*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
+            results = data.get("results") or []
             agg = data.get("aggregate") or []
             items = agg if isinstance(agg, list) else [{"condition": k, **v} for k, v in agg.items() if isinstance(v, dict)]
             for vals in items:
                 if not isinstance(vals, dict):
                     continue
-                diag_rows.append(
-                    {
-                        "source_file": path.name,
-                        "model_id": data.get("model_id"),
-                        "runs": data.get("runs"),
-                        **{k: v for k, v in vals.items() if isinstance(v, (int, float, str, bool, type(None)))},
-                    }
-                )
+                row = {
+                    "source_file": path.name,
+                    "model_id": data.get("model_id"),
+                    "runs": data.get("runs"),
+                    **{k: v for k, v in vals.items() if isinstance(v, (int, float, str, bool, type(None)))},
+                }
+                if row.get("chi_eff_mean") is None:
+                    cm, cs = _chi_eff_stats_for_group(results, "task", row.get("task"))
+                    row["chi_eff_mean"] = cm
+                    row["chi_eff_std"] = cs
+                diag_rows.append(row)
         for path in sorted(l4_dir.glob("coding_mps_*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
             summary = data.get("summary", {}) or {}
-            coding_rows.append(
-                {
-                    "source_file": path.name,
-                    "timestamp_utc": data.get("timestamp_utc"),
-                    **{k: v for k, v in summary.items() if isinstance(v, (int, float, str, bool, type(None)))},
-                }
-            )
+            results = data.get("results") or []
+            bug_rows = [r for r in results if r.get("recall") is not None]
+            tp_tot = sum(int(r.get("tp", 0)) for r in bug_rows)
+            fp_tot = sum(int(r.get("fp", 0)) for r in bug_rows)
+            fn_tot = sum(int(r.get("fn", 0)) for r in bug_rows)
+            row = {
+                "source_file": path.name,
+                "timestamp_utc": data.get("timestamp_utc"),
+                **{k: v for k, v in summary.items() if isinstance(v, (int, float, str, bool, type(None)))},
+            }
+            if row.get("tp_total") is None and bug_rows:
+                row["tp_total"] = tp_tot
+                row["fp_total"] = fp_tot
+                row["fn_total"] = fn_tot
+                row["recall_bugs_only"] = round(tp_tot / (tp_tot + fn_tot), 4) if (tp_tot + fn_tot) else None
+                row["precision_bugs_only"] = round(tp_tot / (tp_tot + fp_tot), 4) if (tp_tot + fp_tot) else None
+            coding_rows.append(row)
     return diva_rows, diag_rows, coding_rows
 
 
