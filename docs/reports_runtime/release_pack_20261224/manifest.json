@@ -67,7 +67,7 @@
       "sha256": "5dfac33e9eac0ed878261b245c08012d625ac12d184d927f7e598d937df92abc"
     },
     "l4_diva_summary.parquet": {
-      "rows": 25,
+      "rows": 30,
       "columns": [
         "source_file",
         "model_id",
@@ -83,11 +83,11 @@
         "thinking_count",
         "chi4_fidelity_mean"
       ],
-      "bytes": 9826,
-      "sha256": "219da10303450041da8ff608f6376ec8372ea1ce25b61bc72e6e2624b806066a"
+      "bytes": 10046,
+      "sha256": "a5dc05db07d2d7b2cc5cf45192fe57f57627e883359aae5b670d03bbf8042e3d"
     },
     "l4_diag_summary.parquet": {
-      "rows": 20,
+      "rows": 24,
       "columns": [
         "source_file",
         "model_id",
@@ -105,11 +105,11 @@
         "truncated_count",
         "thinking_count"
       ],
-      "bytes": 10762,
-      "sha256": "c6667549d08cdcd640641c80aff496082b912f7d9d23974f4cc8996d7c5e6092"
+      "bytes": 10952,
+      "sha256": "311ec16941f4e472b91d1733bbd318a8747d10a31703e5f7846265d4f1ba20a6"
     },
     "l4_coding_summary.parquet": {
-      "rows": 5,
+      "rows": 6,
       "columns": [
         "source_file",
         "timestamp_utc",
@@ -125,11 +125,11 @@
         "recall_bugs_only",
         "precision_bugs_only"
       ],
-      "bytes": 8778,
-      "sha256": "40681df45d59f686837e33c73346528fef26dc07078e288d838da155ed593347"
+      "bytes": 8850,
+      "sha256": "06df9daea902346fd54828c4dfdcb49fdb96e816f92d11f2b25eebbd91ffda4b"
     },
     "l4_v2_homeostasis_mesh.parquet": {
-      "rows": 54,
+      "rows": 81,
       "columns": [
         "battery",
         "model_id",
@@ -159,8 +159,8 @@
         "bus_events_pre",
         "bus_events_post"
       ],
-      "bytes": 23075,
-      "sha256": "cd45a1541f6160eeadc42bfb4e9245037977766712473e27e775d0b89e8ccc4a"
+      "bytes": 26522,
+      "sha256": "ceee13c3e9b938d085ade3099240980790c21e6e1475448c2402a04be53d7119"
     }
   }
 }
