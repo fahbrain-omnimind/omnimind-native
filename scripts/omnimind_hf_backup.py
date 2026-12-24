@@ -37,6 +37,8 @@ DEFAULT_REPO_NAME = "omnimind-native-runtime-backups"
 DEFAULT_REPO_ID = os.environ.get("OMNIMIND_HF_BACKUP_REPO", "")
 DEFAULT_RUN_ROOT = Path(os.environ.get("OMNIMIND_RUN_ROOT", "/content/omnimind-native/data/run"))
 DEFAULT_MONITOR_DIR = Path(os.environ.get("OMNIMIND_MONITOR_DIR", "/content/omnimind-native/data/monitor"))
+DEFAULT_AUDITS_DIR = Path(os.environ.get("OMNIMIND_AUDITS_DIR", "/content/omnimind-native/data/audits"))
+DEFAULT_REPORTS_DIR = Path(os.environ.get("OMNIMIND_REPORTS_DIR", "/content/omnimind-native/docs/reports_runtime"))
 DEFAULT_ALERT_PATH = Path(os.environ.get("OMNIMIND_BACKUP_ALERT_PATH", str(DEFAULT_RUN_ROOT / "backup_alert.json")))
 DEFAULT_STAGE_ROOT = Path(os.environ.get("OMNIMIND_HF_STAGE_ROOT", str(Path(tempfile.gettempdir()) / "omnimind" / "hf_backup_stage")))
 DEFAULT_MAX_BYTES = 10 * 1024 * 1024 * 1024  # 10 GiB
@@ -117,7 +119,34 @@ def _write_alert(alert_path: Path, payload: dict[str, Any]) -> None:
     os.replace(tmp, safe_alert)
 
 
-def _stage_tree(run_root: Path, monitor_dir: Path, stage_dir: Path, include_parquet: bool) -> dict[str, Any]:
+def _copy_tree_files(src_root: Path, dst_root: Path) -> int:
+    """Copy regular non-symlink files from src_root into dst_root."""
+    copied = 0
+    if not src_root.exists():
+        return 0
+    for root, _dirs, files in os.walk(src_root):
+        rel_root = Path(root).relative_to(src_root)
+        for fname in files:
+            if fname.endswith((".pid", ".tmp")):
+                continue
+            src = Path(root) / fname
+            if src.is_symlink() or not src.is_file():
+                continue
+            dst = dst_root / rel_root / fname
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            copied += 1
+    return copied
+
+
+def _stage_tree(
+    run_root: Path,
+    monitor_dir: Path,
+    stage_dir: Path,
+    include_parquet: bool,
+    audits_dir: Path | None = None,
+    reports_dir: Path | None = None,
+) -> dict[str, Any]:
     """Copy canonical runtime DBs, ledgers, metrics, and optional parquet into stage_dir."""
     sqlite_checks: dict[str, str] = {}
     copied_files = 0
@@ -169,6 +198,11 @@ def _stage_tree(run_root: Path, monitor_dir: Path, stage_dir: Path, include_parq
             except Exception as exc:
                 errors.append(f"sqlite backup failed for {src}: {exc}")
             copied_files += 1
+
+    if audits_dir is not None:
+        copied_files += _copy_tree_files(audits_dir, stage_dir / "audits")
+    if reports_dir is not None:
+        copied_files += _copy_tree_files(reports_dir, stage_dir / "reports_runtime")
 
     return {
         "copied_files": copied_files,
@@ -266,7 +300,14 @@ def run_backup(args: argparse.Namespace) -> dict[str, Any]:
         stage_dir = tmp_path / "payload"
         stage_dir.mkdir(parents=True, exist_ok=True)
 
-        stage_info = _stage_tree(args.run_root, args.monitor_dir, stage_dir, args.include_parquet)
+        stage_info = _stage_tree(
+            args.run_root,
+            args.monitor_dir,
+            stage_dir,
+            args.include_parquet,
+            audits_dir=args.audits_dir if args.include_audits else None,
+            reports_dir=args.reports_dir if args.include_reports else None,
+        )
         if stage_info["errors"]:
             raise RuntimeError("Staging verification errors: " + "; ".join(stage_info["errors"][:5]))
 
@@ -286,6 +327,8 @@ def run_backup(args: argparse.Namespace) -> dict[str, Any]:
             "run_root": str(args.run_root),
             "monitor_dir": str(args.monitor_dir),
             "include_parquet": bool(args.include_parquet),
+            "include_audits": bool(args.include_audits),
+            "include_reports": bool(args.include_reports),
             "tar_filename": tar_path.name,
             "tar_bytes": tar_bytes,
             "tar_sha256": tar_sha,
@@ -313,15 +356,6 @@ def run_backup(args: argparse.Namespace) -> dict[str, Any]:
             repo_id=repo_id,
             repo_type="dataset",
             commit_message=f"backup: {stem} ({tar_bytes} bytes)",
-        )
-        # Prune before upload so existing + new tar stays under max_bytes during commit
-        _enforce_retention(
-            api,
-            repo_id=repo_id,
-            max_bytes=args.max_bytes,
-            keep_min=max(1, args.keep_min - 1),
-            keep_max=max(1, args.keep_max - 1),
-            reserve_bytes=tar_bytes,
         )
 
         api.upload_file(
@@ -475,13 +509,17 @@ def main() -> int:
     parser.add_argument("--repo-id", default=DEFAULT_REPO_ID)
     parser.add_argument("--run-root", type=Path, default=DEFAULT_RUN_ROOT)
     parser.add_argument("--monitor-dir", type=Path, default=DEFAULT_MONITOR_DIR)
+    parser.add_argument("--audits-dir", type=Path, default=DEFAULT_AUDITS_DIR)
+    parser.add_argument("--reports-dir", type=Path, default=DEFAULT_REPORTS_DIR)
     parser.add_argument("--alert-path", type=Path, default=DEFAULT_ALERT_PATH)
     parser.add_argument("--stage-root", type=Path, default=DEFAULT_STAGE_ROOT)
     parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES)
     parser.add_argument("--keep-min", type=int, default=DEFAULT_KEEP_MIN)
     parser.add_argument("--keep-max", type=int, default=DEFAULT_KEEP_MAX)
     parser.add_argument("--no-parquet", dest="include_parquet", action="store_false", help="Exclude parquet lakes from tar.gz")
-    parser.set_defaults(include_parquet=True)
+    parser.add_argument("--no-audits", dest="include_audits", action="store_false", help="Exclude data/audits from tar.gz")
+    parser.add_argument("--no-reports", dest="include_reports", action="store_false", help="Exclude docs/reports_runtime from tar.gz")
+    parser.set_defaults(include_parquet=True, include_audits=True, include_reports=True)
     parser.add_argument("--dry-run", action="store_true", help="Verify backup SHA-256 without modifying local files")
     parser.add_argument("--force", action="store_true", help="Allow --restore even when daemons are running")
     parser.add_argument("--interval-seconds", type=int, default=1800)
@@ -497,6 +535,8 @@ def main() -> int:
 
     args.run_root = _safe_cli_path(args.run_root)
     args.monitor_dir = _safe_cli_path(args.monitor_dir)
+    args.audits_dir = _safe_cli_path(args.audits_dir)
+    args.reports_dir = _safe_cli_path(args.reports_dir)
     args.alert_path = _safe_cli_path(args.alert_path)
     args.stage_root = _safe_cli_path(args.stage_root)
 
