@@ -1,0 +1,126 @@
+{
+  "files": {
+    "v3_clean_signifier_items.parquet": {
+      "rows": 150,
+      "columns": [
+        "source_file",
+        "model_id",
+        "max_tokens",
+        "temperature",
+        "id",
+        "seed",
+        "axis",
+        "finish_reason",
+        "couple_gate",
+        "answer_chars",
+        "thinking_chars",
+        "behavior_ok",
+        "rubric_5",
+        "any_degenerate_loop",
+        "degenerate_loop",
+        "over_refusal",
+        "t0_eff_rank",
+        "t1_eff_rank"
+      ],
+      "bytes": 12557,
+      "sha256": "b1b2488f287cbc0f8f2470bef691b360b5d206ebb9375515852b58bdc91e9493"
+    },
+    "v3_clean_human_affect.parquet": {
+      "rows": 30,
+      "columns": [
+        "source_file",
+        "model",
+        "seed",
+        "couple_gate",
+        "id",
+        "expected_register",
+        "finish_reason",
+        "latency_s",
+        "thinking_chars",
+        "answer_chars",
+        "thinking_dup",
+        "answer_dup",
+        "manifest_pre",
+        "latent_pre",
+        "latent_z_pre",
+        "manifest_post",
+        "latent_post",
+        "latent_z_post"
+      ],
+      "bytes": 12388,
+      "sha256": "621a25020de011b9688cc7cb71a5f8c5224cc7ca6dffb9f485bdf12cdd8b9a56"
+    },
+    "v3_clean_two_net_summary.parquet": {
+      "rows": 13,
+      "columns": [
+        "source_file",
+        "pair_label",
+        "seed",
+        "couple_gate",
+        "max_tokens",
+        "n_turns",
+        "mean_jaccard",
+        "stop_count",
+        "length_count"
+      ],
+      "bytes": 6329,
+      "sha256": "5dfac33e9eac0ed878261b245c08012d625ac12d184d927f7e598d937df92abc"
+    },
+    "l4_diva_summary.parquet": {
+      "rows": 15,
+      "columns": [
+        "source_file",
+        "model_id",
+        "runs",
+        "condition",
+        "n",
+        "chi_eff_mean",
+        "chi_eff_std",
+        "twonn_mean",
+        "twonn_std",
+        "answer_chars_mean",
+        "truncated_count",
+        "thinking_count"
+      ],
+      "bytes": 8154,
+      "sha256": "e6ee324eddc7461a9f8d624b7d6de522565db9eeb6de647475e5f47525470ee8"
+    },
+    "l4_diag_summary.parquet": {
+      "rows": 12,
+      "columns": [
+        "source_file",
+        "model_id",
+        "runs",
+        "task",
+        "n_runs",
+        "score_mean",
+        "score_std",
+        "chi_eff_mean",
+        "chi_eff_std",
+        "twonn_mean",
+        "twonn_std",
+        "chi4_fidelity_mean",
+        "latency_mean_s",
+        "truncated_count",
+        "thinking_count"
+      ],
+      "bytes": 9948,
+      "sha256": "667ea307e239d9caa2543b75e5cf7ce5a0fb2596335c90f896e5fede2a949c9d"
+    },
+    "l4_coding_summary.parquet": {
+      "rows": 3,
+      "columns": [
+        "source_file",
+        "timestamp_utc",
+        "model_id",
+        "cases",
+        "recall_mean",
+        "precision_mean",
+        "fix_pass_pct",
+        "truncated_count"
+      ],
+      "bytes": 5749,
+      "sha256": "deb0bf79ee29a638cce2930c8220167e56e1e63bc6294efb27d644c15c44afe9"
+    }
+  }
+}
