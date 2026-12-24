@@ -849,19 +849,21 @@ mod tests {
     fn gpu_cache_avoids_repeated_invocations() {
         let dir = tempfile::tempdir().unwrap();
         let counter = dir.path().join("calls");
+        let fake_tmp = dir.path().join("nvidia-smi.tmp");
         let fake = dir.path().join("nvidia-smi");
         std::fs::write(
-            &fake,
+            &fake_tmp,
             format!("#!/bin/sh\necho x >> {}\nprintf '10, 100, 200, 40\\n'\n", counter.display()),
         )
         .unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+            std::fs::set_permissions(&fake_tmp, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
+        std::fs::rename(&fake_tmp, &fake).unwrap();
         let first = read_gpu_cached(&fake);
-        assert!(first.0.is_some());
+        assert!(first.0.is_some(), "unexpected gpu read error: {:?}", first.1);
         let second = read_gpu_cached(&fake);
         assert_eq!(first, second, "cache devolve a mesma amostra");
         assert_eq!(
