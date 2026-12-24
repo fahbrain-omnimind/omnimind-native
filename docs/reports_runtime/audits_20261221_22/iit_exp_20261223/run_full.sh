@@ -14,7 +14,7 @@ run() {
   rc=$?
   end=$(date +%s.%N)
   wall=$(echo "$end - $start" | bc)
-  if [ -s "/tmp/bench_${tag}.json" ]; then
+  if [[ -s "/tmp/bench_${tag}.json" ]]; then
     python3 - "$tag" "$w" "$rc" "$wall" "/tmp/bench_${tag}.json" "/tmp/part_${tag}.json" >> "$OUT" <<'PY'
 import json,sys,os
 tag,w,rc,wall,path,part=sys.argv[1:]
@@ -25,8 +25,8 @@ print(json.dumps(d,default=str))
 PY
   else
     printf '{"tag":"%s","workers":%s,"rc":%s,"wall_s":%s,"timeout_hit":%s,"partial":%s}\n' \
-      "$tag" "$w" "$rc" "$wall" "$( [ "$rc" = 124 ] && echo true || echo false )" \
-      "$( [ -f "/tmp/part_${tag}.json" ] && cat "/tmp/part_${tag}.json" || echo null )" >> "$OUT"
+      "$tag" "$w" "$rc" "$wall" "$( [[ "$rc" == "124" ]] && echo true || echo false )" \
+      "$( [[ -f "/tmp/part_${tag}.json" ]] && cat "/tmp/part_${tag}.json" || echo null )" >> "$OUT"
   fi
   echo "finished $tag rc=$rc wall=${wall}s"
 }

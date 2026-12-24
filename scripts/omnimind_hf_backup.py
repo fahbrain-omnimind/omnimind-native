@@ -38,7 +38,7 @@ DEFAULT_REPO_ID = os.environ.get("OMNIMIND_HF_BACKUP_REPO", "")
 DEFAULT_RUN_ROOT = Path(os.environ.get("OMNIMIND_RUN_ROOT", "/content/omnimind-native/data/run"))
 DEFAULT_MONITOR_DIR = Path(os.environ.get("OMNIMIND_MONITOR_DIR", "/content/omnimind-native/data/monitor"))
 DEFAULT_ALERT_PATH = Path(os.environ.get("OMNIMIND_BACKUP_ALERT_PATH", str(DEFAULT_RUN_ROOT / "backup_alert.json")))
-DEFAULT_STAGE_ROOT = Path(os.environ.get("OMNIMIND_HF_STAGE_ROOT", "/tmp/omnimind/hf_backup_stage"))
+DEFAULT_STAGE_ROOT = Path(os.environ.get("OMNIMIND_HF_STAGE_ROOT", str(Path(tempfile.gettempdir()) / "omnimind" / "hf_backup_stage")))
 DEFAULT_MAX_BYTES = 10 * 1024 * 1024 * 1024  # 10 GiB
 DEFAULT_KEEP_MIN = 2
 DEFAULT_KEEP_MAX = 3
@@ -96,12 +96,25 @@ def _sqlite_online_copy(src: Path, dst: Path) -> tuple[bool, str]:
         src_con.close()
 
 
+def _safe_cli_path(raw: Path) -> Path:
+    resolved = Path(os.path.realpath(str(raw)))
+    allowed = [
+        Path(os.path.realpath("/content/omnimind-native")),
+        Path(os.path.realpath(tempfile.gettempdir())),
+        Path(os.path.realpath(os.getcwd())),
+    ]
+    if not any(resolved == root or resolved.is_relative_to(root) for root in allowed):
+        raise ValueError(f"Refusing CLI path outside allowed roots: {resolved}")
+    return resolved
+
+
 def _write_alert(alert_path: Path, payload: dict[str, Any]) -> None:
-    alert_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = alert_path.with_suffix(".json.tmp")
+    safe_alert = _safe_cli_path(alert_path)
+    safe_alert.parent.mkdir(parents=True, exist_ok=True)
+    tmp = safe_alert.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.chmod(tmp, 0o600)
-    os.replace(tmp, alert_path)
+    os.replace(tmp, safe_alert)
 
 
 def _stage_tree(run_root: Path, monitor_dir: Path, stage_dir: Path, include_parquet: bool) -> dict[str, Any]:
@@ -482,15 +495,22 @@ def main() -> int:
 
     args = parser.parse_args()
 
+    args.run_root = _safe_cli_path(args.run_root)
+    args.monitor_dir = _safe_cli_path(args.monitor_dir)
+    args.alert_path = _safe_cli_path(args.alert_path)
+    args.stage_root = _safe_cli_path(args.stage_root)
+
     if args.list:
         print(json.dumps({"repo_id": args.repo_id, "backups": list_backups(args)}, indent=2))
         return 0
     if args.restore:
-        print(json.dumps(run_restore(args), indent=2))
-        return 0
+        res = run_restore(args)
+        print(json.dumps(res, indent=2))
+        return 0 if res.get("ok", True) else 1
     if args.backup:
-        print(json.dumps(run_backup(args), indent=2))
-        return 0
+        res = run_backup(args)
+        print(json.dumps(res, indent=2))
+        return 0 if res.get("ok", True) else 1
     if args.loop:
         while True:
             try:
@@ -499,7 +519,8 @@ def main() -> int:
             except Exception as exc:
                 print(json.dumps({"ok": False, "error": str(exc), "at": _utc_iso()}), file=sys.stderr, flush=True)
             time.sleep(max(60, args.interval_seconds))
-    return 0
+        return 0
+    return 2
 
 
 if __name__ == "__main__":

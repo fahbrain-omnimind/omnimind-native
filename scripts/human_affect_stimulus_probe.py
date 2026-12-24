@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -88,8 +89,21 @@ def _safe_out_path(raw: str) -> Path:
     return candidate
 
 
+def _safe_run_root(raw: Path) -> Path:
+    resolved = Path(os.path.realpath(str(raw)))
+    allowed = [
+        Path(os.path.realpath("/content/omnimind-native/data")),
+        Path(os.path.realpath(os.path.join(tempfile.gettempdir(), "omnimind"))),
+        Path(os.path.realpath(os.getcwd())),
+    ]
+    if not any(resolved == root or resolved.is_relative_to(root) for root in allowed):
+        raise ValueError(f"Refusing run_root outside allowed directories: {resolved}")
+    return resolved
+
+
 def _read_affect_detail(run_root: Path) -> tuple[list[dict], list[dict]]:
-    metrics_path = run_root / "affect" / "metrics.json"
+    safe_root = _safe_run_root(run_root)
+    metrics_path = safe_root / "affect" / "metrics.json"
     if not metrics_path.is_file():
         return [], []
     try:

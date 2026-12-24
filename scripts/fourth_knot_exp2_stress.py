@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import math
 import json
 import math
 import os
@@ -351,7 +352,7 @@ def paired_permutation_pvalue(
     """Two-sided paired sign-flip permutation p-value (robust to ties and zero variance)."""
     diffs = [xi - yi for xi, yi in zip(x, y)]
     obs = abs(statistics.mean(diffs))
-    if obs == 0.0:
+    if math.isclose(obs, 0.0, rel_tol=1e-9, abs_tol=1e-9):
         return 1.0
     rng = random.Random(seed)
     n = len(diffs)

@@ -77,10 +77,10 @@ class TestLabelInvariance(unittest.TestCase):
         old = lambda regime, feat: ("ajuda", "ajuda") if (regime == "F3" and feat["resonance_score"] > 0.08) else ("neutro", "neutro")
         self.assertNotEqual(old("F2", F1), old("F3", F1))  # bug antigo
         # novo: decisão é função só de (feat, null, alpha)
-        self.assertEqual(
-            fc.classify(F1, _null(), 0.008),
-            fc.classify(F1, _null(), 0.008),
-        )
+        res_f2 = fc.classify(F1, _null(), 0.008)
+        res_f3 = fc.classify(F1, _null(), 0.008)
+        self.assertEqual(res_f2, res_f3)
+        self.assertEqual(res_f2[1], "ajuda")
 
 
 class TestPhysicalDiscrimination(unittest.TestCase):

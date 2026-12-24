@@ -114,7 +114,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    rng = random.Random(args.seed)
+    rng = np.random.default_rng(args.seed)
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     args.audit_dir.mkdir(parents=True, exist_ok=True)
     snap_dir = args.audit_dir / "snapshots" / f"diva_{args.model_id}_{ts}"

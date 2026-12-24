@@ -15,6 +15,7 @@ import json
 import os
 import sqlite3
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -85,6 +86,9 @@ def _chat_turn(
         headers["Authorization"] = f"Bearer {api_key}"
     if upstream_override:
         headers["X-OmniMind-Upstream"] = upstream_override
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in {"http", "https"} or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError(f"Refusing non-local chat URL: {url!r}")
     req = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
