@@ -65,7 +65,7 @@ PY
 - A **orquestração HTTP/convite** (servidor Erika em Python, proxy, swap) continua
   transitoria; este exporter é o primeiro componente nativo de extração. A port
   completa do servidor para Rust/C++ e a integração ao motor LLM ficam
-  **pendentes** (ver `STATUS_2026-12-10.md`).
+  **pendentes** (ver `docs/design/PYTHON_NATIVE_PORT.md`).
 - O MPS pode ter 64 camadas principais + bloco MTP 64 fora do forward; o exporter
   usa o `.meta` efetivo (64). Para MTP/draft seria outra cabeça.
 - Métricas são proxies espectrais/MPS, não Φ causal nem consciência.

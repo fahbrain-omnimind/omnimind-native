@@ -238,7 +238,7 @@ Foco atual antes do cérebro LLM: shim C, bridge, daemon, SQLite e lab QEMU.
   64×5120 (max diff 0.0013), NPZ `vectors` (64,5120) f16; launcher GPU 27B
   (`scripts/run_erika_27b.sh`) smoke validado. **Extração completa/port do
   servidor Python→nativo continua smoke/pendente** — ver
-  `docs/STATUS_2026-12-10.md` e `docs/design/PYTHON_NATIVE_PORT.md`.
+  `docs/TECHNICAL_MANUAL_SERVICES.md` e `docs/design/PYTHON_NATIVE_PORT.md`.
 - Extração validada com `llama-server` + patch `cb_eval`: MPS/NPZ 64×5120
   (bloco 64 é MTP/nextn, fora do principal), métricas MPS no telemetry do
   servidor Erika. Ver `docs/design/ERIKA_27B_EXTRACTION.md`.

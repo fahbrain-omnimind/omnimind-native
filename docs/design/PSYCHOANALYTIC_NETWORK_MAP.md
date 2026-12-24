@@ -406,4 +406,4 @@ métricas, ou marcar como literatura no manual.
 | dados acoplados | HCP (pesos), erro preditivo (trauma), telemetria (holding/agressão) |
 | dados não acoplados | BICAN, BHA2, ENCODE, HemaHypNet, clínicos, bio-neuro 384D |
 | cobertura teórica | Freud, Ferenczi, Klein, Winnicott, Dolto, Lacan, Groddeck, Nasio — nativo; Bion — parcial; Green, Solms-SEEKING — ausente |
-| verificação | 65 testes Rust verdes; 59 testes Python não executados (sem torch) |
+| verificação | 65 testes Rust verdes (`omnimind-native`); 59 testes Python no repositório-pai `omnimind-kilombo` (não executados aqui; sem `torch`) |

@@ -298,7 +298,7 @@ Declaramos explicitamente a procedência dos três resultados experimentais orig
 | Sonda intervencional SNN (§5.2) | `snn_iit4_interventional_probe.py` *(ausente)* | [`scripts/snn_iit4_interventional_probe_v2.py`](../scripts/snn_iit4_interventional_probe_v2.py) → [`snn_iit4_interventional_probe_v2_20261222.json`](reports_runtime/audits_20261221_22/snn_iit4_interventional_probe_v2_20261222.json): confirma dependência do adaptador (`habituated` atinge pico de Big $\Phi$ em ambos: `25,56` em `DemoSpinsVagusAdapter` e `112,96` em `KilomboBridgeAdapter`; `conditioned` não colapsa a `0,0` em nenhum dos dois na v2) |
 | Falsificação dos oráculos (§5.1) | `oracle_falsification_20261217.json` *(ausente)* | [`scripts/oracle_falsification_v2.py`](../scripts/oracle_falsification_v2.py) → [`oracle_falsification_v2_20261222.json`](reports_runtime/audits_20261221_22/oracle_falsification_v2_20261222.json): `H0_ceremonial` (`50 × 512`, `max_drift = 0,044062`, `exceed = 0` $\to$ não rejeitada); `H0_granger` (`1000` permutações, `p = 1,0` $\to$ não rejeitada) |
 
-Os demais artefatos citados são públicos e verificáveis no repositório: `crates/omnimind-spiking/` (9/9 `#[test]`), `crates/omnimind-music-resonance/` (56/56 `#[test]`), `scripts/unified_music_quimb_battery.py`, `scripts/iit4_mesh_offline.py` e os artefatos `docs/reports_runtime/iit4_mesh_2026121{4T235946Z,5T042816Z}.json` (PyPhi `2.0.0rc5.dev74+ga01f8e9e`, formalismo `IIT_4_0_2026`, cobertura `29/32` = `90.62%`, `511` transições, $\varphi_s = 0{,}017479$ ibits, Big $\Phi = 2695{,}57$).
+Os demais artefatos citados são públicos e verificáveis no repositório: `crates/omnimind-spiking/` (16/16 `#[test]`), `crates/omnimind-music-resonance/` (56/56 `#[test]`), `scripts/unified_music_quimb_battery.py`, `scripts/iit4_mesh_offline.py` e os artefatos `docs/reports_runtime/iit4_mesh_2026121{4T235946Z,5T042816Z}.json` (PyPhi `2.0.0rc5.dev74+ga01f8e9e`, formalismo `IIT_4_0_2026`, cobertura `29/32` = `90.62%`, `511` transições, $\varphi_s = 0{,}017479$ ibits, Big $\Phi = 2695{,}57$).
 
 **Atribuição matricial do `q19` do catálogo público (auditoria de 2026-12-18).** O `q19_vec` do superíndice público `fabricioslv/omnimind-dodecatiad-topological-superindex` (`140` linhas) foi reconstruído linha a linha como `norm_L1(|W·[d15;d27]|)`: com a matriz de **posto `2`** (a do Python do i5) a distância L1 é `0,000000`; com a do **kernel Rust** (posto `19`) é `0,719`. O acervo público foi, portanto, gerado com a matriz de posto `2` — o que explica o `max(q19)` **constante** (`0,0825793445`) que poderia ser lido como degeneração. Não é degeneração do vetor (o `min(q19)` assume `139` valores distintos): é o **pico** que fica estruturalmente fixo por uma projeção que colapsa antes da normalização. O `max(q19)` não é medida de atividade discriminante, e `l1_norm(q19)=1,0` — trivialmente verdadeiro por construção — não é critério de não-degeneração.
 
@@ -380,7 +380,7 @@ A segunda frente de desenvolvimento do **OmniMind Native** consolida três resul
 
 ### Artefatos no Repositório
 
-- `crates/omnimind-spiking/` (9/9 testes unitários)
+- `crates/omnimind-spiking/` (16/16 testes unitários)
 - `crates/omnimind-music-resonance/` (56/56 testes unitários)
 - `crates/omnimind-integration-loop/src/loop_engine.rs` (`spiking_shadow`, `music_resonance_shadow`)
 - `crates/omnimind-kernel-core/src/ceremonial_oracle.rs` (4/4 testes unitários)

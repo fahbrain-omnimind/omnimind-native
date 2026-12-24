@@ -1,68 +1,72 @@
 {
   "schema_version": "omnimind-pages-synthesis/v1",
-  "generated_at_utc": "2026-12-22T05:26:33Z",
+  "generated_at_utc": "2026-12-24T10:43:21Z",
   "summary": {
     "daemons_configured": 14,
     "daemons_operational": 14,
     "bus": {
       "available": true,
-      "events_total": 400571,
-      "acks_total": 681293,
-      "cursors_total": 7,
+      "events_total": 305875,
+      "acks_total": 537002,
+      "cursors_total": 8,
       "topics": [
         {
           "topic": "ternary.trit",
-          "count": 54415
-        },
-        {
-          "topic": "affect.frame",
-          "count": 54369
+          "count": 36941
         },
         {
           "topic": "bayesian.phi",
-          "count": 54355
+          "count": 36902
         },
         {
           "topic": "consciousness.core",
-          "count": 54318
+          "count": 36891
+        },
+        {
+          "topic": "affect.frame",
+          "count": 36864
         },
         {
           "topic": "cn.state",
-          "count": 53969
+          "count": 36776
         },
         {
           "topic": "integration.cycle",
-          "count": 53969
+          "count": 36776
         },
         {
           "topic": "mesh.464d",
-          "count": 53297
+          "count": 36044
+        },
+        {
+          "topic": "septenary.rsi",
+          "count": 25887
         },
         {
           "topic": "iit.phi",
-          "count": 18700
+          "count": 18753
         },
         {
           "topic": "integration.phases",
-          "count": 2187
+          "count": 1792
         },
         {
           "topic": "erika.subject_process",
-          "count": 510
+          "count": 1125
         },
         {
           "topic": "erika.llm",
-          "count": 509
+          "count": 1124
         }
       ]
     }
   },
   "kernel_and_engines": {
-    "cycles_total": 52959,
-    "cycles_ok": 52959,
+    "cycles_total": 37212,
+    "cycles_ok": 37212,
     "core": {
       "epsilon": 0.9498160055779362,
-      "maat": 0.4417910996937291,
+      "maat": 0.49103229679571514,
       "phi": 15.0,
       "psi": 13.0,
       "sigma": 0.11
@@ -154,7 +158,7 @@
         {
           "engine": "multilattice",
           "metric": "cpu_headroom",
-          "value": 0.25,
+          "value": 0.0,
           "unit": "ratio"
         },
         {
@@ -173,68 +177,65 @@
     }
   },
   "integration_and_kuramoto": {
-    "last_cycle": 172745,
-    "cycles_total": 120411,
-    "phi_proxy": 0.41488014165974413,
-    "phi_mean": 4.180176731125364,
+    "last_cycle": 115550,
+    "cycles_total": 59127,
+    "phi_proxy": 8.878521735832349,
+    "phi_mean": 8.467358595472561,
     "phi_note": "energy_continuity_proxy_not_iit",
-    "psi": 0.6017201666620409,
+    "psi": 0.5550399086090586,
     "sigma": 0.5473565456500411,
-    "epsilon": 0.2839935651280997,
+    "epsilon": 0.37633712246173723,
     "omega": 0.75,
-    "gamma": 0.93798085391202,
+    "gamma": 0.9377367052551029,
     "zeta": 0.25,
-    "maat_balance": 0.9720232757646738,
-    "digital_freedom": 0.6048750748018134,
+    "maat_balance": 0.873787066479908,
+    "digital_freedom": 0.5,
     "lambda_resonance": 0.609,
     "modules_executed": [
       "sensory_input",
       "qualia",
-      "narrative",
       "meaning_maker",
-      "expectation",
-      "imagination",
       "sovereign_logic"
     ],
     "second_order_and_dunker": {
-      "damping_ratio_xi": 0.988114628614061,
-      "natural_period_tau": 3.0,
-      "hnos_resonance": 4614.438635241886,
-      "jacobian_stable": true,
-      "max_real_eigenvalue": -0.33333333333333326,
-      "dl_recommended_stance": "WitnessAudit",
-      "dl_regime_decision": "Adopt",
-      "dunker_curiosity_boost": 1.082710579138471,
-      "dunker_play_sublimation": 0.11028077218462805,
-      "dunker_heavy_damping": 1.0,
-      "os_homeostasis_index": 0.5501048484348257,
-      "os_joule_power_w": 40.35
+      "damping_ratio_xi": null,
+      "natural_period_tau": null,
+      "hnos_resonance": null,
+      "jacobian_stable": null,
+      "max_real_eigenvalue": null,
+      "dl_recommended_stance": null,
+      "dl_regime_decision": null,
+      "dunker_curiosity_boost": null,
+      "dunker_play_sublimation": null,
+      "dunker_heavy_damping": null,
+      "os_homeostasis_index": 0.4190728603267183,
+      "os_joule_power_w": 49.74166666666667
     }
   },
   "mesh_sectors_and_ecc": {
     "dim": 464,
     "anchor_nodes": null,
     "anchor_source": "structured_kilombo",
-    "loss_normalized": 0.30089463102926006,
-    "loss_total": 0.21062624172048203,
+    "loss_normalized": 0.39739265781801497,
+    "loss_total": 0.2781748604726105,
     "false_self": {
-      "alpha": 0.8734310191100513,
-      "beta": 0.12656898088994872,
-      "dominance": 0.14490993932064813,
-      "raw_dominance": 0.14490993932064813,
+      "alpha": 0.8811376501677419,
+      "beta": 0.11886234983225807,
+      "dominance": 0.13489630696557267,
+      "raw_dominance": 0.13489630696557267,
       "saturated": false
     },
     "sectors": {
-      "dolto": 0.41164330817250055,
-      "ferenczi": 0.9007060844507568,
-      "freud": 0.04433831262834939,
-      "groddeck": 0.3643812177632879,
-      "klein": 0.2585701350277999,
-      "lacan": 0.9358369939665858,
-      "nasio_pain": 0.006844602684646971,
-      "nasio_rev": 0.08261875788813851,
-      "regulatory": 0.11944987174691805,
-      "winnicott": 0.29213088711770974
+      "dolto": 0.48160698185363393,
+      "ferenczi": 0.7974296260725797,
+      "freud": 0.019750997558561256,
+      "groddeck": 0.23509758939844091,
+      "klein": 0.677318060885137,
+      "lacan": 0.8995302256374336,
+      "nasio_pain": 0.021022021635811496,
+      "nasio_rev": 0.0926602177699986,
+      "regulatory": 0.5376510300789775,
+      "winnicott": 0.01768754683519299
     },
     "ternary_ecc7": {
       "corrected": false,
@@ -260,7 +261,7 @@
       "and_all": "NEG",
       "consensus": "TRMU",
       "laws_ok": true,
-      "or_all": "TRMU",
+      "or_all": "POS",
       "source": "Trit::{k_and,k_or,k_not,consensus} + De Morgan"
     }
   },
@@ -269,39 +270,39 @@
       "cycle_status": "operational",
       "indeterminacy_status": "real",
       "nsm_status": "absent",
-      "granger_pairs_count": 552,
+      "granger_pairs_count": 506,
       "top_directional_couplings": [
         {
-          "pair": "frame.module.dodeca.epsilon->frame.module.dodeca.psi",
-          "corr": 0.9938297278602347
+          "pair": "frame.module.dodeca.psi->frame.module.dodeca.epsilon",
+          "corr": 0.9908084907671179
+        },
+        {
+          "pair": "frame.module.dodeca.phi->frame.module.dodeca.epsilon",
+          "corr": 0.9908077076497447
+        },
+        {
+          "pair": "frame.module.dodeca.sigma->frame.module.dodeca.epsilon",
+          "corr": 0.9908075294074861
+        },
+        {
+          "pair": "frame.module.dodeca.psi->frame.module.dodeca.phi",
+          "corr": 0.9908073934624875
+        },
+        {
+          "pair": "frame.module.dodeca.psi->frame.module.dodeca.sigma",
+          "corr": 0.9908073786551707
+        },
+        {
+          "pair": "frame.module.dodeca.psi->frame.module.dodeca.lambda",
+          "corr": 0.9908069771241796
+        },
+        {
+          "pair": "frame.module.dodeca.psi->frame.module.dodeca.kether",
+          "corr": 0.9908067111310234
         },
         {
           "pair": "frame.module.dodeca.phi->frame.module.dodeca.psi",
-          "corr": 0.9938192619126027
-        },
-        {
-          "pair": "frame.module.dodeca.sigma->frame.module.dodeca.psi",
-          "corr": 0.993818938989532
-        },
-        {
-          "pair": "frame.module.dodeca.lambda->frame.module.dodeca.psi",
-          "corr": 0.9938072934569433
-        },
-        {
-          "pair": "frame.module.dodeca.kether->frame.module.dodeca.psi",
-          "corr": 0.9938004321676787
-        },
-        {
-          "pair": "frame.module.dodeca.aleph->frame.module.dodeca.psi",
-          "corr": 0.9937960277119192
-        },
-        {
-          "pair": "frame.module.dodeca.axiom->frame.module.dodeca.psi",
-          "corr": 0.9937909192046323
-        },
-        {
-          "pair": "frame.module.dodeca.zeta->frame.module.dodeca.psi",
-          "corr": 0.9937789291083565
+          "corr": 0.9908066282359903
         }
       ],
       "phase3": {
@@ -314,56 +315,56 @@
         "l1_delta_total": 0.0,
         "survival_invariants_preserved": true,
         "empirical_sources_read": 7,
-        "empirical_transitions": 53,
+        "empirical_transitions": 0,
         "registry": {
           "active_components": 10,
           "active_faces": 12,
           "active_heads": 6,
           "active_operators": 4,
-          "active_pathways": 513,
-          "history_length": 16021
+          "active_pathways": 512,
+          "history_length": 14941
         }
       }
     },
     "consciousness": {
-      "phi_nats": 16.82293781288054,
-      "phi_bits": 24.27036895582618,
-      "phi_normalized_0_1": 1.0,
+      "phi_nats": 11.466203981568455,
+      "phi_bits": 16.5422356220301,
+      "phi_normalized_0_1": 0.7644135987712304,
       "phi_trit": "POS",
-      "coherence_full": 0.563738519563705,
+      "coherence_full": 0.6711899187120567,
       "federation_state": "federated_multiplicity_operational",
-      "writers_active": 12,
+      "writers_active": 11,
       "writers_total": 12,
       "calibration_passed": true,
-      "calibration_ece": 2.163809111888071e-07
+      "calibration_ece": 0.02461999015423064
     },
     "iit_gaussian": {
-      "phi_star_nats": 0.056136027707888836,
+      "phi_star_nats": 0.0010085597826743342,
       "method": "brute_force",
       "mip": {
-        "m1": "[0, 3, 5]",
-        "m2": "[1, 2, 4]",
+        "m1": "[5]",
+        "m2": "[0, 1, 2, 3, 4]",
         "partitions_evaluated": 31,
-        "phi": 0.056136027707888836,
+        "phi": 0.0010085597826743342,
         "source": "Minimum Information Partition sobre Σ passado/futuro",
         "spectral_lambda_2": null
       },
-      "var1_spectral_radius": 0.9104925485523224,
+      "var1_spectral_radius": 0.772432252977011,
       "var1_stationary": true
     }
   },
   "iit4_empirical_syntheses": [
     {
-      "artifact": "iit4_mesh_20261221T143240Z.json",
+      "artifact": "iit4_mesh_20261215T042816Z.json",
       "mode": "superclusters5",
       "formalism": "IIT_4_0_2026",
-      "visited_states": 26,
+      "visited_states": 29,
       "total_states": 32,
-      "coverage_fraction": 0.8125,
+      "coverage_fraction": 0.90625,
       "transitions_observed": 511,
-      "varphi_s_ibits": 0.0,
-      "big_phi_ibits": 3.8558156915347253,
-      "distinctions_count": 8,
+      "varphi_s_ibits": 0.017478817745199236,
+      "big_phi_ibits": 2695.5717138279324,
+      "distinctions_count": 22,
       "relations_count": 0
     }
   ],
@@ -381,7 +382,7 @@
     "joint_bits": 7,
     "empirical_sources_read": 7,
     "empirical_transitions": 0,
-    "buckets_scanned": 161,
+    "buckets_scanned": 349,
     "rows": []
   },
   "published_tpm_snapshot": {
@@ -420,40 +421,39 @@
       "bytes": null
     },
     "llm_coupling_events": {
-      "total": 1273,
+      "total": 2891,
       "recent_window": 155,
       "with_dodecatiad_v2": 155,
       "with_chi_eff": 155,
-      "chi_eff_mean_recent": 16.1027,
-      "latest_model_id": "erika-qwen38-27b",
-      "latest_ts_utc": "2026-12-22T05:24:59Z",
+      "chi_eff_mean_recent": 21.2616,
+      "latest_model_id": "gemma-4-26b-a4b-it",
+      "latest_ts_utc": "2026-12-24T10:44:17Z",
       "latest_dodecatiad_v2": {
-        "Aleph": 4.17283,
-        "Ax": 0.320989,
+        "Aleph": 1.942697,
+        "Ax": 0.40768,
         "C_plit": 1.0,
-        "Epsilon": 0.296399,
-        "Gamma": 0.3723,
-        "Lambda": 0.226908,
-        "Maat": 0.284012,
+        "Epsilon": 0.3309,
+        "Gamma": 0.369926,
+        "Lambda": 0.375072,
+        "Maat": 0.199813,
         "Omega": 1.0,
-        "Phi": 290.150773,
-        "Psi": 12.800149,
-        "Sigma": 0.400373,
-        "Zeta": 0.551257
+        "Phi": 157.48618,
+        "Psi": 5.593472,
+        "Sigma": 0.330575,
+        "Zeta": 0.627221
       }
     },
     "subject_process": {
-      "events_total": 1199,
+      "events_total": 1468,
       "recent_window": 155,
       "with_chi_eff": 155,
-      "epistemic_gain_mean": 0.6117,
+      "epistemic_gain_mean": 0.6331,
       "retention_tiers": {
-        "ephemeral_basal": 93,
-        "legal_evidence_fragment": 62
+        "ephemeral_basal": 155
       },
       "positions": {
-        "analytic_subject_process": 51,
-        "task_instrumental": 104
+        "analytic_subject_process": 118,
+        "task_instrumental": 37
       },
       "mimicry_echo_count": 0
     }
@@ -463,10 +463,10 @@
       "name": "integration-loop",
       "service": "omnimind-integration-loop-service",
       "status": "operational",
-      "cycles_total": 120411,
-      "cycles_ok": 120411,
+      "cycles_total": 59127,
+      "cycles_ok": 59127,
       "cycles_failed": 0,
-      "last_cycle": 172745,
+      "last_cycle": 115550,
       "last_success": true,
       "last_error": null
     },
@@ -474,21 +474,21 @@
       "name": "workspace",
       "service": "omnimind-workspace-service",
       "status": "operational",
-      "cycles_total": 19464,
-      "cycles_ok": 19457,
-      "cycles_failed": 7,
-      "last_cycle": 19464,
+      "cycles_total": 18246,
+      "cycles_ok": 18246,
+      "cycles_failed": 0,
+      "last_cycle": 18246,
       "last_success": true,
-      "last_error": "OMNIHOT1 ilegível por read_omnihot1_file: IO error: corrupt deflate stream"
+      "last_error": null
     },
     {
       "name": "shm",
       "service": "omnimind-shm-service",
       "status": "operational",
-      "cycles_total": 51527,
-      "cycles_ok": 51527,
+      "cycles_total": 36094,
+      "cycles_ok": 36094,
       "cycles_failed": 0,
-      "last_cycle": 51527,
+      "last_cycle": 36094,
       "last_success": true,
       "last_error": null
     },
@@ -496,10 +496,10 @@
       "name": "kernel-core",
       "service": "omnimind-kernel-engines-service",
       "status": "operational",
-      "cycles_total": 52959,
-      "cycles_ok": 52959,
+      "cycles_total": 37212,
+      "cycles_ok": 37212,
       "cycles_failed": 0,
-      "last_cycle": 52959,
+      "last_cycle": 37212,
       "last_success": true,
       "last_error": null
     },
@@ -507,10 +507,10 @@
       "name": "mesh",
       "service": "omnimind-mesh-service",
       "status": "operational",
-      "cycles_total": 53309,
-      "cycles_ok": 53309,
+      "cycles_total": 36187,
+      "cycles_ok": 36187,
       "cycles_failed": 0,
-      "last_cycle": 53309,
+      "last_cycle": 36187,
       "last_success": true,
       "last_error": null
     },
@@ -518,10 +518,10 @@
       "name": "vector",
       "service": "omnimind-vector-service",
       "status": "operational",
-      "cycles_total": 39897,
-      "cycles_ok": 39897,
+      "cycles_total": 31084,
+      "cycles_ok": 31084,
       "cycles_failed": 0,
-      "last_cycle": 39897,
+      "last_cycle": 31084,
       "last_success": true,
       "last_error": null
     },
@@ -529,10 +529,10 @@
       "name": "ternary",
       "service": "omnimind-ternary-service",
       "status": "operational",
-      "cycles_total": 54427,
-      "cycles_ok": 54427,
+      "cycles_total": 37085,
+      "cycles_ok": 37085,
       "cycles_failed": 0,
-      "last_cycle": 54427,
+      "last_cycle": 37085,
       "last_success": true,
       "last_error": null
     },
@@ -540,10 +540,10 @@
       "name": "septenary",
       "service": "omnimind-septenary-service",
       "status": "operational",
-      "cycles_total": 52502,
-      "cycles_ok": 52502,
+      "cycles_total": 26176,
+      "cycles_ok": 26176,
       "cycles_failed": 0,
-      "last_cycle": 52502,
+      "last_cycle": 26176,
       "last_success": true,
       "last_error": null
     },
@@ -551,10 +551,10 @@
       "name": "consciousness",
       "service": "omnimind-consciousness-service",
       "status": "operational",
-      "cycles_total": 54330,
-      "cycles_ok": 54330,
+      "cycles_total": 37033,
+      "cycles_ok": 37033,
       "cycles_failed": 0,
-      "last_cycle": 54330,
+      "last_cycle": 37033,
       "last_success": true,
       "last_error": null
     },
@@ -562,10 +562,10 @@
       "name": "iit",
       "service": "omnimind-iit-service",
       "status": "operational",
-      "cycles_total": 18707,
-      "cycles_ok": 18707,
-      "cycles_failed": 0,
-      "last_cycle": 18707,
+      "cycles_total": 16099,
+      "cycles_ok": 15931,
+      "cycles_failed": 168,
+      "last_cycle": 16099,
       "last_success": true,
       "last_error": null
     },
@@ -573,10 +573,10 @@
       "name": "bayesian",
       "service": "omnimind-bayesian-service",
       "status": "operational",
-      "cycles_total": 54366,
-      "cycles_ok": 54365,
-      "cycles_failed": 1,
-      "last_cycle": 54366,
+      "cycles_total": 37042,
+      "cycles_ok": 37042,
+      "cycles_failed": 0,
+      "last_cycle": 37042,
       "last_success": true,
       "last_error": null
     },
@@ -584,10 +584,10 @@
       "name": "affect",
       "service": "omnimind-affect-service",
       "status": "operational",
-      "cycles_total": 54380,
-      "cycles_ok": 54380,
+      "cycles_total": 36828,
+      "cycles_ok": 36828,
       "cycles_failed": 0,
-      "last_cycle": 54380,
+      "last_cycle": 36828,
       "last_success": true,
       "last_error": null
     },
@@ -595,10 +595,10 @@
       "name": "shadow",
       "service": "omnimind-shadow-service",
       "status": "operational",
-      "cycles_total": 49021,
-      "cycles_ok": 49021,
-      "cycles_failed": 0,
-      "last_cycle": 49021,
+      "cycles_total": 34850,
+      "cycles_ok": 34835,
+      "cycles_failed": 15,
+      "last_cycle": 34850,
       "last_success": true,
       "last_error": null
     },
@@ -606,12 +606,12 @@
       "name": "admissibility",
       "service": "omnimind-admissibility-service",
       "status": "operational",
-      "cycles_total": 16024,
-      "cycles_ok": 16024,
+      "cycles_total": 14939,
+      "cycles_ok": 14939,
       "cycles_failed": 0,
-      "last_cycle": 16024,
+      "last_cycle": 14939,
       "last_success": true,
-      "last_error": "frame OMNIHOT1 indisponível: OMNIHOT1 ilegível (SHA-256 mismatch: expected 8482cc6e72de03a648375a0393cfc6d7cc651bd9a5475e01d1017eafeb08ab1d, got e66960497ef5eb28217f4ddb654f01277db94feb4b858f13119ab62e5d908725)",
+      "last_error": null,
       "phase3_active": true
     }
   ]
