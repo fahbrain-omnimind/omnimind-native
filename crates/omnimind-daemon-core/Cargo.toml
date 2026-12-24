@@ -10,7 +10,7 @@ description = "Shared runtime boilerplate (signals, atomic metrics, operational 
 libc = "0.2"
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde_json = "1.0"
-thiserror = "1.0"
+thiserror = "2.0"
 
 [dev-dependencies]
 tempfile = "3.8"
