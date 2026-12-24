@@ -54,6 +54,7 @@ backups/
 data/
 datasets/
 *.parquet
+!docs/reports_runtime/release_pack_20261224/*.parquet
 *.npz
 *.npy
 *.gguf
