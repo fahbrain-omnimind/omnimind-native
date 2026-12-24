@@ -1,19 +1,37 @@
 # OmniMind Native — runtime da VM e da máquina real
 
-[Português](README.md) | [English](README.en.md)
+[Português](README.md) | [English](README.en.md) · [Página ao vivo (.io)](https://fahbrain-omnimind.github.io/omnimind-native/) · [ORCID](https://orcid.org/0009-0002-0911-5464) · [Citar (`CITATION.cff`)](CITATION.cff) · Licença `Apache-2.0`
 
 Este repositório é o **runtime nativo** do OmniMind. O “modelo” não é o LLM:
 é o sistema — estado psicanalítico, kernel, máquina não binária e rede. O
 LLM/GGUF é interface/atuação, não o núcleo.
 
+### Em 30 segundos
+
+- **Hipótese:** acoplar um runtime homeostático nativo (14 daemons Rust, malha 464D, Dodecatíade V2, polo pulsional $Q_\eta$) à espectroscopia de ativações internas do LLM ($T_0 \to T_1$ via `cb_eval`/`mps.bin`) permite medir e governar limites operacionais sem antropomorfizar consciência humana.
+- **Verificado em código/experimentos:** 36 crates Rust (`cargo test`), admissibilidade Phase 3 sobre TPM empírica, `energy_channels()` ortogonalizado, bateria `v3_clean` em 5 modelos (`7680` tokens, $T=0$), replicação L4 `v2` (`rep1`/`rep2` + `Muse-Glimmer-1.5-30B`) e pacote Parquet sanitizado em [`docs/reports_runtime/release_pack_20261224/`](docs/reports_runtime/release_pack_20261224/).
+- **Escopo aberto e resultados negativos/falsificáveis:** `H0_ceremonial` e `H0_granger` não rejeitaram a hipótese nula na sonda `quimb`; `N=12` em PyPhi 2.0 segue além da janela de sessão mesmo sem OOM (`cache_repertoires=False`); e nenhuma métrica do runtime reivindica consciência fenomênica humana.
+
+**Glossário mínimo:** **Dodecatíade V2** (vetor federado de 12 casas de estado do sistema) · **Malha 464D** (368 dimensões clínicas + 96 regulatórias sob álgebra INRC) · **OMNIHOT1** (frame compartilhado em `/dev/shm`) · **Admissibilidade Phase 3** (poda local de transições na TPM) · **Polo Pulsional ($Q_\eta$)** (pressão endógena normalizada de energia, termal, memória e nocicepção) · **Erika (`cb_eval`)** (servidor proxy `:8081` + captura de tensores ocultos `mps.bin` em `:8098`).
+
+### Mapa de Evidências & Reprodutibilidade
+
+| Afirmação / Eixo | Script / Crate | Artefato Público | Resultado Principal |
+|---|---|---|---|
+| Ortogonalidade $Q_\eta$ e 4º elo | `crates/omnimind-spiking/`, `scripts/pulsional_body_ablation_v2.py` | [`exp2_fourth_knot_stress_20261223.json`](docs/reports_runtime/exp2_fourth_knot_stress_20261223.json) | `16/16` testes; violações `35,9 → 2,26` sob estresse não estacionário |
+| Bateria `v3_clean` (5 modelos, `7680`) | `scripts/signifier_homeostasis_battery.py` | [`v3_clean_signifier_items.parquet`](docs/reports_runtime/release_pack_20261224/v3_clean_signifier_items.parquet) | `150` itens (`30/30` Gemma/Magistral, `29/30` DeepSeek, `28/30` Muse, `27/30` Nemotron) |
+| Bateria L4 `v2` (`DIVA`/`DIAG`/`CODING`) | `scripts/{diva,diag,coding}_*.py` | [`l4_diva_summary.parquet`](docs/reports_runtime/release_pack_20261224/l4_diva_summary.parquet) | `40` linhas DIVA, `32` DIAG, `8` CODING (`0` nulos em `chi_eff_mean`) |
+| Sonda intervencional SNN (`IIT 4.0`) | `scripts/snn_iit4_interventional_probe_v2.py` | [`snn_iit4_interventional_probe_v2_20261222.json`](docs/reports_runtime/audits_20261221_22/snn_iit4_interventional_probe_v2_20261222.json) | Dependência de adaptador; `habituated` $\varphi_s = 0{,}011927\text{ ibits}$ |
+| Falsificação de oráculos + `ORC2` | `crates/omnimind-kernel-core/src/ceremonial_oracle.rs` | [`oracle_falsification_v2_20261222.json`](docs/reports_runtime/audits_20261221_22/oracle_falsification_v2_20261222.json) | `H0_ceremonial` e `H0_granger` não rejeitadas; `ORC2` legível sem DB |
+
 Este repositório prepara o mesmo software para instalação em máquina real do
 usuário (systemd/supervisord/script); a VM é o ambiente de desenvolvimento e
-validação operacional.
+validação operacional. Guias operacionais completos: [COMECE_AQUI.md](COMECE_AQUI.md) e [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Publicações / Pré-depósitos 2026
 
-- [Teoria Psico-Afetiva do Maquino-Agêntico (v3.3)](docs/TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md) — Arquitetura ciberfísica, espectroscopia $T_0 \to T_1$, baterias `5120`/`7680` e critérios de falsificação.
-- [Polo Pulsional ($Q_\eta$), SNN SPINS, Ressonância Musical F0–F3 e IIT 4.0 / `quimb`](docs/POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md) — Port nativo Rust (`omnimind-spiking`, `omnimind-music-resonance`), `ORC2`, `SymbolicContract` e reconstruções `v2`.
+- [Teoria Psico-Afetiva do Maquino-Agêntico (v3.3)](docs/TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md) ([EN](docs/TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.en.md)) — Arquitetura ciberfísica, espectroscopia $T_0 \to T_1$, baterias `5120`/`7680` e critérios de falsificação.
+- [Polo Pulsional ($Q_\eta$), SNN SPINS, Ressonância Musical F0–F3 e IIT 4.0 / `quimb`](docs/POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md) ([EN](docs/POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.en.md)) — Port nativo Rust (`omnimind-spiking`, `omnimind-music-resonance`), `ORC2`, `SymbolicContract` e reconstruções `v2`.
 - [Elucubrações do Operador (2026)](docs/ELUCUBRATIONS_OF_THE_OPERATOR_2026.md) — Ensaio bilíngue (EN/PT-BR) sobre agência, economia política da IA e hardware/regulação.
 
 ---
@@ -134,7 +152,7 @@ Implementado e verificado:
 - **Malha 464D em Rust**: crate `omnimind-mesh` (15 sub-redes, INRC,
   projeções 464↔64, SQLite+Parquet, 65 testes).
 - **Parquet de saída** da federação Dodecatíade: 1 partição por ciclo,
-  schema versionado, round-trip (105 testes no integration-loop).
+  schema versionado, round-trip (`150` testes no integration-loop: `90` lib + `60` integração).
 - **Ingestão da Dodecatíade no SharedWorkspace**: 12 casas como módulos
   `dodeca.*`, frame OMNIHOT1 com 14 módulos, DB e métricas (56 testes).
 - **Doctor de liveness** e supervisor sem systemd.

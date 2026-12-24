@@ -7,6 +7,15 @@ authors:
     alias: "fahbrain-omnimind"
     orcid: "https://orcid.org/0009-0002-0911-5464"
 repository-code: "https://github.com/fahbrain-omnimind/omnimind-native"
+url: "https://fahbrain-omnimind.github.io/omnimind-native/"
+abstract: "Non-binary homeostatic runtime in Rust (14 daemons, 36 crates) coupling hardware telemetry, 464D psychoanalytic mesh, federated Dodecatiad V2, Borromean Phase 3 admissibility, SNN SPINS (omnimind-spiking), F0-F3 musical resonance, and T0->T1 LLM activation spectroscopy (cb_eval/mps.bin) with explicit empirical falsification criteria."
+keywords:
+  - computational-psychoanalysis
+  - homeostatic-ai
+  - spiking-neural-networks
+  - iit-4
+  - activation-spectroscopy
+  - rust
 license: Apache-2.0
 version: "0.3.3"
 date-released: "2026-12-22"
