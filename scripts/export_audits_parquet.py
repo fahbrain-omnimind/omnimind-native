@@ -15,7 +15,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 AUDITS_V3 = ROOT / "docs" / "reports_runtime" / "audits_20261221_22"
 L4_DIRS = sorted((ROOT / "data" / "audits").glob("l4_*"))
-L4_V2_DIRS = sorted((ROOT / "data" / "audits").glob("l4_*_v2"))
+L4_V2_DIRS = sorted((ROOT / "data" / "audits").glob("l4_*_v2*"))
 OUT_DIR = ROOT / "data" / "audits" / "release_pack_20261224"
 
 
