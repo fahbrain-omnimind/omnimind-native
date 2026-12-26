@@ -8,6 +8,7 @@
 //! All functions are deterministic and allocate-free of RNG in hot paths.
 
 pub mod affect;
+pub mod belief;
 pub mod desire;
 pub mod epsilon;
 pub mod maat;
@@ -19,6 +20,9 @@ pub mod sigma;
 pub mod temporal;
 
 pub use affect::compute_affect_vector_28d;
+pub use belief::{
+    effective_sample_size_bartlett, BinaryBpa, EpistemicVerdict, NeutrosophicTripletPassive,
+};
 pub use desire::DesireEngine;
 pub use epsilon::compute_epsilon_axes;
 pub use maat::compute_maat_balance;
