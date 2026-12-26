@@ -32,6 +32,7 @@ validação operacional. Guias operacionais completos: [COMECE_AQUI.md](COMECE_A
 
 - [Teoria Psico-Afetiva do Maquino-Agêntico (v3.3)](docs/TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.md) ([EN](docs/TEORIA_PSICO_AFETIVA_MAQUINO_AGENTICO_V3_2026.en.md)) — Arquitetura ciberfísica, espectroscopia $T_0 \to T_1$, baterias `5120`/`7680` e critérios de falsificação.
 - [Polo Pulsional ($Q_\eta$), SNN SPINS, Ressonância Musical F0–F3 e IIT 4.0 / `quimb`](docs/POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.md) ([EN](docs/POLO_PULSIONAL_SNN_IIT4_QUIMB_2026.en.md)) — Port nativo Rust (`omnimind-spiking`, `omnimind-music-resonance`), `ORC2`, `SymbolicContract` e reconstruções `v2`.
+- [Funções de Crença, Camada Neutrosófica Passiva e Calibração Epistêmica sob Autocorrelação de Longo Alcance](docs/BELIEF_FUNCTIONS_NEUTROSOFICO_OMNIMIND_2026.md) ([EN](docs/BELIEF_FUNCTIONS_NEUTROSOFICO_OMNIMIND_2026.en.md)) — Separação ontológica `BinaryBpa` vs. `NeutrosophicTripletPassive` (`compute/belief.rs`, 10 bindings PyO3 0.30) e recuperação de cobertura sob memória longa (`v1`/`v2`/`v2.1`).
 - [Elucubrações do Operador (2026)](docs/ELUCUBRATIONS_OF_THE_OPERATOR_2026.md) — Ensaio bilíngue (EN/PT-BR) sobre agência, economia política da IA e hardware/regulação.
 
 ---
