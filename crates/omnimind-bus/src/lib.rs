@@ -685,4 +685,74 @@ mod tests {
         assert_eq!(out.cursor, target_seq);
         assert_eq!(cursor, target_seq);
     }
+
+    #[test]
+    fn subscribe_since_no_starvation_past_64_plus_interleaved_events() {
+        let dir = tempdir().unwrap();
+        let bus = BusHandle::open(&dir.path().join("bus.sqlite")).unwrap();
+
+        // Publish >64 unrelated events interleaved with two target `integration.cycle` events.
+        for i in 0..40 {
+            bus.publish("other.alpha", "noise-a", "cycle", &json!({"i": i}), None)
+                .unwrap();
+        }
+        let first_target = bus
+            .publish(
+                "integration.cycle",
+                "integration-loop",
+                "cycle",
+                &json!({"cycle": 1, "phi": 0.31}),
+                None,
+            )
+            .unwrap();
+        for i in 0..40 {
+            bus.publish("other.beta", "noise-b", "cycle", &json!({"i": i}), None)
+                .unwrap();
+        }
+        let second_target = bus
+            .publish(
+                "integration.cycle",
+                "integration-loop",
+                "cycle",
+                &json!({"cycle": 2, "phi": 0.87}),
+                None,
+            )
+            .unwrap();
+
+        // Direct query with LIMIT 32 must skip the 80 unrelated events and return both targets in order.
+        let direct = bus
+            .subscribe_since(0, &["integration."], MAX_INTEGRATION_EVENTS_PER_SYNC)
+            .unwrap();
+        assert_eq!(direct.len(), 2);
+        assert_eq!(direct[0].seq, first_target);
+        assert_eq!(direct[1].seq, second_target);
+
+        // Specialist sync must consume both targets without stalling and advance cursor monotonically.
+        let metrics_doc = json!({"status": "operational", "cycles_ok": 1, "domain": {}});
+        let mut cursor = 0i64;
+        let out = sync_specialist_doc_with_outcome(
+            Some(&bus),
+            "bayesian",
+            "bayesian.elbo",
+            &metrics_doc,
+            &mut cursor,
+        );
+        assert_eq!(out.events_acked, 2);
+        assert_eq!(out.integration_phi, Some(0.87));
+        assert_eq!(out.cursor, second_target);
+        assert_eq!(cursor, second_target);
+
+        // Subsequent sync with updated cursor must not re-consume or regress cursor.
+        let out2 = sync_specialist_doc_with_outcome(
+            Some(&bus),
+            "bayesian",
+            "bayesian.elbo",
+            &metrics_doc,
+            &mut cursor,
+        );
+        assert_eq!(out2.events_acked, 0);
+        assert_eq!(out2.integration_phi, None);
+        assert_eq!(out2.cursor, second_target);
+        assert_eq!(cursor, second_target);
+    }
 }

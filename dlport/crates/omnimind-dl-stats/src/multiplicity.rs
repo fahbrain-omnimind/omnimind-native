@@ -50,3 +50,31 @@ pub fn adjust_pvalues(p: &[f64], method: Multiplicity) -> Result<Vec<f64>, DlErr
 
     Ok(adjusted)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_adjust_pvalues_rejects_non_finite_and_out_of_range() {
+        for bad in [
+            vec![f64::NAN, 0.2],
+            vec![0.1, f64::INFINITY],
+            vec![0.1, f64::NEG_INFINITY],
+            vec![-0.01, 0.5],
+            vec![0.5, 1.01],
+        ] {
+            for method in [Multiplicity::None, Multiplicity::Bonferroni, Multiplicity::Holm] {
+                assert!(adjust_pvalues(&bad, method).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn test_adjust_pvalues_holm_valid() {
+        let out = adjust_pvalues(&[0.04, 0.01, 0.03], Multiplicity::Holm).unwrap();
+        assert!((out[1] - 0.03).abs() < 1e-12);
+        assert!((out[2] - 0.06).abs() < 1e-12);
+        assert!((out[0] - 0.06).abs() < 1e-12);
+    }
+}

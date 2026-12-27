@@ -17,6 +17,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from omnimind_runtime_manifest import expand_runtime_expr  # noqa: E402
 from path_safety import temp_root  # noqa: E402  (script dir must be importable)
 
 
@@ -33,7 +34,10 @@ def manifest_run_root(root: Path) -> Path:
     for line in text.splitlines():
         key, sep, value = line.partition(":")
         if sep and key.strip() == "runtime_root" and value.strip():
-            return Path(value.strip().strip('"').strip("'")).expanduser()
+            raw = value.strip().strip('"').strip("'")
+            expanded = expand_runtime_expr(raw)
+            if expanded:
+                return Path(expanded).expanduser()
     return temp_root() / "run"
 
 
@@ -62,6 +66,7 @@ def unit_for(row: list[str], root: Path, run_root: Path, target_dir: Path) -> st
     run_id = run_id.strip()
     service = (service or run_id).strip()
     run_dir = run_root / run_id
+    args = expand_runtime_expr(args)
     args = re.sub(r"--state-dir\s+\S+", f"--state-dir {run_dir}", args)
     args = args.replace(str(manifest_run_root(root)), str(run_root))
     if "--state-dir" not in args:

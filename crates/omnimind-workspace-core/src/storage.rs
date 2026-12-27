@@ -69,6 +69,8 @@ impl PhiCacheStore {
     /// Open the runtime SQLite, creating the schema if missing.
     fn open_sqlite(&self) -> WsResult<Connection> {
         let conn = Connection::open(&self.cfg.phi_cache_sqlite)?;
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
+        conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS phi_cache_runtime_snapshots (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -2383,5 +2385,27 @@ pub fn measured(
         status_reason: None,
         metadata: Value::Null,
         timestamp: now_epoch(),
+    }
+}
+
+#[cfg(test)]
+mod sqlite_hygiene_tests {
+    use super::*;
+
+    #[test]
+    fn phi_cache_open_sqlite_enables_wal_and_busy_timeout() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut cfg = WorkspaceConfig::default();
+        cfg.phi_cache_sqlite = dir.path().join("phi_cache_runtime.sqlite");
+        let store = PhiCacheStore::new(cfg);
+        let conn = store.open_sqlite().unwrap();
+        let mode: String = conn
+            .query_row("PRAGMA journal_mode", [], |r| r.get(0))
+            .unwrap();
+        let busy: i64 = conn
+            .query_row("PRAGMA busy_timeout", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(mode.to_lowercase(), "wal");
+        assert_eq!(busy, 5000);
     }
 }

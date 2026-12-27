@@ -408,6 +408,10 @@ fn schema_sql() -> &'static str {
 
 fn save_sqlite(path: &Path, state: &StoredState) -> Result<(), DlError> {
     let conn = rusqlite::Connection::open(path).map_err(db)?;
+    conn.busy_timeout(std::time::Duration::from_secs(5))
+        .map_err(db)?;
+    conn.pragma_update(None, "journal_mode", "WAL")
+        .map_err(db)?;
     conn.execute_batch(schema_sql()).map_err(db)?;
     conn.execute_batch("BEGIN;").map_err(db)?;
     let result = (|| -> Result<(), DlError> {
@@ -483,6 +487,8 @@ struct RawRecord {
 
 fn load_sqlite(path: &Path) -> Result<StoredState, DlError> {
     let conn = rusqlite::Connection::open(path).map_err(db)?;
+    conn.busy_timeout(std::time::Duration::from_secs(5))
+        .map_err(db)?;
     let exists: bool = conn
         .query_row(
             "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='records'",
@@ -749,4 +755,29 @@ pub fn save_path(
         gp_config,
         context,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sqlite_save_enables_wal_and_busy_timeout() {
+        let db_path = std::env::temp_dir().join(format!(
+            "omnimind_dl_bo_wal_test_{}.sqlite",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&db_path);
+        let gp = GpConfig::default();
+        let ctx = RunContext::new([1u8; 32], 42, 10);
+        save_path(&db_path, &[], gp, ctx).unwrap();
+
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        let mode: String = conn
+            .query_row("PRAGMA journal_mode", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(mode.to_lowercase(), "wal");
+        drop(conn);
+        let _ = std::fs::remove_file(&db_path);
+    }
 }

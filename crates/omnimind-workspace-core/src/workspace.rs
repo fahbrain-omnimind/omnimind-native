@@ -2438,6 +2438,7 @@ impl SharedWorkspace {
             let _ = fs::create_dir_all(parent);
         }
         if let Ok(conn) = rusqlite::Connection::open(path) {
+            let _ = conn.busy_timeout(std::time::Duration::from_secs(5));
             let _ = conn.execute_batch("PRAGMA journal_mode=WAL");
             let _ = conn.execute_batch(
                 "CREATE TABLE IF NOT EXISTS phi_cache_runtime_snapshots (
