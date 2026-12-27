@@ -23,7 +23,7 @@ host-runtime = [
     "dep:chrono",
     "omnimind-integration-loop/default",
 ]
-kaggle-lite = ["omnimind-integration-loop/lite"]
+kaggle-lite = ["omnimind-integration-loop/lite", "pyo3/abi3-py310"]
 
 [dependencies]
 pyo3 = { version = "0.30" }
