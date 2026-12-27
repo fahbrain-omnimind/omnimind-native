@@ -8,15 +8,22 @@
 //! signatures and returned structures are unchanged.
 #![allow(clippy::too_many_arguments)]
 
+#[cfg(feature = "host-runtime")]
 use chrono::{DateTime, Utc};
 use omnimind_integration_loop::compute;
-use pyo3::exceptions::{PyIOError, PyKeyError};
+#[cfg(feature = "host-runtime")]
+use pyo3::exceptions::PyIOError;
+use pyo3::exceptions::PyKeyError;
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyBool, PyDict, PyFloat, PyInt, PyList, PyString};
+#[cfg(feature = "host-runtime")]
 use rusqlite::{params, Connection, Row};
 use serde_json::{json, Value};
+#[cfg(feature = "host-runtime")]
 use std::fs;
+#[cfg(feature = "host-runtime")]
 use std::path::Path;
+#[cfg(feature = "host-runtime")]
 use uuid::Uuid;
 
 // ============================================================================
@@ -614,7 +621,11 @@ pub fn compute_affect_vector_28d<'py>(
 // 11. layered_transition_engine SQLite routines (somatic_mesh_sql.py)
 // ============================================================================
 
-fn ensure_parent(path_str: &str) -> std::io::Result<()> {
+#[cfg(feature = "host-runtime")]
+mod sqlite_routines {
+    use super::*;
+
+    pub fn ensure_parent(path_str: &str) -> std::io::Result<()> {
     let path = Path::new(path_str);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
@@ -1369,6 +1380,13 @@ pub fn materialize_latest_exports_rust(
     Ok(serde_json::to_string(&payload).unwrap_or_default())
 }
 
+} // mod sqlite_routines
+
+#[cfg(feature = "host-runtime")]
+pub use sqlite_routines::{
+    materialize_latest_exports_rust, record_somatic_snapshot_rust, record_vagus_event_rust,
+};
+
 // ============================================================================
 // Registration
 // ============================================================================
@@ -1397,9 +1415,12 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(neutrosophic_edge_admissible, m)?)?;
     m.add_function(wrap_pyfunction!(neutrosophic_filtration_nested_ok, m)?)?;
     m.add_function(wrap_pyfunction!(score_live_writer_snapshot, m)?)?;
-    m.add_function(wrap_pyfunction!(record_somatic_snapshot_rust, m)?)?;
-    m.add_function(wrap_pyfunction!(record_vagus_event_rust, m)?)?;
-    m.add_function(wrap_pyfunction!(materialize_latest_exports_rust, m)?)?;
+    #[cfg(feature = "host-runtime")]
+    {
+        m.add_function(wrap_pyfunction!(record_somatic_snapshot_rust, m)?)?;
+        m.add_function(wrap_pyfunction!(record_vagus_event_rust, m)?)?;
+        m.add_function(wrap_pyfunction!(materialize_latest_exports_rust, m)?)?;
+    }
     Ok(())
 }
 

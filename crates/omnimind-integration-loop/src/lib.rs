@@ -21,35 +21,48 @@
 //!   `SymbiosisBackend`/`QuantumOptimizer`/`SovereignBridge` traits +
 //!   native defaults, `IntegrationLoop`.
 
+#[cfg(feature = "full")]
 pub mod bus_feedback;
 pub mod compute;
+#[cfg(feature = "full")]
 pub mod dl_dunker_bridge;
+#[cfg(feature = "full")]
 pub mod executors;
+#[cfg(feature = "full")]
 pub mod federation;
 pub mod kuramoto;
+#[cfg(feature = "full")]
 pub mod loop_engine;
+#[cfg(feature = "full")]
 pub mod operational_freedom;
+#[cfg(feature = "full")]
 pub mod os_feedback;
+#[cfg(feature = "full")]
 pub mod service;
+#[cfg(feature = "full")]
 pub mod thinking_loop_breaker;
 
+#[cfg(feature = "full")]
 pub use executors::{
     read_real_sensory_signals, standard_specs, DendriticQualiaLayer,
     EmbeddingNarrativeAnalyzer, HostSignals, ImaginationModule, ModuleExecutor,
     ModuleInterfaceSpec, ModuleOutput, NarrativeAnalysis, NeutrosophicSovereignty,
     PhiOntologicalAnalysis, SovereigntyDecision,
 };
+#[cfg(feature = "full")]
 pub use federation::{
     compute_kernel_basal_standby_directive, select_canonical_writer,
     FederatedSnapshotStore, FederationConfig, KernelBasalStandbyDirective,
     MaterialScaleTracker, RNNCycleContext, StandbyInputs, WriterSnapshot,
 };
+#[cfg(feature = "full")]
 pub use loop_engine::{
     ConsciousnessTriad, DefaultLoopWorkspace, FullSharedWorkspaceLoopAdapter,
     IntegrationLoop, IntegrationLoopConfig, KernelStateSnapshot, LoopCycleResult,
     LoopWorkspace, NativeQuantumOptimizer, NativeSovereignBridge,
     NativeSymbiosisBackend, QuantumOptimizer, SovereignBridge, SymbiosisBackend,
 };
+#[cfg(feature = "full")]
 pub use os_feedback::{
     read_provenance_signals, read_sedative_file, trits_to_trytes,
     HostSomaticPlumbing, HostSomaticSnapshot, JouleReport, JouleUnifier,
@@ -60,7 +73,7 @@ pub use os_feedback::{
     SEDATIVE_TTL_S, SOMATIC_FEATURE_DIM, SOMATIC_SECTORS,
 };
 
-#[cfg(test)]
+#[cfg(all(test, feature = "full"))]
 mod full_workspace_bridge_tests {
     use super::*;
     use omnimind_workspace_core::{SharedWorkspace, WorkspaceConfig};

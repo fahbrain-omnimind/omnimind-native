@@ -1707,6 +1707,7 @@ dependencies = [
  "omnimind-septenary",
  "omnimind-shadow",
  "omnimind-shm",
+ "omnimind-spiking",
  "omnimind-ternary",
  "omnimind-vector",
  "omnimind-workspace-core",

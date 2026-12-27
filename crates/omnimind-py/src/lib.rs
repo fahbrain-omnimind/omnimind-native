@@ -18,6 +18,7 @@ use omnimind_consciousness::{
     PotencyBoot, RunningNormalizer, RunningStats, SharedWorkspaceCore, WriterBandSample,
 };
 use omnimind_septenary::{CycleType, ParallelSeptenaryNavigator, SeptenaryNavigator};
+#[cfg(feature = "host-runtime")]
 use omnimind_shm::{
     parse_omnihot1_slice, read_omnihot1_file, DEFAULT_HOT_MAX_BYTES, DEFAULT_HOT_OFFSET,
 };
@@ -25,10 +26,13 @@ use omnimind_ternary::{
     decode_f32_to_trits, diagnose_15_sectors, diagnose_7_channels, encode_trits_to_f32, Trit,
     Tryte,
 };
+#[cfg(feature = "host-runtime")]
 use omnimind_vector::{
     topk_cosine_f32, topk_ternary_quantized, ParquetVectorStore, TernaryIndex, VectorRecord,
 };
+#[cfg(feature = "host-runtime")]
 use omnimind_integration_loop::{IntegrationLoop, IntegrationLoopConfig};
+#[cfg(feature = "host-runtime")]
 use omnimind_workspace_core::{CriticalSinkReader, SharedWorkspace, WorkspaceConfig};
 use omnimind_kernel_core::transatlantic::{
     borisov_alma_profile, borisov_permutation_null_test, TransatlanticWeaver,
@@ -37,8 +41,11 @@ use omnimind_kernel_core::transatlantic::{
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
+#[cfg(feature = "host-runtime")]
 use std::collections::HashMap;
+#[cfg(feature = "host-runtime")]
 use std::path::PathBuf;
+#[cfg(feature = "host-runtime")]
 use std::sync::Arc;
 
 mod belief;
@@ -47,6 +54,7 @@ mod kernel_compute;
 mod kernel_freud10d;
 mod kernel_kuramoto;
 mod kernel_shadow;
+mod spiking;
 
 fn parse_trits(vals: &[i8]) -> PyResult<Vec<Trit>> {
     vals.iter()
@@ -351,6 +359,7 @@ impl PySeptenaryNavigator {
 }
 
 /// Top-K cosine similarity search over flat row-major `corpus_flat` (`n * dim` f32 values).
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 fn topk_cosine_search(
     query: Vec<f32>,
@@ -362,6 +371,7 @@ fn topk_cosine_search(
 }
 
 /// Top-K ternary-quantized cosine search over flat row-major `corpus_flat`.
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 #[pyo3(signature = (query, corpus_flat, dim, k, threshold=0.2))]
 fn topk_ternary_search(
@@ -375,6 +385,7 @@ fn topk_ternary_search(
 }
 
 /// Parses and verifies an `OMNIHOT1` binary frame from bytes, returning `(cycle, module_count, sha256, payload_json_str)`.
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 fn parse_omnihot1_bytes(raw: &[u8]) -> PyResult<(Option<u64>, Option<usize>, String, String)> {
     let snap = parse_omnihot1_slice(raw)
@@ -388,6 +399,7 @@ fn parse_omnihot1_bytes(raw: &[u8]) -> PyResult<(Option<u64>, Option<usize>, Str
 }
 
 /// Strictly read-only `OMNIHOT1` shared-memory file reader (`mmap` + SHA-256 + gzip).
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 #[pyo3(signature = (path, offset=DEFAULT_HOT_OFFSET, max_bytes=DEFAULT_HOT_MAX_BYTES))]
 fn read_omnihot1_snapshot(
@@ -406,11 +418,13 @@ fn read_omnihot1_snapshot(
 }
 
 /// Pre-quantized ternary vector index for fast repeated top-K queries over `N x dim` corpora.
+#[cfg(feature = "host-runtime")]
 #[pyclass(name = "TernaryIndex")]
 struct PyTernaryIndex {
     inner: TernaryIndex,
 }
 
+#[cfg(feature = "host-runtime")]
 #[pymethods]
 impl PyTernaryIndex {
     #[new]
@@ -829,11 +843,13 @@ impl PyRunningStats {
 }
 
 /// Full Rust `SharedWorkspace` exposed to Python (`omnimind-workspace-core`).
+#[cfg(feature = "host-runtime")]
 #[pyclass(name = "SharedWorkspace")]
 struct PySharedWorkspace {
     inner: Arc<SharedWorkspace>,
 }
 
+#[cfg(feature = "host-runtime")]
 #[pymethods]
 impl PySharedWorkspace {
     #[new]
@@ -982,11 +998,13 @@ impl PySharedWorkspace {
 }
 
 /// Full Rust `IntegrationLoop` exposed to Python (`omnimind-integration-loop`).
+#[cfg(feature = "host-runtime")]
 #[pyclass(name = "IntegrationLoop", unsendable)]
 struct PyIntegrationLoop {
     inner: IntegrationLoop,
 }
 
+#[cfg(feature = "host-runtime")]
 #[pymethods]
 impl PyIntegrationLoop {
     #[new]
@@ -1046,6 +1064,7 @@ impl PyIntegrationLoop {
 /// Workspace-free `SynthesizedSystemDigest` over the critical sinks (bueiros).
 /// For consumers that only need the digest JSON (kernel_v5 correlates, conky,
 /// daemons) without constructing a `SharedWorkspace`.
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 #[pyo3(signature = (monitor_dir=None, runtime_config_dir=None))]
 fn synthesize_critical_sinks_digest(
@@ -1069,6 +1088,7 @@ fn synthesize_critical_sinks_digest(
 /// `Vec<VectorRecord>`, then as a generic JSON array of objects (each object
 /// becomes the payload; `id`/`vector`/`embedding`/`domain`/`collection`/`text`
 /// fields are lifted when present, missing vectors become `[0.0]`).
+#[cfg(feature = "host-runtime")]
 fn decode_vector_records(records_json: &str, collection: &str) -> PyResult<Vec<VectorRecord>> {
     if let Ok(recs) = serde_json::from_str::<Vec<VectorRecord>>(records_json) {
         if !recs.is_empty() {
@@ -1172,6 +1192,7 @@ fn comet_molecular_grammar_py<'py>(py: Python<'py>) -> PyResult<Vec<Bound<'py, P
 /// Append-only dual-write path for the Parquet lake: commits `records_json` as
 /// a date-partitioned `<base_dir>/<collection>/dt=YYYY-MM-DD/part-*.parquet`
 /// part (atomic temp+rename), returning the committed part path.
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 #[pyo3(signature = (base_dir, collection, records_json))]
 fn parquet_dual_append(
@@ -1294,10 +1315,13 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(granger_var1, m)?)?;
     m.add_function(wrap_pyfunction!(oizumi_phi_star, m)?)?;
     m.add_function(wrap_pyfunction!(workspace_normalize_embedding, m)?)?;
-    m.add_function(wrap_pyfunction!(topk_cosine_search, m)?)?;
-    m.add_function(wrap_pyfunction!(topk_ternary_search, m)?)?;
-    m.add_function(wrap_pyfunction!(parse_omnihot1_bytes, m)?)?;
-    m.add_function(wrap_pyfunction!(read_omnihot1_snapshot, m)?)?;
+    #[cfg(feature = "host-runtime")]
+    {
+        m.add_function(wrap_pyfunction!(topk_cosine_search, m)?)?;
+        m.add_function(wrap_pyfunction!(topk_ternary_search, m)?)?;
+        m.add_function(wrap_pyfunction!(parse_omnihot1_bytes, m)?)?;
+        m.add_function(wrap_pyfunction!(read_omnihot1_snapshot, m)?)?;
+    }
     m.add_function(wrap_pyfunction!(phi_normalize_unit_aware, m)?)?;
     m.add_function(wrap_pyfunction!(vector_complexity, m)?)?;
     m.add_function(wrap_pyfunction!(realization_metrics, m)?)?;
@@ -1314,8 +1338,11 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(pack_psychoaffective_membrane, m)?)?;
     m.add_function(wrap_pyfunction!(normalize_affect_28d, m)?)?;
     m.add_function(wrap_pyfunction!(polyphonic_federation_coherence, m)?)?;
-    m.add_function(wrap_pyfunction!(synthesize_critical_sinks_digest, m)?)?;
-    m.add_function(wrap_pyfunction!(parquet_dual_append, m)?)?;
+    #[cfg(feature = "host-runtime")]
+    {
+        m.add_function(wrap_pyfunction!(synthesize_critical_sinks_digest, m)?)?;
+        m.add_function(wrap_pyfunction!(parquet_dual_append, m)?)?;
+    }
     m.add_function(wrap_pyfunction!(borisov_alma_profile_py, m)?)?;
     m.add_function(wrap_pyfunction!(comet_molecular_grammar_py, m)?)?;
     m.add_function(wrap_pyfunction!(weave_exoplanet_transatlantic_py, m)?)?;
@@ -1323,18 +1350,23 @@ fn omnimind_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(borisov_permutation_null_test_py, m)?)?;
     m.add_class::<PySeptenaryNavigator>()?;
     m.add_class::<PyParallelSeptenaryNavigator>()?;
+    #[cfg(feature = "host-runtime")]
     m.add_class::<PyTernaryIndex>()?;
     m.add_class::<PyRunningStats>()?;
     m.add_class::<PyRunningNormalizer>()?;
     m.add_class::<PyPotencyBoot>()?;
     m.add_class::<PySharedWorkspaceCore>()?;
-    m.add_class::<PySharedWorkspace>()?;
-    m.add_class::<PyIntegrationLoop>()?;
+    #[cfg(feature = "host-runtime")]
+    {
+        m.add_class::<PySharedWorkspace>()?;
+        m.add_class::<PyIntegrationLoop>()?;
+    }
     belief::register(m)?;
     iit::register(m)?;
     kernel_shadow::register(m)?;
     kernel_compute::register(m)?;
     kernel_freud10d::register(m)?;
     kernel_kuramoto::register(m)?;
+    spiking::register(m)?;
     Ok(())
 }

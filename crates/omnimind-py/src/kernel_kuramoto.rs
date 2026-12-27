@@ -9,6 +9,7 @@
 //! cdylib, then the NumPy fallback — same public API in all three tiers.
 
 use ndarray::{Array1, Array2};
+use omnimind_integration_loop::kuramoto::hopf::{real_schur_spectrum, WkbRampAccumulator};
 use omnimind_integration_loop::kuramoto::{
     HopfBifurcationMonitor, PsychoanalyticLif, PsychoanalyticLifBatch,
     SovereignKuramotoSolver,
@@ -421,6 +422,109 @@ impl PyHopfBifurcationMonitor {
         d.set_item("history_len", s.history_len)?;
         Ok(d.unbind())
     }
+
+    fn evaluate_shadow(
+        &mut self,
+        py: Python<'_>,
+        jacobian: Vec<Vec<f64>>,
+        control_param: f64,
+    ) -> PyResult<Py<PyDict>> {
+        check_finite_scalar(control_param, "control_param")?;
+        if jacobian.len() != self.n {
+            return Err(PyValueError::new_err(format!(
+                "jacobian row count mismatch: expected {}, got {}",
+                self.n,
+                jacobian.len()
+            )));
+        }
+        let mut flat = Vec::with_capacity(self.n * self.n);
+        for (i, row) in jacobian.iter().enumerate() {
+            if row.len() != self.n {
+                return Err(PyValueError::new_err(format!(
+                    "jacobian row {i} length mismatch: expected {}, got {}",
+                    self.n,
+                    row.len()
+                )));
+            }
+            check_finite_slice(row, "jacobian row")?;
+            flat.extend_from_slice(row);
+        }
+        let mat = Array2::from_shape_vec((self.n, self.n), flat)
+            .map_err(|e| PyValueError::new_err(format!("jacobian reshape failed: {e}")))?;
+        let report = self
+            .inner
+            .evaluate_shadow(&mat, control_param)
+            .map_err(PyValueError::new_err)?;
+        let d = PyDict::new(py);
+        d.set_item("legacy_sr", report.legacy_sr)?;
+        d.set_item("schur_sr", report.schur_sr)?;
+        d.set_item("dominant_real", report.dominant_real)?;
+        d.set_item("dominant_imag", report.dominant_imag)?;
+        d.set_item("has_flip_eigenvalue", report.has_flip_eigenvalue)?;
+        d.set_item("wkb_integral", report.wkb_integral)?;
+        d.set_item("wkb_onset_predicted", report.wkb_onset_predicted)?;
+        Ok(d.unbind())
+    }
+}
+
+/// Exact Real Schur spectrum of a square matrix (`<= 32x32`).
+#[pyfunction]
+fn real_schur_spectrum_py(py: Python<'_>, matrix: Vec<Vec<f64>>) -> PyResult<Py<PyDict>> {
+    let n = matrix.len();
+    check_non_empty(n, "matrix")?;
+    let mut flat = Vec::with_capacity(n * n);
+    for (i, row) in matrix.iter().enumerate() {
+        if row.len() != n {
+            return Err(PyValueError::new_err(format!(
+                "matrix row {i} length mismatch: expected {n}, got {}",
+                row.len()
+            )));
+        }
+        check_finite_slice(row, "matrix row")?;
+        flat.extend_from_slice(row);
+    }
+    let mat = Array2::from_shape_vec((n, n), flat)
+        .map_err(|e| PyValueError::new_err(format!("matrix reshape failed: {e}")))?;
+    let spec = real_schur_spectrum(&mat).map_err(PyValueError::new_err)?;
+    let d = PyDict::new(py);
+    d.set_item("dominant_modulus", spec.dominant_modulus)?;
+    d.set_item("dominant_real", spec.dominant_real)?;
+    d.set_item("dominant_imag", spec.dominant_imag)?;
+    d.set_item("has_flip_eigenvalue", spec.has_flip_eigenvalue)?;
+    d.set_item("eigenvalues", spec.eigenvalues)?;
+    Ok(d.unbind())
+}
+
+/// WKB delayed-Hopf ramp accumulator exposed to Python.
+#[pyclass(name = "WkbRampAccumulator", unsendable)]
+pub struct PyWkbRampAccumulator {
+    inner: WkbRampAccumulator,
+}
+
+#[pymethods]
+impl PyWkbRampAccumulator {
+    #[new]
+    fn new() -> Self {
+        Self {
+            inner: WkbRampAccumulator::new(),
+        }
+    }
+
+    fn step(&mut self, dominant_modulus: f64, control_param: f64) -> bool {
+        self.inner.step(dominant_modulus, control_param)
+    }
+
+    fn reset(&mut self) {
+        self.inner.reset();
+    }
+
+    fn integral(&self) -> f64 {
+        self.inner.integral()
+    }
+
+    fn onset_predicted(&self) -> bool {
+        self.inner.onset_predicted()
+    }
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -428,5 +532,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyPsychoanalyticLif>()?;
     m.add_class::<PyPsychoanalyticLifBatch>()?;
     m.add_class::<PyHopfBifurcationMonitor>()?;
+    m.add_class::<PyWkbRampAccumulator>()?;
+    m.add_function(wrap_pyfunction!(real_schur_spectrum_py, m)?)?;
     Ok(())
 }

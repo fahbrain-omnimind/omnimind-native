@@ -1,24 +1,32 @@
 // SPDX-License-Identifier: Apache-2.0
 //! PyO3 bindings for `omnimind-kernel-core` and `omnimind-shadow`.
 
+#[cfg(feature = "host-runtime")]
 use omnimind_kernel_core::thermal::SomaticSensor;
+#[cfg(feature = "host-runtime")]
 use omnimind_kernel_core::TranscendentKernel;
+#[cfg(feature = "host-runtime")]
 use omnimind_shadow::{evaluate_shadow_verdict as rs_eval_shadow, ShadowTelemetry, SystemSensorsSnapshot};
+#[cfg(feature = "host-runtime")]
 use omnimind_ternary::Trit;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+#[cfg(feature = "host-runtime")]
 use pyo3::types::PyDict;
 
+#[cfg(feature = "host-runtime")]
 fn parse_trit(v: i8) -> PyResult<Trit> {
     Trit::from_i8(v).ok_or_else(|| PyValueError::new_err(format!("Invalid trit (expected -1, 0, +1): {v}")))
 }
 
 /// Pure-Rust `TranscendentKernel` exposed to Python.
+#[cfg(feature = "host-runtime")]
 #[pyclass(name = "TranscendentKernel", unsendable)]
 pub struct PyTranscendentKernel {
     inner: TranscendentKernel,
 }
 
+#[cfg(feature = "host-runtime")]
 #[pymethods]
 impl PyTranscendentKernel {
     #[new]
@@ -46,6 +54,7 @@ impl PyTranscendentKernel {
 }
 
 /// Collect live thermal/lattice cohesion telemetry from `omnimind-kernel-core`.
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 fn kernel_sense_soma_json() -> PyResult<String> {
     let mut sensor = SomaticSensor::new();
@@ -66,6 +75,7 @@ fn kernel_sense_soma_json() -> PyResult<String> {
 }
 
 /// Evaluate advisory `ShadowVerdict` from 7-channel fault flags and 4 Kleene gates.
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 fn evaluate_shadow_verdict<'py>(
     py: Python<'py>,
@@ -107,6 +117,7 @@ fn evaluate_shadow_verdict<'py>(
 }
 
 /// Collect real `/proc` + `/sys` snapshot via `omnimind-shadow`.
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 fn shadow_collect_sensors_json() -> PyResult<String> {
     let snap = SystemSensorsSnapshot::collect();
@@ -115,6 +126,7 @@ fn shadow_collect_sensors_json() -> PyResult<String> {
 }
 
 /// Fast native directory scan returning matching paths sorted by mtime descending.
+#[cfg(feature = "host-runtime")]
 #[pyfunction]
 #[pyo3(signature = (dir_path, prefix="", suffix="", limit=None))]
 fn scan_dir_mtime_desc(
@@ -160,12 +172,14 @@ fn scan_dir_mtime_desc(
 
 /// Absorbed from `omnimind_nsh`: shared-memory float buffer backed by a file (e.g. `/dev/shm/*`).
 /// Uses safe positioned I/O (`pread`/`pwrite`) — zero `unsafe` blocks.
+#[cfg(feature = "host-runtime")]
 #[pyclass(name = "NativeSharedWorkspace")]
 pub struct PyNativeSharedWorkspace {
     file: std::fs::File,
     size_bytes: usize,
 }
 
+#[cfg(feature = "host-runtime")]
 #[pymethods]
 impl PyNativeSharedWorkspace {
     #[new]
@@ -280,12 +294,15 @@ fn aggregate_embeddings(embeddings: Vec<Vec<f64>>, noise_scale: f64) -> PyResult
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<PyTranscendentKernel>()?;
-    m.add_class::<PyNativeSharedWorkspace>()?;
-    m.add_function(wrap_pyfunction!(kernel_sense_soma_json, m)?)?;
-    m.add_function(wrap_pyfunction!(evaluate_shadow_verdict, m)?)?;
-    m.add_function(wrap_pyfunction!(shadow_collect_sensors_json, m)?)?;
-    m.add_function(wrap_pyfunction!(scan_dir_mtime_desc, m)?)?;
+    #[cfg(feature = "host-runtime")]
+    {
+        m.add_class::<PyTranscendentKernel>()?;
+        m.add_class::<PyNativeSharedWorkspace>()?;
+        m.add_function(wrap_pyfunction!(kernel_sense_soma_json, m)?)?;
+        m.add_function(wrap_pyfunction!(evaluate_shadow_verdict, m)?)?;
+        m.add_function(wrap_pyfunction!(shadow_collect_sensors_json, m)?)?;
+        m.add_function(wrap_pyfunction!(scan_dir_mtime_desc, m)?)?;
+    }
     m.add_function(wrap_pyfunction!(compute_lineage_sync, m)?)?;
     m.add_function(wrap_pyfunction!(compute_vector_norm, m)?)?;
     m.add_function(wrap_pyfunction!(aggregate_embeddings, m)?)?;
@@ -320,6 +337,7 @@ mod dd11_tests {
         assert!(aggregate_embeddings(vec![vec![1.0], vec![1.0, 2.0]], 0.0).is_err());
     }
 
+    #[cfg(feature = "host-runtime")]
     #[test]
     fn workspace_roundtrip_and_bounds() {
         let path = std::env::temp_dir().join(format!("nsh_dd11_{}.bin", std::process::id()));
