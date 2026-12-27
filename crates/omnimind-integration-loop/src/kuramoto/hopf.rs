@@ -100,6 +100,11 @@ impl HopfBifurcationMonitor {
     ///   J = diag(1 - x*²) @ W
     ///
     /// We compute |λ_max(J)| via power iteration on J.
+    ///
+    /// LIMITAÇÃO CONHECIDA (Greenwood & Ward 2026):
+    /// Para matrizes não simétricas com par dominante complexo conjugado α ± iω
+    /// (ex.: vizinhança de bifurcação de Hopf), a Power Iteration real com quociente
+    /// de Rayleigh real oscila em torno de |α| em vez de |λ| = √(α² + ω²).
     pub fn spectral_radius(&self, w: &Array2<f64>, state: &Array1<f64>) -> f64 {
         // Build Jacobian: J = diag(1 - x*²) @ W
         let mut jacobian = w.clone();
@@ -136,6 +141,9 @@ impl HopfBifurcationMonitor {
 
     /// Classify the dynamical regime based on spectral radius.
     pub fn classify_regime(&self, spectral_radius: f64) -> DynamicalRegime {
+        if !spectral_radius.is_finite() {
+            return DynamicalRegime::Unknown;
+        }
         if spectral_radius < 1.0 - self.hopf_band_epsilon {
             DynamicalRegime::FixedPoint
         } else if spectral_radius <= 1.0 + self.hopf_band_epsilon {
