@@ -1,0 +1,27 @@
+{
+  "pyphi_version": "2.0.0rc5.dev338+gbffcf18ea",
+  "pyphi_commit": "bffcf18ead745db4f426e7589983766f750c9760",
+  "results": [
+    {
+      "n": 10,
+      "wall_s": 0.097,
+      "peak_rss_mb_parent": 424.0,
+      "phi": 0.8870347157616164,
+      "intrinsic_information": 1.5200309344504992
+    },
+    {
+      "n": 11,
+      "wall_s": 0.155,
+      "peak_rss_mb_parent": 424.0,
+      "phi": 0.7983312441854548,
+      "intrinsic_information": 1.672034027895549
+    },
+    {
+      "n": 13,
+      "wall_s": 0.254,
+      "peak_rss_mb_parent": 424.0,
+      "phi": 0.6466483077902188,
+      "intrinsic_information": 1.976040214785649
+    }
+  ]
+}
