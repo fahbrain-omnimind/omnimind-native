@@ -86,7 +86,7 @@ rusqlite = { version = "0.32", features = ["bundled"], optional = true }
 libc = { version = "0.2", optional = true }
 uuid = { version = "1.4", features = ["v4", "serde"], optional = true }
 chrono = { version = "0.4", features = ["serde"], optional = true }
-hashbrown = { version = "0.14", optional = true }
+hashbrown = { version = "0.17", optional = true }
 # Parquet lake da federação Dodecatíade (escrita por ciclo com schema estável).
 # Mesmas versões já usadas por `omnimind-vector`, sem novas dependências na árvore.
 arrow = { version = "53", optional = true }
