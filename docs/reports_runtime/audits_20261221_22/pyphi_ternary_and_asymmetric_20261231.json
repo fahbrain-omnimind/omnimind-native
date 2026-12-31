@@ -1,0 +1,57 @@
+{
+  "ternary_alphabet3": [
+    {
+      "n": 3,
+      "states": 27,
+      "wall_s": 0.311,
+      "peak_rss_mb": 427.37,
+      "phi": 0.45600928033514976,
+      "intrinsic_information": 0.45600928033514976,
+      "tied_selections": []
+    },
+    {
+      "n": 4,
+      "states": 81,
+      "wall_s": 0.222,
+      "peak_rss_mb": 427.37,
+      "phi": 0.6080123737801997,
+      "intrinsic_information": 0.6080123737801997,
+      "tied_selections": [
+        "cause_state"
+      ]
+    },
+    {
+      "n": 5,
+      "states": 243,
+      "wall_s": 0.022,
+      "peak_rss_mb": 427.37,
+      "phi": 0.7600154672252495,
+      "intrinsic_information": 0.7600154672252495,
+      "tied_selections": []
+    }
+  ],
+  "asymmetric_non_collapsing_n12": [
+    {
+      "rule": "mixed_2_3_xor",
+      "n": 12,
+      "states": 4096,
+      "wall_s": 0.467,
+      "peak_rss_mb": 427.37,
+      "phi": 0.47899874651127317,
+      "intrinsic_information": 1.8240371213405986,
+      "tied_selections": []
+    },
+    {
+      "rule": "xor_plus_and_shift",
+      "n": 12,
+      "states": 4096,
+      "wall_s": 166.354,
+      "peak_rss_mb": 427.37,
+      "phi": 0.1273591220756997,
+      "intrinsic_information": 0.6206409350687533,
+      "tied_selections": [
+        "cause_state"
+      ]
+    }
+  ]
+}
