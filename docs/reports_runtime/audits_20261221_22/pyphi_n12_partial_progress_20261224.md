@@ -53,6 +53,6 @@ Observação direta via `ps -eo pid,ppid,etime,pcpu,pmem,rss,cmd`:
 - **Versão validada:** `pyphi==2.0.0rc5.dev338+gbffcf18ea` (`bffcf18ead745db4f426e7589983766f750c9760`), Python 3.13.18.
 - **Nota sobre o slug `IIT_4_0_2026`:** conforme apontado por `wmayner` na issue `#161`, passar `formalism="IIT_4_0_2026"` diretamente para `pyphi.analyze()` reaplica o preset `IIT_4_0_2026` e sobrescreve `mip_search` de volta para `EXACT`. Para usar `UPPER_BOUND`, deve-se passar `**pyphi.iit4_2026` junto com `mip_search="UPPER_BOUND"` dentro de `pyphi.config.override(...)` sem o argumento `formalism=` em `analyze()`.
 - **Medição reproduzida na VM L4 (`N=12`, `self`, `eps=0.1`, `workers=7`, `COMPUTE=sia`):**
-  - **`**pyphi.iit4_2026 + mip_search="UPPER_BOUND"`**: **`69,80 s`** (`1m 10s`), `peak_rss_mb_parent = 408,62 MB`, `phi = 0.3186280153805493` (artefato: `pyphi_n12_resolved_bffcf18_20261231.json`).
+  - **`**pyphi.iit4_2026 + mip_search="UPPER_BOUND"`**: **`82,23 s`** (`1m 22s`), `peak_rss_mb_parent = 424,0 MB`, `phi = 0.3186280153805493`, `intrinsic_information = 1.8012720100326085` (artefato: `pyphi_n12_resolved_bffcf18_20261231.json`).
   - **Com `formalism="IIT_4_0_2026"` (reaplicando `EXACT`):** **`93,01 s`** (`1m 33s`), `peak_rss_mb = 408,6 MB`, `phi = 0.3186280153805493`, `ii = 1.8012720100326085`.
 

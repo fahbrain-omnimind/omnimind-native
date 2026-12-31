@@ -22,8 +22,8 @@
     0,
     0
   ],
-  "wall_s": 69.802,
-  "peak_rss_mb_parent": 408.62,
+  "wall_s": 82.232,
+  "peak_rss_mb_parent": 424.0,
   "phi": 0.3186280153805493,
-  "ii": 0.0
+  "intrinsic_information": 1.8012720100326085
 }
