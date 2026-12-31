@@ -46,7 +46,9 @@ def main():
     t0 = time.perf_counter()
     rss0 = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
     T = build(n, 0.1, mode)
-    sub = pyphi.Substrate(T, node_labels=[f"n{i}" for i in range(n)])
+    import inspect
+    _sub_kw = "unit_labels" if "unit_labels" in inspect.signature(pyphi.Substrate).parameters else "node_labels"
+    sub = pyphi.Substrate(T, **{_sub_kw: [f"n{i}" for i in range(n)]})
     with pyphi.config.override({
         "infrastructure.parallel": workers > 1,
         "infrastructure.parallel_workers": workers if workers > 1 else -1,

@@ -977,6 +977,8 @@ struct ResumeCursor {
     last_cycle: u64,
     last_success: bool,
     last_triad: Option<ConsciousnessTriad>,
+    symbolic_modulation_bias: Option<f64>,
+    symbolic_velocity: Option<f64>,
 }
 
 /// Aggregates of an interrupted run so its metrics can continue cumulative.
@@ -1166,11 +1168,24 @@ fn load_resume_cursor(conn: &Connection) -> Result<Option<ResumeCursor>, Service
         &engine,
     );
 
+    let symbolic_modulation_bias = engine
+        .get("symbolic_modulation_bias")
+        .and_then(Value::as_f64)
+        .filter(|v| v.is_finite())
+        .map(|v| v.clamp(-0.15, 0.15));
+    let symbolic_velocity = engine
+        .get("symbolic_velocity")
+        .and_then(Value::as_f64)
+        .filter(|v| v.is_finite())
+        .map(|v| v.clamp(-0.25, 0.25));
+
     Ok(Some(ResumeCursor {
         cycle_count: cycle as u64,
         last_cycle: cycle as u64,
         last_success: success != 0,
         last_triad,
+        symbolic_modulation_bias,
+        symbolic_velocity,
     }))
 }
 
@@ -1310,6 +1325,12 @@ pub fn run(cfg: &ServiceConfig) -> Result<RunSummary, ServiceError> {
         engine.last_triad = cursor.last_triad.clone();
         if let Some(triad) = &cursor.last_triad {
             engine.workspace.set_last_triad(triad);
+        }
+        if let Some(bias) = cursor.symbolic_modulation_bias {
+            engine.symbolic_modulation_bias = bias;
+        }
+        if let Some(vel) = cursor.symbolic_velocity {
+            engine.symbolic_velocity = vel;
         }
     }
 
