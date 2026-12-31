@@ -690,6 +690,24 @@ def test_aeff_gate_blocks_writes_when_machine_health_negative(tmp_path: Path, mo
     assert client.get("/machine/ternary?persist=false").status_code == 200
 
 
+def test_omni3_codec_and_status_endpoint(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    monkeypatch.setenv("OMNI_IPC_STATE_SOCK", str(tmp_path / "missing_omni3.sock"))
+    payload = {"cycle": 42, "phi": 0.88}
+    frame = srv.encode_omni3_frame(payload)
+    assert frame.startswith(b"OMNI3\x01")
+    assert srv.decode_omni3_frame(frame) == payload
+
+    client = _client()
+    resp = client.get("/omni3/status")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["ok"] is True
+    assert body["available"] is False
+    assert body["protocol"] == "OMNI3"
+    assert body["codec_self_test"] is True
+
+
 def test_subject_process_write_failure_fails_open(tmp_path: Path, monkeypatch) -> None:
     configure(tmp_path, monkeypatch)
     monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "0")

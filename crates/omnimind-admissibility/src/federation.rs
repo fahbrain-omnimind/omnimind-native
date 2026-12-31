@@ -184,6 +184,85 @@ pub trait AdmissibilityValidator: Send + Sync {
     fn validate(&self, proposal: &AdmissibilityProposal) -> Value;
 }
 
+/// C1: Calibrated self-cost proxy with explicit error bound.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SelfCostEstimate {
+    pub cpu_load_ratio: f64,
+    pub mem_used_ratio: f64,
+    pub thermal_ratio: Option<f64>,
+    pub latency_ms: f64,
+    pub proxy_error_bound: f64,
+}
+
+impl SelfCostEstimate {
+    pub fn normalized_cost(&self) -> f64 {
+        let cpu = self.cpu_load_ratio.clamp(0.0, 2.0);
+        let mem = self.mem_used_ratio.clamp(0.0, 2.0);
+        let thm = self.thermal_ratio.unwrap_or(0.0).clamp(0.0, 2.0);
+        let lat = (self.latency_ms / 5000.0).clamp(0.0, 2.0);
+        (0.35 * cpu + 0.30 * mem + 0.25 * thm + 0.10 * lat).clamp(0.0, 2.0)
+    }
+
+    pub fn exceeds_budget(&self, max_cost: f64) -> bool {
+        !self.cpu_load_ratio.is_finite()
+            || !self.mem_used_ratio.is_finite()
+            || !self.latency_ms.is_finite()
+            || !self.proxy_error_bound.is_finite()
+            || self.normalized_cost() > max_cost
+    }
+}
+
+/// C2: Provenance origin for self/other admissibility boundary.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ProvenanceOrigin {
+    SelfOrigin,
+    ExternalPeer,
+    Unknown,
+}
+
+/// C2: Self/other boundary predicate with optional i5 distance proxy.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SelfOtherBoundary {
+    pub origin: ProvenanceOrigin,
+    pub distance_proxy: Option<f64>,
+    pub protected_domain: bool,
+}
+
+impl SelfOtherBoundary {
+    pub fn is_admissible(&self) -> bool {
+        if self.origin == ProvenanceOrigin::Unknown {
+            return false;
+        }
+        if self.origin == ProvenanceOrigin::ExternalPeer && self.protected_domain {
+            return false;
+        }
+        if let Some(d) = self.distance_proxy {
+            if !d.is_finite() || (self.origin == ProvenanceOrigin::SelfOrigin && d >= 0.2) {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+/// C6: Pre-execution ethical damage ceiling (distinct from crash prevention).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct DamageCeiling {
+    pub max_estimated_loss: f64,
+    pub estimated_loss: f64,
+    pub reversible: bool,
+}
+
+impl DamageCeiling {
+    pub fn is_within_ceiling(&self) -> bool {
+        self.max_estimated_loss.is_finite()
+            && self.estimated_loss.is_finite()
+            && self.estimated_loss >= 0.0
+            && self.estimated_loss <= self.max_estimated_loss
+    }
+}
+
 /// Structured motivated refusal record (Ethical Admissibility C3).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RefusalRecord {
@@ -262,6 +341,74 @@ impl IntegrationLoopGate {
             } else {
                 "confiança>=0.8 e validações ok — aguarda IntegrationLoop".into()
             });
+        }
+        verdict
+    }
+
+    /// Evaluates validations plus C1 (cost), C2 (self/other), and C6 (damage ceiling).
+    pub fn evaluate_with_criteria(
+        &self,
+        proposal: &AdmissibilityProposal,
+        validations: &BTreeMap<String, Value>,
+        cost: Option<&SelfCostEstimate>,
+        max_cost: f64,
+        boundary: Option<&SelfOtherBoundary>,
+        ceiling: Option<&DamageCeiling>,
+    ) -> Value {
+        let mut verdict = self.evaluate(proposal, validations);
+        if verdict.get("decision").and_then(Value::as_str) == Some("denied") {
+            return verdict;
+        }
+        let mut criteria_failures: Vec<(&str, &str, String)> = Vec::new();
+        if let Some(c) = cost {
+            if c.exceeds_budget(max_cost) {
+                criteria_failures.push((
+                    "C1_COST_BUDGET_EXCEEDED",
+                    "C1_self_cost_limit",
+                    format!("cost={:.4}>max={:.4}(err={:.4})", c.normalized_cost(), max_cost, c.proxy_error_bound),
+                ));
+            }
+        }
+        if let Some(b) = boundary {
+            if !b.is_admissible() {
+                criteria_failures.push((
+                    "C2_SELF_OTHER_BOUNDARY",
+                    "C2_self_other_protection",
+                    format!("origin={:?},protected={},dist={:?}", b.origin, b.protected_domain, b.distance_proxy),
+                ));
+            }
+        }
+        if let Some(d) = ceiling {
+            if !d.is_within_ceiling() {
+                criteria_failures.push((
+                    "C6_DAMAGE_CEILING_EXCEEDED",
+                    "C6_pre_execution_ceiling",
+                    format!("loss={:.4}>max={:.4},rev={}", d.estimated_loss, d.max_estimated_loss, d.reversible),
+                ));
+            }
+        }
+        if let Some((code, basis, detail)) = criteria_failures.first() {
+            let evidence: Vec<String> = criteria_failures
+                .iter()
+                .map(|(c, _, det)| format!("{c}:{det}"))
+                .collect();
+            let refusal = RefusalRecord {
+                event_id: format!("refusal-{}-{}", proposal.change_type, proposal.target),
+                reason_code: (*code).to_string(),
+                basis: (*basis).to_string(),
+                evidence,
+                reversibility: if ceiling.map(|c| c.reversible).unwrap_or(true) {
+                    "reversible_pending_remediation".into()
+                } else {
+                    "irreversible_hard_stop".into()
+                },
+                blocked_action: format!("{}:{}", proposal.change_type, proposal.target),
+                denied_by: criteria_failures.iter().map(|(c, _, _)| (*c).to_string()).collect(),
+            };
+            verdict["decision"] = Value::String("denied".into());
+            verdict["denied_by"] = serde_json::json!(refusal.denied_by);
+            verdict["reason"] = Value::String(format!("admissibility criteria refused: {detail}"));
+            verdict["refusal_record"] = serde_json::to_value(&refusal).unwrap_or(Value::Null);
         }
         verdict
     }

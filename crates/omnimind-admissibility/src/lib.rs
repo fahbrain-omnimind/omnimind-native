@@ -31,8 +31,9 @@ pub use registry::{
 };
 pub use observer::AdmissibilityObserver;
 pub use federation::{
-    AdmissibilityFederation, AdmissibilityProposal, AdmissibilityValidator, IntegrationLoopGate,
-    PolicyAction, ProposalResult, RefusalRecord, ACTION_CATALOG, VALID_PLATES,
+    AdmissibilityFederation, AdmissibilityProposal, AdmissibilityValidator, DamageCeiling,
+    IntegrationLoopGate, PolicyAction, ProposalResult, ProvenanceOrigin, RefusalRecord,
+    SelfCostEstimate, SelfOtherBoundary, ACTION_CATALOG, VALID_PLATES,
 };
 pub use hook::AdmissibilityHook;
 

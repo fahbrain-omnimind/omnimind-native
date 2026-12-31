@@ -328,6 +328,91 @@ fn c4_tif_abstain_and_c5_failure_ledger_hash_chain() {
 }
 
 #[test]
+fn c1_c2_c6_criteria_enforce_motivated_refusals() {
+    use omnimind_admissibility::{
+        AdmissibilityProposal, DamageCeiling, IntegrationLoopGate, ProvenanceOrigin,
+        SelfCostEstimate, SelfOtherBoundary,
+    };
+    use std::collections::BTreeMap;
+
+    let gate = IntegrationLoopGate {
+        write_authority: true,
+        native_loop_active: Some(true),
+    };
+    let proposal = AdmissibilityProposal {
+        change_type: "kernel_write".into(),
+        target: "protected_core".into(),
+        evidence: serde_json::json!({}),
+        plate: "R".into(),
+        scope: vec!["kernel".into()],
+        requires_approval_from: vec![],
+        confidence: 0.95,
+    };
+    let ok_vals = BTreeMap::new();
+
+    // C1 exceeded
+    let high_cost = SelfCostEstimate {
+        cpu_load_ratio: 1.5,
+        mem_used_ratio: 1.2,
+        thermal_ratio: Some(1.1),
+        latency_ms: 4000.0,
+        proxy_error_bound: 0.05,
+    };
+    let v1 = gate.evaluate_with_criteria(&proposal, &ok_vals, Some(&high_cost), 0.85, None, None);
+    assert_eq!(v1["decision"], "denied");
+    assert_eq!(v1["refusal_record"]["reason_code"], "C1_COST_BUDGET_EXCEEDED");
+
+    // C2 external peer on protected domain
+    let bad_boundary = SelfOtherBoundary {
+        origin: ProvenanceOrigin::ExternalPeer,
+        distance_proxy: Some(0.5),
+        protected_domain: true,
+    };
+    let v2 = gate.evaluate_with_criteria(&proposal, &ok_vals, None, 0.85, Some(&bad_boundary), None);
+    assert_eq!(v2["decision"], "denied");
+    assert_eq!(v2["refusal_record"]["reason_code"], "C2_SELF_OTHER_BOUNDARY");
+
+    // C6 damage ceiling exceeded
+    let bad_ceiling = DamageCeiling {
+        max_estimated_loss: 0.10,
+        estimated_loss: 0.45,
+        reversible: false,
+    };
+    let v3 = gate.evaluate_with_criteria(&proposal, &ok_vals, None, 0.85, None, Some(&bad_ceiling));
+    assert_eq!(v3["decision"], "denied");
+    assert_eq!(v3["refusal_record"]["reason_code"], "C6_DAMAGE_CEILING_EXCEEDED");
+    assert_eq!(v3["refusal_record"]["reversibility"], "irreversible_hard_stop");
+
+    // All criteria satisfied -> eligible_for_commit
+    let good_cost = SelfCostEstimate {
+        cpu_load_ratio: 0.2,
+        mem_used_ratio: 0.3,
+        thermal_ratio: Some(0.4),
+        latency_ms: 50.0,
+        proxy_error_bound: 0.02,
+    };
+    let good_boundary = SelfOtherBoundary {
+        origin: ProvenanceOrigin::SelfOrigin,
+        distance_proxy: Some(0.05),
+        protected_domain: true,
+    };
+    let good_ceiling = DamageCeiling {
+        max_estimated_loss: 0.20,
+        estimated_loss: 0.05,
+        reversible: true,
+    };
+    let v_ok = gate.evaluate_with_criteria(
+        &proposal,
+        &ok_vals,
+        Some(&good_cost),
+        0.85,
+        Some(&good_boundary),
+        Some(&good_ceiling),
+    );
+    assert_eq!(v_ok["decision"], "eligible_for_commit");
+}
+
+#[test]
 fn sigterm_terminates_infinite_mode_with_exit_zero() {
     let dir = tempfile::tempdir().unwrap();
     let bin = env!("CARGO_BIN_EXE_omnimind-admissibility-service");

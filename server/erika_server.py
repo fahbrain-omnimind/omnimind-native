@@ -47,7 +47,9 @@ import json
 import logging
 import os
 import secrets
+import socket
 import sqlite3
+import struct
 import subprocess
 import tempfile
 import time
@@ -877,6 +879,84 @@ def erika_motor() -> dict[str, Any]:
         "latest_layer_norm": round(norms[-1], 6),
         "bond_curve": hc.mps_bond_curve(arr),
     }
+
+
+OMNI3_MAGIC = b"OMNI3"
+OMNI3_VERSION = 1
+OMNI3_MAX_FRAME_BYTES = 4 * 1024 * 1024
+
+
+def encode_omni3_frame(payload: dict[str, Any]) -> bytes:
+    """Encode a dict payload into an OMNI3 v1 wire frame (parity with omnimind-ipc)."""
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if len(body) > OMNI3_MAX_FRAME_BYTES:
+        raise ValueError(f"OMNI3 payload too large: {len(body)}")
+    return OMNI3_MAGIC + struct.pack(">BI", OMNI3_VERSION, len(body)) + body
+
+
+def decode_omni3_frame(raw: bytes) -> dict[str, Any]:
+    """Decode one OMNI3 v1 wire frame and return its JSON payload."""
+    if len(raw) < 10 or raw[:5] != OMNI3_MAGIC:
+        raise ValueError("invalid OMNI3 magic or truncated header")
+    version, length = struct.unpack(">BI", raw[5:10])
+    if version != OMNI3_VERSION:
+        raise ValueError(f"unsupported OMNI3 version: {version}")
+    if length > OMNI3_MAX_FRAME_BYTES or len(raw) < 10 + length:
+        raise ValueError(f"truncated or oversized OMNI3 frame: {length}")
+    return json.loads(raw[10 : 10 + length].decode("utf-8"))
+
+
+@app.get("/omni3/status")
+def omni3_status() -> dict[str, Any]:
+    """Inspect OMNI3 UNIX state socket (/tmp/omnimind_integration_loop.sock) and codec."""
+    sock_path = os.getenv("OMNI_IPC_STATE_SOCK", "/tmp/omnimind_integration_loop.sock")
+    probe_payload = {"schema": "omni3-probe-v1", "ok": True}
+    codec_ok = decode_omni3_frame(encode_omni3_frame(probe_payload)) == probe_payload
+    if not Path(sock_path).exists():
+        return {
+            "ok": True,
+            "available": False,
+            "protocol": "OMNI3",
+            "version": OMNI3_VERSION,
+            "socket": sock_path,
+            "reason": "socket_absent",
+            "codec_self_test": codec_ok,
+        }
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(1.5)
+            s.connect(sock_path)
+            chunks: list[bytes] = []
+            while True:
+                data = s.recv(65536)
+                if not data:
+                    break
+                chunks.append(data)
+                if len(b"".join(chunks)) >= 10:
+                    buf = b"".join(chunks)
+                    _, length = struct.unpack(">BI", buf[5:10])
+                    if len(buf) >= 10 + length:
+                        break
+            decoded = decode_omni3_frame(b"".join(chunks))
+        return {
+            "ok": True,
+            "available": True,
+            "protocol": "OMNI3",
+            "version": OMNI3_VERSION,
+            "socket": sock_path,
+            "codec_self_test": codec_ok,
+            "state": decoded,
+        }
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        return {
+            "ok": False,
+            "available": False,
+            "protocol": "OMNI3",
+            "version": OMNI3_VERSION,
+            "socket": sock_path,
+            "codec_self_test": codec_ok,
+            "error": str(exc),
+        }
 
 
 @app.get("/erika/subject_process/summary")
