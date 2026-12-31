@@ -45,3 +45,14 @@ Observação direta via `ps -eo pid,ppid,etime,pcpu,pmem,rss,cmd`:
 
 1. `cache_repertoires=False` manteve a memória estável por mais de **12 horas e meia** sem OOM (pico observado de `11,05 GB`, estabilizado em `~3,49 GiB` ao vivo), validando a mitigação de memória de `wmayner/pyphi#161`.
 2. Mesmo com `7` workers em `~97,8%` CPU contínua (`~87,03` CPU-worker-hours), o cálculo exato de SIA em `N=12` (`MIP UPPER_BOUND`) não concluiu em `12h26m`, evidenciando o custo combinatório real de `N=12` em PyPhi 2.0 frente à janela de sessão de 24h da VM Colab.
+
+---
+
+## Atualização Pós-Correção Upstream (`wmayner/pyphi#161`, 2026-12-31)
+
+- **Versão validada:** `pyphi==2.0.0rc5.dev338+gbffcf18ea` (`bffcf18ead745db4f426e7589983766f750c9760`), Python 3.13.18.
+- **Nota sobre o slug `IIT_4_0_2026`:** conforme apontado por `wmayner` na issue `#161`, passar `formalism="IIT_4_0_2026"` diretamente para `pyphi.analyze()` reaplica o preset `IIT_4_0_2026` e sobrescreve `mip_search` de volta para `EXACT`. Para usar `UPPER_BOUND`, deve-se passar `**pyphi.iit4_2026` junto com `mip_search="UPPER_BOUND"` dentro de `pyphi.config.override(...)` sem o argumento `formalism=` em `analyze()`.
+- **Medição reproduzida na VM L4 (`N=12`, `self`, `eps=0.1`, `workers=7`, `COMPUTE=sia`):**
+  - **`**pyphi.iit4_2026 + mip_search="UPPER_BOUND"`**: **`69,80 s`** (`1m 10s`), `peak_rss_mb_parent = 408,62 MB`, `phi = 0.3186280153805493` (artefato: `pyphi_n12_resolved_bffcf18_20261231.json`).
+  - **Com `formalism="IIT_4_0_2026"` (reaplicando `EXACT`):** **`93,01 s`** (`1m 33s`), `peak_rss_mb = 408,6 MB`, `phi = 0.3186280153805493`, `ii = 1.8012720100326085`.
+
