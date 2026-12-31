@@ -89,7 +89,7 @@ chrono = { version = "0.4", features = ["serde"], optional = true }
 hashbrown = { version = "0.14", optional = true }
 # Parquet lake da federação Dodecatíade (escrita por ciclo com schema estável).
 # Mesmas versões já usadas por `omnimind-vector`, sem novas dependências na árvore.
-arrow = { version = "53", optional = true }
+arrow = { version = "54", optional = true }
 parquet = { version = "53", features = ["arrow", "snap", "zstd"], optional = true }
 
 [dev-dependencies]

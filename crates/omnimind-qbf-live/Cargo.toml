@@ -6,7 +6,7 @@ license.workspace = true
 description = "Canonical qbf_live_cache writer (SQLite + Parquet + JSON) with rotation recovery and idempotency."
 
 [dependencies]
-arrow = "53"
+arrow = "54"
 chrono = { version = "0.4", features = ["serde"] }
 parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
