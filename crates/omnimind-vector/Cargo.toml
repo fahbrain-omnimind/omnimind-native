@@ -12,7 +12,7 @@ omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-mesh = { path = "../omnimind-mesh" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }
-arrow = "53"
+arrow = "54"
 parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 libc = "0.2"

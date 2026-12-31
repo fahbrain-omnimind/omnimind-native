@@ -13,7 +13,7 @@ omnimind-bus = { path = "../omnimind-bus" }
 omnimind-ternary = { path = "../omnimind-ternary" }
 omnimind-telemetry = { path = "../omnimind-telemetry" }
 omnimind-snapshot = { path = "../omnimind-snapshot" }
-arrow = "53"
+arrow = "54"
 chrono = { version = "0.4", features = ["serde"] }
 libc = "0.2"
 parquet = { version = "53", features = ["arrow", "snap", "zstd"] }

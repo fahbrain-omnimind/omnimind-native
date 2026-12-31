@@ -12,7 +12,7 @@ omnimind-daemon-core = { path = "../omnimind-daemon-core" }
 omnimind-bus = { path = "../omnimind-bus" }
 nalgebra = "0.33"
 omnimind-telemetry = { path = "../omnimind-telemetry" }
-arrow = "53"
+arrow = "54"
 chrono = { version = "0.4", features = ["serde"] }
 libc = "0.2"
 parquet = { version = "53", features = ["arrow", "snap", "zstd"] }
