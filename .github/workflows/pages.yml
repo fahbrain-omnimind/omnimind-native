@@ -46,7 +46,7 @@ jobs:
           cp docs/runtime_synthesis.json _site/runtime_synthesis.json
           [ -f docs/.nojekyll ] && cp docs/.nojekyll _site/.nojekyll || touch _site/.nojekyll
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
