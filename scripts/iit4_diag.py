@@ -96,6 +96,10 @@ def _direction_key(d: Any) -> str:
 def _f(x: Any) -> float | None:
     if x is None:
         return None
+    for attr in ("value", "distance"):
+        if hasattr(x, attr) and not callable(getattr(x, attr)):
+            x = getattr(x, attr)
+            break
     try:
         v = float(x)
     except (TypeError, ValueError):

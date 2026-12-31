@@ -18,6 +18,7 @@ Strictly read-only (`file:...?mode=ro`) on `run_root`. Requires PyPhi 2.0 venv.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import inspect
 import json
 import math
@@ -259,6 +260,7 @@ def _load_bus_channels(run_root: Path, min_ts: float) -> dict[str, list[tuple[fl
 def _discretize_series(
     vals: np.ndarray,
     method: str = "delta_mad",
+    alphabet: int = 2,
 ) -> tuple[np.ndarray | None, dict[str, Any], str | None]:
     """Discretize 1D series without silent constant-to-zero collapse."""
     finite_mask = np.isfinite(vals)
@@ -279,8 +281,31 @@ def _discretize_series(
     med = float(np.median(clean))
     mad = float(np.median(np.abs(clean - med)))
 
-    if unique_count < 8 or math.isclose(mad, 0.0, abs_tol=1e-12):
+    min_unique = 2 if alphabet > 2 else 8
+    if unique_count < min_unique or (alphabet == 2 and math.isclose(mad, 0.0, abs_tol=1e-12)):
         return None, {"unique_values": unique_count, "mad": mad, "coverage": coverage}, "constant_reference"
+
+    if alphabet == 3:
+        if method == "level_percentil":
+            q33, q67 = np.percentile(clean, [33.33, 66.67])
+            bits = np.where(clean < q33, 0, np.where(clean > q67, 2, 1)).astype(np.int8)
+            thr = float(q67 - q33)
+        else:
+            deltas = np.diff(clean, prepend=clean[0])
+            d_med = float(np.median(deltas))
+            d_mad = float(np.median(np.abs(deltas - d_med)))
+            band = max(d_mad, 1e-9)
+            bits = np.where(deltas < d_med - band, 0, np.where(deltas > d_med + band, 2, 1)).astype(np.int8)
+            thr = band
+        diag = {
+            "alphabet": 3,
+            "coverage": round(coverage, 4),
+            "unique_values": unique_count,
+            "mad": round(mad, 6),
+            "threshold": round(thr, 6),
+            "state_counts": {str(k): int(np.sum(bits == k)) for k in (0, 1, 2)},
+        }
+        return bits, diag, None
 
     if method == "level_percentil":
         bits = (clean > med).astype(np.int8)
@@ -296,6 +321,7 @@ def _discretize_series(
 
     ones_frac = float(np.mean(bits))
     diag = {
+        "alphabet": 2,
         "coverage": round(coverage, 4),
         "unique_values": unique_count,
         "mad": round(mad, 6),
@@ -335,24 +361,39 @@ def _run_pyphi_on_matrix(
     with_complexes: bool = True,
     surrogate_runs: int = 0,
     seed: int = 42,
+    alphabet: int = 2,
+    mip_search: str = "EXACT",
+    compute_mode: str = "full",
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
-    label_kw = (
-        "unit_labels"
-        if "unit_labels" in inspect.signature(pyphi_estimate.estimate_substrate).parameters
-        else "node_labels"
-    )
+    est_params = inspect.signature(pyphi_estimate.estimate_substrate).parameters
+    label_kw = "unit_labels" if "unit_labels" in est_params else "node_labels"
+    est_kwargs: dict[str, Any] = {label_kw: labels}
+    if alphabet > 2 and "alphabet" in est_params:
+        est_kwargs["alphabet"] = [alphabet] * bits.shape[1]
     posterior = pyphi_estimate.estimate_substrate(
         bits,
         regime="observational",
         prior=0.05,
-        **{label_kw: labels},
+        **est_kwargs,
     )
     substrate = posterior.mean_substrate()
     state = tuple(int(bits[-1, i]) for i in range(bits.shape[1]))
+    tpm_arr = substrate.tpm.to_joint() if hasattr(substrate.tpm, "to_joint") else substrate.tpm
+    tpm_sha256 = hashlib.sha256(np.ascontiguousarray(tpm_arr).tobytes()).hexdigest()
 
-    analysis = pyphi.analyze(substrate, state, formalism=formalism, parallel=False, progress=False)
-    varphi_s = float(getattr(analysis, "phi", 0.0))
+    compute_arg = "sia" if compute_mode == "sia" else None
+    if formalism == "IIT_4_0_2026" and mip_search == "UPPER_BOUND":
+        with pyphi.config.override(**pyphi.iit4_2026, mip_search="UPPER_BOUND"):
+            effective_mip = str(pyphi.config.formalism.iit.mip_search)
+            analysis = pyphi.analyze(substrate, state, parallel=False, progress=False, compute=compute_arg)
+    else:
+        effective_mip = str(pyphi.config.formalism.iit.mip_search)
+        analysis = pyphi.analyze(substrate, state, formalism=formalism, parallel=False, progress=False, compute=compute_arg)
+
+    sia_obj = getattr(analysis, "sia", analysis)
+    phi_raw = getattr(sia_obj, "phi", getattr(analysis, "phi", None))
+    varphi_s = float(phi_raw) if phi_raw is not None and math.isfinite(float(phi_raw)) else None
 
     ces = getattr(analysis, "ces", None)
     target = ces if ces is not None else analysis
@@ -434,12 +475,16 @@ def _run_pyphi_on_matrix(
     # TPM state coverage
     states_int = np.zeros(len(bits), dtype=np.int64)
     for col in range(bits.shape[1]):
-        states_int = (states_int << 1) | bits[:, col].astype(np.int64)
+        states_int = (states_int * alphabet) + bits[:, col].astype(np.int64)
     visited = int(len(np.unique(states_int)))
-    total_states = 1 << bits.shape[1]
+    total_states = int(alphabet ** bits.shape[1])
 
     return {
         "formalism": formalism,
+        "effective_mip_search": effective_mip,
+        "alphabet": alphabet,
+        "compute": compute_mode,
+        "tpm_sha256": tpm_sha256,
         "unit": "bits" if formalism == "IIT_3_0" else "ibits",
         "n_nodes": len(labels),
         "labels": labels,
@@ -535,6 +580,9 @@ def run_recortes(
     with_complexes: bool,
     surrogate_runs: int,
     dry_run: bool,
+    alphabet: int = 2,
+    mip_search: str = "EXACT",
+    compute_mode: str = "full",
 ) -> dict[str, Any]:
     now_ts = time.time()
     min_ts = now_ts - float(window_sec)
@@ -562,7 +610,7 @@ def run_recortes(
         exclusions: dict[str, str] = {}
 
         for name in cand_names:
-            bits, diag, err = _discretize_series(aligned[name], method=binarizacao)
+            bits, diag, err = _discretize_series(aligned[name], method=binarizacao, alphabet=alphabet)
             diag["raw_samples"] = len(sub_series[name])
             node_diag[name] = diag
             if err is not None or bits is None:
@@ -590,14 +638,24 @@ def run_recortes(
             rec_out["status"] = "evaluated"
             rec_out["formalisms"] = {}
             for form in formalisms:
-                rec_out["formalisms"][form] = _run_pyphi_on_matrix(
-                    bits_mat,
-                    valid_labels,
-                    formalism=form,
-                    posterior_samples=posterior_samples,
-                    with_complexes=with_complexes,
-                    surrogate_runs=surrogate_runs,
-                )
+                try:
+                    rec_out["formalisms"][form] = _run_pyphi_on_matrix(
+                        bits_mat,
+                        valid_labels,
+                        formalism=form,
+                        posterior_samples=posterior_samples,
+                        with_complexes=with_complexes,
+                        surrogate_runs=surrogate_runs,
+                        alphabet=alphabet,
+                        mip_search=mip_search,
+                        compute_mode=compute_mode,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    rec_out["formalisms"][form] = {
+                        "status": "error",
+                        "error": str(exc),
+                        "phi": None,
+                    }
         results[rec_id] = rec_out
     return results
 
@@ -619,6 +677,9 @@ def main() -> int:
     ap.add_argument("--with-complexes", action="store_true")
     ap.add_argument("--run-controls", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--alphabet", type=int, choices=[2, 3], default=2)
+    ap.add_argument("--mip-search", choices=["EXACT", "UPPER_BOUND"], default="EXACT")
+    ap.add_argument("--compute", choices=["full", "sia"], default="full")
     args = ap.parse_args()
 
     recortes = ["A", "B", "C", "D"] if args.recorte == "all" else [r.strip().upper() for r in args.recorte.split(",") if r.strip()]
@@ -646,12 +707,24 @@ def main() -> int:
         with_complexes=args.with_complexes,
         surrogate_runs=args.surrogate,
         dry_run=args.dry_run,
+        alphabet=args.alphabet,
+        mip_search=args.mip_search,
+        compute_mode=args.compute,
     )
+
+    def _sanitize_json(obj: Any) -> Any:
+        if isinstance(obj, float):
+            return obj if math.isfinite(obj) else None
+        if isinstance(obj, dict):
+            return {k: _sanitize_json(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_sanitize_json(v) for v in obj]
+        return obj
 
     args.audit_dir.mkdir(parents=True, exist_ok=True)
     ts_tag = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out_json = args.audit_dir / f"iit4_v2_{ts_tag}.json"
-    out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    out_json.write_text(json.dumps(_sanitize_json(payload), indent=2, allow_nan=False), encoding="utf-8")
     os.chmod(out_json, 0o600)
     print(json.dumps({"ok": True, "json_report": str(out_json), "recortes_keys": list(payload["recortes"].keys())}, indent=2))
     return 0

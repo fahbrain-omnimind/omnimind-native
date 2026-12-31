@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-//! READ-ONLY admissibility subsystem — native port of the i5 modules
-//! `admissibility_registry.py`, `admissibility_observer.py` and
-//! `admissibility_federation.py` (Phase 2a/2b: consultive gate + append-only
-//! ledger; no runtime commit, no write authority).
+//! Admissibility subsystem — native port of `admissibility_registry.py`,
+//! `admissibility_observer.py` and `admissibility_federation.py` (supports
+//! consultive `shadow` mode and Phase 3 bounded local TPM pruning + structured
+//! `RefusalRecord` verdicts with append-only JSONL ledger).
 //!
 //! - [`AdmissibilityState`]: the admissible operation space `A_h`
 //!   (Yochanan Level 3 distinction; history-dependent `A_h → A_{h+1}`).
@@ -31,7 +31,7 @@ pub use registry::{
 pub use observer::AdmissibilityObserver;
 pub use federation::{
     AdmissibilityFederation, AdmissibilityProposal, AdmissibilityValidator, IntegrationLoopGate,
-    PolicyAction, ProposalResult, ACTION_CATALOG, VALID_PLATES,
+    PolicyAction, ProposalResult, RefusalRecord, ACTION_CATALOG, VALID_PLATES,
 };
 pub use hook::AdmissibilityHook;
 

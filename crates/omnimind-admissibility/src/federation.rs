@@ -184,8 +184,19 @@ pub trait AdmissibilityValidator: Send + Sync {
     fn validate(&self, proposal: &AdmissibilityProposal) -> Value;
 }
 
-/// Consultive sovereign gate. `write_authority` is deliberately phase-2a only:
-/// Phase 3 (executable TPM mutation) is not implemented in the native port.
+/// Structured motivated refusal record (Ethical Admissibility C3).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RefusalRecord {
+    pub event_id: String,
+    pub reason_code: String,
+    pub basis: String,
+    pub evidence: Vec<String>,
+    pub reversibility: String,
+    pub blocked_action: String,
+    pub denied_by: Vec<String>,
+}
+
+/// Consultive or Phase-3 bounded-TPM sovereign gate.
 #[derive(Debug, Clone, Default)]
 pub struct IntegrationLoopGate {
     pub write_authority: bool,
@@ -215,9 +226,30 @@ impl IntegrationLoopGate {
             .map(|(k, _)| k.clone())
             .collect();
         if !denied_by.is_empty() {
+            let evidence: Vec<String> = denied_by
+                .iter()
+                .map(|name| {
+                    let r = validations
+                        .get(name)
+                        .and_then(|v| v.get("reason"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("rejected");
+                    format!("{name}:{r}")
+                })
+                .collect();
+            let refusal = RefusalRecord {
+                event_id: format!("refusal-{}-{}", proposal.change_type, proposal.target),
+                reason_code: "RSI_LOCAL_VALIDATION_REJECTED".into(),
+                basis: "C3_motivated_refusal".into(),
+                evidence,
+                reversibility: "reversible_pending_remediation".into(),
+                blocked_action: format!("{}:{}", proposal.change_type, proposal.target),
+                denied_by: denied_by.clone(),
+            };
             verdict["decision"] = Value::String("denied".into());
             verdict["denied_by"] = serde_json::json!(denied_by);
             verdict["reason"] = Value::String("validação local rejeitou".into());
+            verdict["refusal_record"] = serde_json::to_value(&refusal).unwrap_or(Value::Null);
         } else if proposal.confidence >= 0.8
             && validations
                 .values()

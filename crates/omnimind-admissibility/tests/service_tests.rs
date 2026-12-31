@@ -250,6 +250,47 @@ fn real_frame_precision_weights_deactivate_component_and_ledger_transition() {
 }
 
 #[test]
+fn gate_denial_emits_structured_refusal_record() {
+    use omnimind_admissibility::{AdmissibilityProposal, IntegrationLoopGate};
+    use std::collections::BTreeMap;
+
+    let gate = IntegrationLoopGate {
+        write_authority: true,
+        native_loop_active: Some(true),
+    };
+    let proposal = AdmissibilityProposal {
+        change_type: "kernel_write".to_string(),
+        target: "ternary_tryte".to_string(),
+        evidence: serde_json::json!({"source": "test_peer"}),
+        plate: "R".to_string(),
+        scope: vec!["kernel".to_string()],
+        requires_approval_from: vec!["thermal_guard".to_string()],
+        confidence: 0.95,
+    };
+    let mut validations = BTreeMap::new();
+    validations.insert(
+        "thermal_guard".to_string(),
+        serde_json::json!({"accepted": false, "reason": "thermal_budget_exceeded"}),
+    );
+    let verdict = gate.evaluate(&proposal, &validations);
+    assert_eq!(verdict["decision"], "denied");
+    assert_eq!(verdict["refusal_record"]["reason_code"], "RSI_LOCAL_VALIDATION_REJECTED");
+    assert_eq!(verdict["refusal_record"]["basis"], "C3_motivated_refusal");
+    assert_eq!(
+        verdict["refusal_record"]["blocked_action"],
+        "kernel_write:ternary_tryte"
+    );
+    assert_eq!(
+        verdict["refusal_record"]["reversibility"],
+        "reversible_pending_remediation"
+    );
+    assert_eq!(
+        verdict["refusal_record"]["evidence"][0],
+        "thermal_guard:thermal_budget_exceeded"
+    );
+}
+
+#[test]
 fn sigterm_terminates_infinite_mode_with_exit_zero() {
     let dir = tempfile::tempdir().unwrap();
     let bin = env!("CARGO_BIN_EXE_omnimind-admissibility-service");
