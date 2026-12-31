@@ -15,6 +15,7 @@ and optionally runs ``phi_posterior`` Monte Carlo uncertainty propagation.
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import logging
 import os
@@ -419,11 +420,16 @@ def _build_empirical_substrate(
     align_meta["metric_source"] = metric_source
     align_meta["binarization"] = dict(zip(labels, bin_stats))
 
+    label_kw = (
+        "unit_labels"
+        if "unit_labels" in inspect.signature(pyphi_estimate.estimate_substrate).parameters
+        else "node_labels"
+    )
     posterior = pyphi_estimate.estimate_substrate(
         bits,
         regime="observational",
         prior=0.5,
-        node_labels=labels,
+        **{label_kw: labels},
     )
     substrate = posterior.mean_substrate()
     current_state = tuple(int(bits[-1, i]) for i in range(bits.shape[1]))

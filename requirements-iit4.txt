@@ -6,4 +6,4 @@
 #   uv venv --python /usr/bin/python3 /content/venvs/pyphi
 #   uv pip install --python /content/venvs/pyphi/bin/python -r requirements-iit4.txt
 
-pyphi[emd] @ git+https://github.com/wmayner/pyphi.git@a01f8e9e2af3100fb111da707d8186f70fd6b136
+pyphi[emd] @ git+https://github.com/wmayner/pyphi.git@bffcf18ead745db4f426e7589983766f750c9760

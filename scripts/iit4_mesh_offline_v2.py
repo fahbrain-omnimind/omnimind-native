@@ -18,6 +18,7 @@ Strictly read-only (`file:...?mode=ro`) on `run_root`. Requires PyPhi 2.0 venv.
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import math
 import os
@@ -336,11 +337,16 @@ def _run_pyphi_on_matrix(
     seed: int = 42,
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
+    label_kw = (
+        "unit_labels"
+        if "unit_labels" in inspect.signature(pyphi_estimate.estimate_substrate).parameters
+        else "node_labels"
+    )
     posterior = pyphi_estimate.estimate_substrate(
         bits,
         regime="observational",
         prior=0.05,
-        node_labels=labels,
+        **{label_kw: labels},
     )
     substrate = posterior.mean_substrate()
     state = tuple(int(bits[-1, i]) for i in range(bits.shape[1]))
@@ -411,7 +417,7 @@ def _run_pyphi_on_matrix(
             perm = bits.copy()
             for col in range(perm.shape[1]):
                 rng.shuffle(perm[:, col])
-            p_post = pyphi_estimate.estimate_substrate(perm, regime="observational", prior=0.05, node_labels=labels)
+            p_post = pyphi_estimate.estimate_substrate(perm, regime="observational", prior=0.05, **{label_kw: labels})
             p_sub = p_post.mean_substrate()
             p_state = tuple(int(perm[-1, i]) for i in range(perm.shape[1]))
             p_an = pyphi.analyze(p_sub, p_state, formalism=formalism, parallel=False, progress=False)

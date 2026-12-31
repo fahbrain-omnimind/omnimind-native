@@ -10,6 +10,11 @@
 
 set -euo pipefail
 
+if [[ -f /content/omnimind_env.sh ]]; then
+  # shellcheck disable=SC1091
+  source /content/omnimind_env.sh
+fi
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export OMNIMIND_RUN_ROOT="${OMNIMIND_RUN_ROOT:-${REPO_ROOT}/data/run}"
 export OMNIMIND_COUPLE_SPIKING_BOUNDED="${OMNIMIND_COUPLE_SPIKING_BOUNDED:-1}"
@@ -27,9 +32,9 @@ for svc in shm vector ternary septenary workspace affect kernel-core mesh admiss
   exe="${BIN_DIR}/omnimind-${svc}-service"
   if [[ -x "$exe" ]] && ! pgrep -f "${exe}" >/dev/null; then
     if [[ "$svc" == "shadow" ]]; then
-      setsid nohup "$exe" --interval-ms 2000 --mode full-twin </dev/null >"${LOG_DIR}/${svc}.log" 2>&1 &
+      setsid nohup "$exe" --interval-ms 2000 --state-dir "${OMNIMIND_RUN_ROOT}/${svc}" --mode full-twin </dev/null >"${LOG_DIR}/${svc}.log" 2>&1 &
     else
-      setsid nohup "$exe" --interval-ms 2000 </dev/null >"${LOG_DIR}/${svc}.log" 2>&1 &
+      setsid nohup "$exe" --interval-ms 2000 --state-dir "${OMNIMIND_RUN_ROOT}/${svc}" </dev/null >"${LOG_DIR}/${svc}.log" 2>&1 &
     fi
   fi
 done
