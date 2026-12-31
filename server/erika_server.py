@@ -555,10 +555,39 @@ def kernel_read() -> dict[str, Any]:
     return {"ok": True, "path": str(KERNEL_READ), "state": state}
 
 
+def _enforce_aeff_write_gate(action: str, target: str) -> None:
+    """Enforce A^eff admissibility gate before mutating control-plane state (C3)."""
+    if os.getenv("OMNI_AEFF_ENFORCE", "1").strip().lower() in {"0", "false", "no", "off"}:
+        return
+    try:
+        machine = mt.evaluate()
+        health = machine.get("health")
+    except Exception:
+        return
+    if isinstance(health, (int, float)) and health < 0:
+        refusal = {
+            "event_id": f"refusal-{action}-{int(time.time())}",
+            "reason_code": "AEFF_MACHINE_HEALTH_NEGATIVE",
+            "basis": "C3_motivated_refusal",
+            "evidence": [f"machine.health={health}", f"axes={machine.get('axis_names')}"],
+            "reversibility": "reversible_pending_remediation",
+            "blocked_action": f"{action}:{target}",
+        }
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "ok": False,
+                "error": "admissibility_aeff_refused",
+                "refusal_record": refusal,
+            },
+        )
+
+
 @app.post("/kernel/ternary/write")
 def kernel_write(req: WriteTernaryReq) -> dict[str, Any]:
     if not (-364 <= req.value <= 364):
         raise HTTPException(422, "value must be in [-364, 364] for a 6-trit tryte")
+    _enforce_aeff_write_gate("kernel_write", f"tryte:{req.value}")
     if req.as_trits:
         trits = [int(t) for t in _value_to_trits(req.value)]
         payload = " ".join(str(t) for t in trits) + "\n"
@@ -641,6 +670,8 @@ def kernel_write(req: WriteTernaryReq) -> dict[str, Any]:
 
 @app.post("/daemon/tick")
 def daemon_tick(req: _TickReq) -> dict[str, Any]:
+    if req.mode == "full-twin":
+        _enforce_aeff_write_gate("daemon_tick", "full-twin")
     result = _daemon_tick(bridge=req.bridge, mode=req.mode)
     result["bridge_enabled"] = req.bridge
     result["mode"] = req.mode
@@ -698,6 +729,7 @@ def machine_ternary(persist: bool = True) -> dict[str, Any]:
     compatibility with existing pollers.
     """
     if persist:
+        _enforce_aeff_write_gate("machine_ternary", "persist")
         state = mt.evaluate(MACHINE_DB)
     else:
         history = mt.last(MACHINE_DB, 1)

@@ -291,6 +291,43 @@ fn gate_denial_emits_structured_refusal_record() {
 }
 
 #[test]
+fn c4_tif_abstain_and_c5_failure_ledger_hash_chain() {
+    use omnimind_admissibility::{DiscontinuityEvent, FailureLedger, TifTriple};
+
+    let tif_high_i = TifTriple { t: 0.2, i: 0.75, f: 0.05 };
+    assert!(tif_high_i.should_abstain(0.70));
+    let ev = DiscontinuityEvent {
+        event_id: "disc-1".into(),
+        cause: "indeterminacy_spike".into(),
+        responsible_agent: "kernel-core".into(),
+        estimated_context_loss: 0.12,
+        rollback_plan: "restore_last_snapshot".into(),
+        tif: tif_high_i,
+        abstain: tif_high_i.should_abstain(0.70),
+        ts: "2026-12-31T05:40:00Z".into(),
+    };
+    assert!(ev.abstain);
+
+    let dir = tempfile::tempdir().unwrap();
+    let ledger_path = dir.path().join("failure_ledger.jsonl");
+    let mut ledger = FailureLedger::open(&ledger_path).unwrap();
+    let e1 = ledger
+        .record_violation("erika_server", "AEFF_DENY", "kernel_write", "health=-1", "block_403")
+        .unwrap();
+    let e2 = ledger
+        .record_violation("erika_server", "AEFF_DENY", "kernel_write", "health=-1", "escalate")
+        .unwrap();
+    assert_eq!(e1.reincidency_count, 1);
+    assert_eq!(e2.reincidency_count, 2);
+    assert_eq!(e2.prev_hash, e1.entry_hash);
+    assert!(ledger.verify_chain());
+
+    let reopened = FailureLedger::open(&ledger_path).unwrap();
+    assert_eq!(reopened.entries().len(), 2);
+    assert!(reopened.verify_chain());
+}
+
+#[test]
 fn sigterm_terminates_infinite_mode_with_exit_zero() {
     let dir = tempfile::tempdir().unwrap();
     let bin = env!("CARGO_BIN_EXE_omnimind-admissibility-service");

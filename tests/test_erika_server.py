@@ -672,6 +672,24 @@ def test_kernel_write_uses_unique_temporary_file(tmp_path: Path, monkeypatch) ->
     assert leftovers == []
 
 
+def test_aeff_gate_blocks_writes_when_machine_health_negative(tmp_path: Path, monkeypatch) -> None:
+    configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(srv.mt, "evaluate", lambda *args, **kwargs: {"health": -1, "axis_names": {"thermal": "neg"}})
+    client = _client()
+
+    r1 = client.post("/kernel/ternary/write", json={"value": 10})
+    assert r1.status_code == 403
+    assert r1.json()["detail"]["refusal_record"]["reason_code"] == "AEFF_MACHINE_HEALTH_NEGATIVE"
+
+    r2 = client.post("/daemon/tick", json={"bridge": False, "mode": "full-twin"})
+    assert r2.status_code == 403
+    assert r2.json()["detail"]["refusal_record"]["blocked_action"] == "daemon_tick:full-twin"
+
+    r3 = client.get("/machine/ternary?persist=true")
+    assert r3.status_code == 403
+    assert client.get("/machine/ternary?persist=false").status_code == 200
+
+
 def test_subject_process_write_failure_fails_open(tmp_path: Path, monkeypatch) -> None:
     configure(tmp_path, monkeypatch)
     monkeypatch.setenv("OMNIMIND_KERNEL_TERNARY_ECHO", "0")

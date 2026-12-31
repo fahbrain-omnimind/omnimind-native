@@ -20,7 +20,7 @@ pub fn compute_nsm(t: f64, i: f64, f: f64) -> f64 {
 }
 
 /// Observed neutrosophic triple per face.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Default, PartialEq)]
 pub struct TifTriple {
     #[serde(rename = "T")]
     pub t: f64,
@@ -28,6 +28,177 @@ pub struct TifTriple {
     pub i: f64,
     #[serde(rename = "F")]
     pub f: f64,
+}
+
+impl TifTriple {
+    /// C4: Preserves indeterminacy `I` without collapsing to binary; abstains when `I` dominates.
+    pub fn should_abstain(&self, indeterminacy_threshold: f64) -> bool {
+        !self.t.is_finite()
+            || !self.i.is_finite()
+            || !self.f.is_finite()
+            || self.i >= indeterminacy_threshold
+    }
+}
+
+/// C4: Critical discontinuity event schema (cause, responsible agent, estimated loss, rollback).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct DiscontinuityEvent {
+    pub event_id: String,
+    pub cause: String,
+    pub responsible_agent: String,
+    pub estimated_context_loss: f64,
+    pub rollback_plan: String,
+    pub tif: TifTriple,
+    pub abstain: bool,
+    pub ts: String,
+}
+
+/// C5: One hash-chained entry in the durable `FailureLedger`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct FailureLedgerEntry {
+    pub seq: u64,
+    pub ts: String,
+    pub signer: String,
+    pub violation_code: String,
+    pub target: String,
+    pub detail: String,
+    pub reincidency_count: u64,
+    pub consequence: String,
+    pub prev_hash: String,
+    pub entry_hash: String,
+}
+
+/// C5: Append-only, hash-chained `FailureLedger` with signer binding and reincidency tracking.
+#[derive(Debug, Clone)]
+pub struct FailureLedger {
+    pub path: PathBuf,
+    entries: Vec<FailureLedgerEntry>,
+}
+
+impl FailureLedger {
+    pub fn open(path: impl Into<PathBuf>) -> Result<Self, String> {
+        let path = path.into();
+        let mut entries = Vec::new();
+        if path.is_file() {
+            let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+            for (idx, line) in text.lines().enumerate() {
+                if line.trim().is_empty() {
+                    continue;
+                }
+                let entry: FailureLedgerEntry = serde_json::from_str(line)
+                    .map_err(|e| format!("invalid FailureLedger JSON at line {}: {e}", idx + 1))?;
+                entries.push(entry);
+            }
+        }
+        Ok(Self { path, entries })
+    }
+
+    pub fn entries(&self) -> &[FailureLedgerEntry] {
+        &self.entries
+    }
+
+    pub fn verify_chain(&self) -> bool {
+        let mut expected_prev = "GENESIS".to_string();
+        for (idx, e) in self.entries.iter().enumerate() {
+            if e.seq != (idx as u64) + 1 || e.prev_hash != expected_prev {
+                return false;
+            }
+            if Self::compute_hash(
+                e.seq,
+                &e.ts,
+                &e.signer,
+                &e.violation_code,
+                &e.target,
+                &e.detail,
+                e.reincidency_count,
+                &e.consequence,
+                &e.prev_hash,
+            ) != e.entry_hash
+            {
+                return false;
+            }
+            expected_prev = e.entry_hash.clone();
+        }
+        true
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn compute_hash(
+        seq: u64,
+        ts: &str,
+        signer: &str,
+        violation_code: &str,
+        target: &str,
+        detail: &str,
+        reincidency_count: u64,
+        consequence: &str,
+        prev_hash: &str,
+    ) -> String {
+        let payload = serde_json::json!({
+            "seq": seq,
+            "ts": ts,
+            "signer": signer,
+            "violation_code": violation_code,
+            "target": target,
+            "detail": detail,
+            "reincidency_count": reincidency_count,
+            "consequence": consequence,
+            "prev_hash": prev_hash,
+        });
+        let mut hasher = Sha256::new();
+        hasher.update(payload.to_string().as_bytes());
+        format!("{:x}", hasher.finalize())
+    }
+
+    pub fn record_violation(
+        &mut self,
+        signer: &str,
+        violation_code: &str,
+        target: &str,
+        detail: &str,
+        consequence: &str,
+    ) -> Result<FailureLedgerEntry, String> {
+        let seq = (self.entries.len() as u64) + 1;
+        let ts = crate::utc_now_iso8601();
+        let prev_hash = self
+            .entries
+            .last()
+            .map(|e| e.entry_hash.clone())
+            .unwrap_or_else(|| "GENESIS".to_string());
+        let reincidency_count = self
+            .entries
+            .iter()
+            .filter(|e| e.violation_code == violation_code && e.target == target)
+            .count() as u64
+            + 1;
+        let entry_hash = Self::compute_hash(
+            seq,
+            &ts,
+            signer,
+            violation_code,
+            target,
+            detail,
+            reincidency_count,
+            consequence,
+            &prev_hash,
+        );
+        let entry = FailureLedgerEntry {
+            seq,
+            ts,
+            signer: signer.to_string(),
+            violation_code: violation_code.to_string(),
+            target: target.to_string(),
+            detail: detail.to_string(),
+            reincidency_count,
+            consequence: consequence.to_string(),
+            prev_hash,
+            entry_hash,
+        };
+        let line = serde_json::to_value(&entry).map_err(|e| e.to_string())?;
+        crate::append_ledger_line(&self.path, &line).map_err(|e| e.to_string())?;
+        self.entries.push(entry.clone());
+        Ok(entry)
+    }
 }
 
 /// NSM per face plus aggregate.

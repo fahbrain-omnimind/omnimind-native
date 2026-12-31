@@ -26,7 +26,8 @@ pub mod service;
 
 pub use state::AdmissibilityState;
 pub use registry::{
-    compute_nsm, AdmissibilityRegistry, AdmissibilityRegistryConfig, NsmState, TifTriple,
+    compute_nsm, AdmissibilityRegistry, AdmissibilityRegistryConfig, DiscontinuityEvent,
+    FailureLedger, FailureLedgerEntry, NsmState, TifTriple,
 };
 pub use observer::AdmissibilityObserver;
 pub use federation::{
